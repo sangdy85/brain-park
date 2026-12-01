@@ -1,0 +1,17 @@
+{
+  "name": "두뇌 놀이터",
+  "short_name": "두뇌 놀이터",
+  "description": "6~10세 어린이를 위한 두뇌 놀이 미니게임",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fff4d9",
+  "theme_color": "#ffcf4a",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}
+  ]
+}
