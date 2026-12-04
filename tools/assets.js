@@ -2,7 +2,8 @@
 //   node tools/assets.js          검사하고 assets/present.js 를 새로 만든다 (앱이 이 목록의 그림을 자동으로 씀)
 //   node tools/assets.js --check  검사만 한다 (파일을 쓰지 않음)
 //   node tools/assets.js --json   결과를 JSON으로 출력
-// 검사: 목록에 없는 파일(잘못된 이름·폴더, 비슷한 이름 제안), 깨진 파일(그림 형식 아님), 크기·비율, 투명 배경 여부, 빠진 그림 수
+// 검사: 목록에 없는 파일(잘못된 이름·폴더, 비슷한 이름 제안), 깨진 파일(그림 형식 아님), 확장자와 내용 불일치, 크기·비율, 투명 배경 여부, 빠진 그림 수
+// 같은 이름의 .webp, 모바일용 작은 그림(-m.png / -m.webp)도 함께 인식한다
 // 오류(잘못된 이름, 깨진 파일)가 있으면 종료 코드 1. 오류인 파일은 present.js 에 넣지 않는다.
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
 const ROOT=process.env.BP_ROOT||path.join(__dirname,'..');
@@ -23,28 +24,37 @@ function probe(buf){
  return null}
 const lev=(a,b)=>{const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
 
+// 그림 하나에 파일이 여러 개일 수 있다: 기본(목록의 .png), 같은 이름의 .webp, 모바일용 작은 그림(-m.png 또는 -m.webp)
+const VARIANTS=[['png',p=>p],['webp',p=>p.replace(/\.png$/,'.webp')],['mpng',p=>p.replace(/\.png$/,'-m.png')],['mwebp',p=>p.replace(/\.png$/,'-m.webp')]];
 function run(){
  const mf=path.join(AS,'manifest.json');if(!fs.existsSync(mf))return {fatal:'assets/manifest.json 이 없어요. node tools/gen-asset-manifest.js 로 만들어 주세요.'};
- const M=JSON.parse(fs.readFileSync(mf,'utf8')),byPath=new Map(M.assets.map(a=>[a.path,a]));
- const files=walk(AS).map(p=>path.relative(ROOT,p).split(path.sep).join('/')).filter(p=>!SKIP.has(path.basename(p)));
- const errors=[],warnings=[],present={};
- for(const f of files){const a=byPath.get(f);
-  if(!a){const base=path.basename(f).toLowerCase(),noext=base.replace(/\.(png|webp|jpe?g)$/,'');
-   const same=M.assets.find(x=>x.file===base||x.file.replace(/\.png$/,'')===noext);
+ const M=JSON.parse(fs.readFileSync(mf,'utf8')),byPath=new Map();
+ M.assets.forEach(a=>VARIANTS.forEach(([v,f])=>byPath.set(f(a.path),{a,v})));
+ const files=walk(AS).map(p=>path.relative(ROOT,p).split(path.sep).join('/')).filter(p=>!SKIP.has(path.basename(p))&&!/\.(js|md|json)$/.test(p));
+ const errors=[],warnings=[],found={};
+ for(const f of files){const hit=byPath.get(f);
+  if(!hit){const base=path.basename(f).toLowerCase(),noext=base.replace(/\.(png|webp|jpe?g)$/,'').replace(/-m$/,'');
+   const same=M.assets.find(x=>x.file.replace(/\.png$/,'')===noext);
    let hint=same?`올바른 위치: ${same.path}`:'';if(!hint){let best=null,bd=1e9;for(const x of M.assets){const d=lev(noext,x.file.replace(/\.png$/,''));if(d<bd){bd=d;best=x}}if(best&&bd<=3)hint=`비슷한 이름: ${best.path} (${best.id})`}
-   if(!hint&&/\.(png|webp|jpe?g)$/i.test(f)&&!/\.png$/.test(f)){const alt=f.replace(/\.(webp|jpe?g)$/i,'.png');if(byPath.has(alt))hint=`이 그림의 파일 이름은 ${alt} (PNG)이에요. 파일을 PNG로 바꾸거나 manifest의 file을 고쳐 주세요.`}
+   if(!hint&&/\.jpe?g$/i.test(f))hint='JPG는 쓰지 않아요. PNG나 WebP로 저장해 주세요.';
    errors.push({file:f,kind:'목록에 없는 파일 (이름·폴더 확인)',hint});continue}
-  const buf=fs.readFileSync(path.join(ROOT,f)),pr=probe(buf);
-  if(!pr||!pr.ok||!pr.w||!pr.h){errors.push({file:f,id:a.id,kind:'깨진 파일이거나 그림 형식(PNG·WebP·JPG)이 아니에요',hint:pr?`${pr.fmt} 파일이 끝까지 저장되지 않았어요`:'파일 머리가 그림 형식이 아니에요'});continue}
-  const ext=path.extname(f).slice(1).toLowerCase().replace('jpeg','jpg');if(pr.fmt&&pr.fmt.toLowerCase().replace('jpeg','jpg')!==ext){errors.push({file:f,id:a.id,kind:`확장자는 .${ext}인데 실제 내용은 ${pr.fmt}예요`,hint:`${pr.fmt}를 PNG로 다시 저장해 주세요`});continue}
-  const [W,H]=a.size;
-  if(Math.abs(pr.w/pr.h-W/H)>0.02)warnings.push({file:f,id:a.id,kind:`비율이 달라요: ${pr.w}×${pr.h} (권장 ${W}×${H})`});
-  else if(pr.w<W*0.5)warnings.push({file:f,id:a.id,kind:`너무 작아요: ${pr.w}×${pr.h} (권장 ${W}×${H})`});
+  const {a,v}=hit,buf=fs.readFileSync(path.join(ROOT,f)),pr=probe(buf);
+  if(!pr||!pr.ok||!pr.w||!pr.h){errors.push({file:f,id:a.id,kind:'깨진 파일이거나 그림 형식(PNG·WebP)이 아니에요',hint:pr?`${pr.fmt} 파일이 끝까지 저장되지 않았어요`:'파일 머리가 그림 형식이 아니에요'});continue}
+  const ext=path.extname(f).slice(1).toLowerCase();if(pr.fmt!==ext){errors.push({file:f,id:a.id,kind:`확장자는 .${ext}인데 실제 내용은 ${pr.fmt}예요`,hint:`${ext.toUpperCase()}로 다시 저장해 주세요`});continue}
+  const [W,H]=a.size,mob=v[0]==='m';
+  if(Math.abs(pr.w/pr.h-W/H)>0.02)warnings.push({file:f,id:a.id,kind:`비율이 달라요: ${pr.w}×${pr.h} (권장 ${mob?`${W/2}×${H/2}`:`${W}×${H}`})`});
+  else if(!mob&&pr.w<W*0.5)warnings.push({file:f,id:a.id,kind:`너무 작아요: ${pr.w}×${pr.h} (권장 ${W}×${H})`});
+  else if(mob&&pr.w>W*0.75)warnings.push({file:f,id:a.id,kind:`모바일용인데 커요: ${pr.w}×${pr.h} (권장 ${W/2}×${H/2})`});
   if(a.transparent&&!pr.alpha)warnings.push({file:f,id:a.id,kind:'투명 배경이 필요한데 알파 채널이 없어요'});
-  present[a.id]=a.path}
+  const hash=crypto.createHash('sha1').update(buf).digest('hex').slice(0,8);
+  (found[a.id]=found[a.id]||{a})[v]=`${f}?v=${hash}`}
+ const present={},alt={};
+ for(const [id,o] of Object.entries(found)){const base=o.png||o.webp;
+  if(!base){warnings.push({file:(o.mpng||o.mwebp).split('?')[0],id,kind:'모바일용 그림만 있고 기본 그림이 없어서 쓰지 않아요'});continue}
+  present[id]=base;const al={};if(o.png&&o.webp)al.webp=o.webp;const m=o.mpng||o.mwebp;if(m)al.m=m;if(Object.keys(al).length)alt[id]=al}
  const missing={};M.assets.forEach(a=>{if(!present[a.id]){missing[a.category]=(missing[a.category]||0)+1}});
  const total=M.assets.length,have=Object.keys(present).length;
- return {total,have,missing,errors,warnings,present}}
+ return {total,have,missing,errors,warnings,present,alt}}
 
 const r=run();
 if(r.fatal){console.error(r.fatal);process.exit(1)}
@@ -57,12 +67,12 @@ else{
  if(!r.errors.length&&!r.warnings.length)console.log('  문제 없음');
 }
 if(!args.includes('--check')){
- const keys=Object.keys(r.present).sort(),map=Object.fromEntries(keys.map(k=>[k,r.present[k]]));
- const h=crypto.createHash('sha1');keys.forEach(k=>{h.update(k+'='+map[k]);h.update(fs.readFileSync(path.join(ROOT,map[k])))});
+ const keys=Object.keys(r.present).sort(),map=Object.fromEntries(keys.map(k=>[k,r.present[k]])),altMap=Object.fromEntries(keys.filter(k=>r.alt[k]).map(k=>[k,r.alt[k]]));
+ const h=crypto.createHash('sha1');keys.forEach(k=>h.update(k+'='+map[k]+JSON.stringify(r.alt[k]||{})));
  const ver=keys.length?h.digest('hex').slice(0,10):'none';
  fs.writeFileSync(path.join(AS,'present.js'),`/* tools/assets.js가 만든 파일 (직접 고치지 마세요). assets 폴더에 있는 그림 목록 ${keys.length}장.
-   앱(index.html)과 sw.js가 읽어서, 목록에 있는 그림은 임시 그림 대신 자동으로 쓴다. */
-(function(g){g.BP_ASSETS=${JSON.stringify(map)};g.BP_ASSETS_VERSION='${ver}';if(g.document)g.LEARN_ASSETS=Object.assign({},g.BP_ASSETS,g.LEARN_ASSETS||{});})(self);\n`);
+   앱(assets/loader.js)과 sw.js가 읽는다. 주소 끝 ?v=는 파일 내용 해시(그림이 바뀌면 새로 받음). BP_ASSETS_ALT: WebP·모바일용(-m) 그림 */
+(function(g){g.BP_ASSETS=${JSON.stringify(map)};g.BP_ASSETS_ALT=${JSON.stringify(altMap)};g.BP_ASSETS_VERSION='${ver}';})(self);\n`);
  (args.includes("--json")?console.error:console.log)(`assets/present.js 저장 (${keys.length}장, 버전 ${ver})`);
 }
 process.exitCode=r.errors.length?1:0;

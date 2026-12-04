@@ -81,12 +81,13 @@ LEARN.speak=speak;
 
 /* ---------- 그래픽 리소스: 교체 가능한 에셋 구조 ----------
    LEARN_ASSETS['키']에 이미지 주소를 넣으면 기본 그림(이모지·SVG) 대신 그 이미지를 쓴다. 필요한 키 목록은 README 참고 */
-const ASSETS=window.LEARN_ASSETS||{};
-LEARN.img=(key,fallback,cls)=>ASSETS[key]?`<img class="${cls||'lim'}" src="${esc(ASSETS[key])}" alt="" draggable="false" data-key="${esc(key)}" data-fb="${esc(fallback||'')}" onerror="LEARN.imgFail(this)">`:fallback;
+/* assets/loader.js(BP_LOAD)가 화면에 나온 그림만 차례로 받아서, 받으면 임시 그림 자리(span.bpa)를 <img>로 바꾼다. 못 받으면 임시 그림 그대로 */
+const BPL=window.BP_LOAD||{url:k=>(window.LEARN_ASSETS||{})[k]||''};
+LEARN.img=(key,fallback,cls)=>BPL.url(key)?`<span class="bpa" data-bpk="${esc(key)}"${cls?` data-cls="${esc(cls)}"`:''}>${fallback}</span>`:fallback;
 /* 그림 파일을 못 불러오면 기본 그림으로 바꾸고 목록에 남긴다 (tests/assets.test.js가 확인) */
 LEARN.imgFail=el=>{(window.BP_ASSET_FAIL=window.BP_ASSET_FAIL||[]).push(el.dataset.key);const t=document.createElement('template');t.innerHTML=el.dataset.fb||'';el.replaceWith(t.content)};
-LEARN.hasAsset=k=>!!ASSETS[k];
-LEARN.assetUrl=k=>ASSETS[k]||'';
+LEARN.hasAsset=k=>!!BPL.url(k);
+LEARN.assetUrl=k=>BPL.url(k);
 
 /* 부엉이 박사 SD 캐릭터 + 게임별 소품 */
 const ACC={
@@ -457,7 +458,23 @@ function optModal(){
  <label class="opt"><span>배경음악 크기 ${pct(o.bgm)}%</span><input type="range" min="0" max="100" step="10" value="${pct(o.bgm)}" data-r="bgm"></label>
  <div class="opt"><span>문제·설명 읽어주기</span><span class="tabs"><button data-o="voice:1" class="${o.voice?'on':''}">켜기</button><button data-o="voice:0" class="${!o.voice?'on':''}">끄기</button></span></div>
  <div class="opt"><span>차분한 화면 (흔들림·반짝임 끄기)</span><span class="tabs"><button data-o="calm:1" class="${o.calm?'on':''}">켜기</button><button data-o="calm:0" class="${!o.calm?'on':''}">끄기</button></span></div></div>
- <button class="go" id="close">닫기</button></div>`};draw();document.body.appendChild(m);
+ <div class="panel" style="width:100%;text-align:left" id="imgopt"></div>
+ <button class="go" id="close">닫기</button></div>`;imgOpt()};
+ /* 그림 미리 받기 (선택): 평소에는 화면에 나온 그림만 받아 두고, 원하면 모든 그림을 받아 오프라인에서도 쓴다 */
+ let dl=null;const L=window.BP_LOAD;
+ const mb=n=>n>=1048576?`${(n/1048576).toFixed(1)}MB`:`${Math.round(n/1024)}KB`;
+ async function imgOpt(msg){const el=m.querySelector('#imgopt');if(!el)return;const n=L?L.count():0;
+  if(!n){el.innerHTML='<h3 style="margin:0 0 4px">그림</h3><p class="note2" style="margin:0">아직 실제 그림 파일이 없어서 임시 그림(이모지·캔버스)으로 보여요.</p>';return}
+  const s=await L.stored();if(!m.isConnected)return;
+  el.innerHTML=`<h3 style="margin:0 0 4px">그림 ${n}장</h3><p class="note2" style="margin:0 0 6px">평소에는 화면에 나온 그림만 받아요. 미리 받아 두면 인터넷 없이도 모든 그림이 나와요.<br>받아 둔 그림 ${s.full}장, 최근 본 그림 ${s.run}장${s.quota?` · 저장 공간 ${mb(s.usage)} / ${mb(s.quota)}`:''}</p>
+   ${msg?`<p class="note2" id="imgmsg" style="margin:0 0 6px">${msg}</p>`:''}<span class="tabs"><button id="imgall"${dl?' disabled':''}>모두 받기</button>${dl?'<button id="imgstop">멈추기</button>':''}<button id="imgclr"${dl?' disabled':''}>받은 그림 지우기</button></span>`}
+ m.addEventListener('click',async e=>{
+  if(e.target.closest('#imgall')&&!dl){dl=new AbortController();imgOpt('받는 중…');
+   try{const r=await L.downloadAll((d,t)=>{const x=m.querySelector('#imgmsg');if(x)x.textContent=`받는 중… ${d} / ${t}`},dl.signal);dl=null;imgOpt(r.bad?`${r.total-r.bad}장 받음, ${r.bad}장은 못 받았어요 (임시 그림으로 보여요)`:'모두 받았어요!')}
+   catch(err){dl=null;imgOpt('받지 못했어요: '+esc(err.message||''))}}
+  if(e.target.closest('#imgstop')&&dl){dl.abort();dl=null;imgOpt('멈췄어요')}
+  if(e.target.closest('#imgclr')&&!dl){await L.clear();imgOpt('받은 그림을 지웠어요. 필요할 때 다시 받아요.')}});
+ draw();document.body.appendChild(m);
  m.onclick=e=>{const b=e.target.closest('[data-o]');if(b){const [k,val]=b.dataset.o.split(':');if(k==='snd'){S.sound=val==='1';B().topbar()}else o[k]=val==='1';document.body.classList.toggle('lcalm',!!o.calm);save();draw();return}
   if(e.target===m||e.target.closest('#close'))m.remove()};
  m.oninput=e=>{const r=e.target.closest('[data-r]');if(r){o[r.dataset.r]=+r.value/100;r.previousElementSibling.textContent=`${r.dataset.r==='sfx'?'효과음':'배경음악'} 크기 ${r.value}%`;save()}};

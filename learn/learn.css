@@ -110,6 +110,7 @@ body.lcalm .shake{animation:none!important}
 details summary{cursor:pointer;font-family:'Jua';font-size:17px;padding:4px 0}
 input[type=range]{width:min(220px,45vw);accent-color:#7b5cff}
 .lim{max-width:100%}
+.bpa{display:contents}
 /* memory */
 .lmemth .tabs{justify-content:center}
 .lmemwrap{display:grid;gap:8px}

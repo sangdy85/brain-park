@@ -1,14 +1,28 @@
-// 오프라인에서도 열리도록 앱 파일을 캐시합니다. 파일을 바꾸면 VERSION을 올려주세요.
-// 그림 에셋: assets/present.js(=tools/assets.js가 만든 목록)를 읽어 넣은 그림도 함께 캐시합니다. 그림이 바뀌면 목록의 버전이 바뀌어 캐시도 새로 만듭니다.
+// 오프라인에서도 열리도록 앱 파일을 캐시합니다. 앱 파일을 바꾸면 VERSION을 올려주세요.
+// 그림 에셋(assets/ 아래 그림)은 설치 때 한꺼번에 받지 않습니다.
+//  - 화면에 필요해서 받은 그림만 'bp-img' 캐시에 넣고, MAX_IMG장을 넘으면 오래된 것부터 지웁니다.
+//  - 설정에서 '그림 모두 받기'를 고르면 'bp-img-full' 캐시에 모두 받아 둡니다 (장수 제한 없음, 설정에서 지울 수 있음).
+//  - 그림 주소에는 파일 내용의 해시(?v=)가 붙어 있어서, 그림이 바뀌면 새 주소로 다시 받습니다.
 try{importScripts('assets/present.js')}catch(e){}
-const ASSET_FILES=Object.values(self.BP_ASSETS||{});
-const VERSION='v8-phase11-2026-12-04-'+(self.BP_ASSETS_VERSION||'none');
+const VERSION='v9-phase15-2026-12-05';
+const IMG_RUN='bp-img',IMG_FULL='bp-img-full',MAX_IMG=300;
 const FILES=['./','index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png',
-  'learn/learn.css','learn/core.js','learn/data/shapes.js','learn/data/english.js','learn/data/hangul.js','learn/data/detective.js','learn/data/hidden.js','learn/data/science.js','learn/games/memory.js','learn/games/shapes-solver.js','learn/games/shapes.js','learn/games/detective.js','learn/games/science.js','learn/games/english.js','learn/games/hangul.js','learn/games/logic.js','learn/games/hidden.js','rpg/world.js','assets/present.js'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES).then(()=>Promise.all(ASSET_FILES.map(u=>c.add(u).catch(()=>{})))))
-  .then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+  'learn/learn.css','learn/core.js','learn/data/shapes.js','learn/data/english.js','learn/data/hangul.js','learn/data/detective.js','learn/data/hidden.js','learn/data/science.js','learn/games/memory.js','learn/games/shapes-solver.js','learn/games/shapes.js','learn/games/detective.js','learn/games/science.js','learn/games/english.js','learn/games/hangul.js','learn/games/logic.js','learn/games/hidden.js','rpg/world.js','assets/present.js','assets/loader.js'];
+const isImg=u=>u.origin===location.origin&&/\/assets\/.+\.(png|webp|jpe?g)$/i.test(u.pathname);
+self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil((async()=>{
+  const ks=await caches.keys();await Promise.all(ks.filter(k=>k!==VERSION&&k!==IMG_RUN&&k!==IMG_FULL).map(k=>caches.delete(k)));
+  // 지금 목록에 없는 그림(바뀌었거나 지운 그림)은 캐시에서 뺀다
+  const now=new Set(Object.values(self.BP_ASSETS||{}).concat(...Object.values(self.BP_ASSETS_ALT||{}).map(o=>Object.values(o))).map(u=>new URL(u,self.registration.scope).href));
+  for(const n of [IMG_RUN,IMG_FULL]){const c=await caches.open(n);for(const r of await c.keys())if(!now.has(r.url))await c.delete(r)}
+  await self.clients.claim()})())});
+let trimming=null;
+async function trim(){const c=await caches.open(IMG_RUN),ks=await c.keys();for(let i=0;i<ks.length-MAX_IMG;i++)await c.delete(ks[i])}
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;
-  e.respondWith(fetch(e.request).then(r=>{if(r.ok&&new URL(e.request.url).origin===location.origin){const c=r.clone();caches.open(VERSION).then(x=>x.put(e.request,c))}return r}).catch(()=>caches.match(e.request).then(m=>m||caches.match('index.html'))));
+  const u=new URL(e.request.url);
+  if(isImg(u)){// 그림: 캐시 먼저, 없으면 받아서 캐시(장수 제한)
+    e.respondWith(caches.match(e.request).then(m=>m||fetch(e.request).then(r=>{if(r.ok){const cp=r.clone();e.waitUntil(caches.open(IMG_RUN).then(c=>c.put(e.request,cp)).then(()=>trimming=trimming||trim().finally(()=>trimming=null)))}return r})));
+    return}
+  e.respondWith(fetch(e.request).then(r=>{if(r.ok&&u.origin===location.origin){const c=r.clone();caches.open(VERSION).then(x=>x.put(e.request,c))}return r}).catch(()=>caches.match(e.request,{cacheName:VERSION}).then(m=>m||caches.match(e.request)).then(m=>m||caches.match('index.html'))));
 });

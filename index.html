@@ -324,6 +324,7 @@ button.reg{cursor:pointer;color:inherit}.reg.sel{outline:3px solid #ffcf4a;outli
 </div>
 
 <script src="assets/present.js"></script>
+<script src="assets/loader.js"></script>
 <script src="learn/core.js"></script>
 <script src="learn/data/shapes.js"></script>
 <script src="learn/data/english.js"></script>
@@ -783,9 +784,16 @@ function healHp(n){const R=RP(),mx=pstats().maxHp,before=R.hp;R.hp=Math.min(mx,R
    비어 있으면 아래 캔버스 그림(임시 리소스)을 쓴다. 키 목록은 README의 '필요한 에셋' 참고. */
 /* assets/present.js(=tools/assets.js가 assets 폴더를 검사해서 만든 목록)에 있는 RPG 그림(hero. mon. bg. pet. item.)을 자동으로 쓴다. 직접 주소를 넣어도 된다 */
 const ASSET_URLS=Object.assign(Object.fromEntries(Object.entries(window.BP_ASSETS||{}).filter(([k])=>/^(hero|mon|bg|pet|item)\./.test(k))),{/* 예: 'mon.goblin':'assets/monsters/mon-goblin.png' */});
-const ASSET_IMG={};
-Object.entries(ASSET_URLS).forEach(([k,u])=>{if(!u)return;const im=new Image();im.onload=()=>{ASSET_IMG[k]=im};im.onerror=()=>{(window.BP_ASSET_FAIL=window.BP_ASSET_FAIL||[]).push(k)};im.src=u});
-const spr=k=>ASSET_IMG[k]||null;
+/* 처음에 모두 받지 않는다: 그릴 때 spr(k)가 처음 불리면 assets/loader.js가 받기 시작하고, 받는 동안은 캔버스 임시 그림을 그린다 */
+const BPL=window.BP_LOAD||{get:()=>null,want:()=>Promise.resolve([]),add:()=>{}};
+BPL.add(ASSET_URLS);
+const spr=k=>BPL.get(k);
+/* 전투 전에 필요한 그림(영웅·펫·현재 몬스터·지역 배경)은 먼저(high), 다음 몬스터 그림은 나중에(low) 받는다 */
+function preloadBattle(st){const R=RP(),m=MONSTERS[st],rg=regionOf(st),lk=R.look||{},n=MONSTERS[st+1];
+ const now=['hero.'+R.cls,'mon.'+m.look,'bg.'+rg.theme];if(m.boss)now.push('bg.'+rg.theme+'Boss');if(lk.pet)now.push('pet.'+lk.pet);
+ BPL.want(now,'high');if(n){const nr=regionOf(st+1);BPL.want(['mon.'+n.look,'bg.'+nr.theme].concat(n.boss?['bg.'+nr.theme+'Boss']:[]),'low')}}
+/* 정지 그림(아이콘·도감 카드)은 그림을 다 받으면 다시 그린다 */
+let repaintT=0;window.addEventListener('bp-asset',()=>{clearTimeout(repaintT);repaintT=setTimeout(()=>{document.querySelectorAll('canvas[data-ic],canvas[data-mon],canvas[data-hero]').forEach(cv=>{const r=cv.parentElement;if(r)paintStatic(r)})},60)});
 const INK='#2b2140';
 const tn=(...a)=>{if(S.sound)tone(...a)};
 const GRADE_COL=['#9aa0a6','#3cb371','#2f8cff','#a64dff','#ff8c1a','#ff3b5c'];
@@ -1572,7 +1580,7 @@ function battleScene(cv,m,B){
 
 /* ---------- 전투 ---------- */
 function battle(st){
- rpgInit();const R=RP(),m=MONSTERS[st];if(!m)return go(adventure);
+ rpgInit();const R=RP(),m=MONSTERS[st];if(!m)return go(adventure);preloadBattle(st);
  const vals=skillValues(st),plan=slotPlan(m.hp[1],vals),units=SKILL_UNITS.filter(u=>u.mult>1&&unitOpen(u,st));
  if(plan.bad.length){console.error('만들 수 없는 체력',plan.bad);vals.unshift(1)}
  const B={st,m,hp:m.hp[0]+rnd(m.hp[1]-m.hp[0]+1),pick:[],phase:'intro',tries:0,hist:[],lo:m.hp[0],hi:m.hp[1],slots:plan.slots,showPot:false,inp:'',miss:0,rewarded:false,calc:null};
