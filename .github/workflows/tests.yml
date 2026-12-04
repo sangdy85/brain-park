@@ -27,6 +27,7 @@ jobs:
       - run: node tests/rewards.test.js
       - run: node tests/rpg.test.js
       - run: node tests/detective.test.js
+      - run: node tests/hunt.test.js
       - run: node tests/job.test.js
       - run: node tests/balance.test.js
       - run: node tests/content.test.js

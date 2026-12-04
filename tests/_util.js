@@ -7,6 +7,8 @@ async function newApp(browser,port,opt={}){const ctx=opt.ctx||await browser.newC
  const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push('CONSOLE '+m.text())});
  await p.goto(`http://127.0.0.1:${port}/index.html#bptest`);
  if(opt.save)await p.evaluate(s=>{localStorage.clear();localStorage.setItem('brainpark-v2',s)},opt.save);else await p.evaluate(()=>localStorage.clear());
+ // 사냥마다 모험 별 5개를 쓰는 규칙은 tests/hunt.test.js가 검사한다. 나머지 테스트는 별 걱정 없이 사냥하도록 테스트 모드에서만 끈다
+ await p.evaluate(on=>{if(on)localStorage.setItem('bptest-freehunt','1');else localStorage.removeItem('bptest-freehunt')},!opt.realHunt);
  await p.reload();
  if(!opt.save){await p.fill('#nm','테스트');await p.click('.age[data-a="7"]');await p.click('#start')}
  return {p,ctx,errs}}

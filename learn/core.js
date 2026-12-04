@@ -32,7 +32,7 @@ function st(){
  if(!Array.isArray(d.ledger))d.ledger=[];
  if(!d.daily||d.daily.day!==today()){
   // 지난 날의 반복·복습 지급 키는 정리 (최초 달성 키 a:는 영원히 유지)
-  Object.keys(d.paid).forEach(k=>{if((k[0]==='p'||k[0]==='r')&&!k.includes(today()))delete d.paid[k]});
+  Object.keys(d.paid).forEach(k=>{if((k[0]==='p'||k[0]==='r'||k[0]==='h')&&!k.includes(today()))delete d.paid[k]});
   d.daily={day:today(),rep:0,rev:0};
  }
  return d;
@@ -303,13 +303,15 @@ function finish(ctx,res){
  const def=ctx.def,g=gs(def.id),d=st(),S=B().S;
  const stars=clamp(Math.round(res.stars||0),0,3);
  const before=LEARN.totalStars(),wasOpen=isOpen(def,ctx.L+1);
- let ach=0,rep=0,rev=0;const lines=[];
+ let ach=0,rep=0,rev=0,hs=0;const lines=[];
  if(!ctx.review){
   const old=g.best[ctx.key]||0;
   for(let k=old+1;k<=stars;k++){const pk=`a:${def.id}:${ctx.key}:${k}`;if(!d.paid[pk]){d.paid[pk]=1;ach+=ECON.ACH}}
   if(stars>old)g.best[ctx.key]=stars;
   const pk=`p:${ctx.pid}`;
   if(!d.paid[pk]){d.paid[pk]=1;rep=clamp(stars*ECON.REP,0,Math.max(0,ECON.REP_CAP-d.daily.rep));d.daily.rep+=rep}
+  // 모험 별: 이번 판에서 받은 별만큼 RPG 사냥에 쓸 별이 쌓인다 (같은 판은 한 번만)
+  const hk=`h:${ctx.pid}`;if(stars&&!d.paid[hk]){d.paid[hk]=1;hs=stars}
   if(ach)lines.push(`첫 달성 별 ${ach/ECON.ACH}개 · 🪙 +${ach}`);
   if(rep)lines.push(`놀이 보상 · 🪙 +${rep}`);else if(stars&&d.daily.rep>=ECON.REP_CAP)lines.push('오늘의 놀이 보상은 다 받았어요 (첫 달성 보상은 계속 받아요)');
   ctx.clearSess();
@@ -320,10 +322,12 @@ function finish(ctx,res){
   g.streak=stars===3?{g:g.streak.g+1,f:0}:stars===0?{g:0,f:g.streak.f+1}:{g:0,f:0};
  }else if(res.reviewDone){
   const pk=`r:${ctx.pid}`;if(!d.paid[pk]&&d.daily.rev<ECON.REV_MAX){d.paid[pk]=1;d.daily.rev++;rev=ECON.REV;lines.push(`복습 완료 보상 · 🪙 +${rev}`)}
+  const hk=`h:${ctx.pid}`;if(!d.paid[hk]){d.paid[hk]=1;hs=1}
  }
  const s=g.stats;s.q+=res.q||0;s.fc+=res.fc||0;s.fin+=res.fin||0;s.hints+=res.hints||0;s.tries+=res.tries||0;
  (res.wrongTypes||[]).forEach(t=>{g.types[t]=(g.types[t]||0)+1});(res.rightTypes||[]).forEach(t=>{if(g.types[t])g.types[t]=Math.max(0,g.types[t]-1)});
  const coins=ach+rep+rev;
+ if(hs){try{B().addHuntStars(hs);lines.unshift(`모험 별 ⭐ +${hs} (가진 모험 별 ${B().RP().hstar}개 · 몬스터 사냥 1번에 ${B().HUNT_COST}개)`)}catch(e){}}
  if(coins){B().addCoins(coins);const why=[ach&&'첫 달성',rep&&'놀이',rev&&'복습'].filter(Boolean).join('+');d.ledger.push({t:Date.now(),g:def.id,k:ctx.key||'복습',n:coins,why});if(d.ledger.length>200)d.ledger.splice(0,d.ledger.length-200)}
  const x=day();x.plays++;x.coins+=coins;x.stars+=Math.max(0,LEARN.totalStars()-before);
  try{B().rpgInit();B().RP().daily.mini++}catch(e){}

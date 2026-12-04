@@ -737,6 +737,9 @@ const QUESTS=[
 
 /* ---------- 저장 데이터 (기존 저장과 호환: 없는 값만 기본값으로 채운다) ---------- */
 function rpgDefaults(){return {v:1,cls:null,job:0,lv:1,exp:0,hp:null,cleared:0,inv:[],eq:{},pot:{s:2,m:0,l:0,full:0,def:0},defBuff:0,uid:1,kills:{},seen:{},total:0,oneShot:0,potUsed:0,ach:{},daily:{day:'',kills:0,mini:0,quick:0,got:{}},opt:{gfx:'high',shake:true,calc:true},look:{},jobRw:{}}}
+const HUNT_COST=5,HUNT_GIFT=15;
+function addHuntStars(n){if(!S.rpg||!Number.isFinite(S.rpg.hstar))rpgInit();n=Math.floor(n);if(!(n>0))return 0;S.rpg.hstar+=n;return n}
+function spendHuntStars(n){if(!S.rpg||!Number.isFinite(S.rpg.hstar))rpgInit();if(S.rpg.hstar<n)return false;S.rpg.hstar-=n;return true}
 function rpgInit(){
  const d=rpgDefaults(),r=(S.rpg&&typeof S.rpg==='object')?S.rpg:{};
  S.rpg=Object.assign(d,r);
@@ -744,6 +747,8 @@ function rpgInit(){
  if(!Array.isArray(S.rpg.inv))S.rpg.inv=[];
  if(!Number.isFinite(S.coins)||S.coins<0)S.coins=Math.max(0,Math.floor(+S.coins||0));
  if(S.rpg.daily.day!==today())S.rpg.daily={day:today(),kills:0,mini:0,quick:0,got:{}};
+ // 모험 별: 미니게임에서 모으고 몬스터 사냥 1번에 HUNT_COST개 쓴다. 처음(기존 저장 포함)에는 사냥 3번 분량을 선물
+ if(!Number.isFinite(S.rpg.hstar)||S.rpg.hstar<0)S.rpg.hstar=S.rpg.hstar==null?HUNT_GIFT:Math.max(0,Math.floor(+S.rpg.hstar||0));
  const ps=pstats();if(S.rpg.hp==null||!Number.isFinite(S.rpg.hp))S.rpg.hp=ps.maxHp;S.rpg.hp=Math.max(0,Math.min(ps.maxHp,Math.round(S.rpg.hp)));
 }
 const RP=()=>S.rpg;
@@ -783,7 +788,7 @@ function slotPlan(maxHp,vals){
 function addCoins(n){n=Math.floor(n);if(!(n>0))return 0;S.coins=(S.coins||0)+n;return n}
 function spendCoins(n){n=Math.floor(n);if(!(n>=0)||S.coins<n)return false;S.coins-=n;return true}
 function giveExp(n){const R=RP();R.exp+=Math.floor(n);let ups=0;while(R.lv<MAXLEVEL&&R.exp>=needExp(R.lv)){R.exp-=needExp(R.lv);R.lv++;ups++}
- if(ups){const ps=pstats();R.hp=Math.min(ps.maxHp,R.hp+ups*Math.round(CLASSES[R.cls].gHp)+Math.round(ps.maxHp*.2))}return ups}
+ if(ups){R.hp=Math.min(pstats().maxHp,R.hp)}return ups} // 레벨이 올라도 체력은 회복되지 않음 (여관·물약으로만 회복)
 function healHp(n){const R=RP(),mx=pstats().maxHp,before=R.hp;R.hp=Math.min(mx,R.hp+Math.max(0,Math.floor(n)));return R.hp-before}
 /* ---------- 3. 수학 몬스터 RPG: 그래픽 ---------- */
 /* 교체 가능한 에셋 구조: ASSET_URLS에 이미지 주소를 넣으면 해당 그림을 그 이미지로 바꿔 그린다.
@@ -1376,7 +1381,7 @@ function paintStatic(root){
 }
 /* ---------- 3. 수학 몬스터 RPG: 화면 ---------- */
 const nar=()=>(view.clientWidth||900)<600;
-function rpgHud(){const R=RP(),ps=pstats(),tt=titleText();return `<div class="rhud"><span class="lvb">Lv ${R.lv}${tt?`<small class="ttl">${esc(tt)}</small>`:''}</span><div class="bars"><div class="bar hp"><i style="width:${Math.round(R.hp/ps.maxHp*100)}%"></i><span>체력 ${R.hp} / ${ps.maxHp}</span></div><div class="bar xp"><i style="width:${R.lv>=MAXLEVEL?100:Math.round(R.exp/needExp(R.lv)*100)}%"></i><span>${R.lv>=MAXLEVEL?'최고 레벨!':`경험치 ${R.exp} / ${needExp(R.lv)}`}</span></div></div><span class="coin">🪙 ${S.coins}</span></div>`}
+function rpgHud(){const R=RP(),ps=pstats(),tt=titleText();return `<div class="rhud"><span class="lvb">Lv ${R.lv}${tt?`<small class="ttl">${esc(tt)}</small>`:''}</span><div class="bars"><div class="bar hp"><i style="width:${Math.round(R.hp/ps.maxHp*100)}%"></i><span>체력 ${R.hp} / ${ps.maxHp}</span></div><div class="bar xp"><i style="width:${R.lv>=MAXLEVEL?100:Math.round(R.exp/needExp(R.lv)*100)}%"></i><span>${R.lv>=MAXLEVEL?'최고 레벨!':`경험치 ${R.exp} / ${needExp(R.lv)}`}</span></div></div><span class="coin">🪙 ${S.coins}</span><span class="coin hstar" title="모험 별: 미니게임에서 모아요. 사냥 1번에 ${HUNT_COST}개">모험 별 ⭐ ${R.hstar}</span></div>`}
 const rtitle=(t,back='town')=>`<div class="rtitle"><h2>${t}</h2><button class="back" data-nav="${back}">${back==='town'?'마을로':'뒤로'}</button></div>`;
 const jobName=()=>{const R=RP();return CLASSES[R.cls].jobs[R.job]||CLASSES[R.cls].n};
 function navTo(n){go({town,adv:adventure,char:charScreen,job:jobScreen,shop:()=>shopScreen(),inv:invScreen,dex:dexScreen,inn:innScreen,quest:questScreen,mini:home}[n]||town)}
@@ -1590,12 +1595,26 @@ function battleScene(cv,m,B){
 function battle(st,force){
  rpgInit();const R=RP(),m=MONSTERS[st];if(!m)return go(adventure);
  /* 체력이 40% 아래면 먼저 여관을 권한다 (밸런스 시뮬레이션: 여관에 안 가면 계속 지는 일이 많았음). 그래도 싸울 수 있다 */
+ if(R.hp<=0){const free=S.coins<10;view.innerHTML=`<section class="rpg">${rpgHud()}${rtitle(`${st}단계 · ${m.n}`,'adv')}
+  <div class="say">${owl('big')}<div class="bubble" id="ask">체력이 0이라 싸울 수 없어요. 여관에서 쉬거나 가방의 물약을 마셔요.</div></div>
+  <div class="row"><button class="go" id="zinn">${free?'여관에서 공짜로 쉬기':'🪙 10 내고 여관에서 쉬기'}</button><button class="go alt" data-nav="inv">가방(물약)</button><button class="go alt" data-nav="town">마을로</button></div></section>`;
+  say('체력이 0이에요. 여관에서 쉬거나 물약을 마셔야 해요.');
+  view.onclick=e=>{if(navClick(e))return;if(e.target.closest('#zinn')){const p=pstats();if(free||spendCoins(10)){R.hp=p.maxHp;save();sfx('win');go(()=>battle(st));toast('푹 쉬고 체력이 가득 찼어!')}else toast('코인이 모자라요')}};return}
  if(!force&&R.hp<pstats().maxHp*.4){const free=S.coins<10;view.innerHTML=`<section class="rpg">${rpgHud()}${rtitle(`${st}단계 · ${m.n}`,'adv')}
   <div class="say">${owl('big')}<div class="bubble" id="ask">체력이 ${R.hp}밖에 안 남았어요! 여관에서 쉬고 가면 훨씬 쉬워요.</div></div>
   <div class="row"><button class="go" id="lowinn">${free?'여관에서 공짜로 쉬기':'🪙 10 내고 여관에서 쉬기'}</button><button class="go alt" id="lowgo">그냥 싸우기</button></div></section>`;
   say('체력이 얼마 안 남았어요. 여관에서 쉬고 갈까요?');
   view.onclick=e=>{if(navClick(e))return;if(e.target.closest('#lowgo'))go(()=>battle(st,true));
    else if(e.target.closest('#lowinn')){const p=pstats();if(free||spendCoins(10)){R.hp=p.maxHp;save();sfx('win');go(()=>battle(st,true));toast('푹 쉬고 체력이 가득 찼어!')}}};return}
+ if(!(TESTMODE&&localStorage.getItem('bptest-freehunt')==='1')){
+  if(R.hstar<HUNT_COST){view.innerHTML=`<section class="rpg">${rpgHud()}${rtitle(`${st}단계 · ${m.n}`,'adv')}
+   <div class="say">${owl('big')}<div class="bubble" id="ask">모험 별이 모자라요! 사냥 1번에 ⭐ ${HUNT_COST}개가 필요해요. (지금 ⭐ ${R.hstar}개)</div></div>
+   <div class="panel" style="text-align:center"><p style="margin:0">학습 왕국 미니게임을 하면 받은 별만큼 모험 별이 쌓여요. (한 판에 최대 ⭐ 3개)</p></div>
+   <div class="row"><button class="go" id="tomini">미니게임 하러 가기</button><button class="go alt" data-nav="town">마을로</button></div></section>`;
+   say(`모험 별이 모자라요. 미니게임에서 별을 모아 와요!`);
+   view.onclick=e=>{if(navClick(e))return;if(e.target.closest('#tomini'))go(home)};return}
+  spendHuntStars(HUNT_COST);
+ }
  preloadBattle(st);
  const vals=skillValues(st),plan=slotPlan(m.hp[1],vals),units=SKILL_UNITS.filter(u=>u.mult>1&&unitOpen(u,st));
  if(plan.bad.length){console.error('만들 수 없는 체력',plan.bad);vals.unshift(1)}
@@ -1706,9 +1725,9 @@ function battle(st,force){
  async function defeat(){
   B.phase='over';draw();ask('으앗, 쓰러졌어…',true);sfx('bad');
   await A.down();
-  const ps=pstats();R.hp=Math.max(1,Math.round(ps.maxHp*.3));matStar(1);save();
+  R.hp=0;matStar(1);save();
   showModal(`<h3 class="lose">쓰러졌어요…</h3><p style="margin:0">${m.n}의 체력은 <b>${B.hp}</b>이었어요.<br>걱정 마! 코인, 장비, 경험치, 깬 단계는 그대로예요.</p>
-   <p style="margin:0">마을로 돌아와 체력 ${R.hp}로 깨어났어요. 여관에서 쉬거나 물약을 챙겨서 다시 도전해요!</p>
+   <p style="margin:0">체력이 0이 되었어요. 체력은 저절로 회복되지 않아요. <b>여관에서 쉬거나 물약을 마셔야</b> 다시 싸울 수 있어요!</p>
    <div class="row"><button class="go" data-m="inn">여관에서 쉬기</button><button class="go alt" data-m="town">마을로</button></div>`);
   say('쓰러졌어. 마을로 돌아가서 쉬고 다시 도전하자!');
  }
@@ -1748,7 +1767,7 @@ function jobRewardText(n){const w=JOB_REWARD[n],R=RP(),o=[];if(!w)return o;if(w.
  (w.items||[]).forEach(k=>{const d=itemDef(k.replace('$',R.cls||'sword'));if(d)o.push(`${d.n}(${GRADES[d.g]})`)});return o}
 function giveJobReward(n){const R=RP(),w=JOB_REWARD[n];if(!w||R.jobRw[n]||n>R.job)return [];const txt=jobRewardText(n);R.jobRw[n]=Date.now();
  if(w.coins)addCoins(w.coins);Object.entries(w.pot||{}).forEach(([k,v])=>{R.pot[k]=(R.pot[k]||0)+v});(w.items||[]).forEach(k=>{const key=k.replace('$',R.cls);if(itemDef(key))R.inv.push({u:R.uid++,k:key})});return txt}
-function doJob(){const R=RP(),js=jobState();if(!js.ok)return false;const from=R.job;R.job=js.n;R.hp=Math.min(pstats().maxHp,R.hp+JOB_BONUS[js.n].hp-JOB_BONUS[from].hp);const got=giveJobReward(js.n);save();return {from,to:js.n,got}}
+function doJob(){const R=RP(),js=jobState();if(!js.ok)return false;const from=R.job;R.job=js.n;R.hp=Math.min(pstats().maxHp,R.hp);const got=giveJobReward(js.n);save();return {from,to:js.n,got}}
 function jobScreen(){
  const R=RP(),C=CLASSES[R.cls],js=jobState(),un=jobUnclaimed();
  const card=n=>{const q=JOB_REQ[n],done=n<=R.job,next=n===R.job+1,B=JOB_BONUS[n];
@@ -2074,10 +2093,10 @@ setInterval(()=>{if(S.name&&$('#rest').hidden&&Date.now()-since>gap){$('#rest').
 $('#restOk').onclick=()=>{$('#rest').hidden=true;since=Date.now();gap=20*60e3;go(home)};
 $('#restMore').onclick=()=>{$('#rest').hidden=true;since=Date.now();gap=5*60e3};
 /* 학습 왕국(learn/*.js)이 쓰는 브리지: 기존 앱의 저장·코인·화면 전환을 이 함수들로만 쓴다 */
-window.BP={get S(){return S},KEY,PIN,today,save,go,view,later,every,onLeave:f=>cleanups.push(f),topbar,say,sfx,tone,confetti,shake,owl,esc,addCoins,rpgInit,RP,jobName,
+window.BP={get S(){return S},KEY,PIN,today,save,go,view,later,every,onLeave:f=>cleanups.push(f),topbar,say,sfx,tone,confetti,shake,owl,esc,addCoins,addHuntStars,HUNT_COST,rpgInit,RP,jobName,
  setup,home,resetLock,rpgEnter,TESTMODE,MONSTERS,drawMon};
 rpgInit();
-if(TESTMODE)window.__bpT={S,jobState,doJob,giveJobReward,jobScreen,jobUnclaimed,drawItemIcon,itemDef,drawHero,HERO_LAYERS,JOB_REQ,JOB_REWARD,PRICE,GRADE_NEED,regionOf,giveExp,needExp,JOB_LV,JOB_BONUS,rpgDefaults,addCoins,drawMon,MONSTERS,POTIONS,REGIONS,SKILL_UNITS,CLASSES,SLOTS,GRADES,WT,unitOpen,slotPlan,skillValues,pstats,go,battle,adventure,dexScreen,charScreen,questScreen,shopScreen,invScreen,LAST_ST,lookDefs};
+if(TESTMODE)window.__bpT={S,HUNT_COST,HUNT_GIFT,addHuntStars,spendHuntStars,jobState,doJob,giveJobReward,jobScreen,jobUnclaimed,drawItemIcon,itemDef,drawHero,HERO_LAYERS,JOB_REQ,JOB_REWARD,PRICE,GRADE_NEED,regionOf,giveExp,needExp,JOB_LV,JOB_BONUS,rpgDefaults,addCoins,drawMon,MONSTERS,POTIONS,REGIONS,SKILL_UNITS,CLASSES,SLOTS,GRADES,WT,unitOpen,slotPlan,skillValues,pstats,go,battle,adventure,dexScreen,charScreen,questScreen,shopScreen,invScreen,LAST_ST,lookDefs};
 if(S.name&&S.age&&(S.day!==today()||!S.run.mem))newDay();
 go(S.name&&S.run.mem?home:setup);
 }

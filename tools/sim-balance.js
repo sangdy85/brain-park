@@ -9,6 +9,7 @@ const {chromium}=require('playwright');const {serve}=require('../tests/_util');
 const fs=require('fs'),path=require('path');
 const args=process.argv.slice(2),arg=(k,d)=>{const i=args.indexOf(k);return i>=0?args[i+1]:d};
 const SEEDS=+arg('--seeds',6),OUT=arg('--out',path.join(__dirname,'..','docs','balance.md'));
+const HUNT=5,AVG_STAR=2.5; // 사냥 1번에 드는 모험 별, 미니게임 한 판 평균 별(가정)
 
 function SIM(cfg){
  const T=__bpT,S=T.S,M=T.MONSTERS,P=T.POTIONS;
@@ -41,9 +42,11 @@ function SIM(cfg){
    // 전직
    for(;;){const n=R.job+1;const q=cfg.jobReq[n];if(!q||R.lv<q.lv||R.cleared<q.st)break;R.job=n;jobs.push({tier:n,lv:R.lv,stage:R.cleared+1,fight:fights,day});
     const rw=cfg.jobRw[n];if(rw){add(rw.coins||0,'job');Object.entries(rw.pot||{}).forEach(([k,v])=>R.pot[k]=(R.pot[k]||0)+v);(rw.items||[]).forEach(k=>R.inv.push({u:R.uid++,k:k.replace('$',cls)}))}
-    R.hp=Math.min(ps().maxHp,R.hp+T.JOB_BONUS[n].hp)}
+    R.hp=Math.min(ps().maxHp,R.hp)} // 전직해도 체력은 회복되지 않음
    // 받은 장비 중 더 좋은 것 장착
    SLOT_ORDER.forEach(s=>{let best=null,bg=grade(s);R.inv.forEach(it=>{const d=T.itemDef(it.k);if(d.slot===s&&(s!=='weapon'||d.cls===cls)&&d.g>bg){bg=d.g;best=it}});if(best)R.eq[s]=best.u});
+   // 체력 0이면 싸울 수 없으므로 어떤 유형이든 여관에 간다 (코인이 모자라면 공짜)
+   if(R.hp<=0){if(S.coins>=10)spendC(10,'inn');R.hp=ps().maxHp}
    if(TY.noShop){if(TY.nudge&&R.hp<ps().maxHp*.4){if(S.coins>=10)spendC(10,'inn');R.hp=ps().maxHp}return}
    // 여관: 체력 60% 아래면 쉼 (코인이 모자라면 공짜)
    if(R.hp<ps().maxHp*.6){if(S.coins>=10)spendC(10,'inn');R.hp=ps().maxHp}
@@ -70,7 +73,7 @@ function SIM(cfg){
     if(blo>bhi){blo=lo;bhi=hi}
     const p=ps(),ev=r()*100<p.eva,buff=R.defBuff>0,d=Math.max(1,m.atk-p.def-(buff?5:0));if(buff)R.defBuff--;cnt++;
     if(!ev){R.hp=Math.max(0,R.hp-d);dmgSum+=d;if(cls==='tao'&&R.hp>0)R.hp=Math.min(p.maxHp,R.hp+2+Math.floor(R.lv/3))}
-    if(R.hp<=0){X.def++;X.dmg+=dmgSum;X.cnt+=cnt;X.pot+=pot;R.hp=Math.max(1,Math.round(p.maxHp*.3));return false}}}
+    if(R.hp<=0){X.def++;X.dmg+=dmgSum;X.cnt+=cnt;X.pot+=pot;R.hp=0;return false}}} // 지면 체력 0 그대로 (회복은 여관·물약으로만)
   while(R.cleared<100&&fights<cfg.maxFights){
    if(today>=cfg.perDay)newDay();
    town();
@@ -102,8 +105,8 @@ if(require.main===module)(async()=>{const port=8797,srv=await serve(port);let R;
  `- 하루 = 전투 ${cfg.perDay}번 + 학습 미니게임 ${cfg.mini}판. 진 단계를 2번 연속 지면 바로 앞 단계를 ${cfg.farm}번 사냥(레벨·코인 모으기)\n`+
  `- 플레이어 유형: **효율적** = 범위 가운데 숫자를 고름(이분 탐색), **일반** = 가운데 근처를 대충 고름, **초보** = 범위 안 아무 숫자, 힌트를 20% 무시(같은 실수 반복), **무관심** = 초보처럼 고르고 상점·여관·물약을 전혀 쓰지 않음(가장 나쁜 경우), **무관심 + 안내** = 무관심과 같지만 전투 전 '체력 낮음' 안내(40% 아래)를 따라 여관만 감\n`+
  `- 마을 행동: 체력 60% 아래면 여관, 열린 등급 중 살 수 있는 가장 좋은 장비 구매(물약 값은 남김), 체력 물약 3개 유지, 보스 앞 방어 물약. 전투 중 체력 35% 아래면 물약\n- 업적 코인은 넣지 않았어요 (작은 금액).\n\n`;
- md+=`## 요약 (평균)\n\n| 직업 | 유형 | 100단계 도달 | 막힌 단계 | 전투 수 | 날짜(일) | 최종 레벨 | 전직 | 물약 사용 | 최종 체력/방어/회피 |\n|---|---|---|---|---|---|---|---|---|---|\n`;
- Object.entries(byCT).forEach(([k,a])=>{const [c,t]=k.split('|');const ok=a.filter(x=>x.cleared>=100).length;md+=`| ${CN[c]} | ${TN[t]} | ${ok}/${a.length} | ${a.filter(x=>x.stuck).map(x=>x.stuck).join(', ')||'-'} | ${f0(mean(a.map(x=>x.fights)))} | ${f0(mean(a.map(x=>x.days)))} | ${f1(mean(a.map(x=>x.lv)))} | ${f1(mean(a.map(x=>x.job)))} | ${f0(mean(a.map(x=>x.potUsed)))} | ${f0(mean(a.map(x=>x.final.maxHp)))} / ${f0(mean(a.map(x=>x.final.def)))} / ${f0(mean(a.map(x=>x.final.eva)))}% |\n`});
+ md+=`## 요약 (평균)\n\n사냥 1번에 모험 별 ${HUNT}개를 쓴다. '필요한 모험 별'은 전투 수 × ${HUNT}, '미니게임 판 수'는 한 판에 평균 별 ${AVG_STAR}개를 받는다고 본 값이다.\n\n| 직업 | 유형 | 100단계 도달 | 막힌 단계 | 전투 수 | 필요한 모험 별 | 미니게임 판 수 | 날짜(일) | 최종 레벨 | 전직 | 물약 사용 | 최종 체력/방어/회피 |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n`;
+ Object.entries(byCT).forEach(([k,a])=>{const [c,t]=k.split('|');const ok=a.filter(x=>x.cleared>=100).length;md+=`| ${CN[c]} | ${TN[t]} | ${ok}/${a.length} | ${a.filter(x=>x.stuck).map(x=>x.stuck).join(', ')||'-'} | ${f0(mean(a.map(x=>x.fights)))} | ${f0(mean(a.map(x=>x.fights))*HUNT)} | ${f0(mean(a.map(x=>x.fights))*HUNT/AVG_STAR)} | ${f0(mean(a.map(x=>x.days)))} | ${f1(mean(a.map(x=>x.lv)))} | ${f1(mean(a.map(x=>x.job)))} | ${f0(mean(a.map(x=>x.potUsed)))} | ${f0(mean(a.map(x=>x.final.maxHp)))} / ${f0(mean(a.map(x=>x.final.def)))} / ${f0(mean(a.map(x=>x.final.eva)))}% |\n`});
  md+=`\n## 지역별 (모든 직업 평균)\n\n공격 횟수 = 한 번 이길 때까지 고른 숫자 수, 반격 피해 = 이긴 전투 한 번에 받은 피해 합, 패배 확률 = 그 지역 전투 중 진 비율\n\n`;
  ['efficient','normal','beginner','careless','nudged'].forEach(t=>{const a=res.filter(x=>x.type===t);md+=`### ${TN[t]}\n\n| 지역 | 단계 | 공격 횟수 | 반격 1번 피해 | 전투당 반격 피해 | 패배 확률 | 전투당 물약 | 첫 클리어 레벨 | 첫 클리어까지 전투 수 |\n|---|---|---|---|---|---|---|---|---|\n`;
   regions.forEach(([a0,b0],ri)=>{const S=[];a.forEach(x=>x.st.slice(a0-1,b0).forEach(s=>S.push(s)));const att=S.reduce((q,s)=>q+s.att,0),def=S.reduce((q,s)=>q+s.def,0),wins=S.reduce((q,s)=>q+s.wins,0);
