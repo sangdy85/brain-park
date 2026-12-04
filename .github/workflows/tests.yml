@@ -1,0 +1,28 @@
+name: tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright
+        run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Data generators and checks
+        run: |
+          node tools/gen-detective.js
+          git diff --exit-code learn/data/detective.js
+          node tools/assets.js --check
+      - run: node tests/assets.test.js
+      - run: node tests/rewards.test.js
+      - run: node tests/rpg.test.js
+      - run: node tests/detective.test.js
