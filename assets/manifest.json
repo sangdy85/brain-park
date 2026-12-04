@@ -127,8 +127,33 @@
    ],
    "transparent": true,
    "name": "검사",
-   "usedFor": "전투·마을·캐릭터 화면 영웅",
-   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Full-body SD (chibi, big head) hero character for a math RPG: a child swordsman in a red tunic. Class: 검사. 체력과 방어력이 가장 높아요. Facing right, standing idle pose, feet at the bottom center of the canvas. Hands empty: draw NO weapon, NO shield and NO cape, because the game draws the weapon (by equipment grade and weapon skin), shield, cape and pet as separate layers on top. Keep the front hand open near the chest at about 55% width and 40% height so the weapon layer lines up. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+   "usedFor": "전투·마을·캐릭터 화면 영웅 (기본 몸 레이어. 망토·갑옷·투구·장갑·신발·무기·방패·외형·펫·이펙트는 앱이 위에 겹쳐 그림)",
+   "anchors": {
+    "headCenter": [
+     120,
+     92
+    ],
+    "headRadius": 54,
+    "torso": [
+     [
+      88,
+      144
+     ],
+     [
+      158,
+      220
+     ]
+    ],
+    "frontHand": [
+     144,
+     196
+    ],
+    "feet": [
+     120,
+     260
+    ]
+   },
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Full-body SD (chibi, big head) hero character for a math RPG: a child swordsman in a red tunic. Class: 검사. 체력과 방어력이 가장 높아요. Facing right, standing idle pose, feet at the bottom center of the canvas. Hands empty: draw NO weapon, NO shield and NO cape, because the game draws the weapon (by equipment grade and weapon skin), shield, cape and pet as separate layers on top. Plain simple clothes and bare head (no helmet), because armor, helmet, gloves and boots are also drawn on top by the game. Layout on the 240x260 canvas: head centered at x=120, y=92 with a radius of about 54 px; torso from y=144 to y=220 and x=88 to 158; front hand open at x=144, y=196; feet touching the bottom edge at x=120. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
   },
   {
    "id": "hero.mage",
@@ -141,8 +166,33 @@
    ],
    "transparent": true,
    "name": "마법사",
-   "usedFor": "전투·마을·캐릭터 화면 영웅",
-   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Full-body SD (chibi, big head) hero character for a math RPG: a child mage in a blue robe and purple pointed wizard hat. Class: 마법사. 원소 마법 · 경험치 +15%. Facing right, standing idle pose, feet at the bottom center of the canvas. Hands empty: draw NO weapon, NO shield and NO cape, because the game draws the weapon (by equipment grade and weapon skin), shield, cape and pet as separate layers on top. Keep the front hand open near the chest at about 55% width and 40% height so the weapon layer lines up. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+   "usedFor": "전투·마을·캐릭터 화면 영웅 (기본 몸 레이어. 망토·갑옷·투구·장갑·신발·무기·방패·외형·펫·이펙트는 앱이 위에 겹쳐 그림)",
+   "anchors": {
+    "headCenter": [
+     120,
+     92
+    ],
+    "headRadius": 54,
+    "torso": [
+     [
+      88,
+      144
+     ],
+     [
+      158,
+      220
+     ]
+    ],
+    "frontHand": [
+     144,
+     196
+    ],
+    "feet": [
+     120,
+     260
+    ]
+   },
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Full-body SD (chibi, big head) hero character for a math RPG: a child mage in a blue robe and purple pointed wizard hat. Class: 마법사. 원소 마법 · 경험치 +15%. Facing right, standing idle pose, feet at the bottom center of the canvas. Hands empty: draw NO weapon, NO shield and NO cape, because the game draws the weapon (by equipment grade and weapon skin), shield, cape and pet as separate layers on top. Plain simple clothes and bare head (no helmet), because armor, helmet, gloves and boots are also drawn on top by the game. Layout on the 240x260 canvas: head centered at x=120, y=92 with a radius of about 54 px; torso from y=144 to y=220 and x=88 to 158; front hand open at x=144, y=196; feet touching the bottom edge at x=120. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
   },
   {
    "id": "hero.tao",
@@ -155,8 +205,33 @@
    ],
    "transparent": true,
    "name": "도사",
-   "usedFor": "전투·마을·캐릭터 화면 영웅",
-   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Full-body SD (chibi, big head) hero character for a math RPG: a child Taoist sage in white and blue robes. Class: 도사. 반격을 받으면 체력 회복 · 물약 효과 +20%. Facing right, standing idle pose, feet at the bottom center of the canvas. Hands empty: draw NO weapon, NO shield and NO cape, because the game draws the weapon (by equipment grade and weapon skin), shield, cape and pet as separate layers on top. Keep the front hand open near the chest at about 55% width and 40% height so the weapon layer lines up. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+   "usedFor": "전투·마을·캐릭터 화면 영웅 (기본 몸 레이어. 망토·갑옷·투구·장갑·신발·무기·방패·외형·펫·이펙트는 앱이 위에 겹쳐 그림)",
+   "anchors": {
+    "headCenter": [
+     120,
+     92
+    ],
+    "headRadius": 54,
+    "torso": [
+     [
+      88,
+      144
+     ],
+     [
+      158,
+      220
+     ]
+    ],
+    "frontHand": [
+     144,
+     196
+    ],
+    "feet": [
+     120,
+     260
+    ]
+   },
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Full-body SD (chibi, big head) hero character for a math RPG: a child Taoist sage in white and blue robes. Class: 도사. 반격을 받으면 체력 회복 · 물약 효과 +20%. Facing right, standing idle pose, feet at the bottom center of the canvas. Hands empty: draw NO weapon, NO shield and NO cape, because the game draws the weapon (by equipment grade and weapon skin), shield, cape and pet as separate layers on top. Plain simple clothes and bare head (no helmet), because armor, helmet, gloves and boots are also drawn on top by the game. Layout on the 240x260 canvas: head centered at x=120, y=92 with a radius of about 54 px; torso from y=144 to y=220 and x=88 to 158; front hand open at x=144, y=196; feet touching the bottom edge at x=120. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
   },
   {
    "id": "hero.archer",
@@ -169,8 +244,33 @@
    ],
    "transparent": true,
    "name": "궁수",
-   "usedFor": "전투·마을·캐릭터 화면 영웅",
-   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Full-body SD (chibi, big head) hero character for a math RPG: a child archer in green with a hood. Class: 궁수. 반격을 잘 피해요 (회피율 최고). Facing right, standing idle pose, feet at the bottom center of the canvas. Hands empty: draw NO weapon, NO shield and NO cape, because the game draws the weapon (by equipment grade and weapon skin), shield, cape and pet as separate layers on top. Keep the front hand open near the chest at about 55% width and 40% height so the weapon layer lines up. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+   "usedFor": "전투·마을·캐릭터 화면 영웅 (기본 몸 레이어. 망토·갑옷·투구·장갑·신발·무기·방패·외형·펫·이펙트는 앱이 위에 겹쳐 그림)",
+   "anchors": {
+    "headCenter": [
+     120,
+     92
+    ],
+    "headRadius": 54,
+    "torso": [
+     [
+      88,
+      144
+     ],
+     [
+      158,
+      220
+     ]
+    ],
+    "frontHand": [
+     144,
+     196
+    ],
+    "feet": [
+     120,
+     260
+    ]
+   },
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Full-body SD (chibi, big head) hero character for a math RPG: a child archer in green with a hood. Class: 궁수. 반격을 잘 피해요 (회피율 최고). Facing right, standing idle pose, feet at the bottom center of the canvas. Hands empty: draw NO weapon, NO shield and NO cape, because the game draws the weapon (by equipment grade and weapon skin), shield, cape and pet as separate layers on top. Plain simple clothes and bare head (no helmet), because armor, helmet, gloves and boots are also drawn on top by the game. Layout on the 240x260 canvas: head centered at x=120, y=92 with a radius of about 54 px; torso from y=144 to y=220 and x=88 to 158; front hand open at x=144, y=196; feet touching the bottom edge at x=120. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
   },
   {
    "id": "mon.goblin",

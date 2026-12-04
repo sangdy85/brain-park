@@ -64,6 +64,14 @@ const JPG=Buffer.from('ffd8ffe000104a46494600010100000100010000ffc0000b080040004
   check(hero.cape>30,'그림 + 별빛 망토 '+hero.capeRaw);
   check(hero.wskin>20&&hero.wskinPlain===0,'그림 + 무기 스킨 '+hero.wskin);
   check(hero.glow>50,'그림 + 황금 갑옷 빛 '+hero.glow);
+  // 13개 레이어가 그림 에셋과 함께 각각 독립적으로 그려지는지 (only로 한 레이어씩)
+  const layers=await p.evaluate(()=>{const D=__bpT.itemDef;const eq={weapon:D('weapon:sword:3'),armor:D('armor:3'),helm:D('helm:3'),shield:D('shield:3'),gloves:D('gloves:3'),boots:D('boots:3'),neck:D('neck:3'),ring:D('ring:3')};
+   const res={};for(const L of __bpT.HERO_LAYERS){const cv=document.createElement('canvas');cv.width=cv.height=300;const c=cv.getContext('2d');c.translate(150,250);
+    const look=L==='cape'?{skin:{id:'skin1'}}:{pet:{id:'pet1'},skin:{id:'skin2'},wskin:{id:'wsk2'}};
+    __bpT.drawHero(c,{cls:'sword',eq,job:5,t:1,act:L==='atkFx'?'atk':L==='status'?'hurt':'idle',k:.5,look,shadow:true,low:true,buff:true,only:[L]});
+    let n=0;const d=c.getImageData(0,0,300,300).data;for(let i=3;i<d.length;i+=4)if(d[i]>0)n++;res[L]=n}return res});
+  const emptyL=Object.entries(layers).filter(([k,n])=>k!=='shieldBack'&&n<20).map(([k])=>k);
+  check(Object.keys(layers).length===15&&!emptyL.length&&layers.shieldBack===0,'레이어별 그리기 '+JSON.stringify(layers));
   // 캐릭터 화면도 오류 없이 그려지는지 (꾸미기 장착 상태)
   await p.evaluate(()=>{const S=__bpT.S;S.rpg.cls=S.rpg.cls||'sword';S.rpg.look={pet:'pet1',skin:'skin1',wskin:'wsk2'};__bpT.charScreen()});await p.waitForTimeout(400);
   // (3) 오프라인
