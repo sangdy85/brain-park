@@ -8,12 +8,14 @@ const imgHtml=w=>{const a=`en.${w.id.slice(3)}`;
  return LEARN.hasAsset(a)?LEARN.img(a,fb):fb};
 LEARN.enImg=imgHtml;
 function question(w){
- const pool=W().filter(x=>x.id!==w.id&&x.ko!==w.ko&&x.sentence===w.sentence);
+ const syn=new Set(w.syn||[]);
+ const pool=W().filter(x=>x.id!==w.id&&x.ko!==w.ko&&x.sentence===w.sentence&&!(x.syn||[]).some(g=>syn.has(g)));
  let same=pool.filter(x=>x.cat===w.cat&&x.age<=w.age+1);if(same.length<3)same=pool.filter(x=>x.age<=w.age+1);
  const dis=shuffle(same.slice()).slice(0,3);
  const pic=imgHtml(w);
  return {id:w.id,type:'mc',tag:w.cat,
-  img:pic||(w.sentence?'':`<span class="lmean"><small>${esc(w.cat)}</small>${esc(w.ko)}</span>`),
+  // 실제 그림이 아직 없는 단어(546개)는 뜻 카드로 내고 '그림 준비 중'(임시 상태)을 표시한다
+  img:pic||(w.sentence?'<span class="ltemp">🖼️ 그림 준비 중</span>':`<span class="lmean"><small>${esc(w.cat)}</small>${esc(w.ko)}<span class="ltemp">🖼️ 그림 준비 중</span></span>`),temp:!pic,
   prompt:pic?'그림에 알맞은 영어 단어는?':w.sentence?`“<b>${esc(w.ko)}</b>”를 영어로 하면?`:`“${esc(w.ko)}”를 영어로 하면?`,
   ask:pic?'그림에 알맞은 영어 단어를 골라요.':`${w.ko}, 영어로 무엇일까요?`,
   choices:shuffle([w].concat(dis)).map(x=>({t:esc(x.word),v:x.id})),answer:w.id,answerText:w.word,

@@ -88,9 +88,9 @@ const JPG=Buffer.from('ffd8ffe000104a46494600010100000100010000ffc0000b080040004
   await p.evaluate(async()=>{await navigator.serviceWorker.ready});await p.waitForTimeout(1200);
   await p.reload();await p.waitForTimeout(1000);// 서비스 워커가 페이지를 맡은 뒤 다시 본다
   await p.evaluate(async()=>{await BP_LOAD.want(['en.dog','mon.goblin'])});await p.waitForTimeout(800);
-  const cached=await p.evaluate(async()=>{const ks=await caches.keys();const app=await caches.open(ks.find(k=>k.startsWith('v9')));const run=await caches.open('bp-img');
+  const cached=await p.evaluate(async()=>{const ks=await caches.keys();const app=await caches.open(ks.find(k=>!k.startsWith('bp-img')));const run=await caches.open('bp-img');
    return {ks,app:(await app.keys()).map(r=>new URL(r.url).pathname),run:(await run.keys()).map(r=>new URL(r.url).pathname)}});
-  check(cached.ks.some(k=>/^v9-/.test(k)),'앱 캐시 이름 '+cached.ks);
+  const SWV=fs.readFileSync(path.join(ROOT,'sw.js'),'utf8').match(/VERSION='([^']+)'/)[1];check(cached.ks.includes(SWV),'앱 캐시 이름 '+cached.ks+' / sw.js '+SWV);
   check(cached.app.includes('/rpg/world.js')&&cached.app.includes('/assets/loader.js')&&!cached.app.some(u=>/\.(png|webp)$/.test(u)&&u.startsWith('/assets/')),'앱 캐시에 그림을 미리 넣지 않음 '+cached.app.filter(u=>u.startsWith('/assets')));
   check(cached.run.includes('/assets/english/en-dog.png')&&!cached.run.includes('/assets/science/sci-sci-01.png'),'본 그림만 캐시 '+cached.run);
   await ctx.setOffline(true);await p.reload();await p.waitForTimeout(800);

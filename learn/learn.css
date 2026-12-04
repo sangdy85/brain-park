@@ -111,6 +111,7 @@ details summary{cursor:pointer;font-family:'Jua';font-size:17px;padding:4px 0}
 input[type=range]{width:min(220px,45vw);accent-color:#7b5cff}
 .lim{max-width:100%}
 .bpa{display:contents}
+.ltemp{display:block;margin-top:4px;font-size:12px;font-weight:400;color:#8a7fa8;letter-spacing:0}
 /* memory */
 .lmemth .tabs{justify-content:center}
 .lmemwrap{display:grid;gap:8px}
@@ -242,7 +243,7 @@ body.calm .lde,body.calm .ldd{animation:none}
 .lhb{container-type:inline-size;position:relative;width:100%;aspect-ratio:4/3;border:4px solid var(--ink);border-radius:18px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:crosshair;background-size:cover;background-position:center;box-shadow:0 6px 0 var(--ink)}
 .lhdeco{position:absolute;inset:0;pointer-events:none}
 .lhi{position:absolute;font-size:calc(var(--s) * 1cqw);line-height:1;pointer-events:none;white-space:nowrap}
-.lhi .lim{width:calc(var(--s) * 1cqw);height:calc(var(--s) * 1cqw);object-fit:contain}
+.lhi .lim,.lhi img{display:block;width:calc(var(--s) * 1cqw);height:calc(var(--s) * 1cqw);object-fit:contain}
 .lhn{font-family:'Jua';color:var(--c);-webkit-text-stroke:.35cqw #fff;paint-order:stroke;font-size:calc(var(--s) * .9cqw)}
 .lhmarks{position:absolute;inset:0;pointer-events:none}
 .lhring,.lhhint{position:absolute;width:calc(var(--r) * 2cqw);height:calc(var(--r) * 2cqw);transform:translate(-50%,-50%);border-radius:50%;border:.8cqw solid #ff3d7f;box-shadow:0 0 0 .4cqw #fff}
