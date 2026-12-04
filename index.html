@@ -183,6 +183,10 @@ main{flex:1;width:100%;max-width:980px;margin:0 auto;padding:16px max(4vw,16px,e
 .confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall 1.8s ease-in forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 .rest{position:fixed;inset:0;background:rgba(43,33,64,.55);display:grid;place-items:center;padding:16px;z-index:9}
+.lock .box h3{margin:0;font-family:Jua,system-ui;font-size:24px;font-weight:400}
+.lock .box p{margin:0}
+.lock input{font-size:26px;letter-spacing:10px;text-align:center;padding:10px 14px;border:3px solid var(--ink);border-radius:16px;background:var(--paper);width:200px}
+.lock .err{color:#d6336c;min-height:1.5em;font-size:15px}
 .rest .box{background:var(--bg);border:4px solid var(--ink);border-radius:26px;padding:24px;max-width:420px;display:grid;justify-items:center;gap:14px;text-align:center}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -210,6 +214,7 @@ main{flex:1;width:100%;max-width:980px;margin:0 auto;padding:16px max(4vw,16px,e
   </header>
   <main id="view"></main>
 </div>
+<div class="rest lock" id="lock" hidden role="dialog" aria-modal="true" aria-label="부모님 확인"><div class="box" id="lockBox"></div></div>
 <div class="rest" id="rest" hidden>
   <div class="box">
     <svg class="owl big" viewBox="0 0 100 100" aria-hidden="true"><use href="#owl"/></svg>
@@ -318,13 +323,56 @@ function home(){
  const all=KS.every(k=>R(k).used>=STAGES);
  view.innerHTML=`<div class="say">${owl()}<div class="bubble">${all?`${esc(S.name)}, 오늘 놀이를 모두 마쳤어! 결과를 볼까?`:`안녕, ${esc(S.name)}! 놀이마다 스테이지가 10개 있어. 끝까지 하면 별 1개, 성공 2개, 아주 잘하면 3개!`}</div></div>
  <div class="tiles">${KS.map(k=>{const r=R(k),done=r.used>=STAGES;return `<button class="tile${done?' done':''}" data-g="${k}" style="--c:${G[k].c}">${done?'<span class="badge">완료</span>':''}${ART[k]}<span class="area">${G[k].area}</span><b>${G[k].name}</b><span class="lv">난이도 ${r.lv}단계 · 스테이지 ${Math.min(r.used+1,STAGES)}/10</span>${stgRow(k)}</button>`}).join('')}</div>
- <div class="homefoot">${all?'<button class="go" id="final">오늘의 결과 보기</button>':`<span class="chip">오늘 모은 별 ★ ${todayStars()} / 120</span>`}<button class="small" id="who">이름·나이 바꾸기</button></div>`;
+ <div class="homefoot">${all?'<button class="go" id="final">오늘의 결과 보기</button>':`<span class="chip">오늘 모은 별 ★ ${todayStars()} / 120</span>`}<span><button class="small" id="who">이름·나이 바꾸기</button><button class="small" id="reset">기록 초기화</button></span></div>`;
  view.onclick=e=>{
   const t=e.target.closest('.tile');
   if(t){const k=t.dataset.g;if(R(k).used>=STAGES){say('이 놀이는 오늘 다 했어요. 다른 놀이를 골라봐!');shake(t);return}go(()=>brief(k));return}
   if(e.target.closest('#final'))go(final);
   if(e.target.closest('#who'))go(setup);
+  if(e.target.closest('#reset'))resetLock();
  };
+}
+
+/* ---------- parent password + reset ---------- */
+const PKEY='brainpark-pin';
+const getPin=()=>{try{return localStorage.getItem(PKEY)||''}catch(e){return ''}};
+const setPin=p=>{try{localStorage.setItem(PKEY,p)}catch(e){}};
+let lockFails=0,lockUntil=0;
+function resetLock(){
+ const lk=$('#lock'),bx=$('#lockBox');
+ const close=()=>{lk.hidden=true;bx.innerHTML='';lk.onclick=null;bx.onclick=bx.onkeydown=null};
+ const pinIn=(id,ph)=>`<input id="${id}" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="${ph}">`;
+ const val=id=>($('#'+id).value||'').trim();
+ const err=t=>{$('#lockErr').textContent=t;shake($('#lockBox'))};
+ const show=(html,ok,first)=>{bx.innerHTML=html;lk.hidden=false;const f=first&&$('#'+first);if(f)f.focus();
+  bx.onclick=e=>{if(e.target.closest('#lockNo'))close();else if(e.target.closest('#lockOk'))ok();else if(e.target.closest('#lockChg'))makeStep(true)};
+  bx.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')ok();if(e.key==='Escape')close()}};
+ lk.onclick=e=>{if(e.target===lk)close()};
+ const btns=(ok,no='취소')=>`<div class="row"><button class="go" id="lockOk">${ok}</button><button class="go alt" id="lockNo">${no}</button></div>`;
+ function makeStep(change){
+  show(`<h3>🔒 ${change?'새 비밀번호 정하기':'부모님 비밀번호 만들기'}</h3><p>${change?'':'기록 초기화는 부모님만 할 수 있어요. '}숫자 4자리 비밀번호를 정해 주세요.</p>${pinIn('p1','숫자 4자리')}${pinIn('p2','한 번 더')}<div class="err" id="lockErr"></div>${btns(change?'바꾸기':'만들기')}`,()=>{
+   const a=val('p1'),b=val('p2');
+   if(!/^\d{4}$/.test(a))return err('숫자 4자리를 넣어 주세요.');
+   if(a!==b)return err('두 번 넣은 비밀번호가 서로 달라요.');
+   setPin(a);if(change){bx.innerHTML='<h3>비밀번호를 바꿨어요</h3>'+btns('좋아요','닫기');bx.onclick=()=>close()}else confirmStep();
+  },'p1');
+ }
+ function askStep(){
+  show(`<h3>🔒 부모님 확인</h3><p>기록을 지우려면 부모님 비밀번호를 넣어 주세요.</p>${pinIn('p1','••••')}<div class="err" id="lockErr"></div>${btns('확인')}`,()=>{
+   const wait=Math.ceil((lockUntil-Date.now())/1000);
+   if(wait>0)return err(`${wait}초 뒤에 다시 해 주세요.`);
+   if(val('p1')===getPin()){lockFails=0;confirmStep();return}
+   lockFails++;$('#p1').value='';
+   if(lockFails>=5){lockFails=0;lockUntil=Date.now()+60e3;return err('5번 틀렸어요. 1분 뒤에 다시 해 주세요.')}
+   err('비밀번호가 달라요.');
+  },'p1');
+ }
+ function confirmStep(){
+  show(`<h3>정말 기록을 지울까요?</h3><p>이름, 나이, 난이도, 모은 별이 모두 지워지고 처음부터 다시 시작해요. 되돌릴 수 없어요.</p><div class="err" id="lockErr"></div>${btns('모두 지우기','그만두기')}<button class="small" id="lockChg">비밀번호 바꾸기</button>`,()=>{
+   S={name:'',age:0,sound:S.sound,day:'',run:{},carry:{}};save();close();go(setup);say('기록을 모두 지웠어요. 처음부터 다시 시작해요!');
+  });
+ }
+ getPin()?askStep():makeStep(false);
 }
 
 /* ---------- mission brief ---------- */
