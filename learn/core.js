@@ -162,12 +162,16 @@ const REWARDS=[
  {id:'t10',n:'새싹 탐험가',k:'칭호',need:10,ic:'🌱'},{id:'pet1',n:'아기 부엉이 펫',k:'펫',need:25,ic:'🦉'},
  {id:'t50',n:'지혜의 기사',k:'칭호',need:50,ic:'🛡️'},{id:'skin1',n:'별빛 망토',k:'캐릭터 외형',need:80,ic:'✨'},
  {id:'t120',n:'학습 왕국의 용사',k:'칭호',need:120,ic:'👑'},{id:'wsk1',n:'무지개 무기 스킨',k:'무기 스킨',need:180,ic:'🌈'},
- {id:'fx1',n:'황금 별 스킬 이펙트',k:'스킬 이펙트',need:250,ic:'🌟'},{id:'pet2',n:'아기 용 펫',k:'펫',need:330,ic:'🐉'}
+ {id:'fx1',n:'황금 별 스킬 이펙트',k:'스킬 이펙트',need:250,ic:'🌟'},{id:'pet2',n:'아기 용 펫',k:'펫',need:330,ic:'🐉'},
+ {id:'pet3',n:'아기 유니콘 펫',k:'펫',need:450,ic:'🦄'},{id:'skin2',n:'용사의 황금 갑옷',k:'캐릭터 외형',need:550,ic:'🥇'},{id:'wsk2',n:'불꽃 무기 스킨',k:'무기 스킨',need:650,ic:'🔥'},
+ {id:'fx2',n:'무지개 스킬 이펙트',k:'스킬 이펙트',need:800,ic:'🌈'},{id:'t1000',n:'두뇌 놀이터의 전설',k:'칭호',need:1000,ic:'🏆'}
 ];
 LEARN.REWARDS=REWARDS;
 function checkRewards(){const d=st(),tot=LEARN.totalStars(),neu=[];REWARDS.forEach(r=>{if(tot>=r.need&&!d.rew[r.id]){d.rew[r.id]=Date.now();neu.push(r)}});
  defs().forEach(def=>{const id='m_'+def.id;if(!d.rew[id]&&gameStars(def)>=gameMax(def)&&gameMax(def)>0){d.rew[id]=Date.now();neu.push({id,n:`${def.area} 마스터`,k:'칭호',ic:'🏅'})}});return neu}
-LEARN.rewardList=()=>{const d=st();return REWARDS.map(r=>({...r,got:!!d.rew[r.id]})).concat(defs().filter(def=>d.rew['m_'+def.id]).map(def=>({n:`${def.area} 마스터`,k:'칭호',ic:'🏅',got:true})))};
+LEARN.rewardList=()=>{const d=st();return REWARDS.map(r=>({...r,got:!!d.rew[r.id]})).concat(defs().filter(def=>d.rew['m_'+def.id]).map(def=>({id:'m_'+def.id,n:`${def.area} 마스터`,k:'칭호',ic:'🏅',got:true})))};
+/* RPG 꾸미기: 보상 종류 → 꾸미기 칸. 외형만 바꾸고 능력치·공격 숫자는 바꾸지 않는다 */
+LEARN.REWARD_SLOT={'칭호':'title','펫':'pet','캐릭터 외형':'skin','무기 스킨':'wskin','스킬 이펙트':'fx'};
 
 /* ---------- 허브 ---------- */
 const AREA_ART={
@@ -339,7 +343,7 @@ function resultScreen(ctx,res,stars,o){
   <div class="bubble">${res.detail||''}${stars===0&&!ctx.review?'<br>괜찮아! 실패해도 코인은 그대로야. 다시 하면 그림이 바뀌어요.':''}</div>
   ${o.lines.length?`<div class="lvchange">${o.lines.map(esc).join('<br>')}</div>`:''}
   ${o.unlocked?`<div class="lunlock"><span class="lk">🔓</span> ${ctx.L+1}단계가 열렸어요!</div>`:''}
-  ${o.neu.map(x=>`<div class="lunlock">${x.ic} 새 ${esc(x.k)}: <b>${esc(x.n)}</b></div>`).join('')}
+  ${o.neu.map(x=>`<div class="lunlock">${x.ic} 새 ${esc(x.k)}: <b>${esc(x.n)}</b> <small>(수학 몬스터 RPG 인벤토리에서 꾸밀 수 있어요)</small></div>`).join('')}
   ${o.ok?'':'<div class="lvchange" style="background:#ffdcdc">저장이 잘 안 됐어요. 저장 공간을 확인해 주세요.</div>'}
   ${ctx.review?'':`<p class="note2">이 ${def.units>1?'스테이지':'단계'} 최고 기록 ★${g.best[ctx.key]||0} · ${esc(r.why)}</p>`}
   <div class="row">${ctx.review?'':`<button class="go${stars<3?'':' alt'}" id="lagain">${stars===0?'다시 도전':'한 번 더'}</button>`}${nextBtn(ctx)}<button class="go alt" id="lmap">지도로</button></div></section>`;
