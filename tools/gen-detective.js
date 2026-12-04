@@ -283,6 +283,50 @@ for(let i=0;i<10;i++){let ok=false,c,ws,at,ai,G;
   why:`${G.time}시, ${G.shop[0]}, ${G.glitter?'반짝이 손':'깨끗한 손'} — 세 가지가 모두 맞는 친구는 ${ws[ai].n}뿐이에요.`,
   wrong:ws.map((w,k)=>{if(k===ai)return '';const x=at[k];return x.time!==G.time?`${eun(w.n)} ${x.time}시에 왔어요. 카드의 시간과 달라요.`:x.shop!==G.shop?`${eun(w.n)} ${x.shop[0]}에 다녀왔어요. 리본의 가루와 달라요.`:`${w.n}의 손 흔적이 상자 뚜껑과 달라요.`})})}
 
+/* ---------- 추가 사건 200개 (tools/det-extra/*.js, 사람이 직접 쓴 사건) ----------
+   기존 150개 뒤에 붙인다. 단계마다 기존 번호(01~10) 다음 번호(11~)를 이어서 쓰므로 기존 사건 id와 학습 기록은 그대로다. */
+const ORIG=cases.length;const extra=[];let fam=null;
+const toP=([n,e,say])=>({n,e,say}),toE=([e,n,desc])=>({n,e,desc});
+const X={
+ family(name,goal,type){fam={name,goal,type}},
+ c(o){if(!fam)throw new Error('family 먼저');const kind=o.kind||'mc';
+  const base={family:fam.name,L:o.L,kind,title:o.t,scene:o.sc,client:{n:o.c[0],e:o.c[1]},request:o.req,intro:o.intro,people:(o.pp||[]).map(toP),evidence:(o.ev||[]).map(e=>e.length===3?toE(e):e),
+   need:o.need.split(' '),q:o.q,hints:o.h,why:o.why,goal:fam.goal,type:fam.type,_src:o};
+  if(kind==='order'){base.items=o.items;extra.push(base);return}
+  // 보기 순서 섞기: 작성할 때 ch[0]이 정답, wr[i]는 ch[i+1]의 오답 해설
+  if(!o.ch||!o.wr||o.wr.length!==o.ch.length-1)throw new Error('보기/오답 해설 수: '+o.t);
+  const pairs=o.ch.map((t,i)=>({t,w:i?o.wr[i-1]:''}));const ord=sh(pairs);
+  base.choices=ord.map(p=>p.t);base.answer=ord.findIndex(p=>p===pairs[0]);base.wrong=ord.map(p=>p.w);extra.push(base)},
+ // 보물 지도: 출발점과 이동을 따라 도착 칸을 계산해서 정답을 정한다
+ mapCase(m){const D={'오른쪽':[1,0],'왼쪽':[-1,0],'위쪽':[0,-1],'아래쪽':[0,1]};const st=m.pts.find(p=>p[3]===m.s);if(!st)throw new Error('출발점 '+m.t);
+  let [x,y]=st;const path=[];for(const [d,k] of m.mv){x+=D[d][0]*k;y+=D[d][1]*k;if(x<0||y<0||x>=m.n||y>=m.n)throw new Error('지도 밖 '+m.t);path.push([x,y])}
+  const end=m.pts.find(p=>p[0]===x&&p[1]===y);if(!end)throw new Error('도착 칸이 비어 있음 '+m.t);
+  if(new Set(m.pts.map(p=>p[0]+','+p[1])).size!==m.pts.length)throw new Error('칸 겹침 '+m.t);
+  const others=m.pts.filter(p=>p!==end&&p!==st);
+  // 오답 보기: 지나가는 길의 칸(중간 지점)을 먼저, 그다음 가까운 칸
+  const dist=p=>Math.min(...path.map(([a,b])=>Math.abs(a-p[0])+Math.abs(b-p[1])));others.sort((a,b)=>dist(a)-dist(b));const wrongs=others.slice(0,3);
+  const steps=m.mv.map(([d,k])=>`${d}으로 ${k}칸`.replace('쪽으로','쪽으로')).join(', ');
+  X.c({L:m.L,t:m.t,sc:m.sc,c:m.c,req:`${m.story} 지도대로 가면 어디에 도착할까요?`,intro:`${m.story} ${m.s}에서 출발해서 쪽지에 적힌 대로 한 칸씩 움직여요.`,
+   pp:[[m.c[0],m.c[1],`${m.s}에서 출발! 쪽지에 적힌 순서를 꼭 지켜야 해.`]],
+   ev:[['📜','쪽지',`${m.s}에서 출발 → ${steps}.`],{n:'지도',e:'🗺️',desc:'지도를 크게 볼 수 있어요. 위쪽이 북쪽이에요.',map:{n:m.n,cells:m.pts.map(p=>p.slice())}}],
+   need:'e0 e1',q:'도착하는 곳은 어디일까요?',ch:[end[3]].concat(wrongs.map(p=>p[3])),
+   h:[`지도에서 ${eul(m.s)} 먼저 찾아 손가락을 올려 봐.`,`첫 번째로 ${m.mv[0][0]}으로 ${m.mv[0][1]}칸 가면 어디일까?`],
+   why:`${m.s}에서 ${steps} 가면 ${end[3]}에 도착해요.`,
+   wr:wrongs.map(p=>path.slice(0,-1).some(([a,b])=>a===p[0]&&b===p[1])?`${eun(p[3])} 가는 길에 지나는 곳이에요. 끝까지 가야 해요.`:`${eun(p[3])} 쪽지대로 가면 도착하지 않아요. 한 칸씩 다시 세어 봐요.`)})},
+ // 여러 조건: 모든 조건을 만족하는 후보가 하나뿐인지, 조건마다 지워지는 후보가 있는지 검사
+ condCase(o){const pass=o.cand.filter(c=>o.cond.every(k=>c[3][k[3]]));if(pass.length!==1)throw new Error('조건 정답 '+pass.length+'개: '+o.t);
+  o.cond.forEach(k=>{const rest=o.cond.filter(z=>z!==k);if(o.cand.filter(c=>rest.every(z=>c[3][z[3]])).length<2)throw new Error('필요 없는 조건 “'+k[2]+'”: '+o.t)});
+  const ans=pass[0];const others=o.cand.filter(c=>c!==ans);
+  X.c({L:o.L,t:o.t,sc:o.sc,c:o.c,req:o.req,intro:`후보는 ${o.cand.map(c=>c[0]).join(', ')}. 조건을 하나씩 확인해서 맞지 않는 후보를 지워 봐요.`,
+   pp:o.cond.map(k=>[k[0],k[1],k[2]]),ev:o.cand.map(c=>[c[1],c[0],c[2]]),need:o.cond.map((_,i)=>'p'+i).concat(o.cand.map((_,i)=>'e'+i)).join(' '),
+   q:o.q,ch:[ans[0]].concat(others.map(c=>c[0])),h:['조건을 하나씩 차례로 확인하며 맞지 않는 후보를 지워 봐.',`첫 조건 “${o.cond[0][2]}”에 맞지 않는 후보는?`],
+   why:`${ans[0]}: ${ans[2]} 조건 ${o.cond.length}가지를 모두 만족하는 후보는 이것 하나뿐이에요.`,
+   wr:others.map(c=>{const f=o.cond.find(k=>!c[3][k[3]]);return `${c[0]}: ${f[4]}.`})})}
+};
+fs.readdirSync(path.join(__dirname,'det-extra')).filter(f=>f.endsWith('.js')).sort().forEach(f=>require(path.join(__dirname,'det-extra',f))(X));
+extra.forEach(e=>{const L=e.L;const i=cases.filter(c=>c.L===L).length;delete e._src;
+ cases.push(Object.assign({id:`det-${String(L).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`,age:AGE(L)},e))});
+
 /* ---------- 검증 ---------- */
 const errs=[];const ids=new Set(),titles=new Set();
 cases.forEach(c=>{if(ids.has(c.id))errs.push('dup id '+c.id);ids.add(c.id);if(titles.has(c.title))errs.push('dup title '+c.title);titles.add(c.title);
@@ -295,7 +339,13 @@ cases.forEach(c=>{if(ids.has(c.id))errs.push('dup id '+c.id);ids.add(c.id);if(ti
  if((c.need||[]).length<2)errs.push(c.id+' 단서 부족');
  const txt=JSON.stringify(c);if(/undefined|NaN|\[object/.test(txt))errs.push(c.id+' 잘못된 글자 '+txt.match(/.{20}(undefined|NaN|\[object).{20}/));
 });
-for(let L=1;L<=15;L++){const n=cases.filter(c=>c.L===L).length;if(n!==10)errs.push(`단계 ${L} 사건 ${n}개`)}
+for(let L=1;L<=15;L++){const n=cases.filter(c=>c.L===L).length;if(n<10)errs.push(`단계 ${L} 사건 ${n}개`)}
+if(ORIG!==150)errs.push('기존 사건 수 '+ORIG);if(cases.length!==350)errs.push('전체 사건 수 '+cases.length);
+// 추가 사건: 질문·의뢰·해설 문장이 겹치지 않는지, 필수 단서가 질문 답과 연결되는지, 한국어 조사 실수 흔한 꼴
+const seen={};cases.forEach(c=>{['request','intro','why'].forEach(k=>{if(c.L&&c.id>'det'&&cases.indexOf(c)>=ORIG){const v=c[k];if(seen[v])errs.push(c.id+' '+k+' 겹침 '+seen[v]);seen[v]=c.id}})});
+cases.slice(ORIG).forEach(c=>{const t=JSON.stringify(c);if(/(을를|를을|이가|가이|은는|는은)\b/.test(t))errs.push(c.id+' 조사 확인');
+ if(c.kind==='order'&&new Set(c.items).size!==c.items.length)errs.push(c.id+' 순서 항목 중복');
+ if(!c.family)errs.push(c.id+' 유형 없음')});
 if(errs.length){console.error(errs.join('\n'));process.exit(1)}
 fs.writeFileSync(path.join(__dirname,'../learn/data/detective.js'),`/* 명탐정의 사건수첩 사건 ${cases.length}개 (tools/gen-detective.js가 만들고 검증함. 고칠 때는 생성기를 고친 뒤 다시 실행)
    사건: id, 단계(L), 권장 연령(age), 제목, 학습 목표(goal), 사건 유형(type), 의뢰인(client), 의뢰(request), 사건 소개(intro), 등장인물과 대사(people), 증거(evidence),
