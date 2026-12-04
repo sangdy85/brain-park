@@ -217,6 +217,7 @@ button.reg{cursor:pointer;color:inherit}.reg.sel{outline:3px solid #ffcf4a;outli
 .stats{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:16px}
 .stats dt{font-family:'Jua';color:var(--muted)}
 .stats dd{margin:0;font-family:'Jua'}
+.jobs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}.jcard{background:#fff;border-radius:16px;border:3px solid #e3dcf5;padding:8px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font-size:13px}.jcard canvas{width:110px;height:130px}.jcard.done{border-color:#5fd36a}.jcard.next{border-color:#ffcf4a;box-shadow:0 0 0 4px #fff3c4}.jcard small{color:#6a5f88}.jcard .jrw{color:#a0670a}.jst{font-weight:700}@media(max-width:620px){.jobs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sklist{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;font-size:12px;text-align:center}
 .sklist span{border:2px solid var(--ink);border-radius:10px;padding:2px;background:var(--paper)}
 .sklist span.off{opacity:.4;border-style:dashed}
@@ -634,18 +635,21 @@ function playShp(L){
 /* 직업: 기본 능력치, 레벨업 성장치, 직업별 스킬(공격력 1~10), 전직 이름(레벨 10/25/50/75/100) */
 const CLASSES={
  sword:{n:'검사',hp:120,def:3,eva:3,gHp:14,gDef:.5,gEva:0,trait:'체력과 방어력이 가장 높아요',
-  skills:['베기','찌르기','연속 베기','방패 치기','회전 베기','돌진 베기','검기 날리기','대지 가르기','섬광검','용사의 일격'],jobs:['검사','기사','성기사','검성','검황','전설의 용사']},
+  skills:['베기','찌르기','연속 베기','방패 치기','회전 베기','돌진 베기','검기 날리기','대지 가르기','섬광검','용사의 일격'],jobs:['초보 검사','기사','성기사','드래곤 나이트','제국의 수호자','전설의 검성']},
  mage:{n:'마법사',hp:80,def:1,eva:5,gHp:8,gDef:.25,gEva:.2,trait:'원소 마법 · 경험치 +15%',
-  skills:['불씨','물방울','바람 칼날','얼음 창','화염구','번개','눈보라','운석 조각','원소 폭발','메테오'],jobs:['마법사','위저드','아크메이지','대마법사','현자','마도왕']},
+  skills:['불씨','물방울','바람 칼날','얼음 창','화염구','번개','눈보라','운석 조각','원소 폭발','메테오'],jobs:['견습 마법사','원소술사','대마법사','아크메이지','천체 마법사','마법의 지배자']},
  tao:{n:'도사',hp:100,def:2,eva:5,gHp:10,gDef:.4,gEva:.1,trait:'반격을 받으면 체력 회복 · 물약 효과 +20%',
-  skills:['부적','기공파','풍뢰부','연꽃 손바닥','청룡부','뇌전부','태극권','백호참','봉황부','천지개벽'],jobs:['도사','도인','진인','신선','천사','태극 신선']},
+  skills:['부적','기공파','풍뢰부','연꽃 손바닥','청룡부','뇌전부','태극권','백호참','봉황부','천지개벽'],jobs:['수련 도사','영술사','현자','신선','천신 도사','신의 사도']},
  archer:{n:'궁수',hp:90,def:1,eva:15,gHp:9,gDef:.25,gEva:.5,trait:'반격을 잘 피해요 (회피율 최고)',
-  skills:['화살','쌍발 화살','독화살','불화살','얼음 화살','연속 사격','바람 화살','번개 화살','폭풍 사격','별똥별 화살'],jobs:['궁수','레인저','저격수','바람 궁수','신궁','별의 사수']}
+  skills:['화살','쌍발 화살','독화살','불화살','얼음 화살','연속 사격','바람 화살','번개 화살','폭풍 사격','별똥별 화살'],jobs:['초보 궁수','레인저','명궁','윈드워커','천궁','신궁']}
 };
 const CLS_KEYS=['sword','mage','tao','archer'];
-const JOB_LV=[1,10,25,50,75,100];        // 전직 레벨 (이번에는 1차 전직까지 사용)
+const JOB_LV=[1,10,25,50,75,100];        // 전직 레벨 (1~5차)
 const JOB_BONUS=[{hp:0,def:0,eva:0},{hp:25,def:2,eva:3},{hp:60,def:4,eva:5},{hp:110,def:7,eva:7},{hp:180,def:10,eva:9},{hp:260,def:14,eva:12}];
-const JOB_OPEN=1;                        // 지금 열려 있는 최고 전직 단계
+const JOB_OPEN=5;                        // 지금 열려 있는 최고 전직 단계 (5차까지)
+/* 전직 조건: 레벨 + 깬 단계(지역 보스). 보상은 전직마다 한 번만 (R.jobRw에 기록). $는 지금 직업 */
+const JOB_REQ=[null,{lv:10,st:0},{lv:25,st:20},{lv:50,st:50},{lv:75,st:70},{lv:100,st:90}];
+const JOB_REWARD=[null,{coins:100,pot:{m:2}},{coins:300,pot:{full:1},items:['weapon:$:3']},{coins:600,pot:{full:2},items:['armor:4']},{coins:1000,pot:{full:3},items:['weapon:$:4']},{coins:2000,pot:{full:5},items:['weapon:$:5']}];
 /* 공격 단위: 일의 자리(1~10)는 처음부터. 십의 자리(10~90)는 11단계, 백의 자리(100~900)는 31단계, 천의 자리(1000~9000)는 71단계부터 (rpg/world.js UNIT_OPEN)
    그 단계 전투에서만 열린 단위의 스킬이 나와서, 낮은 단계에서는 버튼이 늘지 않는다. 직업마다 숫자는 같고 이름·효과·색만 다르다 */
 const SKILL_UNITS=[{mult:1,label:'일'},{mult:10,label:'십'},{mult:100,label:'백'},{mult:1000,label:'천'}];
@@ -720,6 +724,8 @@ const ACH=[
  {id:'lv5',n:'레벨 5',d:'캐릭터 레벨 5가 돼요',r:30,ok:R=>R.lv>=5,p:R=>[R.lv,5]},
  {id:'lv10',n:'레벨 10',d:'캐릭터 레벨 10이 돼요',r:50,ok:R=>R.lv>=10,p:R=>[R.lv,10]},
  {id:'job1',n:'첫 전직',d:'레벨 10에서 1차 전직을 해요',r:50,ok:R=>R.job>=1,p:R=>[R.job,1]},
+ {id:'job3',n:'3차 전직',d:'레벨 50에서 3차 전직을 해요',r:100,ok:R=>R.job>=3,p:R=>[R.job,3]},
+ {id:'job5',n:'전설의 모험가',d:'레벨 100에서 5차 전직을 해요',r:200,ok:R=>R.job>=5,p:R=>[R.job,5]},
  {id:'equip',n:'멋쟁이 모험가',d:'장비를 처음 장착해요',r:10,ok:R=>Object.values(R.eq).some(Boolean),p:R=>[Object.values(R.eq).filter(Boolean).length,1]},
  {id:'potion',n:'물약 마시기',d:'물약을 처음 사용해요',r:10,ok:R=>R.potUsed>=1,p:R=>[R.potUsed,1]},
  {id:'kill30',n:'숲의 사냥꾼',d:'몬스터 30마리를 물리쳐요',r:40,ok:R=>R.total>=30,p:R=>[R.total,30]}].concat(
@@ -730,11 +736,11 @@ const QUESTS=[
  {id:'q_one',n:'오늘 3번 안에 물리치기 1번',r:15,key:'quick',goal:1}];
 
 /* ---------- 저장 데이터 (기존 저장과 호환: 없는 값만 기본값으로 채운다) ---------- */
-function rpgDefaults(){return {v:1,cls:null,job:0,lv:1,exp:0,hp:null,cleared:0,inv:[],eq:{},pot:{s:2,m:0,l:0,full:0,def:0},defBuff:0,uid:1,kills:{},seen:{},total:0,oneShot:0,potUsed:0,ach:{},daily:{day:'',kills:0,mini:0,quick:0,got:{}},opt:{gfx:'high',shake:true,calc:true},look:{}}}
+function rpgDefaults(){return {v:1,cls:null,job:0,lv:1,exp:0,hp:null,cleared:0,inv:[],eq:{},pot:{s:2,m:0,l:0,full:0,def:0},defBuff:0,uid:1,kills:{},seen:{},total:0,oneShot:0,potUsed:0,ach:{},daily:{day:'',kills:0,mini:0,quick:0,got:{}},opt:{gfx:'high',shake:true,calc:true},look:{},jobRw:{}}}
 function rpgInit(){
  const d=rpgDefaults(),r=(S.rpg&&typeof S.rpg==='object')?S.rpg:{};
  S.rpg=Object.assign(d,r);
- ['pot','opt','daily','eq','kills','seen','ach','look'].forEach(k=>{S.rpg[k]=Object.assign({},d[k],r[k]&&typeof r[k]==='object'&&!Array.isArray(r[k])?r[k]:{})});
+ ['pot','opt','daily','eq','kills','seen','ach','look','jobRw'].forEach(k=>{S.rpg[k]=Object.assign({},d[k],r[k]&&typeof r[k]==='object'&&!Array.isArray(r[k])?r[k]:{})});
  if(!Array.isArray(S.rpg.inv))S.rpg.inv=[];
  if(!Number.isFinite(S.coins)||S.coins<0)S.coins=Math.max(0,Math.floor(+S.coins||0));
  if(S.rpg.daily.day!==today())S.rpg.daily={day:today(),kills:0,mini:0,quick:0,got:{}};
@@ -1370,10 +1376,10 @@ function paintStatic(root){
 }
 /* ---------- 3. 수학 몬스터 RPG: 화면 ---------- */
 const nar=()=>(view.clientWidth||900)<600;
-function rpgHud(){const R=RP(),ps=pstats(),tt=titleText();return `<div class="rhud"><span class="lvb">Lv ${R.lv}${tt?`<small class="ttl">${esc(tt)}</small>`:''}</span><div class="bars"><div class="bar hp"><i style="width:${Math.round(R.hp/ps.maxHp*100)}%"></i><span>체력 ${R.hp} / ${ps.maxHp}</span></div><div class="bar xp"><i style="width:${Math.round(R.exp/needExp(R.lv)*100)}%"></i><span>경험치 ${R.exp} / ${needExp(R.lv)}</span></div></div><span class="coin">🪙 ${S.coins}</span></div>`}
+function rpgHud(){const R=RP(),ps=pstats(),tt=titleText();return `<div class="rhud"><span class="lvb">Lv ${R.lv}${tt?`<small class="ttl">${esc(tt)}</small>`:''}</span><div class="bars"><div class="bar hp"><i style="width:${Math.round(R.hp/ps.maxHp*100)}%"></i><span>체력 ${R.hp} / ${ps.maxHp}</span></div><div class="bar xp"><i style="width:${R.lv>=MAXLEVEL?100:Math.round(R.exp/needExp(R.lv)*100)}%"></i><span>${R.lv>=MAXLEVEL?'최고 레벨!':`경험치 ${R.exp} / ${needExp(R.lv)}`}</span></div></div><span class="coin">🪙 ${S.coins}</span></div>`}
 const rtitle=(t,back='town')=>`<div class="rtitle"><h2>${t}</h2><button class="back" data-nav="${back}">${back==='town'?'마을로':'뒤로'}</button></div>`;
 const jobName=()=>{const R=RP();return CLASSES[R.cls].jobs[R.job]||CLASSES[R.cls].n};
-function navTo(n){go({town,adv:adventure,char:charScreen,shop:()=>shopScreen(),inv:invScreen,dex:dexScreen,inn:innScreen,quest:questScreen,mini:home}[n]||town)}
+function navTo(n){go({town,adv:adventure,char:charScreen,job:jobScreen,shop:()=>shopScreen(),inv:invScreen,dex:dexScreen,inn:innScreen,quest:questScreen,mini:home}[n]||town)}
 function navClick(e){const n=e.target.closest('[data-nav]');if(n){navTo(n.dataset.nav);return true}return false}
 function toast(t){say(t);const a=$('#ask');if(a)a.textContent=t}
 function claimable(){const R=RP();return ACH.some(a=>!R.ach[a.id]&&a.ok(R))||QUESTS.some(q=>!R.daily.got[q.id]&&R.daily[q.key]>=q.goal)}
@@ -1505,7 +1511,9 @@ function battleScene(cv,m,B){
  function hitMon(v,col){const p=monC();Mo.flash=.18;Mo.sq=-.08;sc.tween(220,k=>{Mo.dx=18*Math.sin(k*Math.PI)});burst(p.x,p.y,col,10,200);sparks(p.x,p.y,'#fff',6);sc.T(p.x+20,p.y-60,`${v}`,col,40,.9);const dg=v<=10?v:+String(v)[0];tn(300+dg*40,0,.1,'square',.06);sc.doShake(3+dg*.4+(v>=10?2:0));
   if(v>10){const uc=UNIT_COL[v>=1000?1000:v>=100?100:10],big=v>=1000?3:v>=100?2:1;for(let i=0;i<big;i++)sc.ring(p.x,p.y,100+i*70,uc,.45+i*.1);sparks(p.x,p.y,uc,6*big)}
   if(LK.fx&&LK.fx.id==='fx1')for(let i=0;i<10;i++){const a=Math.random()*7,s2=120+Math.random()*160;sc.P({x:p.x,y:p.y,vx:Math.cos(a)*s2,vy:Math.sin(a)*s2-60,g:200,r:6,col:'#ffd84a',max:.8,kind:'star'})}
-  if(LK.fx&&LK.fx.id==='fx2')['#ff6b6b','#ffcf4a','#5fd36a','#48c6fb','#8e5cff'].forEach((rc,i)=>sc.ring(p.x,p.y,70+i*22,rc,.5))}
+  if(LK.fx&&LK.fx.id==='fx2')['#ff6b6b','#ffcf4a','#5fd36a','#48c6fb','#8e5cff'].forEach((rc,i)=>sc.ring(p.x,p.y,70+i*22,rc,.5))
+  // 전직 단계가 오를수록 맞히는 효과가 커짐 (숫자·피해와는 무관)
+  if(R.job>=2)sc.ring(p.x,p.y,60+R.job*14,JOB_COL[R.cls],.35+R.job*.03);if(R.job>=3)sparks(p.x,p.y,JOB_COL[R.cls],R.job*2);if(R.job>=5)for(let i=0;i<8;i++){const a=i/8*Math.PI*2;sc.P({x:p.x,y:p.y,vx:Math.cos(a)*260,vy:Math.sin(a)*260,r:7,col:'#fff6a0',max:.6,kind:'star'})}}
  async function heroAttack(v,i,n){
   const col=skc(v),f=n>6?.6:n>3?.8:1,wc=wcol(),glow=wc||col,cls=R.cls;
   if(cls==='sword'){He.act='dash';const dist=MX-HX-140*ms*m.sz;await sc.tween(150*f,k=>{He.dx=dist*ease(k)});He.act='atk';
@@ -1682,7 +1690,7 @@ function battle(st){
    <div class="rw"><span>🪙 +${coins}</span><span style="animation-delay:.15s">EXP +${exp}</span>${extra.map((x,i)=>`<span style="animation-delay:${.3+i*.15}s">🎁 ${x}</span>`).join('')}</div>
    ${ups?`<div class="lvup">레벨 업! Lv ${lv0} → ${R.lv}</div>`:''}
    ${ups&&pstats().skillMax>ps.skillMax?`<p style="margin:0">새 스킬 <b>${CLASSES[R.cls].skills[pstats().skillMax-1]} (${pstats().skillMax})</b>이 열렸어요!</p>`:''}
-   ${R.lv>=JOB_LV[1]&&R.job<1?'<p style="margin:0"><b>레벨 10! 캐릭터 화면에서 1차 전직을 할 수 있어요.</b></p>':''}
+   ${jobState().ok?`<p style="margin:0"><b>${jobState().n}차 전직을 할 수 있어요! 캐릭터 → 전직에서 ${CLASSES[R.cls].jobs[jobState().n]}(으)로 전직해요.</b></p>`:''}
    ${first&&st<LAST_ST&&!m.boss?`<p style="margin:0">${st+1}단계 ${MONSTERS[st+1].n}이(가) 열렸어요!</p>`:''}
    ${m.boss&&first?(nextReg?`<p style="margin:0">${reg.n}을(를) 모두 깼어요! 새 지역 <b>${nextReg.n}</b>이(가) 열렸어요.${UNIT_OPEN[10]===nextReg.from?' <b>십의 자리 공격</b>을 쓸 수 있어요!':UNIT_OPEN[100]===nextReg.from?' <b>백의 자리 공격</b>을 쓸 수 있어요!':UNIT_OPEN[1000]===nextReg.from?' <b>천의 자리 공격</b>을 쓸 수 있어요!':''}</p>`:'<p style="margin:0"><b>드래곤 왕을 물리쳤어요! 100단계를 모두 깬 전설의 용사예요!</b></p>'):''}
    <div class="row">${st<LAST_ST?`<button class="go" data-m="next">다음 단계</button>`:''}<button class="go alt" data-m="again">다시 사냥</button><button class="go alt" data-m="town">마을로</button></div>`);
@@ -1704,24 +1712,69 @@ function battle(st){
 /* 캐릭터 */
 const u_note=()=>'십·백·천의 자리 스킬은 그 지역 전투에서 나와요. 숫자는 모든 직업이 같고, 이름과 효과만 달라요.';
 function charScreen(){
- const R=RP(),ps=pstats(),C=CLASSES[R.cls],nextJob=R.job+1,canJob=nextJob<=JOB_OPEN&&R.lv>=JOB_LV[nextJob];
+ const R=RP(),ps=pstats(),C=CLASSES[R.cls];
  view.innerHTML=`<section class="rpg">${rpgHud()}${rtitle('캐릭터')}
  <div class="charbox"><canvas class="rcv" id="ccv"></canvas>
  <div class="panel">${titleText()?`<p class="ttl2">${esc(titleText())}</p>`:''}<h3>${esc(S.name)} · ${jobName()}</h3><dl class="stats">
-  <dt>레벨</dt><dd>${R.lv} (다음까지 ${needExp(R.lv)-R.exp} EXP)</dd><dt>체력</dt><dd>${R.hp} / ${ps.maxHp}</dd><dt>방어력</dt><dd>${ps.def}</dd><dt>회피율</dt><dd>${ps.eva}%</dd>
+  <dt>레벨</dt><dd>${R.lv}${R.lv>=MAXLEVEL?' (최고 레벨)':` (다음까지 ${needExp(R.lv)-R.exp} EXP)`}</dd><dt>체력</dt><dd>${R.hp} / ${ps.maxHp}</dd><dt>방어력</dt><dd>${ps.def}</dd><dt>회피율</dt><dd>${ps.eva}%</dd>
   <dt>물약 효과</dt><dd>+${ps.pot}%</dd><dt>코인·경험치</dt><dd>+${ps.bonus}%${R.cls==='mage'?' (경험치 +15% 더)':''}</dd><dt>쓸 수 있는 스킬</dt><dd>1 ~ ${ps.skillMax}</dd><dt>특징</dt><dd>${C.trait}</dd></dl></div></div>
  <div class="panel"><h3>스킬 (숫자 = 공격력)</h3><div class="sklist">${C.skills.map((n,i)=>`<span class="${i+1>ps.skillMax?'off':''}">${n}<br><b>${i+1}</b>${i+1>ps.skillMax?`<br>Lv${(()=>{for(let l=1;l<=100;l++)if(Math.min(10,4+Math.ceil(l/2))>=i+1)return l})()}`:''}</span>`).join('')}</div>
   <p class="note2">스킬은 레벨(현재 ${ps.lvUnlock}까지)과 무기(현재 ${ps.wUnlock||'-'}까지) 중 높은 쪽까지 열려요. 장비는 공격 숫자를 바꾸지 않아요.</p>
   <h3 style="margin-top:10px">큰 숫자 스킬</h3><div class="sklist">${SKILL_UNITS.slice(1).map(u=>{const on=R.cleared+1>=UNIT_OPEN[u.mult];return `<span class="${on?'':'off'}">${UNIT_TIER[R.cls][[10,100,1000].indexOf(u.mult)]}<br><b>${u.mult}~${u.mult*9}</b>${on?'':`<br>${UNIT_OPEN[u.mult]}단계`}</span>`}).join('')}</div>
   <p class="note2">${u_note()}</p></div>
- <div class="panel"><h3>전직</h3><p style="margin:0 0 8px">${C.jobs.slice(0,JOB_LV.length).map((j,i)=>`${i===R.job?'<b>':''}${j} (Lv${JOB_LV[i]})${i===R.job?'</b>':''}`).join(' → ')}</p>
-  ${nextJob<=JOB_OPEN?(canJob?`<button class="go" id="job">${C.jobs[nextJob]}(으)로 전직하기!</button><p class="note2">체력 +${JOB_BONUS[nextJob].hp-JOB_BONUS[R.job].hp}, 방어 +${JOB_BONUS[nextJob].def-JOB_BONUS[R.job].def}, 회피 +${JOB_BONUS[nextJob].eva-JOB_BONUS[R.job].eva}%, 망토가 생겨요</p>`:`<p class="note2">레벨 ${JOB_LV[nextJob]}이 되면 ${C.jobs[nextJob]}(으)로 전직할 수 있어요.</p>`):'<p class="note2">다음 전직은 다음 지역과 함께 열려요.</p>'}</div>
+ <div class="panel"><h3>전직 · ${jobName()} (${R.job}차)</h3><p style="margin:0 0 8px">${C.jobs.map((j,i)=>`${i===R.job?'<b>':''}${j}${i===R.job?'</b>':''}`).join(' → ')}</p>
+  <button class="go${jobState().ok||jobUnclaimed().length?'':' alt'}" data-nav="job">${jobState().ok?'전직할 수 있어요!':jobUnclaimed().length?'전직 보상 받기':'전직 화면 보기'}</button></div>
  <div class="row"><button class="small" id="chg">직업 바꾸기</button></div></section>`;
  const W=nar()?640:600,H=nar()?320:380;
  makeScene($('#ccv'),W,H,(c,dt,sc)=>{bgScene(c,W,H,H*.86,sc.t,'forest',sc.q);c.save();c.translate(W/2,H*.88);c.fillStyle='rgba(30,20,50,.28)';ell(c,0,0,50,10);c.fill();const s=H/190;c.scale(s,s);drawHero(c,{cls:R.cls,eq:eqDefs(),job:R.job,t:sc.t,act:(sc.t%5)<1?'win':'idle',look:lookDefs()});c.restore()});
  view.onclick=e=>{if(navClick(e))return;
-  if(e.target.closest('#job')&&canJob){R.job=nextJob;R.hp=Math.min(pstats().maxHp,R.hp+JOB_BONUS[nextJob].hp);save();confetti();sfx('win');say(`축하해! ${C.jobs[nextJob]}(으)로 전직했어!`);go(charScreen)}
   if(e.target.closest('#chg'))go(()=>classSelect(true))};
+}
+
+/* 전직: 1~5차. 조건 = 레벨 + 깬 단계. 전직하면 체력·방어·회피가 오르고(JOB_BONUS) 모습·공격 효과가 단계마다 화려해진다.
+   공격 숫자와 합 계산은 바뀌지 않는다. 장비는 전직과 상관없이 모두 쓸 수 있고, 직업을 바꿔도 전직 단계는 그대로다.
+   전직 보상은 단계마다 한 번만 (R.jobRw[n]). 예전에 전직한 단계의 보상은 전직 화면에서 받을 수 있다. */
+function jobState(){const R=RP(),n=R.job+1,q=JOB_REQ[n];if(n>JOB_OPEN||!q)return {n,max:true,ok:false};const lvOk=R.lv>=q.lv,stOk=R.cleared>=q.st;return {n,q,lvOk,stOk,ok:lvOk&&stOk}}
+const jobUnclaimed=()=>{const R=RP();const o=[];for(let n=1;n<=R.job;n++)if(!R.jobRw[n])o.push(n);return o};
+function jobRewardText(n){const w=JOB_REWARD[n],R=RP(),o=[];if(!w)return o;if(w.coins)o.push(`🪙 ${w.coins}`);Object.entries(w.pot||{}).forEach(([k,v])=>o.push(`${POTIONS[k].n} ${v}개`));
+ (w.items||[]).forEach(k=>{const d=itemDef(k.replace('$',R.cls||'sword'));if(d)o.push(`${d.n}(${GRADES[d.g]})`)});return o}
+function giveJobReward(n){const R=RP(),w=JOB_REWARD[n];if(!w||R.jobRw[n]||n>R.job)return [];const txt=jobRewardText(n);R.jobRw[n]=Date.now();
+ if(w.coins)addCoins(w.coins);Object.entries(w.pot||{}).forEach(([k,v])=>{R.pot[k]=(R.pot[k]||0)+v});(w.items||[]).forEach(k=>{const key=k.replace('$',R.cls);if(itemDef(key))R.inv.push({u:R.uid++,k:key})});return txt}
+function doJob(){const R=RP(),js=jobState();if(!js.ok)return false;const from=R.job;R.job=js.n;R.hp=Math.min(pstats().maxHp,R.hp+JOB_BONUS[js.n].hp-JOB_BONUS[from].hp);const got=giveJobReward(js.n);save();return {from,to:js.n,got}}
+function jobScreen(){
+ const R=RP(),C=CLASSES[R.cls],js=jobState(),un=jobUnclaimed();
+ const card=n=>{const q=JOB_REQ[n],done=n<=R.job,next=n===R.job+1,B=JOB_BONUS[n];
+  const cond=n===0?'처음 모습':`Lv ${q.lv}${q.st?` · ${q.st}단계 깨기`:''}`;
+  return `<div class="jcard${done?' done':''}${next?' next':''}"><canvas data-jhero="${n}"></canvas><b>${n?n+'차 ':''}${C.jobs[n]}</b><small>${cond}</small>
+   ${n?`<small>체력 +${B.hp} · 방어 +${B.def} · 회피 +${B.eva}%</small><small class="jrw">${jobRewardText(n).join(' · ')}</small>`:''}
+   <span class="jst">${done?(n&&!R.jobRw[n]?'<button class="ibtn y" data-claim="'+n+'">보상 받기</button>':'✔ 완료'):next?(js.ok?'전직할 수 있어요':'다음 전직'):'🔒'}</span></div>`};
+ view.innerHTML=`<section class="rpg">${rpgHud()}${rtitle('전직','char')}
+ <div class="say">${owl()}<div class="bubble" id="ask">${js.max?`최고 단계 ${C.jobs[R.job]}이에요! 정말 대단해요.`:js.ok?`${C.jobs[js.n]}(으)로 전직할 수 있어요!`:`다음 전직 ${C.jobs[js.n]}: 레벨 ${js.q.lv}${js.lvOk?' ✔':` (지금 ${R.lv})`}${js.q.st?`, ${js.q.st}단계 깨기${js.stOk?' ✔':` (지금 ${R.cleared}단계)`}`:''}`}</div></div>
+ ${js.ok?`<div class="row"><button class="go" id="dojob">✨ ${C.jobs[js.n]}(으)로 전직하기!</button></div>`:''}
+ <div class="jobs">${[0,1,2,3,4,5].map(card).join('')}</div>
+ <p class="note2">전직하면 체력·방어·회피가 오르고, 모습(망토·어깨 장식·문장·오라·날개·빛의 고리)과 공격 효과가 점점 화려해져요. 공격 숫자와 더하기 결과는 그대로예요. 장비는 전직과 상관없이 모두 쓸 수 있고, 직업을 바꿔도 전직 단계는 그대로예요.</p></section>`;
+ view.querySelectorAll('canvas[data-jhero]').forEach(cv=>{const n=+cv.dataset.jhero,s=cv.clientWidth||110,h=cv.clientHeight||130,DPR=Math.min(2,devicePixelRatio||1);cv.width=s*DPR;cv.height=h*DPR;const c=cv.getContext('2d');c.setTransform(DPR,0,0,DPR,0,0);
+  c.translate(s/2,h*.95);const k=h/175;c.scale(k,k);if(n>R.job+1)c.filter='brightness(0) opacity(.3)';drawHero(c,{cls:R.cls,eq:{},job:n,t:1.2,act:'idle',shadow:.2})});
+ if(un.length)say(`전직 보상 ${un.length}개를 받을 수 있어요!`);
+ view.onclick=e=>{if(navClick(e))return;
+  const cb=e.target.closest('[data-claim]');if(cb){cb.disabled=true;const got=giveJobReward(+cb.dataset.claim);save();if(got.length){sfx('win');toast(`전직 보상: ${got.join(', ')}`)}go(jobScreen);return}
+  if(e.target.closest('#dojob')){const b=e.target.closest('#dojob');b.disabled=true;const r=doJob();if(r)jobCeremony(r)}};
+}
+/* 전직 연출: 빛기둥 → 번쩍 → 새 모습, 오른 능력치와 보상 */
+function jobCeremony(r){const R=RP(),C=CLASSES[R.cls],md=document.createElement('div');md.className='modal';
+ md.innerHTML=`<div class="box jobfx"><canvas id="jcv" style="width:min(420px,80vw)"></canvas><h3 class="win">${C.jobs[r.from]} → ${C.jobs[r.to]}</h3>
+  <p style="margin:0">${r.to}차 전직 완료! 체력 +${JOB_BONUS[r.to].hp-JOB_BONUS[r.from].hp}, 방어 +${JOB_BONUS[r.to].def-JOB_BONUS[r.from].def}, 회피 +${JOB_BONUS[r.to].eva-JOB_BONUS[r.from].eva}%</p>
+  ${r.got.length?`<div class="rw">${r.got.map((x,i)=>`<span style="animation-delay:${.9+i*.15}s">🎁 ${x}</span>`).join('')}</div>`:''}<p class="note2" style="margin:0">공격 숫자는 그대로예요. 모습과 공격 효과가 더 멋져졌어요!</p>
+  <div class="row"><button class="go" data-m="ok">좋아요!</button></div></div>`;
+ document.body.appendChild(md);cleanups.push(()=>md.remove());sfx('win');say(`축하해! ${C.jobs[r.to]}(으)로 전직했어!`);
+ const cv=md.querySelector('#jcv'),W=420,H=260;let t0=0;
+ makeScene(cv,W,H,(c,dt,s)=>{const t=s.t;if(!t0)t0=t||1e-6;const k=t-t0;const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1d1640');g.addColorStop(1,'#3a2a6a');c.fillStyle=g;c.fillRect(0,0,W,H);
+  const jc=JOB_COL[R.cls];const col=Math.min(1,k/1.2);c.save();c.globalAlpha=.25+.5*col;const lg=c.createLinearGradient(W/2-50,0,W/2+50,0);lg.addColorStop(0,jc+'00');lg.addColorStop(.5,'#fff6c8');lg.addColorStop(1,jc+'00');c.fillStyle=lg;c.fillRect(W/2-50,0,100,H*col+20);c.restore();
+  for(let i=0;i<12;i++){const a=t*1.5+i/12*Math.PI*2,r2=60+20*Math.sin(t*3+i);c.globalAlpha=Math.min(1,k);star5(c,W/2+Math.cos(a)*r2*1.6,H*.55+Math.sin(a)*r2*.6,4,i%2?'#fff6a0':jc)}c.globalAlpha=1;
+  c.save();c.translate(W/2,H*.92);c.scale(1.15,1.15);drawHero(c,{cls:R.cls,eq:eqDefs(),job:k<1.4?r.from:r.to,t,act:k>1.4&&k<2.4?'win':'idle',look:lookDefs(),shadow:.3});c.restore();
+  if(k>1.3&&k<1.9){c.fillStyle=`rgba(255,255,255,${1-(k-1.3)/.6})`;c.fillRect(0,0,W,H)}
+  if(k>1.4&&!s.boom){s.boom=1;confetti();tn(880,0,.2,'triangle',.12)}});
+ md.onclick=e=>{if(e.target.closest('[data-m]')){md.remove();go(jobScreen)}};
 }
 
 /* 상점 */
@@ -2016,7 +2069,7 @@ $('#restMore').onclick=()=>{$('#rest').hidden=true;since=Date.now();gap=5*60e3};
 window.BP={get S(){return S},KEY,PIN,today,save,go,view,later,every,onLeave:f=>cleanups.push(f),topbar,say,sfx,tone,confetti,shake,owl,esc,addCoins,rpgInit,RP,jobName,
  setup,home,resetLock,rpgEnter,TESTMODE,MONSTERS,drawMon};
 rpgInit();
-if(TESTMODE)window.__bpT={S,drawItemIcon,itemDef,drawHero,HERO_LAYERS,drawMon,MONSTERS,POTIONS,REGIONS,SKILL_UNITS,CLASSES,SLOTS,GRADES,WT,unitOpen,slotPlan,skillValues,pstats,go,battle,adventure,dexScreen,charScreen,questScreen,shopScreen,invScreen,LAST_ST,lookDefs};
+if(TESTMODE)window.__bpT={S,jobState,doJob,giveJobReward,jobScreen,jobUnclaimed,drawItemIcon,itemDef,drawHero,HERO_LAYERS,JOB_REQ,JOB_REWARD,PRICE,GRADE_NEED,regionOf,giveExp,needExp,JOB_LV,JOB_BONUS,rpgDefaults,addCoins,drawMon,MONSTERS,POTIONS,REGIONS,SKILL_UNITS,CLASSES,SLOTS,GRADES,WT,unitOpen,slotPlan,skillValues,pstats,go,battle,adventure,dexScreen,charScreen,questScreen,shopScreen,invScreen,LAST_ST,lookDefs};
 if(S.name&&S.age&&(S.day!==today()||!S.run.mem))newDay();
 go(S.name&&S.run.mem?home:setup);
 }
