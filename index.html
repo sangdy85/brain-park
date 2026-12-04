@@ -1587,8 +1587,16 @@ function battleScene(cv,m,B){
 }
 
 /* ---------- 전투 ---------- */
-function battle(st){
- rpgInit();const R=RP(),m=MONSTERS[st];if(!m)return go(adventure);preloadBattle(st);
+function battle(st,force){
+ rpgInit();const R=RP(),m=MONSTERS[st];if(!m)return go(adventure);
+ /* 체력이 40% 아래면 먼저 여관을 권한다 (밸런스 시뮬레이션: 여관에 안 가면 계속 지는 일이 많았음). 그래도 싸울 수 있다 */
+ if(!force&&R.hp<pstats().maxHp*.4){const free=S.coins<10;view.innerHTML=`<section class="rpg">${rpgHud()}${rtitle(`${st}단계 · ${m.n}`,'adv')}
+  <div class="say">${owl('big')}<div class="bubble" id="ask">체력이 ${R.hp}밖에 안 남았어요! 여관에서 쉬고 가면 훨씬 쉬워요.</div></div>
+  <div class="row"><button class="go" id="lowinn">${free?'여관에서 공짜로 쉬기':'🪙 10 내고 여관에서 쉬기'}</button><button class="go alt" id="lowgo">그냥 싸우기</button></div></section>`;
+  say('체력이 얼마 안 남았어요. 여관에서 쉬고 갈까요?');
+  view.onclick=e=>{if(navClick(e))return;if(e.target.closest('#lowgo'))go(()=>battle(st,true));
+   else if(e.target.closest('#lowinn')){const p=pstats();if(free||spendCoins(10)){R.hp=p.maxHp;save();sfx('win');go(()=>battle(st,true));toast('푹 쉬고 체력이 가득 찼어!')}}};return}
+ preloadBattle(st);
  const vals=skillValues(st),plan=slotPlan(m.hp[1],vals),units=SKILL_UNITS.filter(u=>u.mult>1&&unitOpen(u,st));
  if(plan.bad.length){console.error('만들 수 없는 체력',plan.bad);vals.unshift(1)}
  const B={st,m,hp:m.hp[0]+rnd(m.hp[1]-m.hp[0]+1),pick:[],phase:'intro',tries:0,hist:[],lo:m.hp[0],hi:m.hp[1],slots:plan.slots,showPot:false,inp:'',miss:0,rewarded:false,calc:null};

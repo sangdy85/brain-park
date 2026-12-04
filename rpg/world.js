@@ -57,6 +57,7 @@ const T={
   ['번개 드레이크','dragon','stormDrake','#5a7aff',['glow'],'charge','번개를 두른 드레이크'],['불꽃 드레이크','dragon','flameDrake','#ff6b3b',['flame'],'charge','불꽃을 두른 드레이크'],['고대 용','dragon','ancientDragon','#8a7a5a',['horns','spikes'],'slam','천 년을 산 지혜로운 용'],
   ['드래곤 왕','dragon','dragonKing','#ffcf4a',['crown','horns','gem'],'slam','모든 용의 왕. 마지막 보스예요']]};
 const BOX={ghost:130,skeleton:150,golem:170,bat:130,serpent:140,fish:120,bird:140,dragon:190,knight:170,slime:75,goblin:90,mushroom:110,boar:90,wolf:95,bee:130,hobgoblin:130,treant:190,orc:170};
+// 경험치: 뒤 단계일수록 더 많이 줘서, 보통 속도로 100단계에 가까워질 때 레벨 100(5차 전직)에 닿게 한다 (tools/sim-balance.js로 확인)
 // 체력 범위: 최대 체력은 지역마다 정한 범위에서 단계마다 늘고, 범위 폭은 천천히 넓어진다 (추측 횟수가 너무 늘지 않도록)
 const HI=[null,null,[80,200],[220,400],[450,1000],[1100,1800],[1900,2600],[2700,3500],[3600,5000],[5200,7000],[7200,9999]];
 const monsters=[];
@@ -65,7 +66,7 @@ REGIONS.forEach((g,ri)=>{if(!ri)return;const list=T[g.theme];
   let hi=Math.round(lo0+(hi0-lo0)*i/9);if(hi0<9999||!boss)hi=Math.round(hi/5)*5;
   const width=Math.min(hi-1,Math.round((40+(st-11)*8)/10)*10),lo=hi-width;
   monsters.push({st,n:x[0],base:x[1],look:x[2],col:x[3],acc:x[4],atkType:x[5],desc:x[6],boss:boss||undefined,hp:[lo,hi],
-   atk:Math.round(5+st*1.15+(boss?5:0)),coin:Math.round(40+st*6+(boss?st*4:0)),exp:Math.round(30+st*5.5+(boss?st*3:0)),
+   atk:Math.round(5+st*1.15+(boss?5:0)),coin:Math.round(40+st*6+(boss?st*4:0)),exp:Math.round((30+st*5.5+(boss?st*3:0))*(1+(st-10)/45)),
    sz:x[1]==='dragon'?(boss?.95:i===0?.7:.85):boss?1.08:1,box:Math.round(BOX[x[1]]*(x[4].some(a=>['horns','crown','hat','flame','wings','ice','spikes'].includes(a))?(BOX[x[1]]<120?1.45:1.2):1)),region:ri})})});
 window.BP_WORLD={REGIONS,monsters,UNIT_OPEN};
 })();

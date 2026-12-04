@@ -131,6 +131,7 @@ function levelPassed(def,L){const g=gs(def.id);if(def.units===1)return (g.best[u
 function isOpen(def,L){if(L<1||L>def.levels)return false;if(st().opt.allOpen)return true;if(def.allOpen)return true;if(L<=Math.min(startLevel(),def.levels))return true;if(levelStars(def,L)>0)return true;return levelPassed(def,L-1)}
 function gameStars(def){let s=0;for(let L=1;L<=def.levels;L++)s+=levelStars(def,L);return s}
 function gameMax(def){let s=0;for(let L=1;L<=def.levels;L++)s+=levelMax(def,L);return s}
+LEARN.gameMax=gameMax;
 LEARN.totalStars=()=>{try{return defs().reduce((a,d)=>a+gameStars(d),0)}catch(e){return 0}};
 LEARN.levelStars=levelStars;LEARN.isOpen=isOpen;
 
