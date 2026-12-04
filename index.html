@@ -140,6 +140,15 @@ main{flex:1;width:100%;max-width:980px;margin:0 auto;padding:16px max(4vw,16px,e
 .wpn .ic{font-size:26px}
 .wpn .nm{font-size:13px}
 .wpn .dm{font-size:15px;color:var(--fail)}
+.calc{background:#fff6d8;border:4px solid var(--ink);border-radius:20px;padding:12px;display:grid;gap:10px;justify-items:center}
+.calc .q{font-family:'Jua';font-size:clamp(22px,5vw,30px);text-align:center;line-height:1.3}
+.calc .q small{font-size:.6em;color:var(--muted)}
+.calc .ans{min-width:120px;min-height:56px;border:4px solid var(--ink);border-radius:16px;background:var(--paper);font-family:'Jua';font-size:32px;display:grid;place-items:center;padding:0 14px}
+.calc .ans.wrong{background:#ffe2e2}
+.keys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%;max-width:440px}
+.keys button{border:3px solid var(--ink);border-radius:14px;background:var(--paper);box-shadow:0 4px 0 var(--ink);font-family:'Jua';font-size:26px;min-height:56px}
+.keys button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.keys .del{background:#dbeaff}
 .boost{justify-self:center;border:3px solid var(--ink);border-radius:999px;background:var(--paper);padding:4px 16px;min-height:44px}
 .boost.on{background:#ffcf4a}
 @media(max-width:520px){.wpns{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.wpn .nm{font-size:11px}}
@@ -273,7 +282,7 @@ const PRINCIPLE={
 function mission(k,L){
  if(k==='mem'){const c=memCrit(L);return{what:`카드 ${c.N}장이 5초 동안 보였다가 뒤집혀요. 같은 그림 두 장을 찾아 모두 짝을 맞추면 끝!`,unit:'시도 = 카드 두 장을 뒤집은 횟수',g:`시도 ${c.gt}`,o:`시도 ${c.o}번 이하`,f:`시도 ${c.o}번 초과`}}
  if(k==='shp'){const [n,x,t1,t2]=SH_LV[L];return{what:`빈칸을 블록 ${n}개로 남김없이 꽉 채우면 끝!${x?` 블록이 ${n+x}개 있으니 필요 없는 ${x}개는 골라내야 해요.`:''}`,unit:'블록을 누르면 돌아가고, 끌어서 칸에 놓아요',g:`${t1}초 안에 완성`,o:`${t2}초 안에 완성`,f:`${t2}초가 지나면 실패`}}
- if(k==='mat'){const [mx,dm,sl,gg,bo]=M_LV[L];return{what:`몬스터 체력은 1~${mx} 사이 어딘가예요. 무기 최대 ${sl}개를 골라 공격력의 합이 체력과 딱 같으면 몬스터를 물리쳐요.${bo?' ×2 강화를 켜면 합이 두 배가 돼요.':''} 틀리면 체력이 더 높은지(▲) 낮은지(▼) 알려주고, 몬스터가 한 칸 다가와요.`,unit:'몬스터는 10칸 떨어져 있어요',g:`${gg}번 공격 안에 물리치기`,o:`기지에 닿기 전에 물리치기 (10번 안에)`,f:`몬스터가 기지에 도착`}}
+ if(k==='mat'){const [mx,dm,sl,gg,bo]=M_LV[L];return{what:`몬스터 체력은 1~${mx} 사이 어딘가예요. 무기 최대 ${sl}개를 골라 <b>공격하기 전에 고른 무기의 공격력 합을 직접 계산해서 입력해야 해요.</b> 합이 체력과 딱 같으면 몬스터를 물리쳐요.${bo?' ×2 강화를 켜면 합이 두 배가 돼요.':''} 틀리면 체력이 더 높은지(▲) 낮은지(▼) 알려주고, 몬스터가 한 칸 다가와요.`,unit:'몬스터는 10칸 떨어져 있어요',g:`${gg}번 공격 안에 물리치기`,o:`기지에 닿기 전에 물리치기 (10번 안에)`,f:`몬스터가 기지에 도착`}}
  const t=sciType(L),i=(L-1)%5;
  if(t==='plane'){const [n]=PLANE[i];return{what:`화면을 누르고 있으면 기수가 올라가고, 떼면 내려가요. 날개 각도를 조절해서 고리 ${n}개를 통과해요.${PLANE[i][2]?' 바람이 불어서 비행기가 흔들려요!':''}`,unit:'땅에 닿으면 다시 떠올라 계속 날아요',g:`고리 ${n}개 모두 통과`,o:`고리 ${Math.ceil(n*.7)}개 이상 통과`,f:`고리 ${Math.ceil(n*.7)-1}개 이하 통과`,p:'plane'}}
  if(t==='seesaw'){const [b]=SEESAW[i];return{what:`오른쪽에 블록 ${b}개를 놓아 시소의 균형을 맞춰요. 블록을 고르고 놓을 칸을 누른 뒤 '균형 확인'을 눌러요.`,unit:'확인 = 균형 확인 버튼을 누른 횟수',g:'1번 만에 균형',o:'3번 안에 균형',f:'4번째에도 못 맞추면 정답 공개',p:'seesaw'}}
@@ -469,34 +478,54 @@ function playMat(L){
  const [mx,dm,sl,gg,bo]=M_LV[L];
  const hp=1+rnd(mx),mon=MON[rnd(MON.length)];
  const board=frame('mat',L);
- let dist=10,tries=0,pick=[],boost=false,over=false;const hist=[];
+ let dist=10,tries=0,pick=[],boost=false,over=false,calc=null,inp='',miss=0;const hist=[];
+ const MAXD=String(mx*2).length;
  const hud=()=>{const [t,txt]=tier(tries,gg,10);$('#hud').innerHTML=`<span class="chip">공격 ${tries}번</span><span class="chip ${t}">${txt}</span><span class="chip">아주 잘함 ≤ ${gg}번 · 성공: 기지 도착 전</span>`};
  function draw(){
   board.innerHTML=`<div class="range">몬스터 체력: 1 ~ ${mx} 사이 어딘가</div>
   <div class="lane">${Array.from({length:11},(_,i)=>i===0?`<div class="base">🏰</div>`:`<div class="${i===dist?'mon':''}">${i===dist?mon:''}</div>`).join('')}</div>
   <div class="hist">${hist.map(h=>`<span class="${h[1]}">${h[0]} ${h[1]==='up'?'▲ 더 높아요':'▼ 더 낮아요'}</span>`).join('')}</div>
   <div class="slots" id="slots">${pick.map((d,i)=>`<button data-r="${i}" aria-label="빼기"><span>${WPN[d-1][2]}</span><span>${WPN[d-1][1]}</span></button>`).join('')}${Array.from({length:sl-pick.length},()=>'<span class="empty"></span>').join('')}</div>
-  <div class="wpns">${WPN.slice(0,dm).map(([d,n,ic])=>`<button class="wpn" data-d="${d}"><span class="ic">${ic}</span><span class="nm">${n}</span><span class="dm jua">공격 ${d}</span></button>`).join('')}</div>
+  ${calc?`<div class="calc"><div class="q">${calc.q} = ?</div><div class="ans${calc.bad?' wrong':''}" aria-live="polite">${inp||'&nbsp;'}</div>
+  <div class="keys">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-k="${n}">${n}</button>`).join('')}</div>
+  <div class="row"><button class="go alt" data-k="del">⌫ 지우기</button><button class="go red" id="ok"${inp?'':' disabled'}>계산 끝! 공격!</button></div>
+  <button class="small" id="back">무기 다시 고르기</button></div>`:`<div class="wpns">${WPN.slice(0,dm).map(([d,n,ic])=>`<button class="wpn" data-d="${d}"><span class="ic">${ic}</span><span class="nm">${n}</span><span class="dm jua">공격 ${d}</span></button>`).join('')}</div>
   ${bo?`<button class="boost${boost?' on':''}" id="boost">×2 강화 ${boost?'켜짐':'꺼짐'}</button>`:''}
-  <div class="row"><button class="go red" id="fire"${pick.length?'':' disabled'}>공격!</button></div>`;
+  <div class="row"><button class="go red" id="fire"${pick.length?'':' disabled'}>공격 준비!</button></div>`}`;
   hud();
  }
  draw();
  ask(`몬스터 체력은 1부터 ${mx} 사이야. 무기를 골라 체력과 똑같은 공격을 만들어봐!`);
  board.onclick=e=>{
   if(over)return;
+  if(calc){
+   const k=e.target.closest('[data-k]');
+   if(k){const v=k.dataset.k;if(v==='del')inp=inp.slice(0,-1);else if(inp.length<MAXD)inp=(inp==='0'?'':inp)+v;calc.bad=false;sfx('flip');draw();return}
+   if(e.target.closest('#back')){calc=null;inp='';draw();ask('무기를 다시 골라봐!',true);return}
+   if(e.target.closest('#ok')&&inp){
+    if(+inp!==calc.ans){miss++;calc.bad=true;inp='';sfx('bad');draw();shake(board.querySelector('.calc .ans'));
+     ask(miss>=2?`괜찮아, 천천히 하나씩 더해보자! ${calc.hint}`:'음, 계산이 조금 달라. 손가락으로 하나씩 세어보며 다시 해볼까?');return}
+    calc=null;inp='';fire();return}
+   return}
   const w=e.target.closest('.wpn');if(w){if(pick.length>=sl){shake($('#slots'));say(`무기는 ${sl}개까지만 넣을 수 있어!`);return}pick.push(+w.dataset.d);sfx('flip');draw();return}
   const r=e.target.closest('[data-r]');if(r){pick.splice(+r.dataset.r,1);draw();return}
   if(e.target.closest('#boost')){boost=!boost;draw();return}
   if(e.target.closest('#fire')&&pick.length){
+   const base=pick.reduce((a,b)=>a+b,0),plus=pick.join(' + ');
+   let hint=pick.length>1?`${pick.join(' 더하기 ')}, 앞에서부터 하나씩 차례로 더해봐.`:'무기가 하나면 그 공격력이 바로 답이야.';
+   if(boost)hint+=` 합을 구한 다음 한 번 더 더하면 ×2가 돼!`;
+   calc={ans:base*(boost?2:1),q:boost?(pick.length>1?`(${plus}) × 2`:`${plus} × 2`):plus,hint,bad:false};inp='';miss=0;sfx('flip');draw();
+   ask(boost?'무기 공격력을 모두 더하고 ×2를 하면 얼마일까? 답을 입력해야 공격할 수 있어!':'고른 무기 공격력을 모두 더하면 얼마일까? 답을 입력해야 공격할 수 있어!');
+  }
+ };
+ function fire(){
    tries++;const base=pick.reduce((a,b)=>a+b,0),sum=base*(boost?2:1);
    const expr=pick.join(' + ')+(boost?` = ${base}, ×2`:'');
    if(sum===hp){over=true;sfx('boom');later(()=>sfx('win'),300);confetti();draw();const m=board.querySelector('.mon');if(m)m.textContent='💥';ask(`공격력 ${expr} = ${sum}! 딱 맞았어! 몬스터를 물리쳤어!`);later(()=>end('mat',L,tries<=gg?'great':'ok',`몬스터 체력 ${hp} · ${tries}번 공격으로 물리침 (아주 잘함 ${gg}번 이하)`),1800);return}
    const up=hp>sum;hist.push([sum,up?'up':'dn']);dist--;sfx('bad');draw();
    if(dist<=0){over=true;ask(`앗, 몬스터가 기지에 도착했어! 체력은 ${hp}이었어.`);later(()=>end('mat',L,'fail',`몬스터 체력은 ${hp}이었어요 · 공격 ${tries}번`),2400);return}
-   ask(`공격력 ${expr} = ${sum}! 몬스터 체력은 ${sum}보다 ${up?'더 높아요 ▲':'더 낮아요 ▼'}. 몬스터가 한 칸 다가왔어! (남은 거리 ${dist}칸)`);
-  }
- };
+   ask(`계산 정답! 공격력 ${expr} = ${sum}! 몬스터 체력은 ${sum}보다 ${up?'더 높아요 ▲':'더 낮아요 ▼'}. 몬스터가 한 칸 다가왔어! (남은 거리 ${dist}칸)`);
+ }
 }
 
 /* ---------- 4. science ---------- */
