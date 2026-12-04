@@ -1,0 +1,10 @@
+# 학습 보상 펫 (RPG) (3장)
+
+> 지금은 임시 리소스(캔버스·이모지)로 그려요. 파일을 `assets/pets/`에 아래 파일 이름 그대로 넣고 `node tools/assets.js`를 실행하면 적용돼요.
+> 기본 크기 128×128, 투명 배경 PNG. 공통 스타일은 [README](README.md) 참고.
+
+| 에셋 ID | name | 파일 | 경로 | 크기 | 투명 | 생성 프롬프트 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pet.pet1` | 아기 부엉이 펫 | pet-pet1.png | assets/pets/pet-pet1.png | 128×128 | 예 | Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Tiny companion pet "아기 부엉이 펫" (like the emoji 🦉), baby version, floating happily, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow. |
+| `pet.pet2` | 아기 용 펫 | pet-pet2.png | assets/pets/pet-pet2.png | 128×128 | 예 | Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Tiny companion pet "아기 용 펫" (like the emoji 🐉), baby version, floating happily, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow. |
+| `pet.pet3` | 아기 유니콘 펫 | pet-pet3.png | assets/pets/pet-pet3.png | 128×128 | 예 | Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Tiny companion pet "아기 유니콘 펫" (like the emoji 🦄), baby version, floating happily, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow. |

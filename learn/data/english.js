@@ -55,7 +55,7 @@ think=생각하다=🤔;learn=배우다=;teach=가르치다=;build=짓다=🏗�
 @8|형용사|It is {w}.
 big=큰=;small=작은=;tall=키가 큰=;short=짧은=;long=긴=;fast=빠른=;slow=느린=;heavy=무거운=;light=가벼운=;old=오래된=;new=새로운=🆕;young=어린=;dirty=더러운=;full=가득 찬=;empty=비어 있는=;loud=시끄러운=🔊;quiet=조용한=;soft=부드러운=;hard=단단한=;wet=젖은=;dry=마른=;sweet=달콤한=🍭;bitter=쓴=;salty=짠=;strong=강한=;weak=약한=;easy=쉬운=;difficult=어려운=;beautiful=아름다운=;cute=귀여운=;funny=재미있는=;dark=어두운=🌑;bright=밝은=
 @8|감정|I feel {w}.
-happy=행복한=😀;sad=슬픈=😞;angry=화난=😠;scared=무서운=😨;surprised=놀란=😲;tired=피곤한=🥱;bored=심심한=😑;excited=신이 난=🤩;shy=수줍은=😳;proud=자랑스러운=;worried=걱정되는=😟;lonely=외로운=;brave=용감한=;calm=차분한=😌;sick=아픈=🤒;hungry=배고픈=
+happy=행복한=😀;sad=슬픈=😞;angry=화난=😠;scared=겁먹은=😨;surprised=놀란=😲;tired=피곤한=🥱;bored=심심한=😑;excited=신이 난=🤩;shy=수줍은=😳;proud=자랑스러운=;worried=걱정되는=😟;lonely=외로운=;brave=용감한=;calm=차분한=😌;sick=아픈=🤒;hungry=배고픈=
 @8|시간|I like {w}.
 morning=아침=🌅;night=밤=🌃;day=낮(하루)=;week=주(일주일)=;month=달(월)=📅;year=해(년)=;today=오늘=~I am happy today.;tomorrow=내일=~See you tomorrow.;yesterday=어제=~I played yesterday.;Monday=월요일=;Sunday=일요일=;spring=봄=🌷;summer=여름=;fall=가을=🍂;winter=겨울=⛄
 @9|교통|I can see {a}.
@@ -69,7 +69,7 @@ Thank you.=고마워요.=;I'm sorry.=미안해요.=;Excuse me.=실례합니다.=
 @9|운동|I like {w}.
 soccer=축구=;baseball=야구=⚾;basketball=농구=🏀;tennis=테니스=🎾;volleyball=배구=🏐;swimming=수영(운동)=;skiing=스키=⛷️;skating=스케이트=⛸️;golf=골프=⛳;badminton=배드민턴=🏸;bowling=볼링=🎳;boxing=권투=🥊;team=팀=~We are a team.;player=선수=~He is a good player.;race=경주=~Let's have a race.;medal=메달=🏅
 @9|동물|Look at the {w}!
-eagle=독수리=🦅;parrot=앵무새=🦜;peacock=공작=🦚;flamingo=플라밍고=🦩;swan=백조=🦢;bat=박쥐=🦇;hedgehog=고슴도치=🦔;raccoon=너구리=🦝;otter=수달=🦦;sloth=나무늘보=🦥;gorilla=고릴라=🦍;hippo=하마=🦛;rhino=코뿔소=🦏;crocodile=악어=🐊;lizard=도마뱀=🦎;seal=물개=🦭;ladybug=무당벌레=🐞;mosquito=모기=🦟;worm=지렁이=🪱;beetle=딱정벌레=🪲;jellyfish=해파리=
+eagle=독수리=🦅;parrot=앵무새=🦜;peacock=공작=🦚;flamingo=플라밍고=🦩;swan=백조=🦢;bat=박쥐=🦇;hedgehog=고슴도치=🦔;raccoon=너구리=🦝;otter=수달=🦦;sloth=나무늘보=🦥;gorilla=고릴라=🦍;hippo=하마=🦛;rhino=코뿔소=🦏;crocodile=악어=🐊;lizard=도마뱀=🦎;seal=바다표범(물개)=🦭;ladybug=무당벌레=🐞;mosquito=모기=🦟;worm=지렁이=🪱;beetle=딱정벌레=🪲;jellyfish=해파리=
 @9|악기|I can play the {w}.
 piano=피아노=🎹;guitar=기타=🎸;drum=북(드럼)=🥁;violin=바이올린=🎻;trumpet=트럼펫=🎺;saxophone=색소폰=🎷;flute=플루트=;harp=하프=;bell=종=🔔;accordion=아코디언=🪗
 @9|음식|Here is the {w}.
@@ -97,7 +97,7 @@ similar=비슷한=;important=중요한=;necessary=필요한=;possible=가능한=
 @10|동사|Can you {w}?
 respect=존중하다=;cooperate=협동하다=;compare=비교하다=;explain=설명하다=;imagine=상상하다=;decide=결정하다=;solve=해결하다=;succeed=성공하다=;fail=실패하다=;practice=연습하다=;improve=나아지다=;prepare=준비하다=;create=만들어 내다=;understand=이해하다=;believe=믿다=;agree=동의하다=;arrive=도착하다=;leave=떠나다=;return=돌아오다=;enter=들어가다=;exit=나가다=;follow=따라가다=;guide=안내하다=;invite=초대하다=;celebrate=축하하다=🥳;complain=불평하다=;argue=말다툼하다=;apologize=사과하다=;forgive=용서하다=;promise=약속하다=;collect=모으다=;gather=모이다=;divide=나누다=;multiply=곱하다=;subtract=빼다=;add=더하다=➕;spend=(돈을) 쓰다=;earn=(돈을) 벌다=;repair=고치다=;design=설계하다=;explore=탐험하다=;examine=조사하다=;investigate=수사하다=🕵️;notice=알아차리다=;recognize=알아보다=;describe=묘사하다=;express=표현하다=;introduce=소개하다=;announce=발표하다=📢;translate=번역하다=;continue=계속하다=;stop=멈추다=🛑
 @10|추상 명사|We talk about {w}.
-adventure=모험=;journey=여행(긴 여정)=;courage=용기=;wisdom=지혜=;knowledge=지식=;skill=기술(솜씨)=;talent=재능=;goal=목표=🥅;contest=대회=;effort=노력=;habit=습관=;memory=기억=;emotion=감정=;opinion=의견=;fact=사실=;truth=진실=;lie=거짓말=;chance=기회=;choice=선택=;experience=경험=;government=정부=;citizen=시민=;president=대통령=;capital=수도=;continent=대륙=
+adventure=모험=;journey=여행(긴 여정)=;courage=용기=;wisdom=지혜=;knowledge=지식=;skill=기술(솜씨)=;talent=재능=;goal=목표(골)=🥅;contest=대회=;effort=노력=;habit=습관=;memory=기억=;emotion=감정=;opinion=의견=;fact=사실=;truth=진실=;lie=거짓말=;chance=기회=;choice=선택=;experience=경험=;government=정부=;citizen=시민=;president=대통령=;capital=수도=;continent=대륙=
 @10|직업|Look! It's {a}.
 engineer=기술자(엔지니어)=;architect=건축가=;journalist=기자=;photographer=사진작가=;programmer=프로그래머=;designer=디자이너=;lawyer=변호사=;judge=판사=;soldier=군인=;mechanic=정비사=;librarian=사서=;zookeeper=사육사=;author=작가=;musician=음악가=;athlete=운동선수=
 @10|세계와 방향|I want to visit {w}.
@@ -122,5 +122,30 @@ SRC.split('\n').forEach(line=>{line=line.trim();if(!line)return;
 const byImg={};words.forEach(w=>{if(w.img){(byImg[w.img]=byImg[w.img]||[]).push(w)}});Object.values(byImg).forEach(l=>{if(l.length>1)l.forEach(w=>{w.imgConflict=true;w.img=''})});
 // 단계: 나이별 3단계 (6세 1~3, 7세 4~6, 8세 7~9, 9세 10~12, 10세 13~15)
 [6,7,8,9,10].forEach(a=>{const l=words.filter(w=>w.age===a);l.forEach((w,i)=>{w.level=(a-6)*3+1+Math.floor(i*3/l.length)})});
+// 헷갈리는 짝(뜻이 거의 같거나, 큰 갈래와 그 안의 것, 그림이 비슷한 것): 같은 묶음의 단어는 서로의 오답 보기로 나오지 않는다
+// (예: '큰'을 물을 때 huge가 오답 보기에 나오면 정답이 둘처럼 보임). tools/check-content.js가 모든 단어의 오답 보기를 검사한다
+const SYN=`big huge tall|small tiny|old ancient|new modern|hard difficult|easy|light bright|dark night|same similar|different difference
+amazing wonderful special|terrible dangerous danger|kind friendly gentle generous polite|clever wise|happy smile laugh excited cheerful calm
+sad cry lonely|scared surprised worried|sleep tired bored|angry|quiet calm secret whisper|shout loud announce
+look eye observe examine investigate find notice research discover|think idea dream believe imagine|create build design invention inventor
+collect gather|divide share|arrive come enter return|leave go exit|start|finish stop goal race win medal|fact truth|nation country|rule law
+skill talent|travel journey vacation adventure explore|protect save rescue|reuse reduce recycle trash waste|describe explain express|decide choose
+improve practice|repair|leader king queen prince princess president|author write|musician singer music sing|athlete player team
+sea ocean water wave|earth world planet space|star meteor comet constellation space galaxy|moon moonlight night|sun sunny sunlight hot sunrise sunset morning
+rain rainy umbrella storm lightning|cloud cloudy|snow snowy winter cold ice freeze|fire hot volcano|smoke windy wind tornado
+forest tree|grass leaf fall|seed plant|flower spring|beach island|bank museum|hotel hospital|store market post office|city night sunset bridge apartment
+car taxi drive police car van|train subway tram|bike ride motorcycle scooter|boat ship canoe|airplane helicopter
+hand wave finger clap|mouth tongue|bird eagle parrot peacock flamingo swan owl penguin duck chicken|fish shark|bug worm beetle insect ladybug ant bee butterfly mosquito spider
+fruit apple banana grape strawberry orange lemon peach cherry watermelon pear pineapple kiwi melon mango coconut
+vegetable carrot potato tomato onion cucumber broccoli eggplant garlic corn pepper bean mushroom
+cake birthday party festival celebrate gift|candy sweet chocolate|egg cook|milk cup juice water|noodle soup spaghetti|meat bone|bread pancake sandwich
+book read notebook|paper list letter|paint picture crayon artist|chart graph data|medicine vaccine sick health|germ virus cell
+weight heavy mass measure|temperature thermometer|battery electricity energy|robot machine|experiment science laboratory|rocket launch spaceship|UFO alien spaceship
+coin money treasure price|clean wash soap|tool hammer|child boy girl baby|man adult dad boy|woman mom girl|house apartment`;
+const SYN_OF={};SYN.split(/[|\n]/).forEach((g,i)=>{
+ // 두 낱말 단어(post office, police car 등)를 살리기 위해 실제 단어 목록에서 가장 긴 것부터 찾는다
+ let rest=' '+g.trim()+' ';const found=[];words.slice().sort((a,b)=>b.word.length-a.word.length).forEach(w=>{const k=' '+w.word+' ';if(rest.includes(k)){found.push(w.id);rest=rest.replace(k,' ')}});
+ found.forEach(id=>{(SYN_OF[id]=SYN_OF[id]||new Set()).add(i)})});
+words.forEach(w=>{w.syn=SYN_OF[w.id]?[...SYN_OF[w.id]]:[]});
 (window.LEARN_DATA=window.LEARN_DATA||{}).english={words,dupes,TARGET:{6:150,7:250,8:400,9:650,10:1000}};
 })();

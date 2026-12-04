@@ -1,4 +1,4 @@
-/* 3. 명탐정의 사건수첩 — 사고력·추리력 (15단계 × 사건 10개, 데이터: learn/data/detective.js)
+/* 3. 명탐정의 사건수첩 — 사고력·추리력 (15단계, 사건 350개: 단계별 기본 10개 + 10가지 유형의 추가 사건, 데이터: learn/data/detective.js)
    흐름: 사건 의뢰 → 사건 소개 → 등장인물 조사 → 현장 조사 → 단서 수집 → 사건수첩 정리 → 추리 → 해결과 해설 → 별 */
 (function(){
 const LEARN=window.LEARN,{esc,shuffle}=LEARN.u;
@@ -13,7 +13,7 @@ LEARN.register({id:'det',name:'명탐정의 사건수첩',area:'추리',color:'#
  unitCount:L=>byL(L).length,unitName:(L,i)=>(byL(L)[i]||{}).title||'',
  levelName:L=>NAMES[L],
  about:'꼬마 탐정님, 사건 의뢰가 왔어요! 부엉이 조수와 함께 증언과 증거를 모아 사건을 해결해요.',
- rule:'단계마다 사건 10개. 3개를 해결하면 다음 단계가 열려요. 시간 제한은 없어요.',
+ rule:'단계마다 사건 19~29개. 3개를 해결하면 다음 단계가 열려요. 시간 제한은 없어요.',
  howto:'<p>1. <b>의뢰</b>를 듣고 사건을 맡아요.</p><p>2. <b>등장인물</b>을 눌러 이야기를 듣고, <b>현장</b>의 물건을 눌러 증거를 모아요.</p><p>3. 꼭 필요한 단서를 다 모으면 <b>사건수첩</b>이 정리되고 추리를 할 수 있어요.</p><p>4. 의심만으로 정하지 말고, 증거로 확인된 것만 믿어요!</p><p>별: 힌트 없이 첫 추리에 정답 ★3 · 힌트 1번 쓰고 정답 ★2 · 다시 도전해서 정답 또는 힌트 2번 ★1</p>',
  start(ctx){
   const cs=byL(ctx.L),c=cs[ctx.unit];if(!c){ctx.board.innerHTML='<p>사건을 찾을 수 없어요.</p>';return}
@@ -25,7 +25,7 @@ LEARN.register({id:'det',name:'명탐정의 사건수첩',area:'추리',color:'#
   const avatar=p=>`<span class="ldav">${LEARN.img(`det.char.${p.n}`,p.e)}</span>`;
   const scene=()=>{const d=SCN[c.scene]||SCN.town;return `<div class="ldscene sc-${c.scene}">${d.map((e,i)=>`<span class="ldd" style="left:${8+i*24}%">${e}</span>`).join('')}</div>`};
   function req(){step='req';persist();hud();
-   ctx.board.innerHTML=`<div class="ldcase"><div class="ldfile"><span class="ldstamp">사건 의뢰</span><h3>${esc(c.title)}</h3><p class="note2">${esc(c.age)} · ${esc(c.type)} · 학습 목표: ${esc(c.goal)}</p>
+   ctx.board.innerHTML=`<div class="ldcase"><div class="ldfile"><span class="ldstamp">사건 의뢰</span><h3>${esc(c.title)}</h3><p class="note2">${esc(c.age)} · ${esc(c.family||c.type)} · 학습 목표: ${esc(c.goal)}</p>
     <div class="ldreq">${avatar(c.client)}<div class="bubble">${esc(c.request)}</div></div></div>
     <div class="row"><button class="go" id="dtake">🔍 사건 맡기</button></div></div>`;
    ctx.ask(`${c.client.n}의 의뢰예요. ${c.request}`);

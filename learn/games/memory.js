@@ -28,7 +28,7 @@ let monFaces=null;
 function monItems(){
  if(monFaces)return monFaces;
  const out=[];const M=(window.BP&&BP.MONSTERS)||[];
- for(let i=1;i<M.length;i++){try{const cv=document.createElement('canvas'),s=120;cv.width=cv.height=s;const c=cv.getContext('2d'),m=M[i];c.translate(s*.52,s*.92);const k=s/(m.box*1.15);c.scale(k,k);BP.drawMon(c,m,{t:.5,mode:'idle',k:0});out.push(`<img class="lmon" src="${cv.toDataURL()}" alt="" draggable="false">`)}catch(e){}}
+ for(let i=1;i<Math.min(M.length,11);i++){try{const cv=document.createElement('canvas'),s=120;cv.width=cv.height=s;const c=cv.getContext('2d'),m=M[i];c.translate(s*.52,s*.92);const k=s/(m.box*1.15);c.scale(k,k);BP.drawMon(c,m,{t:.5,mode:'idle',k:0});out.push(`<img class="lmon" src="${cv.toDataURL()}" alt="" draggable="false">`)}catch(e){}}
  '👻 👾 👹 🤖 🎃 🧌 🦑'.split(' ').forEach(e=>out.push(e));
  return monFaces=out.slice(0,17);
 }

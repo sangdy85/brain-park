@@ -32,7 +32,7 @@ function st(){
  if(!Array.isArray(d.ledger))d.ledger=[];
  if(!d.daily||d.daily.day!==today()){
   // 지난 날의 반복·복습 지급 키는 정리 (최초 달성 키 a:는 영원히 유지)
-  Object.keys(d.paid).forEach(k=>{if((k[0]==='p'||k[0]==='r')&&!k.includes(today()))delete d.paid[k]});
+  Object.keys(d.paid).forEach(k=>{if((k[0]==='p'||k[0]==='r'||k[0]==='h')&&!k.includes(today()))delete d.paid[k]});
   d.daily={day:today(),rep:0,rev:0};
  }
  return d;
@@ -81,10 +81,13 @@ LEARN.speak=speak;
 
 /* ---------- 그래픽 리소스: 교체 가능한 에셋 구조 ----------
    LEARN_ASSETS['키']에 이미지 주소를 넣으면 기본 그림(이모지·SVG) 대신 그 이미지를 쓴다. 필요한 키 목록은 README 참고 */
-const ASSETS=window.LEARN_ASSETS||{};
-LEARN.img=(key,fallback,cls)=>ASSETS[key]?`<img class="${cls||'lim'}" src="${esc(ASSETS[key])}" alt="" draggable="false">`:fallback;
-LEARN.hasAsset=k=>!!ASSETS[k];
-LEARN.assetUrl=k=>ASSETS[k]||'';
+/* assets/loader.js(BP_LOAD)가 화면에 나온 그림만 차례로 받아서, 받으면 임시 그림 자리(span.bpa)를 <img>로 바꾼다. 못 받으면 임시 그림 그대로 */
+const BPL=window.BP_LOAD||{url:k=>(window.LEARN_ASSETS||{})[k]||''};
+LEARN.img=(key,fallback,cls)=>BPL.url(key)?`<span class="bpa" data-bpk="${esc(key)}"${cls?` data-cls="${esc(cls)}"`:''}>${fallback}</span>`:fallback;
+/* 그림 파일을 못 불러오면 기본 그림으로 바꾸고 목록에 남긴다 (tests/assets.test.js가 확인) */
+LEARN.imgFail=el=>{(window.BP_ASSET_FAIL=window.BP_ASSET_FAIL||[]).push(el.dataset.key);const t=document.createElement('template');t.innerHTML=el.dataset.fb||'';el.replaceWith(t.content)};
+LEARN.hasAsset=k=>!!BPL.url(k);
+LEARN.assetUrl=k=>BPL.url(k);
 
 /* 부엉이 박사 SD 캐릭터 + 게임별 소품 */
 const ACC={
@@ -128,6 +131,7 @@ function levelPassed(def,L){const g=gs(def.id);if(def.units===1)return (g.best[u
 function isOpen(def,L){if(L<1||L>def.levels)return false;if(st().opt.allOpen)return true;if(def.allOpen)return true;if(L<=Math.min(startLevel(),def.levels))return true;if(levelStars(def,L)>0)return true;return levelPassed(def,L-1)}
 function gameStars(def){let s=0;for(let L=1;L<=def.levels;L++)s+=levelStars(def,L);return s}
 function gameMax(def){let s=0;for(let L=1;L<=def.levels;L++)s+=levelMax(def,L);return s}
+LEARN.gameMax=gameMax;
 LEARN.totalStars=()=>{try{return defs().reduce((a,d)=>a+gameStars(d),0)}catch(e){return 0}};
 LEARN.levelStars=levelStars;LEARN.isOpen=isOpen;
 
@@ -162,12 +166,16 @@ const REWARDS=[
  {id:'t10',n:'새싹 탐험가',k:'칭호',need:10,ic:'🌱'},{id:'pet1',n:'아기 부엉이 펫',k:'펫',need:25,ic:'🦉'},
  {id:'t50',n:'지혜의 기사',k:'칭호',need:50,ic:'🛡️'},{id:'skin1',n:'별빛 망토',k:'캐릭터 외형',need:80,ic:'✨'},
  {id:'t120',n:'학습 왕국의 용사',k:'칭호',need:120,ic:'👑'},{id:'wsk1',n:'무지개 무기 스킨',k:'무기 스킨',need:180,ic:'🌈'},
- {id:'fx1',n:'황금 별 스킬 이펙트',k:'스킬 이펙트',need:250,ic:'🌟'},{id:'pet2',n:'아기 용 펫',k:'펫',need:330,ic:'🐉'}
+ {id:'fx1',n:'황금 별 스킬 이펙트',k:'스킬 이펙트',need:250,ic:'🌟'},{id:'pet2',n:'아기 용 펫',k:'펫',need:330,ic:'🐉'},
+ {id:'pet3',n:'아기 유니콘 펫',k:'펫',need:450,ic:'🦄'},{id:'skin2',n:'용사의 황금 갑옷',k:'캐릭터 외형',need:550,ic:'🥇'},{id:'wsk2',n:'불꽃 무기 스킨',k:'무기 스킨',need:650,ic:'🔥'},
+ {id:'fx2',n:'무지개 스킬 이펙트',k:'스킬 이펙트',need:800,ic:'🌈'},{id:'t1000',n:'두뇌 놀이터의 전설',k:'칭호',need:1000,ic:'🏆'}
 ];
 LEARN.REWARDS=REWARDS;
 function checkRewards(){const d=st(),tot=LEARN.totalStars(),neu=[];REWARDS.forEach(r=>{if(tot>=r.need&&!d.rew[r.id]){d.rew[r.id]=Date.now();neu.push(r)}});
  defs().forEach(def=>{const id='m_'+def.id;if(!d.rew[id]&&gameStars(def)>=gameMax(def)&&gameMax(def)>0){d.rew[id]=Date.now();neu.push({id,n:`${def.area} 마스터`,k:'칭호',ic:'🏅'})}});return neu}
-LEARN.rewardList=()=>{const d=st();return REWARDS.map(r=>({...r,got:!!d.rew[r.id]})).concat(defs().filter(def=>d.rew['m_'+def.id]).map(def=>({n:`${def.area} 마스터`,k:'칭호',ic:'🏅',got:true})))};
+LEARN.rewardList=()=>{const d=st();return REWARDS.map(r=>({...r,got:!!d.rew[r.id]})).concat(defs().filter(def=>d.rew['m_'+def.id]).map(def=>({id:'m_'+def.id,n:`${def.area} 마스터`,k:'칭호',ic:'🏅',got:true})))};
+/* RPG 꾸미기: 보상 종류 → 꾸미기 칸. 외형만 바꾸고 능력치·공격 숫자는 바꾸지 않는다 */
+LEARN.REWARD_SLOT={'칭호':'title','펫':'pet','캐릭터 외형':'skin','무기 스킨':'wskin','스킬 이펙트':'fx'};
 
 /* ---------- 허브 ---------- */
 const AREA_ART={
@@ -295,13 +303,15 @@ function finish(ctx,res){
  const def=ctx.def,g=gs(def.id),d=st(),S=B().S;
  const stars=clamp(Math.round(res.stars||0),0,3);
  const before=LEARN.totalStars(),wasOpen=isOpen(def,ctx.L+1);
- let ach=0,rep=0,rev=0;const lines=[];
+ let ach=0,rep=0,rev=0,hs=0;const lines=[];
  if(!ctx.review){
   const old=g.best[ctx.key]||0;
   for(let k=old+1;k<=stars;k++){const pk=`a:${def.id}:${ctx.key}:${k}`;if(!d.paid[pk]){d.paid[pk]=1;ach+=ECON.ACH}}
   if(stars>old)g.best[ctx.key]=stars;
   const pk=`p:${ctx.pid}`;
   if(!d.paid[pk]){d.paid[pk]=1;rep=clamp(stars*ECON.REP,0,Math.max(0,ECON.REP_CAP-d.daily.rep));d.daily.rep+=rep}
+  // 모험 별: 이번 판에서 받은 별만큼 RPG 사냥에 쓸 별이 쌓인다 (같은 판은 한 번만)
+  const hk=`h:${ctx.pid}`;if(stars&&!d.paid[hk]){d.paid[hk]=1;hs=stars}
   if(ach)lines.push(`첫 달성 별 ${ach/ECON.ACH}개 · 🪙 +${ach}`);
   if(rep)lines.push(`놀이 보상 · 🪙 +${rep}`);else if(stars&&d.daily.rep>=ECON.REP_CAP)lines.push('오늘의 놀이 보상은 다 받았어요 (첫 달성 보상은 계속 받아요)');
   ctx.clearSess();
@@ -312,10 +322,12 @@ function finish(ctx,res){
   g.streak=stars===3?{g:g.streak.g+1,f:0}:stars===0?{g:0,f:g.streak.f+1}:{g:0,f:0};
  }else if(res.reviewDone){
   const pk=`r:${ctx.pid}`;if(!d.paid[pk]&&d.daily.rev<ECON.REV_MAX){d.paid[pk]=1;d.daily.rev++;rev=ECON.REV;lines.push(`복습 완료 보상 · 🪙 +${rev}`)}
+  const hk=`h:${ctx.pid}`;if(!d.paid[hk]){d.paid[hk]=1;hs=1}
  }
  const s=g.stats;s.q+=res.q||0;s.fc+=res.fc||0;s.fin+=res.fin||0;s.hints+=res.hints||0;s.tries+=res.tries||0;
  (res.wrongTypes||[]).forEach(t=>{g.types[t]=(g.types[t]||0)+1});(res.rightTypes||[]).forEach(t=>{if(g.types[t])g.types[t]=Math.max(0,g.types[t]-1)});
  const coins=ach+rep+rev;
+ if(hs){try{B().addHuntStars(hs);lines.unshift(`모험 별 ⭐ +${hs} (가진 모험 별 ${B().RP().hstar}개 · 몬스터 사냥 1번에 ${B().HUNT_COST}개)`)}catch(e){}}
  if(coins){B().addCoins(coins);const why=[ach&&'첫 달성',rep&&'놀이',rev&&'복습'].filter(Boolean).join('+');d.ledger.push({t:Date.now(),g:def.id,k:ctx.key||'복습',n:coins,why});if(d.ledger.length>200)d.ledger.splice(0,d.ledger.length-200)}
  const x=day();x.plays++;x.coins+=coins;x.stars+=Math.max(0,LEARN.totalStars()-before);
  try{B().rpgInit();B().RP().daily.mini++}catch(e){}
@@ -339,7 +351,7 @@ function resultScreen(ctx,res,stars,o){
   <div class="bubble">${res.detail||''}${stars===0&&!ctx.review?'<br>괜찮아! 실패해도 코인은 그대로야. 다시 하면 그림이 바뀌어요.':''}</div>
   ${o.lines.length?`<div class="lvchange">${o.lines.map(esc).join('<br>')}</div>`:''}
   ${o.unlocked?`<div class="lunlock"><span class="lk">🔓</span> ${ctx.L+1}단계가 열렸어요!</div>`:''}
-  ${o.neu.map(x=>`<div class="lunlock">${x.ic} 새 ${esc(x.k)}: <b>${esc(x.n)}</b></div>`).join('')}
+  ${o.neu.map(x=>`<div class="lunlock">${x.ic} 새 ${esc(x.k)}: <b>${esc(x.n)}</b> <small>(수학 몬스터 RPG 인벤토리에서 꾸밀 수 있어요)</small></div>`).join('')}
   ${o.ok?'':'<div class="lvchange" style="background:#ffdcdc">저장이 잘 안 됐어요. 저장 공간을 확인해 주세요.</div>'}
   ${ctx.review?'':`<p class="note2">이 ${def.units>1?'스테이지':'단계'} 최고 기록 ★${g.best[ctx.key]||0} · ${esc(r.why)}</p>`}
   <div class="row">${ctx.review?'':`<button class="go${stars<3?'':' alt'}" id="lagain">${stars===0?'다시 도전':'한 번 더'}</button>`}${nextBtn(ctx)}<button class="go alt" id="lmap">지도로</button></div></section>`;
@@ -451,7 +463,23 @@ function optModal(){
  <label class="opt"><span>배경음악 크기 ${pct(o.bgm)}%</span><input type="range" min="0" max="100" step="10" value="${pct(o.bgm)}" data-r="bgm"></label>
  <div class="opt"><span>문제·설명 읽어주기</span><span class="tabs"><button data-o="voice:1" class="${o.voice?'on':''}">켜기</button><button data-o="voice:0" class="${!o.voice?'on':''}">끄기</button></span></div>
  <div class="opt"><span>차분한 화면 (흔들림·반짝임 끄기)</span><span class="tabs"><button data-o="calm:1" class="${o.calm?'on':''}">켜기</button><button data-o="calm:0" class="${!o.calm?'on':''}">끄기</button></span></div></div>
- <button class="go" id="close">닫기</button></div>`};draw();document.body.appendChild(m);
+ <div class="panel" style="width:100%;text-align:left" id="imgopt"></div>
+ <button class="go" id="close">닫기</button></div>`;imgOpt()};
+ /* 그림 미리 받기 (선택): 평소에는 화면에 나온 그림만 받아 두고, 원하면 모든 그림을 받아 오프라인에서도 쓴다 */
+ let dl=null;const L=window.BP_LOAD;
+ const mb=n=>n>=1048576?`${(n/1048576).toFixed(1)}MB`:`${Math.round(n/1024)}KB`;
+ async function imgOpt(msg){const el=m.querySelector('#imgopt');if(!el)return;const n=L?L.count():0;
+  if(!n){el.innerHTML='<h3 style="margin:0 0 4px">그림</h3><p class="note2" style="margin:0">아직 실제 그림 파일이 없어서 임시 그림(이모지·캔버스)으로 보여요.</p>';return}
+  const s=await L.stored();if(!m.isConnected)return;
+  el.innerHTML=`<h3 style="margin:0 0 4px">그림 ${n}장</h3><p class="note2" style="margin:0 0 6px">평소에는 화면에 나온 그림만 받아요. 미리 받아 두면 인터넷 없이도 모든 그림이 나와요.<br>받아 둔 그림 ${s.full}장, 최근 본 그림 ${s.run}장${s.quota?` · 저장 공간 ${mb(s.usage)} / ${mb(s.quota)}`:''}</p>
+   ${msg?`<p class="note2" id="imgmsg" style="margin:0 0 6px">${msg}</p>`:''}<span class="tabs"><button id="imgall"${dl?' disabled':''}>모두 받기</button>${dl?'<button id="imgstop">멈추기</button>':''}<button id="imgclr"${dl?' disabled':''}>받은 그림 지우기</button></span>`}
+ m.addEventListener('click',async e=>{
+  if(e.target.closest('#imgall')&&!dl){dl=new AbortController();imgOpt('받는 중…');
+   try{const r=await L.downloadAll((d,t)=>{const x=m.querySelector('#imgmsg');if(x)x.textContent=`받는 중… ${d} / ${t}`},dl.signal);dl=null;imgOpt(r.bad?`${r.total-r.bad}장 받음, ${r.bad}장은 못 받았어요 (임시 그림으로 보여요)`:'모두 받았어요!')}
+   catch(err){dl=null;imgOpt('받지 못했어요: '+esc(err.message||''))}}
+  if(e.target.closest('#imgstop')&&dl){dl.abort();dl=null;imgOpt('멈췄어요')}
+  if(e.target.closest('#imgclr')&&!dl){await L.clear();imgOpt('받은 그림을 지웠어요. 필요할 때 다시 받아요.')}});
+ draw();document.body.appendChild(m);
  m.onclick=e=>{const b=e.target.closest('[data-o]');if(b){const [k,val]=b.dataset.o.split(':');if(k==='snd'){S.sound=val==='1';B().topbar()}else o[k]=val==='1';document.body.classList.toggle('lcalm',!!o.calm);save();draw();return}
   if(e.target===m||e.target.closest('#close'))m.remove()};
  m.oninput=e=>{const r=e.target.closest('[data-r]');if(r){o[r.dataset.r]=+r.value/100;r.previousElementSibling.textContent=`${r.dataset.r==='sfx'?'효과음':'배경음악'} 크기 ${r.value}%`;save()}};
