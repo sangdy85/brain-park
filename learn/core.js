@@ -82,7 +82,9 @@ LEARN.speak=speak;
 /* ---------- 그래픽 리소스: 교체 가능한 에셋 구조 ----------
    LEARN_ASSETS['키']에 이미지 주소를 넣으면 기본 그림(이모지·SVG) 대신 그 이미지를 쓴다. 필요한 키 목록은 README 참고 */
 const ASSETS=window.LEARN_ASSETS||{};
-LEARN.img=(key,fallback,cls)=>ASSETS[key]?`<img class="${cls||'lim'}" src="${esc(ASSETS[key])}" alt="" draggable="false">`:fallback;
+LEARN.img=(key,fallback,cls)=>ASSETS[key]?`<img class="${cls||'lim'}" src="${esc(ASSETS[key])}" alt="" draggable="false" data-key="${esc(key)}" data-fb="${esc(fallback||'')}" onerror="LEARN.imgFail(this)">`:fallback;
+/* 그림 파일을 못 불러오면 기본 그림으로 바꾸고 목록에 남긴다 (tests/assets.test.js가 확인) */
+LEARN.imgFail=el=>{(window.BP_ASSET_FAIL=window.BP_ASSET_FAIL||[]).push(el.dataset.key);const t=document.createElement('template');t.innerHTML=el.dataset.fb||'';el.replaceWith(t.content)};
 LEARN.hasAsset=k=>!!ASSETS[k];
 LEARN.assetUrl=k=>ASSETS[k]||'';
 

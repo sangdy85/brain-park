@@ -3,8 +3,9 @@
 const LEARN=window.LEARN,{esc,shuffle}=LEARN.u;
 const W=()=>window.LEARN_DATA.english.words;
 let BYID=null;const byId=()=>BYID||(BYID=Object.fromEntries(W().map(w=>[w.id,w])));
-const imgHtml=w=>{const a=`en.${w.id.slice(3)}`;if(LEARN.hasAsset(a))return LEARN.img(a,'');
- if(!w.img)return '';if(w.img[0]==='#')return `<span class="lsw" style="background:${w.img}"></span>`;if(w.img[0]==='=')return `<span class="lbignum">${esc(w.img.slice(1))}</span>`;return `<span class="lkpic">${w.img}</span>`};
+const imgHtml=w=>{const a=`en.${w.id.slice(3)}`;
+ const fb=!w.img?'':w.img[0]==='#'?`<span class="lsw" style="background:${w.img}"></span>`:w.img[0]==='='?`<span class="lbignum">${esc(w.img.slice(1))}</span>`:`<span class="lkpic">${w.img}</span>`;
+ return LEARN.hasAsset(a)?LEARN.img(a,fb):fb};
 LEARN.enImg=imgHtml;
 function question(w){
  const pool=W().filter(x=>x.id!==w.id&&x.ko!==w.ko&&x.sentence===w.sentence);

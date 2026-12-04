@@ -323,6 +323,7 @@ button.reg{cursor:pointer;color:inherit}.reg.sel{outline:3px solid #ffcf4a;outli
   </div>
 </div>
 
+<script src="assets/present.js"></script>
 <script src="learn/core.js"></script>
 <script src="learn/data/shapes.js"></script>
 <script src="learn/data/english.js"></script>
@@ -780,9 +781,10 @@ function healHp(n){const R=RP(),mx=pstats().maxHp,before=R.hp;R.hp=Math.min(mx,R
 /* ---------- 3. 수학 몬스터 RPG: 그래픽 ---------- */
 /* 교체 가능한 에셋 구조: ASSET_URLS에 이미지 주소를 넣으면 해당 그림을 그 이미지로 바꿔 그린다.
    비어 있으면 아래 캔버스 그림(임시 리소스)을 쓴다. 키 목록은 README의 '필요한 에셋' 참고. */
-const ASSET_URLS={/* 예: 'mon.goblin':'assets/monsters/goblin.png', 'hero.sword':'assets/heroes/sword.png', 'bg.forest':'assets/bg/forest.png' */};
+/* assets/present.js(=tools/assets.js가 assets 폴더를 검사해서 만든 목록)에 있는 RPG 그림(hero. mon. bg. pet. item.)을 자동으로 쓴다. 직접 주소를 넣어도 된다 */
+const ASSET_URLS=Object.assign(Object.fromEntries(Object.entries(window.BP_ASSETS||{}).filter(([k])=>/^(hero|mon|bg|pet|item)\./.test(k))),{/* 예: 'mon.goblin':'assets/monsters/mon-goblin.png' */});
 const ASSET_IMG={};
-Object.entries(ASSET_URLS).forEach(([k,u])=>{if(!u)return;const im=new Image();im.onload=()=>{ASSET_IMG[k]=im};im.src=u});
+Object.entries(ASSET_URLS).forEach(([k,u])=>{if(!u)return;const im=new Image();im.onload=()=>{ASSET_IMG[k]=im};im.onerror=()=>{(window.BP_ASSET_FAIL=window.BP_ASSET_FAIL||[]).push(k)};im.src=u});
 const spr=k=>ASSET_IMG[k]||null;
 const INK='#2b2140';
 const tn=(...a)=>{if(S.sound)tone(...a)};
@@ -1303,7 +1305,7 @@ function drawItemIcon(c,d,s){
 function paintStatic(root){
  (root||view).querySelectorAll('canvas[data-ic],canvas[data-mon],canvas[data-hero]').forEach(cv=>{
   const s=cv.clientWidth||60,DPR=Math.min(2,window.devicePixelRatio||1);cv.width=s*DPR;cv.height=(cv.clientHeight||s)*DPR;const c=cv.getContext('2d');c.setTransform(DPR,0,0,DPR,0,0);
-  if(cv.dataset.ic){const d=cv.dataset.ic.startsWith('pot:')?POTIONS[cv.dataset.ic.slice(4)]:itemDef(cv.dataset.ic);if(d)drawItemIcon(c,d,s)}
+  if(cv.dataset.ic){const im=spr('item.'+cv.dataset.ic.replace(/:/g,'.'));if(im){c.drawImage(im,0,0,s,s)}else{const d=cv.dataset.ic.startsWith('pot:')?POTIONS[cv.dataset.ic.slice(4)]:itemDef(cv.dataset.ic);if(d)drawItemIcon(c,d,s)}}
   else if(cv.dataset.mon){const m=MONSTERS[+cv.dataset.mon],sil=cv.dataset.sil==='1';const h=(cv.clientHeight||s);c.save();c.translate(s*.52,h*.9);const k=s/(m.box*1.1);c.scale(k,k);
    c.fillStyle='rgba(43,33,64,.18)';ell(c,0,0,40,8);c.fill();
    if(sil){c.filter='brightness(0) opacity(.35)'}drawMon(c,m,{t:.5,mode:'idle',k:0});c.restore()}
@@ -1959,7 +1961,7 @@ $('#restMore').onclick=()=>{$('#rest').hidden=true;since=Date.now();gap=5*60e3};
 window.BP={get S(){return S},KEY,PIN,today,save,go,view,later,every,onLeave:f=>cleanups.push(f),topbar,say,sfx,tone,confetti,shake,owl,esc,addCoins,rpgInit,RP,jobName,
  setup,home,resetLock,rpgEnter,TESTMODE,MONSTERS,drawMon};
 rpgInit();
-if(TESTMODE)window.__bpT={S,drawItemIcon,itemDef,drawHero,drawMon,MONSTERS,POTIONS,REGIONS,SKILL_UNITS,unitOpen,slotPlan,skillValues,pstats,go,battle,adventure,dexScreen,charScreen,questScreen,shopScreen,invScreen,LAST_ST,lookDefs};
+if(TESTMODE)window.__bpT={S,drawItemIcon,itemDef,drawHero,drawMon,MONSTERS,POTIONS,REGIONS,SKILL_UNITS,CLASSES,SLOTS,GRADES,WT,unitOpen,slotPlan,skillValues,pstats,go,battle,adventure,dexScreen,charScreen,questScreen,shopScreen,invScreen,LAST_ST,lookDefs};
 if(S.name&&S.age&&(S.day!==today()||!S.run.mem))newDay();
 go(S.name&&S.run.mem?home:setup);
 }
