@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generated": "2026-12-04",
+ "generated": "2026-12-05",
  "note": "지금 앱의 그림은 모두 임시 리소스(캔버스·이모지·SVG)입니다. 이 목록의 파일을 assets 폴더에 넣고 node tools/assets.js 를 실행하면 코드 수정 없이 적용됩니다.",
  "style": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature.",
  "categories": {
@@ -12,7 +12,7 @@
     260
    ],
    "transparent": true,
-   "count": 4
+   "count": 10
   },
   "monsters": {
    "name": "몬스터 (RPG)",
@@ -53,6 +53,16 @@
    ],
    "transparent": true,
    "count": 3
+  },
+  "effects": {
+   "name": "전투 이펙트·공격 동작 (RPG, 선택)",
+   "folder": "assets/effects/",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "count": 43
   },
   "english": {
    "name": "영어 단어 그림",
@@ -3439,6 +3449,787 @@
    "name": "아기 유니콘 펫",
    "usedFor": "영웅 옆을 따라다니는 학습 보상 펫",
    "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Tiny companion pet \"아기 유니콘 펫\" (like the emoji 🦄), baby version, floating happily, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.sword.1",
+   "category": "effects",
+   "file": "fx-sword-1.png",
+   "path": "assets/effects/fx-sword-1.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "검사 · 베기",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"베기\" of the 검사 class (steel blue-white sword light). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.sword.2",
+   "category": "effects",
+   "file": "fx-sword-2.png",
+   "path": "assets/effects/fx-sword-2.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "검사 · 찌르기",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"찌르기\" of the 검사 class (steel blue-white sword light). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.sword.3",
+   "category": "effects",
+   "file": "fx-sword-3.png",
+   "path": "assets/effects/fx-sword-3.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "검사 · 연속 베기",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"연속 베기\" of the 검사 class (steel blue-white sword light). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.sword.4",
+   "category": "effects",
+   "file": "fx-sword-4.png",
+   "path": "assets/effects/fx-sword-4.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "검사 · 방패 치기",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"방패 치기\" of the 검사 class (steel blue-white sword light). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.sword.5",
+   "category": "effects",
+   "file": "fx-sword-5.png",
+   "path": "assets/effects/fx-sword-5.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "검사 · 회전 베기",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"회전 베기\" of the 검사 class (steel blue-white sword light). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.sword.6",
+   "category": "effects",
+   "file": "fx-sword-6.png",
+   "path": "assets/effects/fx-sword-6.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "검사 · 돌진 베기",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"돌진 베기\" of the 검사 class (steel blue-white sword light). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.sword.7",
+   "category": "effects",
+   "file": "fx-sword-7.png",
+   "path": "assets/effects/fx-sword-7.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "검사 · 검기 날리기",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"검기 날리기\" of the 검사 class (steel blue-white sword light). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.sword.8",
+   "category": "effects",
+   "file": "fx-sword-8.png",
+   "path": "assets/effects/fx-sword-8.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "검사 · 대지 가르기",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"대지 가르기\" of the 검사 class (steel blue-white sword light). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.sword.9",
+   "category": "effects",
+   "file": "fx-sword-9.png",
+   "path": "assets/effects/fx-sword-9.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "검사 · 섬광검",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"섬광검\" of the 검사 class (steel blue-white sword light). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.sword.10",
+   "category": "effects",
+   "file": "fx-sword-10.png",
+   "path": "assets/effects/fx-sword-10.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "검사 · 용사의 일격",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"용사의 일격\" of the 검사 class (steel blue-white sword light). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.mage.1",
+   "category": "effects",
+   "file": "fx-mage-1.png",
+   "path": "assets/effects/fx-mage-1.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "마법사 · 불씨",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"불씨\" of the 마법사 class (elemental magic). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.mage.2",
+   "category": "effects",
+   "file": "fx-mage-2.png",
+   "path": "assets/effects/fx-mage-2.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "마법사 · 물방울",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"물방울\" of the 마법사 class (elemental magic). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.mage.3",
+   "category": "effects",
+   "file": "fx-mage-3.png",
+   "path": "assets/effects/fx-mage-3.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "마법사 · 바람 칼날",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"바람 칼날\" of the 마법사 class (elemental magic). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.mage.4",
+   "category": "effects",
+   "file": "fx-mage-4.png",
+   "path": "assets/effects/fx-mage-4.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "마법사 · 얼음 창",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"얼음 창\" of the 마법사 class (elemental magic). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.mage.5",
+   "category": "effects",
+   "file": "fx-mage-5.png",
+   "path": "assets/effects/fx-mage-5.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "마법사 · 화염구",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"화염구\" of the 마법사 class (elemental magic). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.mage.6",
+   "category": "effects",
+   "file": "fx-mage-6.png",
+   "path": "assets/effects/fx-mage-6.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "마법사 · 번개",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"번개\" of the 마법사 class (elemental magic). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.mage.7",
+   "category": "effects",
+   "file": "fx-mage-7.png",
+   "path": "assets/effects/fx-mage-7.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "마법사 · 눈보라",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"눈보라\" of the 마법사 class (elemental magic). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.mage.8",
+   "category": "effects",
+   "file": "fx-mage-8.png",
+   "path": "assets/effects/fx-mage-8.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "마법사 · 운석 조각",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"운석 조각\" of the 마법사 class (elemental magic). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.mage.9",
+   "category": "effects",
+   "file": "fx-mage-9.png",
+   "path": "assets/effects/fx-mage-9.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "마법사 · 원소 폭발",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"원소 폭발\" of the 마법사 class (elemental magic). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.mage.10",
+   "category": "effects",
+   "file": "fx-mage-10.png",
+   "path": "assets/effects/fx-mage-10.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "마법사 · 메테오",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"메테오\" of the 마법사 class (elemental magic). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.1",
+   "category": "effects",
+   "file": "fx-tao-1.png",
+   "path": "assets/effects/fx-tao-1.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "도사 · 부적",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"부적\" of the 도사 class (jade and gold talisman energy). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.2",
+   "category": "effects",
+   "file": "fx-tao-2.png",
+   "path": "assets/effects/fx-tao-2.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "도사 · 기공파",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"기공파\" of the 도사 class (jade and gold talisman energy). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.3",
+   "category": "effects",
+   "file": "fx-tao-3.png",
+   "path": "assets/effects/fx-tao-3.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "도사 · 풍뢰부",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"풍뢰부\" of the 도사 class (jade and gold talisman energy). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.4",
+   "category": "effects",
+   "file": "fx-tao-4.png",
+   "path": "assets/effects/fx-tao-4.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "도사 · 연꽃 손바닥",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"연꽃 손바닥\" of the 도사 class (jade and gold talisman energy). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.5",
+   "category": "effects",
+   "file": "fx-tao-5.png",
+   "path": "assets/effects/fx-tao-5.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "도사 · 청룡부",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"청룡부\" of the 도사 class (jade and gold talisman energy). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.6",
+   "category": "effects",
+   "file": "fx-tao-6.png",
+   "path": "assets/effects/fx-tao-6.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "도사 · 뇌전부",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"뇌전부\" of the 도사 class (jade and gold talisman energy). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.7",
+   "category": "effects",
+   "file": "fx-tao-7.png",
+   "path": "assets/effects/fx-tao-7.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "도사 · 태극권",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"태극권\" of the 도사 class (jade and gold talisman energy). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.8",
+   "category": "effects",
+   "file": "fx-tao-8.png",
+   "path": "assets/effects/fx-tao-8.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "도사 · 백호참",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"백호참\" of the 도사 class (jade and gold talisman energy). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.9",
+   "category": "effects",
+   "file": "fx-tao-9.png",
+   "path": "assets/effects/fx-tao-9.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "도사 · 봉황부",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"봉황부\" of the 도사 class (jade and gold talisman energy). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.10",
+   "category": "effects",
+   "file": "fx-tao-10.png",
+   "path": "assets/effects/fx-tao-10.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "도사 · 천지개벽",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"천지개벽\" of the 도사 class (jade and gold talisman energy). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.archer.1",
+   "category": "effects",
+   "file": "fx-archer-1.png",
+   "path": "assets/effects/fx-archer-1.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "궁수 · 화살",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"화살\" of the 궁수 class (arrow impact). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.archer.2",
+   "category": "effects",
+   "file": "fx-archer-2.png",
+   "path": "assets/effects/fx-archer-2.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "궁수 · 쌍발 화살",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"쌍발 화살\" of the 궁수 class (arrow impact). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.archer.3",
+   "category": "effects",
+   "file": "fx-archer-3.png",
+   "path": "assets/effects/fx-archer-3.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "궁수 · 독화살",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"독화살\" of the 궁수 class (arrow impact). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.archer.4",
+   "category": "effects",
+   "file": "fx-archer-4.png",
+   "path": "assets/effects/fx-archer-4.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "궁수 · 불화살",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"불화살\" of the 궁수 class (arrow impact). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.archer.5",
+   "category": "effects",
+   "file": "fx-archer-5.png",
+   "path": "assets/effects/fx-archer-5.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "궁수 · 얼음 화살",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"얼음 화살\" of the 궁수 class (arrow impact). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.archer.6",
+   "category": "effects",
+   "file": "fx-archer-6.png",
+   "path": "assets/effects/fx-archer-6.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "궁수 · 연속 사격",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"연속 사격\" of the 궁수 class (arrow impact). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.archer.7",
+   "category": "effects",
+   "file": "fx-archer-7.png",
+   "path": "assets/effects/fx-archer-7.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "궁수 · 바람 화살",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"바람 화살\" of the 궁수 class (arrow impact). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.archer.8",
+   "category": "effects",
+   "file": "fx-archer-8.png",
+   "path": "assets/effects/fx-archer-8.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "궁수 · 번개 화살",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"번개 화살\" of the 궁수 class (arrow impact). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.archer.9",
+   "category": "effects",
+   "file": "fx-archer-9.png",
+   "path": "assets/effects/fx-archer-9.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "궁수 · 폭풍 사격",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"폭풍 사격\" of the 궁수 class (arrow impact). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.archer.10",
+   "category": "effects",
+   "file": "fx-archer-10.png",
+   "path": "assets/effects/fx-archer-10.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "궁수 · 별똥별 화살",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"별똥별 화살\" of the 궁수 class (arrow impact). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.dragon",
+   "category": "effects",
+   "file": "fx-tao-dragon.png",
+   "path": "assets/effects/fx-tao-dragon.png",
+   "size": [
+    400,
+    280
+   ],
+   "transparent": true,
+   "name": "도사 영수 · 청룡",
+   "optional": true,
+   "usedFor": "도사 청룡부·백호참·봉황부에서 날아가는 영수 (없으면 벡터 그림)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. a friendly cute blue Eastern dragon flying right, long serpentine body, glowing spiritual energy, no text. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.tiger",
+   "category": "effects",
+   "file": "fx-tao-tiger.png",
+   "path": "assets/effects/fx-tao-tiger.png",
+   "size": [
+    400,
+    280
+   ],
+   "transparent": true,
+   "name": "도사 영수 · 백호",
+   "optional": true,
+   "usedFor": "도사 청룡부·백호참·봉황부에서 날아가는 영수 (없으면 벡터 그림)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. a friendly cute white tiger with teal stripes pouncing right, glowing spiritual energy, no text. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.phoenix",
+   "category": "effects",
+   "file": "fx-tao-phoenix.png",
+   "path": "assets/effects/fx-tao-phoenix.png",
+   "size": [
+    400,
+    280
+   ],
+   "transparent": true,
+   "name": "도사 영수 · 봉황",
+   "optional": true,
+   "usedFor": "도사 청룡부·백호참·봉황부에서 날아가는 영수 (없으면 벡터 그림)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. a friendly cute phoenix with flame-colored wings flying right, glowing spiritual energy, no text. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "hero.sword.atk",
+   "category": "classes",
+   "file": "hero-sword-atk.png",
+   "path": "assets/classes/hero-sword-atk.png",
+   "size": [
+    240,
+    260
+   ],
+   "transparent": true,
+   "name": "검사 공격 동작",
+   "optional": true,
+   "usedFor": "공격 동작 그림. 없으면 기본 몸(hero.sword) + 캔버스 팔·무기 동작",
+   "spritesheet": "240×260 프레임을 가로로 이어 붙이면 동작 진행에 맞춰 넘김",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Same hero as hero.sword (검사), mid-attack pose swinging or releasing, facing right, no weapon drawn. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "hero.sword.dash",
+   "category": "classes",
+   "file": "hero-sword-dash.png",
+   "path": "assets/classes/hero-sword-dash.png",
+   "size": [
+    240,
+    260
+   ],
+   "transparent": true,
+   "name": "검사 돌진 동작",
+   "optional": true,
+   "usedFor": "공격 동작 그림. 없으면 기본 몸(hero.sword) + 캔버스 팔·무기 동작",
+   "spritesheet": "240×260 프레임을 가로로 이어 붙이면 동작 진행에 맞춰 넘김",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Same hero as hero.sword (검사), running dash pose leaning forward, facing right, no weapon drawn. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "hero.mage.cast",
+   "category": "classes",
+   "file": "hero-mage-cast.png",
+   "path": "assets/classes/hero-mage-cast.png",
+   "size": [
+    240,
+    260
+   ],
+   "transparent": true,
+   "name": "마법사 시전 동작",
+   "optional": true,
+   "usedFor": "공격 동작 그림. 없으면 기본 몸(hero.mage) + 캔버스 팔·무기 동작",
+   "spritesheet": "240×260 프레임을 가로로 이어 붙이면 동작 진행에 맞춰 넘김",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Same hero as hero.mage (마법사), casting pose with the staff raised, facing right, no weapon drawn. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "hero.tao.atk",
+   "category": "classes",
+   "file": "hero-tao-atk.png",
+   "path": "assets/classes/hero-tao-atk.png",
+   "size": [
+    240,
+    260
+   ],
+   "transparent": true,
+   "name": "도사 공격 동작",
+   "optional": true,
+   "usedFor": "공격 동작 그림. 없으면 기본 몸(hero.tao) + 캔버스 팔·무기 동작",
+   "spritesheet": "240×260 프레임을 가로로 이어 붙이면 동작 진행에 맞춰 넘김",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Same hero as hero.tao (도사), mid-attack pose swinging or releasing, facing right, no weapon drawn. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "hero.tao.cast",
+   "category": "classes",
+   "file": "hero-tao-cast.png",
+   "path": "assets/classes/hero-tao-cast.png",
+   "size": [
+    240,
+    260
+   ],
+   "transparent": true,
+   "name": "도사 시전 동작",
+   "optional": true,
+   "usedFor": "공격 동작 그림. 없으면 기본 몸(hero.tao) + 캔버스 팔·무기 동작",
+   "spritesheet": "240×260 프레임을 가로로 이어 붙이면 동작 진행에 맞춰 넘김",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Same hero as hero.tao (도사), casting pose with the staff raised, facing right, no weapon drawn. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "hero.archer.atk",
+   "category": "classes",
+   "file": "hero-archer-atk.png",
+   "path": "assets/classes/hero-archer-atk.png",
+   "size": [
+    240,
+    260
+   ],
+   "transparent": true,
+   "name": "궁수 공격 동작",
+   "optional": true,
+   "usedFor": "공격 동작 그림. 없으면 기본 몸(hero.archer) + 캔버스 팔·무기 동작",
+   "spritesheet": "240×260 프레임을 가로로 이어 붙이면 동작 진행에 맞춰 넘김",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Same hero as hero.archer (궁수), mid-attack pose swinging or releasing, facing right, no weapon drawn. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
   },
   {
    "id": "en.dog",
@@ -10237,12 +11028,12 @@
    ],
    "transparent": true,
    "word": "scared",
-   "ko": "무서운",
+   "ko": "겁먹은",
    "cat": "감정",
    "age": 8,
    "priority": "normal",
    "current": "이모지 😨",
-   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Vocabulary picture card that shows the meaning of the English word \"scared\" (Korean: 무서운), category: 감정. Show a child character whose face and body clearly express this emotion. It should fit this example sentence: \"I feel scared.\". (Currently shown as the emoji 😨; make a richer illustration of the same idea.) Simple composition readable at small size. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Vocabulary picture card that shows the meaning of the English word \"scared\" (Korean: 겁먹은), category: 감정. Show a child character whose face and body clearly express this emotion. It should fit this example sentence: \"I feel scared.\". (Currently shown as the emoji 😨; make a richer illustration of the same idea.) Simple composition readable at small size. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
   },
   {
    "id": "en.surprised",
@@ -13333,12 +14124,12 @@
    ],
    "transparent": true,
    "word": "seal",
-   "ko": "물개",
+   "ko": "바다표범(물개)",
    "cat": "동물",
    "age": 9,
    "priority": "normal",
    "current": "이모지 🦭",
-   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Vocabulary picture card that shows the meaning of the English word \"seal\" (Korean: 물개), category: 동물. Show one clear, recognizable picture of it. It should fit this example sentence: \"Look at the seal!\". (Currently shown as the emoji 🦭; make a richer illustration of the same idea.) Simple composition readable at small size. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Vocabulary picture card that shows the meaning of the English word \"seal\" (Korean: 바다표범(물개)), category: 동물. Show one clear, recognizable picture of it. It should fit this example sentence: \"Look at the seal!\". (Currently shown as the emoji 🦭; make a richer illustration of the same idea.) Simple composition readable at small size. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
   },
   {
    "id": "en.ladybug",
@@ -19867,12 +20658,12 @@
    ],
    "transparent": false,
    "word": "goal",
-   "ko": "목표",
+   "ko": "목표(골)",
    "cat": "추상 명사",
    "age": 10,
    "priority": "normal",
    "current": "이모지 🥅",
-   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Vocabulary picture card that shows the meaning of the English word \"goal\" (Korean: 목표), category: 추상 명사. Depict a simple concrete scene a 7-year-old would connect with this idea. It should fit this example sentence: \"We talk about goal.\". (Currently shown as the emoji 🥅; make a richer illustration of the same idea.) Simple composition readable at small size. Square picture with a soft, simple background; keep the main idea large and in the center."
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Vocabulary picture card that shows the meaning of the English word \"goal\" (Korean: 목표(골)), category: 추상 명사. Depict a simple concrete scene a 7-year-old would connect with this idea. It should fit this example sentence: \"We talk about goal.\". (Currently shown as the emoji 🥅; make a richer illustration of the same idea.) Simple composition readable at small size. Square picture with a soft, simple background; keep the main idea large and in the center."
   },
   {
    "id": "en.contest",

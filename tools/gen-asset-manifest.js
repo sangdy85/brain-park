@@ -15,6 +15,7 @@ const CAT={
  backgrounds:{dir:'backgrounds',size:[1920,880],alpha:false,name:'전투 배경 (RPG)'},
  items:{dir:'items',size:[128,128],alpha:true,name:'장비·물약 아이콘 (RPG)'},
  pets:{dir:'pets',size:[128,128],alpha:true,name:'학습 보상 펫 (RPG)'},
+ effects:{dir:'effects',size:[256,256],alpha:true,name:'전투 이펙트·공격 동작 (RPG, 선택)'},
  english:{dir:'english',size:[512,512],alpha:true,name:'영어 단어 그림'},
  memory:{dir:'memory',size:[256,256],alpha:true,name:'짝꿍 카드 그림'},
  detective:{dir:'detective',size:[256,256],alpha:true,name:'명탐정 (등장인물·증거)'},
@@ -74,6 +75,14 @@ try{const pg=await b.newPage();await pg.goto(`http://127.0.0.1:${PORT}/index.htm
   prompt:P(STYLE,`Game item icon: "${it.n}" (${it.slot}${it.cls?`, for the ${it.cls} class`:''}), grade ${it.g}.`,`Grade color hint: ${({일반:'plain grey',고급:'green trim',희귀:'blue trim',영웅:'purple glow',전설:'orange-gold glow',신화:'rainbow-red legendary glow'})[it.g]}.`,'Slightly tilted 3/4 view, fills about 80% of the canvas.',ALPHA)}));
  D.pots.forEach(p=>add('items',`item.pot.${p.k}`,`item-pot-${p.k}.png`,{extra:{name:p.n,usedFor:'상점·인벤토리·전투 물약 아이콘'},prompt:P(STYLE,`Potion bottle icon: "${p.n}". Round glass bottle with a cork, colored liquid, small sparkle.`,ALPHA)}));
  D.pets.forEach(p=>add('pets',`pet.${p.id}`,`pet-${p.id}.png`,{extra:{name:p.n,usedFor:'영웅 옆을 따라다니는 학습 보상 펫'},prompt:P(STYLE,`Tiny companion pet "${p.n}" (like the emoji ${p.ic}), baby version, floating happily, facing right.`,ALPHA)}));
+/* 전투 이펙트(선택): 없으면 캔버스 연출을 그대로 쓴다. 가로로 긴 스프라이트 시트(정사각 프레임 여러 장)도 된다 */
+ const ELX={sword:'steel blue-white sword light',mage:'elemental magic',tao:'jade and gold talisman energy',archer:'arrow impact'};
+ D.classes.forEach(c=>c.skills.forEach((n,i)=>add('effects',`fx.${c.k}.${i+1}`,`fx-${c.k}-${i+1}.png`,{extra:{name:`${c.n} · ${n}`,optional:true,usedFor:'몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션',spritesheet:'가로 스트립, 프레임 크기 256×256, 4~8프레임 권장'},
+  prompt:P(STYLE,`Impact effect for the kid-friendly RPG skill "${n}" of the ${c.n} class (${ELX[c.k]}). A bright burst centered in the square, no characters, no blood, soft glowing edges.`,ALPHA)})));
+ [['dragon','청룡','a friendly cute blue Eastern dragon flying right, long serpentine body'],['tiger','백호','a friendly cute white tiger with teal stripes pouncing right'],['phoenix','봉황','a friendly cute phoenix with flame-colored wings flying right']].forEach(([k,n,d])=>add('effects',`fx.tao.${k}`,`fx-tao-${k}.png`,{size:[400,280],extra:{name:`도사 영수 · ${n}`,optional:true,usedFor:'도사 청룡부·백호참·봉황부에서 날아가는 영수 (없으면 벡터 그림)'},prompt:P(STYLE,`${d}, glowing spiritual energy, no text.`,ALPHA)}));
+ const MOT={sword:['atk','dash'],mage:['cast'],tao:['atk','cast'],archer:['atk']};
+ D.classes.forEach(c=>MOT[c.k].forEach(a=>add('classes',`hero.${c.k}.${a}`,`hero-${c.k}-${a}.png`,{extra:{name:`${c.n} ${({atk:'공격',dash:'돌진',cast:'시전'})[a]} 동작`,optional:true,usedFor:'공격 동작 그림. 없으면 기본 몸(hero.'+c.k+') + 캔버스 팔·무기 동작',spritesheet:'240×260 프레임을 가로로 이어 붙이면 동작 진행에 맞춰 넘김'},
+  prompt:P(STYLE,`Same hero as hero.${c.k} (${c.n}), ${({atk:'mid-attack pose swinging or releasing',dash:'running dash pose leaning forward',cast:'casting pose with the staff raised'})[a]}, facing right, no weapon drawn.`,ALPHA)})));
  // 영어 단어
  const SCENE=new Set(['짧은 문장','상황 표현','추상 명사','개념','시간','성격','세계와 방향']);
  D.words.forEach(w=>{const sid=w.id.slice(3);const no=!w.img,scene=SCENE.has(w.cat),sent=/\s/.test(w.word.trim());add('english',`en.${sid}`,`en-${sid}.png`,{alpha:!scene,extra:{word:w.word,ko:w.ko,cat:w.cat,age:w.age,priority:no?'high':'normal',current:no?'그림 없음 (뜻 카드로 출제)':w.img[0]==='#'?'색 견본':w.img[0]==='='?'숫자 글자':`이모지 ${w.img}`},
