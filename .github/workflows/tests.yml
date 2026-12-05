@@ -31,3 +31,4 @@ jobs:
       - run: node tests/job.test.js
       - run: node tests/balance.test.js
       - run: node tests/content.test.js
+      - run: node tests/combat-fx.test.js
