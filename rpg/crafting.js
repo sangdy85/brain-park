@@ -6,8 +6,8 @@
    - 무한 이득 방지: 제작 코인(60%) > 판매 값(50%), 분해는 코인을 주지 않는다. */
 (function(){
 const I=()=>window.BP_ITEMS;
-const GRADE_MATS={2:{twig:4,slimeg:1},3:{twig:6,gleather:2},4:{gleather:3,slimeg:3,stone1:2},5:{ore:5,qshard:2,soul:4},
- 6:{icec:5,frost:2,rune:2,cryst:1},7:{pearl:5,coral:2,fstone:4,cryst:2},8:{mana:5,drune:2,skyf:4,bolt:2,cryst:3},9:{dscale:6,dcore:3,legend:1,cryst:4,stone4:2}};
+const GRADE_MATS={2:{twig:4,slimeg:1},3:{twig:6,gleather:2},4:{gleather:3,slimeg:3,stone1:2},5:{ore:5,qshard:2,soul:4,moon:1},
+ 6:{icec:5,frost:2,gsand:4,rune:2,cryst:1},7:{pearl:5,coral:2,fstone:4,pfeather:1,cryst:2},8:{mana:5,drune:2,skyf:4,bolt:2,cryst:3},9:{dscale:6,dcore:3,legend:1,cryst:4,stone4:2}};
 const CLS=['sword','mage','tao','archer'],ARMOR=['armor','shield','helm','gloves','boots','neck','ring'];
 let RECIPES=null;
 function build(){

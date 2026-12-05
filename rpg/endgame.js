@@ -18,7 +18,7 @@ const open=R=>R.cleared>=100;
 /* 전투에 쓸 몬스터 (기존 몬스터 데이터를 복사해서 반격·보상·모습만 바꿈. 체력 범위 hp는 그대로) */
 function monster(mode,MON){
  if(mode.kind==='rush'){const m=MON[BOSSES[mode.i]];return Object.assign({},m,{n:m.n,rush:mode.i+1})}
- if(mode.kind==='tower'){const f=mode.f,m=MON[f*2];return Object.assign({},m,{n:`${f}층 ${m.n}`,atk:Math.round(m.atk*(1.15+f*.01)),coin:Math.round(m.coin*1.2),exp:Math.round(m.exp*1.2),tower:f,boss:f%10===0||m.boss})}
+ if(mode.kind==='tower'){const f=mode.f,m=MON[f*2];return Object.assign({},m,{n:`${f}층 ${m.n}`,atk:Math.round(m.atk*(1.2+f*.016))+f*2,coin:Math.round(m.coin*1.2),exp:Math.round(m.exp*1.2),tower:f,boss:f%10===0||m.boss})}
  if(mode.kind==='legend'){const m=MON[BOSSES[mode.i]];return Object.assign({},m,{n:`전설의 ${m.n}`,atk:Math.round(m.atk*1.6),coin:Math.round(m.coin*1.5),exp:Math.round(m.exp*1.5),legend:true,boss:true,acc:[...new Set([...(m.acc||[]),'glow','crown'])]})}
  return null;
 }

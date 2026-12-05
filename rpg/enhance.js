@@ -18,10 +18,10 @@ function cost(L,g){
 function bonus(slot,g,L){
  const o={};if(!(L>0))return o;
  if(slot==='weapon')o.bonus=L;
- else if(slot==='armor')o.def=Math.round(L*(.5+g*.12));
- else if(slot==='shield')o.def=Math.round(L*(.4+g*.08));
+ else if(slot==='armor')o.def=Math.round(L*(.3+g*.05));
+ else if(slot==='shield')o.def=Math.round(L*(.2+g*.04));
  else if(slot==='helm')o.hp=Math.round(L*(4+g*2));
- else if(slot==='gloves'){o.hp=L*(2+g);o.def=Math.floor(L/3)}
+ else if(slot==='gloves'){o.hp=L*(2+g);o.def=Math.floor(L/5)}
  else if(slot==='boots')o.eva=Math.floor(L/3);
  else if(slot==='neck')o.pot=L*3;
  else if(slot==='ring')o.bonus=L;
