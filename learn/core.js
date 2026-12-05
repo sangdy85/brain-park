@@ -331,6 +331,8 @@ function finish(ctx,res){
  if(coins){B().addCoins(coins);const why=[ach&&'첫 달성',rep&&'놀이',rev&&'복습'].filter(Boolean).join('+');d.ledger.push({t:Date.now(),g:def.id,k:ctx.key||'복습',n:coins,why});if(d.ledger.length>200)d.ledger.splice(0,d.ledger.length-200)}
  const x=day();x.plays++;x.coins+=coins;x.stars+=Math.max(0,LEARN.totalStars()-before);
  try{B().rpgInit();B().RP().daily.mini++}catch(e){}
+ // Phase 19: 펫 경험치·길드 퀘스트 (판 번호로 한 번만)
+ try{const pl=B().onLearnDone&&B().onLearnDone({game:def.id,stars,pid:ctx.pid,review:!!ctx.review});if(pl&&pl.length)lines.push(...pl)}catch(e){}
  const neu=checkRewards();
  const ok=saveVerified(raw=>{const l=raw.learn&&raw.learn.g&&raw.learn.g[def.id];return ctx.review||!!(l&&l.best&&(l.best[ctx.key]||0)===(g.best[ctx.key]||0))});
  const unlocked=!ctx.review&&!wasOpen&&isOpen(def,ctx.L+1)&&ctx.L<def.levels;

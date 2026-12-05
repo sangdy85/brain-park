@@ -4,10 +4,10 @@
 //  - 설정에서 '그림 모두 받기'를 고르면 'bp-img-full' 캐시에 모두 받아 둡니다 (장수 제한 없음, 설정에서 지울 수 있음).
 //  - 그림 주소에는 파일 내용의 해시(?v=)가 붙어 있어서, 그림이 바뀌면 새 주소로 다시 받습니다.
 try{importScripts('assets/present.js')}catch(e){}
-const VERSION='v12-combatfx-2026-12-05';
+const VERSION='v13-economy-2026-12-06';
 const IMG_RUN='bp-img',IMG_FULL='bp-img-full',MAX_IMG=300;
 const FILES=['./','index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png',
-  'learn/learn.css','learn/core.js','learn/data/shapes.js','learn/data/english.js','learn/data/hangul.js','learn/data/detective.js','learn/data/hidden.js','learn/data/science.js','learn/games/memory.js','learn/games/shapes-solver.js','learn/games/shapes.js','learn/games/detective.js','learn/games/science.js','learn/games/english.js','learn/games/hangul.js','learn/games/logic.js','learn/games/hidden.js','rpg/world.js','rpg/combat-fx.js','rpg/combat-audio.js','rpg/skill-fx.js','rpg/monster-fx.js','rpg/boss-fx.js','assets/present.js','assets/loader.js'];
+  'learn/learn.css','learn/core.js','learn/data/shapes.js','learn/data/english.js','learn/data/hangul.js','learn/data/detective.js','learn/data/hidden.js','learn/data/science.js','learn/games/memory.js','learn/games/shapes-solver.js','learn/games/shapes.js','learn/games/detective.js','learn/games/science.js','learn/games/english.js','learn/games/hangul.js','learn/games/logic.js','learn/games/hidden.js','rpg/world.js','rpg/combat-fx.js','rpg/combat-audio.js','rpg/skill-fx.js','rpg/monster-fx.js','rpg/boss-fx.js','rpg/items.js','rpg/economy.js','rpg/enhance.js','rpg/sets.js','rpg/loot.js','rpg/crafting.js','rpg/pets.js','rpg/quests.js','rpg/collection.js','rpg/endgame.js','rpg/town-ui.js','assets/present.js','assets/loader.js'];
 const isImg=u=>u.origin===location.origin&&/\/assets\/.+\.(png|webp|jpe?g)$/i.test(u.pathname);
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
