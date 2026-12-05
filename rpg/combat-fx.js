@@ -31,9 +31,12 @@
   const Q=FX.quality();sc.Q=Q;sc.pool=[];sc.cam={z:1,x:sc.W/2,y:sc.H/2};sc.skipping=false;sc.lastFlash=0;
   FX.stats.scenes++;
   /* 파티클 풀: 다 쓴 파티클 객체를 버리지 않고 다시 쓴다 (GC 줄이기) */
-  sc.P=o=>{if(Q.q<1&&Math.random()>Q.q)return null;if(sc.parts.length>=Q.maxP)return null;
+  sc.P=o=>{const Q=sc.Q;if(Q.q<1&&Math.random()>Q.q)return null;if(sc.parts.length>=Q.maxP)return null;
    const p=sc.pool.pop()||{};p.vx=0;p.vy=0;p.g=0;p.r=4;p.life=0;p.max=.6;p.col='#fff';p.kind='dot';p.grow=0;p.rot=0;p.vr=0;p.fade=true;p.drag=0;p.add=false;p.orb=null;
    Object.assign(p,o);sc.parts.push(p);return p};
+  /* 느린 기기 자동 조절: 2초쯤 지켜보고 느린 프레임(30fps 아래)이 많으면 이 전투에서만 한 단계 낮춘다 (저장된 설정은 그대로) */
+  sc.adapt=()=>{if(sc.frames-(sc.adaptAt||0)<90)return;const f=sc.frames-(sc.adaptAt||0),sl=sc.slow-(sc.adaptSlow||0);sc.adaptAt=sc.frames;sc.adaptSlow=sc.slow;
+   if(sl/f>.3&&sc.Q!==FX.QUALITY.low){sc.Q=sc.Q===FX.QUALITY.high?FX.QUALITY.mid:FX.QUALITY.low;sc.autoQ=(sc.autoQ||0)+1;FX.stats.autoQ=(FX.stats.autoQ||0)+1}};
   sc.skip=()=>{sc.skipping=true;sc.tw.forEach(w=>{w.d=Math.min(w.d,w.e+.02)});sc.fx.forEach(f=>{if(f.max>.3&&!f.keep)f.life=Math.max(f.life,f.max-.2)})};
   sc.unskip=()=>{sc.skipping=false};
   sc.zoom=(z,x,y,ms)=>{if(FX.reduce()||!(cfg.opt()||{}).shake&&z>1.06)z=Math.min(z,1.04);const c0={...sc.cam};return sc.tween(ms||250,k=>{const e=1-Math.pow(1-k,3);sc.cam.z=c0.z+(z-c0.z)*e;sc.cam.x=c0.x+(x-c0.x)*e;sc.cam.y=c0.y+(y-c0.y)*e})};

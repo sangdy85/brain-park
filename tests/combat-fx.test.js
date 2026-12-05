@@ -156,7 +156,7 @@ try{
  for(const [gfx,maxP] of [['high',700],['mid',320],['low',120]]){
   check(await startBattle(p,75,`R.cls='mage';R.job=5;R.opt.gfx='${gfx}'`),'품질 '+gfx);
   const r=await p.evaluate(async()=>{let mx=0;const sc=__bpScene;const t=setInterval(()=>{mx=Math.max(mx,sc.parts.length)},4);for(let i=0;i<3;i++)await __bpA.attack([10,9000,900,90],[1,1000,100,10]);clearInterval(t);return {mx,Q:sc.Q.maxP,pool:sc.pool.length}});
-  check(r.mx<=maxP&&r.Q===maxP,`${gfx}: 동시 파티클 최대 ${r.mx} ≤ ${maxP} (재사용 풀 ${r.pool})`)}
+  check(r.mx<=maxP&&r.Q<=maxP,`${gfx}: 동시 파티클 최대 ${r.mx} ≤ ${maxP} (재사용 풀 ${r.pool})`)}
  const leak=await p.evaluate(async()=>{const sc=__bpScene;__bpT.go(()=>BP.rpgEnter());await new Promise(r=>setTimeout(r,100));return {run:sc.run,parts:sc.parts.length,fx:sc.fx.length,tw:sc.tw.length,scenes:BPFX.stats.scenes}});
  check(!leak.run&&leak.parts===0&&leak.fx===0&&leak.tw===0&&leak.scenes<=1,'화면을 떠나면 파티클·효과 정리 '+JSON.stringify(leak));
  // 여러 전투 반복 후에도 장면 수가 늘지 않음

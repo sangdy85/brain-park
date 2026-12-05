@@ -1336,7 +1336,7 @@ function makeScene(cv,W,H,draw,hud){
  BPFX.attach(sc);sc.fxT=BPFX.tools(sc);
  let last=performance.now(),raf2=0;
  function frame(now){
-  let raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;sc.t+=dt;sc.frames++;if(raw>.034)sc.slow++;
+  let raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;sc.t+=dt;sc.frames++;if(raw>.034)sc.slow++;sc.adapt();
   sc.tw=sc.tw.filter(w=>{w.e+=dt;const k=Math.min(1,w.e/w.d);try{w.fn(k)}catch(e){BPFX.err(e);w.e=w.d}if(k>=1||w.e>=w.d){w.res();return false}return true});
   c.setTransform(DPR,0,0,DPR,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.shadowBlur=0;
   const sx=(Math.random()-.5)*sc.shake,sy=(Math.random()-.5)*sc.shake;sc.shake*=Math.pow(.02,dt);if(sc.shake<.3)sc.shake=0;
