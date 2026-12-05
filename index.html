@@ -1688,7 +1688,7 @@ function battle(st,force){
  const C=CLASSES[R.cls];
  function draw(){
   const ps=pstats(),sum=B.pick.reduce((a,b)=>a+b,0),busy=B.phase!=='pick'&&B.phase!=='calc';
-  ctl.classList.toggle('busy',busy);skipBtn.hidden=!(B.phase==='intro'||B.phase==='anim'||B.phase==='over'&&!B.shown);if(!busy)A.unskip();
+  ctl.classList.toggle('busy',busy);skipBtn.hidden=!(B.phase==='intro'||B.phase==='anim'||B.phase==='over'&&!B.shown);$('#flee').hidden=B.phase==='intro'||B.phase==='anim'||!skipBtn.hidden; // 연출 중에는 도망가기 대신 건너뛰기 (한 줄에 맞게)if(!busy)A.unskip();
   const potN=POT_KEYS.reduce((a,k)=>a+(R.pot[k]||0),0);
   ctl.innerHTML=`${B.hist.length?`<div class="hist">${B.hist.map(h=>`<span class="${h[1]}">${h[0]} ${h[1]==='up'?'▲':'▼'}</span>`).join('')}<span>체력은 ${B.lo}~${B.hi}</span></div>`:''}
   <div class="bslots" id="slots">${B.pick.map((v,i)=>`${i?'<span class="plus">+</span>':''}<button data-r="${i}" style="background:${skc(v)}" aria-label="${v} 빼기">${v}</button>`).join('')}${Array.from({length:Math.max(0,B.slots-B.pick.length)},()=>'<span class="empty"></span>').join('')}<span class="sum">= ${B.pick.length?(R.opt.calc?'?':sum):''}</span></div>
@@ -1768,7 +1768,7 @@ function battle(st,force){
   const opt=Math.ceil(Math.log2(m.hp[1]-m.hp[0]+2));matStar(B.tries<=opt?3:2);
   save();
   ask(`${sum}! 딱 맞았어! ${m.n} 퇴치!`,true);say(`퍼펙트 어택! ${m.n}을 물리쳤어!`);
-  await fx(()=>A.finish(),12000);await fx(()=>A.reward(coins,exp));if(B.gone)return;if(ups)BPSND.play('levelup');B.shown=true;skipBtn.hidden=true;confetti();
+  await fx(()=>A.finish(),12000);await fx(()=>A.reward(coins,exp));if(B.gone)return;if(ups)BPSND.play('levelup');B.shown=true;skipBtn.hidden=true;$('#flee').hidden=false;confetti();
   showModal(`<h3 class="win">${m.boss?'보스 격파!':'승리!'}</h3>
    <canvas data-mon="${st}" style="width:110px;height:110px"></canvas>
    <p style="margin:0">${m.n}의 체력은 <b>${B.hp}</b>! ${B.tries}번 공격으로 물리쳤어요.${B.tries<=opt?' 최고의 추리!':''}</p>
@@ -1783,7 +1783,7 @@ function battle(st,force){
  async function defeat(){
   B.phase='over';draw();ask('으앗, 쓰러졌어…',true);sfx('bad');
   await fx(()=>A.down());
-  R.hp=0;matStar(1);save();if(B.gone)return;B.shown=true;skipBtn.hidden=true;
+  R.hp=0;matStar(1);save();if(B.gone)return;B.shown=true;skipBtn.hidden=true;$('#flee').hidden=false;
   showModal(`<h3 class="lose">쓰러졌어요…</h3><p style="margin:0">${m.n}의 체력은 <b>${B.hp}</b>이었어요.<br>걱정 마! 코인, 장비, 경험치, 깬 단계는 그대로예요.</p>
    <p style="margin:0">체력이 0이 되었어요. 체력은 저절로 회복되지 않아요. <b>여관에서 쉬거나 물약을 마셔야</b> 다시 싸울 수 있어요!</p>
    <div class="row"><button class="go" data-m="inn">여관에서 쉬기</button><button class="go alt" data-m="town">마을로</button></div>`);
