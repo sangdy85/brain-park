@@ -887,7 +887,7 @@ const HERO_DRAW={
  shieldBack(c,H){if(H.im)return;heroShield(c,H,true)},
  shieldFront(c,H){if(H.im)heroShield(c,H,false)},
  base(c,H){const {o,L,eq,t,act}=H;
-  if(H.im){if(H.gold){c.save();c.shadowColor='#ffcf4a';c.shadowBlur=18}heroImg(c,H.im,k);if(H.gold)c.restore();return}
+  if(H.im){if(H.gold){c.save();c.shadowColor='#ffcf4a';c.shadowBlur=18}heroImg(c,H.im,H.k);if(H.gold)c.restore();return}
   // 다리
   c.fillStyle='#5a4a6a';ln(c,3);rr(c,-12,-22,9,18,4);c.fill();c.stroke();rr(c,2,-22,9,18,4);c.fill();c.stroke();
   // 몸통 (옷)
