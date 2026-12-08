@@ -197,6 +197,7 @@ function hub(){
  v.innerHTML=`<section class="lhub">
  <div class="say">${LEARN.owl('hub','')}<div class="bubble" id="ask">안녕, ${esc(S.name)}! 학습 왕국에 온 걸 환영해. 놀이를 하면 학습 별이 모이고, 처음 모은 별은 코인이 돼서 몬스터 RPG에서 쓸 수 있어!</div></div>
  <button class="lrpg" id="lrpg"><span class="lrpg-art">${AREA_ART_RPG}</span><span class="lrpg-t"><span class="area">메인 모험 · 기초 수학</span><b>수학 몬스터 RPG</b><span>${P.cls?`Lv ${P.lv} ${esc(B().jobName())} · 초보자의 숲 ${P.cleared}/10단계`:'직업을 골라 모험을 시작해요'} · 🪙 ${S.coins}</span></span><span class="lrpg-go">모험 가기 ▶</span></button>
+ ${window.BP2&&BP2.UI?`<button class="lrpg lrpg2" id="lrpg2"><span class="lrpg-art">${AREA_ART_RPG}</span><span class="lrpg-t"><span class="area">새 모험 · 시험판 (따로 저장)</span><b>두뇌 RPG</b><span>미니게임으로 스킬을 쓰는 턴제 사냥 · 나의 왕국</span></span><span class="lrpg-go">왕국 가기 ▶</span></button>`:''}
  <div class="lsum"><span class="chip">학습 별 ★ ${tot}</span>${nextReward(tot)}</div>
  <div class="ltiles">${defs().map(def=>{const r=recommend(def),s=gameStars(def),mx=gameMax(def),sess=Object.keys(gs(def.id).sess||{}).length;return `<button class="ltile" data-g="${def.id}" style="--c:${def.color}">
   ${sess?'<span class="lbadge">이어하기</span>':''}<span class="lart">${AREA_ART[def.id]||''}</span><span class="area">${def.area}</span><b>${def.name}</b>
@@ -206,6 +207,7 @@ function hub(){
  v.onclick=e=>{
   const t=e.target.closest('.ltile');if(t){sfx('tap');B().go(()=>levelMap(t.dataset.g));return}
   if(e.target.closest('#lrpg')){B().rpgEnter();return}
+  if(e.target.closest('#lrpg2')){sfx('tap');BP2.UI.enter();return}
   if(e.target.closest('#lparent')){pinGate(()=>B().go(dashboard));return}
   if(e.target.closest('#lopt')){optModal();return}
   if(e.target.closest('#who')){B().go(B().setup);return}

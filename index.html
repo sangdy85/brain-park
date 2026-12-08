@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="learn/learn.css">
+<link rel="stylesheet" href="rpg2/rpg2.css">
 <style>
 /* VOICE occasion: children's game, bright and friendly
    IDEA a chunky toy box: thick ink outlines, pressable blocks, one guide owl, clear mission cards
@@ -360,6 +361,16 @@ button.reg{cursor:pointer;color:inherit}.reg.sel{outline:3px solid #ffcf4a;outli
 <script src="rpg/skill-fx.js"></script>
 <script src="rpg/monster-fx.js"></script>
 <script src="rpg/boss-fx.js"></script>
+<!-- Phase 25 두뇌 RPG 리뉴얼: 규칙(순수 로직) → 화면. 기존 게임과 저장을 따로 쓴다 (brainpark-rpg2-v1) -->
+<script src="rpg2/rng.js"></script>
+<script src="rpg2/data.js"></script>
+<script src="rpg2/minigames.js"></script>
+<script src="rpg2/battle.js"></script>
+<script src="rpg2/hunt.js"></script>
+<script src="rpg2/store.js"></script>
+<script src="rpg2/minigame-ui.js"></script>
+<script src="rpg2/battle-ui.js"></script>
+<script src="rpg2/ui.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -2208,7 +2219,8 @@ window.BP={get S(){return S},KEY,PIN,today,save,go,view,later,every,onLeave:f=>c
 /* Phase 19 화면(rpg/town-ui.js)이 쓰는 브리지 */
 window.BPX={get S(){return S},view,go,save,say,sfx,toast,confetti,shake,owl,esc,rpgHud,rtitle,navClick,paintStatic,itemDef,statText,eqDefs,uDef,pstats,addCoins,spendCoins,
  GRADES,GRADE_COL,PRICE,GRADE_NEED,SLOTS,SLOT_N,CLASSES,MONSTERS,REGIONS,POTIONS,POT_KEYS,potText,battle,town,invScreen,shopScreen,questScreen,dexScreen,lookPanel,rewardsGot,LOOK_SLOTS,
- lookDefs,extraTitles,noteSets,petEnv,petExp,RP,today,makeScene,drawPet,drawMon,drawHero,ell,healHp,totalLearnStars,rpgInit,QUESTS,claimable,nar,LAST_ST,regionOf};
+ lookDefs,extraTitles,noteSets,petEnv,petExp,RP,today,makeScene,drawPet,drawMon,drawHero,ell,healHp,totalLearnStars,rpgInit,QUESTS,claimable,nar,LAST_ST,regionOf,
+ /* Phase 25 리뉴얼(rpg2/)이 배경을 다시 쓰도록 */bgScene,grassFront};
 rpgInit();
 if(TESTMODE)window.__bpT={S,HUNT_COST,HUNT_GIFT,addHuntStars,spendHuntStars,jobState,doJob,giveJobReward,jobScreen,jobUnclaimed,drawItemIcon,itemDef,drawHero,HERO_LAYERS,JOB_REQ,JOB_REWARD,PRICE,GRADE_NEED,regionOf,giveExp,needExp,JOB_LV,JOB_BONUS,rpgDefaults,addCoins,drawMon,MONSTERS,POTIONS,REGIONS,SKILL_UNITS,CLASSES,SLOTS,GRADES,WT,unitOpen,slotPlan,skillValues,pstats,go,battle,adventure,dexScreen,charScreen,questScreen,shopScreen,invScreen,LAST_ST,lookDefs};
 if(S.name&&S.age&&(S.day!==today()||!S.run.mem))newDay();
