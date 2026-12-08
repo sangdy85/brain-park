@@ -15,7 +15,7 @@ async function answerRun(p,ok){await p.waitForFunction(()=>window.__r2run&&['sho
    rulefind:()=>P.q.opts.findIndex(o=>ok?BP2.MG.fKey(o)===P.a:BP2.MG.fKey(o)!==P.a)};
   if(R[P.game]){run.submit(R[P.game]());return P.game}
   if(!ok){run.finish('timeout');return P.game}
-  if(P.game==='balance'){const w=P.q.weights;for(let m=1;m<(1<<w.length);m++){let s=0;const ix=[];for(let i=0;i<w.length;i++)if(m>>i&1){s+=w[i];ix.push(i)}if(s===P.q.target){run.progress(ix);break}}}
+  if(P.game==='balance'){const ix=BP2.MG.balanceSolution(P.q.target,P.q.weights);if(!ix)throw Error('balance has no solution');run.progress(ix)}
   else run.progress(P.a);return P.game},ok)}
 // 장시간 사냥 흐름 테스트용으로만 MP 부족 시 채운다. MP 제한 자체는 phase26 테스트에서 검사한다.
 async function useSkill(p,id,ok){await p.evaluate(id=>{const x=window.__r2battle;if(x&&x.B.canUse(id).why==='mana'){x.B.player.mp=x.B.player.maxMp;x.refresh()}},id);await p.waitForSelector(`.r2-use[data-s="${id}"]:not([disabled])`,{timeout:20000});await p.evaluate(()=>{window.__r2run=null});
@@ -121,11 +121,16 @@ const grantAll=p=>p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brain
  // 덧셈·뺄셈, 숫자 패턴: 숫자 패드 + 확인
  for(const gm of ['arith','pattern']){P=await open(gm);await p.waitForTimeout(80);await shot(p,'pc-mg-'+gm);for(const ch of String(P.a))await p.click(`.r2-pad [data-k="${ch}"]`);await p.click('.r2-pad [data-k="ok"]');check(/성공/.test(await result()),gm+': 정답 → 성공')}
  P=await open('arith');for(const ch of String(P.a+1))await p.click(`.r2-pad [data-k="${ch}"]`);await p.click('.r2-pad [data-k="ok"]');check(/실패/.test(await result()),'덧셈·뺄셈 오답 → 실패');
- // 저울: 무게추를 눌러 맞춤 (한 번씩만: 같은 추를 다시 누르면 빠짐)
- P=await open('balance');await p.waitForTimeout(80);await shot(p,'pc-mg-balance');
- const w=P.q.weights;let ix=null;for(let m=1;m<(1<<w.length)&&!ix;m++){let s=0;const a=[];for(let i=0;i<w.length;i++)if(m>>i&1){s+=w[i];a.push(i)}if(s===P.q.target)ix=a}
- await p.click(`.r2-w[data-i="${ix[0]}"]`);await p.click(`.r2-w[data-i="${ix[0]}"]`);check(!(await p.$('.r2-w.on')),'같은 무게추를 다시 누르면 빠짐 (두 번 못 씀)');
- for(const i of ix)await p.click(`.r2-w[data-i="${i}"]`);check(/성공/.test(await result()),'저울: 목표 무게 맞추면 성공');
+ // 저울: 실제 UI에서 단일 정답·다중 정답을 각각 재현한다. 출제 난수는 별도의 생성 테스트에서 검사.
+ async function balanceFixture(weights){await p.evaluate(weights=>{const MG=BP2.MG,make=MG.makeProblem;MG.makeProblem=function(game,age,opt){MG.makeProblem=make;if(game!=='balance')throw Error('expected balance');const q={game,age:MG.ageKey(age),q:{target:9,weights},a:null,limit:MG.limits(game,age),sig:'fixture-balance-'+weights.join(',')};if(!MG.validate(q))throw Error('invalid balance fixture');return q}},weights);return open('balance')}
+ P=await balanceFixture([4,5,2,7,3]);await shot(p,'pc-mg-balance');
+ await p.click('.r2-w[data-i="0"]');check(await p.evaluate(()=>__r2run.phase==='answer'&&document.querySelectorAll('.r2-pw').length===1),'정답 미달 추를 한 번 올림');
+ await p.click('.r2-w[data-i="0"]');check(await p.evaluate(()=>__r2run.phase==='answer'&&!document.querySelector('.r2-w.on,.r2-pw')),'같은 무게추를 다시 누르면 빠짐 (두 번 못 씀)');
+ await p.click('.r2-w[data-i="0"]');await p.click('.r2-w[data-i="1"]');check(/성공/.test(await result()),'저울: 4+5=9 자동 성공');
+ P=await balanceFixture([9,2,3,4,5]);await p.click('.r2-w[data-i="0"]');check(await p.evaluate(()=>__r2run.result==='success'),'저울: 단일 무게추 9도 즉시 성공');
+ check(/성공/.test(await result()),'저울: 단일 정답 성공 결과 표시');
+ P=await open('balance');const ix=await p.evaluate(()=>BP2.MG.balanceSolution(__r2run.p.q.target,__r2run.p.q.weights));if(!ix)throw Error('random balance has no solution');
+ for(const i of ix)await p.click(`.r2-w[data-i="${i}"]`);check(/성공/.test(await result()),'저울: 실제 무작위 문제도 정답 선택 시 성공');
  // 도형 맞추기·칠교: 조각 고르기 → 돌리기 → 칸 누르기 (실제 클릭)
  for(const gm of ['shapefit','tangram']){P=await open(gm);await p.waitForTimeout(80);await shot(p,'pc-mg-'+gm);const tan=gm==='tangram';
   for(const s of P.a){await p.click(`.r2-piece[data-p="${s.i}"]`);

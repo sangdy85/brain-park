@@ -150,14 +150,15 @@ const after=(p,k,ms)=>p.waitForFunction(k=>window[k],k,{timeout:20000}).then(()=
  // 저울 맞추기 (연습 화면, 7세)
  await q.evaluate(()=>{window.__r2auto=false});await q.click('[data-nav="practice"]');await q.waitForSelector('.r2-prac');
  check(/주 스킬/.test(await q.textContent('[data-g="balance"]')),'저울 맞추기 = 주 스킬 미니게임');
- await q.evaluate(()=>{window.__r2run=null});await q.click('[data-g="balance"]');await q.click('#r2go');await q.waitForSelector('.r2-w');
+ // 선택·해제 검사는 목표에 미달하는 추를 포함한 고정 문제로 재현한다 (일반 출제 로직 변경 없음).
+ await q.evaluate(()=>{window.__r2run=null;const MG=BP2.MG,make=MG.makeProblem;MG.makeProblem=function(game,age,opt){MG.makeProblem=make;if(game!=='balance')throw Error('expected balance');const p={game,age:MG.ageKey(age),q:{target:9,weights:[9,4,5,2,7]},a:null,limit:MG.limits(game,age),sig:'fixture-balance-9-4-5-2-7'};if(!MG.validate(p))throw Error('invalid fixture');return p}});await q.click('[data-g="balance"]');await q.click('#r2go');await q.waitForSelector('.r2-w');
  const P=await q.evaluate(()=>__r2run.p);const sol=await q.evaluate(()=>BP2.MG.balanceSolution(__r2run.p.q.target,__r2run.p.q.weights));
  check(P.q.target>=8&&P.q.target<=15&&P.q.weights.length>=5&&P.q.weights.length<=8,'7세 저울: 목표 8~15, 무게추 5~8개');await shot(q,'20-balance-start');
- const wrong=P.q.weights.findIndex((w,i)=>!sol.includes(i)&&w!==P.q.target);const first=wrong>=0?wrong:sol[0];
+ const first=P.q.weights.findIndex(w=>w!==P.q.target);if(first<0)throw Error('fixture needs non-winning weight');
  await q.click(`.r2-w[data-i="${first}"]`);const scaleTxt=await q.textContent('.r2-mgbox');const sumNow=P.q.weights[first];
  check(!(await q.$('.r2-sum'))&&!/내 무게/.test(scaleTxt),'현재 합계·차이를 숫자로 보여 주지 않음');
  check((await q.$$('.r2-pw')).length===1&&await q.textContent('.r2-pw')===String(sumNow),'고른 무게추가 저울 위에 표시');
- const tilt=await q.$eval('.r2-beam',e=>e.style.transform);check(sumNow===P.q.target||/rotate\(-?[1-9]/.test(tilt),'차이는 저울 기울기로 표시 ('+tilt+')');
+ const tilt=await q.$eval('.r2-beam',e=>e.style.transform);check(sumNow!==P.q.target&&/rotate\(-?[1-9]/.test(tilt),'차이는 저울 기울기로 표시 ('+tilt+')');
  await q.click(`.r2-w[data-i="${first}"]`);check(await q.evaluate(i=>__r2run.phase==='answer'&&!document.querySelector('.r2-pw'),first),'같은 무게추 다시 누르면 내려옴 (중복 사용 불가)');
  await q.click(`.r2-w[data-i="${first}"]`);await q.click(`.r2-pw[data-i="${first}"]`);check(!(await q.$('.r2-pw')),'저울 위 무게추를 눌러 제거');
  if(sol.length>1){await q.click(`.r2-w[data-i="${sol[0]}"]`);await shot(q,'21-balance-progress')}else{await q.click(`.r2-w[data-i="${first}"]`);await shot(q,'21-balance-progress');await q.click(`.r2-w[data-i="${first}"]`)}

@@ -223,6 +223,8 @@ function int(r,a,b){return RNG.int(r,a,b)}
  check(run.progress([0,1])===true&&res[0]==='success','4+5 = 9 → 자동 성공');check(run.progress([2,3])===false&&res.length===1,'성공 뒤에는 다시 판정 안 함');
  const r2=MG.createRun(p,{now:()=>t,onResult:x=>res.push(x)});r2.start();t+=15000;r2.tick();check(res[1]==='timeout','15초 지나면 실패');
  check(!MG.check(p,[1,3,3])&&MG.check(p,[3,2]),'저울 정답 검사 (7+2)')}
+// 단일 무게추가 목표와 같은 경우 첫 선택에서 종료되어야 한다 (UI 회귀 원인).
+{const p={game:'balance',age:7,q:{target:9,weights:[9,2,3,4,5]},a:null,limit:MG.limits('balance',7)};const results=[];const r=MG.createRun(p,{now:()=>0,onResult:v=>results.push(v)});r.start();check(MG.validate(p)&&r.progress([0])===true&&r.result==='success','저울: 단일 정답도 자동 성공');check(r.progress([])===false&&r.progress([0])===false&&results.length===1,'저울: 자동 성공 뒤 선택 해제·중복 입력 무시')}
 // 미니게임 종료 이벤트 한 번만
 {let t=0,n=0;const p=MG.makeProblem('rulefind',10,{rng:RNG.seeded(3)});const run=MG.createRun(p,{now:()=>t,onResult:()=>n++});run.start();
  const ai=p.q.opts.findIndex(o=>MG.fKey(o)===p.a);run.submit(ai);run.submit(ai);run.finish('fail');t+=99999;run.tick();check(n===1&&run.result==='success','미니게임 결과는 한 번만');
