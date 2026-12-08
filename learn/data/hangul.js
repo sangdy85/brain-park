@@ -80,6 +80,7 @@ const INFER=[
  ['준서는 화분 두 개에 같은 씨앗을 심었어요. 하나는 창가에, 하나는 어두운 옷장 안에 두었어요. 일주일 뒤 창가의 싹만 초록색으로 쑥쑥 자랐어요.',[['준서가 알아보려던 것은 무엇일까요?','식물이 자라는 데 빛이 필요한지','씨앗의 맛','화분의 무게','옷장의 크기','빛이 있는 곳과 없는 곳을 비교했어요.'],['이 실험으로 알 수 있는 것은?','식물은 빛을 받아야 잘 자라요','식물은 어두운 곳을 좋아해요','씨앗은 자라지 않아요','옷장이 따뜻해요','빛을 받은 싹만 잘 자랐어요.']]]];
 function R(seed){let a=seed>>>0;return function(){a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function build(){
+ const hasJ=w=>{w=String(w).replace(/[^가-힣ㄱ-ㅎ]+$/,'');const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<=11171?c%28>0:true},yo=w=>w+(hasJ(w)?'이에요':'예요');
  const B={};for(let L=1;L<=15;L++)B[L]=[];
  const r=R(20261204);const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
  const others=(pool,ans,n,eq)=>sh(pool.filter(x=>!(eq?eq(x,ans):x===ans))).slice(0,n);
@@ -91,7 +92,7 @@ function build(){
  // 1 자음 인식
  names.forEach(([j,n],i)=>{const all=names.map(x=>x[1]),allj=names.map(x=>x[0]);
   add(1,`nm-${i}`,'자음 이름',`이 자음의 이름은?`,n,others(all,n,3),{extra:{img:big(j),expl:`${j}의 이름은 ${n}이에요.`,ask:'이 자음의 이름은 무엇일까요?'}});
-  add(1,`sh-${i}`,'자음 모양',`<b>${n}</b>은(는) 어느 글자일까요?`,j,others(allj,j,3),{fmt:big,extra:{expl:`${n}은 ${j}예요.`}});
+  add(1,`sh-${i}`,'자음 모양',`<b>${n}</b>은(는) 어느 글자일까요?`,j,others(allj,j,3),{fmt:big,extra:{expl:`${n}은 ${j}이에요.`}});
   if(i<14){const w=WORDS.filter(x=>dec(x[0][0])&&dec(x[0][0]).c===j);if(w.length){const a=w[0],d=others(WORDS.filter(x=>dec(x[0][0])&&dec(x[0][0]).c!==j),null,3).map(x=>x[1]+' '+x[0]);
    add(1,`st-${i}`,'자음 소리',`<b>${j}</b>(으)로 시작하는 낱말은?`,a[1]+' '+a[0],d,{extra:{expl:`${a[0]}은(는) ${j}(으)로 시작해요.`}})}}});
  // 2 모음 인식
@@ -105,7 +106,7 @@ function build(){
  ['나','무','고','기','소','바','하','도','라','미','서','조','파','추','터'].forEach((s,i)=>{const d=dec(s),a=`${d.c} + ${d.v}`;const dd=[`${d.c} + ${V5[(V5.indexOf(d.v)+2)%7]}`,`${CONS[(CONS.findIndex(x=>x[0]===d.c)+3)%14][0]} + ${d.v}`,`${CONS[(CONS.findIndex(x=>x[0]===d.c)+7)%14][0]} + ${V5[(V5.indexOf(d.v)+1)%7]}`];
   add(3,`sp-${i}`,'글자 나누기',`<span class="lkbig">${s}</span>는 어떤 글자를 합친 걸까요?`,a,dd,{extra:{expl:`${s} = ${a}`}})});
  // 4 그림과 단어
- WORDS.forEach(([w,e,cat],i)=>{const same=WORDS.filter(x=>x[2]===cat&&x[0]!==w).map(x=>x[0]);add(4,`pw-${i}`,'그림과 낱말','이 그림에 알맞은 낱말은?',w,others(same.length>=3?same:WORDS.map(x=>x[0]),w,3),{extra:{img:`<span class="lkpic">${e}</span>`,expl:`그림은 ${w}예요.`,ask:'이 그림에 알맞은 낱말을 골라요.'}})});
+ WORDS.forEach(([w,e,cat],i)=>{const same=WORDS.filter(x=>x[2]===cat&&x[0]!==w).map(x=>x[0]);add(4,`pw-${i}`,'그림과 낱말','이 그림에 알맞은 낱말은?',w,others(same.length>=3?same:WORDS.map(x=>x[0]),w,3),{extra:{img:`<span class="lkpic">${e}</span>`,expl:`그림은 ${yo(w)}.`,ask:'이 그림에 알맞은 낱말을 골라요.'}})});
  // 5 빈 글자 찾기
  WORDS.filter(x=>x[0].length>=2).forEach(([w,e],i)=>{const k=i%w.length,a=w[k],blank=w.slice(0,k)+'□'+w.slice(k+1);const wl=WORDS.map(x=>x[0]);const pool=wl.join('').split('').filter(ch=>ch!==a&&!wl.includes(w.slice(0,k)+ch+w.slice(k+1)));
   add(5,`bl-${i}`,'빈 글자',`<span class="lkbig">${blank}</span> □에 들어갈 글자는?`,a,others([...new Set(pool)],a,3),{fmt:big,extra:{img:`<span class="lkpic">${e}</span>`,expl:`${w}! 빈칸에는 ${a}가 들어가요.`,ask:'그림을 보고 빈칸에 들어갈 글자를 골라요.'}})});
@@ -124,14 +125,14 @@ function build(){
  const cats=[...new Set(WORDS.map(x=>x[2]))].filter(c=>WORDS.filter(x=>x[2]===c).length>=6);
  const u9=new Set();for(let i=0;i<200&&B[9].length<60;i++){const c=cats[i%cats.length],c2=cats[(i*7+3)%cats.length];if(c===c2)continue;const four=sh(WORDS.filter(x=>x[2]===c)).slice(0,3),odd=sh(WORDS.filter(x=>x[2]===c2))[0];
   const k9=(i%2?'in':'od')+(i%2?four[0][0]:odd[0]);if(u9.has(k9))continue;u9.add(k9);
-  if(i%2===0)add(9,`od-${i}`,'낱말 분류',`<b>다른 무리</b>에 속하는 하나는?`,odd[0],four.map(x=>x[0]),{extra:{expl:`나머지는 모두 ${c}이고, ${odd[0]}만 ${c2}예요.`}});
-  else add(9,`in-${i}`,'낱말 분류',`<b>${c}</b> 무리에 들어갈 낱말은?`,four[0][0],sh(WORDS.filter(x=>x[2]!==c)).slice(0,3).map(x=>x[0]),{extra:{expl:`${four[0][0]}은(는) ${c}예요.`}})}
+  if(i%2===0)add(9,`od-${i}`,'낱말 분류',`<b>다른 무리</b>에 속하는 하나는?`,odd[0],four.map(x=>x[0]),{extra:{expl:`나머지는 모두 ${c}이고, ${odd[0]}만 ${yo(c2)}.`}});
+  else add(9,`in-${i}`,'낱말 분류',`<b>${c}</b> 무리에 들어갈 낱말은?`,four[0][0],sh(WORDS.filter(x=>x[2]!==c)).slice(0,3).map(x=>x[0]),{extra:{expl:`${four[0][0]}은(는) ${yo(c)}.`}})}
  // 10 문장 배열
  SENTS.forEach((s,i)=>{const a=s.join(' ');const bad=new Set();let g=0;while(bad.size<3&&g++<40){const p=sh(s);if(p[p.length-1]!==s[s.length-1]&&p.join(' ')!==a)bad.add(p.join(' '))}
   add(10,`se-${i}`,'문장 배열','바르게 늘어놓은 문장은?',a,[...bad],{extra:{expl:`“${a}”처럼 무엇을 하는지(서술어)는 문장 끝에 와요.`}})});
  STORY.forEach((s,i)=>B[10].push({id:`ko-10-st-${i}`,type:'order',tag:'이야기 순서',prompt:'일이 일어난 <b>차례대로</b> 눌러요.',order:{chips:sh(s),answer:s},expl:`차례: ${s.join(' → ')}`,answerText:s.join(' → ')}));
  // 11 기초 맞춤법
- SPELL.forEach(([a,b],i)=>add(11,`sp-${i}`,'맞춤법','바르게 쓴 것은?',a,[b],{extra:{expl:`“${a}”가 맞아요.`}}));
+ SPELL.forEach(([a,b],i)=>add(11,`sp-${i}`,'맞춤법','바르게 쓴 것은?',a,[b],{extra:{expl:`“${a}”${hasJ(a)?'이':'가'} 맞아요.`}}));
  // 12 유의어
  SYN.forEach(([a,b],i)=>{const pool=SYN.flat().filter(x=>x!==a&&x!==b);add(12,`sy-${i}`,'비슷한 말',`<b>${a}</b>와(과) 뜻이 비슷한 말은?`,b,others(pool,b,3),{extra:{expl:`${a} ≒ ${b}`}});
   if(i%2===0)add(12,`ys-${i}`,'비슷한 말',`<b>${b}</b>와(과) 뜻이 비슷한 말은?`,a,others(pool,a,3),{extra:{expl:`${b} ≒ ${a}`}})});

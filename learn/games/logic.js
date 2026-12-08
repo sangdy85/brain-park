@@ -15,6 +15,7 @@ function tok(t,big){const W=big?72:60;
  return `<span class="ltk" style="--w:${W}px"><svg viewBox="0 0 100 100" aria-label="${COL[t.c||0][1]} ${SHN[sh]}"><g transform="translate(50 50) scale(${k}) translate(-50 -50)">${body}</g></svg></span>`}
 const seqHtml=(a,q)=>`<div class="lseq">${a.map(t=>t==='?'?'<span class="ltk q">?</span>':tok(t)).join('')}</div>`;
 const sig=t=>JSON.stringify(t);
+const hasJ=w=>{const c=String(w).charCodeAt(String(w).length-1)-0xAC00;return c>=0&&c<=11171&&c%28>0},J=(w,a,b)=>w+(hasJ(w)?a:b);
 function mcq(r,ans,dis,make){const opts=[ans];for(const d of dis){if(opts.length>=4)break;if(!opts.some(o=>sig(o)===sig(d)))opts.push(d)}
  let guard=0;while(opts.length<4&&guard++<50){const d=make();if(!opts.some(o=>sig(o)===sig(d)))opts.push(d)}
  return sh(r,opts).map(o=>({t:tok(o,true),v:sig(o)}))}
@@ -32,8 +33,8 @@ function repeatGen(r,kind,L){
  if(minPeriod(shown)!==p)return null;
  const pool=(kind==='z'?['S','M','L']:vals.concat(kind==='c'?[0,1,2,3,4,5].filter(x=>!vals.includes(x)):SHP.filter(x=>!vals.includes(x)))).map(mk);
  const word=kind==='c'?'색깔':kind==='s'?'모양':'크기';
- return {tag:`${word} 반복`,prompt:`${word}이 반복돼요. <b>?</b>에 들어갈 것은?`,img:seqHtml(shown.concat('?')),ans,opts:mcq(r,ans,sh(r,pool),()=>mk(pick(r,vals))),
-  expl:`${word}이 ${p}개씩 되풀이돼요.`}}
+ return {tag:`${word} 반복`,prompt:`${J(word,'이','가')} 반복돼요. <b>?</b>에 들어갈 것은?`,img:seqHtml(shown.concat('?')),ans,opts:mcq(r,ans,sh(r,pool),()=>mk(pick(r,vals))),
+  expl:`${J(word,'이','가')} ${p}개씩 되풀이돼요.`}}
 const pick=(r,a)=>a[Math.floor(r()*a.length)];
 function numGen(r,dir,L){
  const steps=dir>0?(L<=4?[1,2,3,5,10]:[2,3,4,5,10,11]):[1,2,3,5,10];const d=pick(r,steps);
@@ -59,8 +60,8 @@ function classGen(r,L){
  const mode=pick(r,L>=9?['col','shape','cat','even']:['col','shape','cat']);let items,odd,expl;
  if(mode==='col'||mode==='shape'){const v=Math.floor(r()*6),ov=(v+1+Math.floor(r()*5))%6;const others=sh(r,mode==='col'?SHP:[0,1,2,3,4,5]).slice(0,4);
   items=others.map(o=>mode==='col'?{s:o,c:v}:{s:SHP[v],c:o});odd=mode==='col'?{s:others[Math.floor(r()*4)],c:ov}:{s:SHP[ov],c:others[Math.floor(r()*4)]};
-  expl=mode==='col'?`나머지는 모두 ${COL[v][1]}이에요.`:`나머지는 모두 ${SHN[SHP[v]]}예요.`}
- else if(mode==='cat'){const ks=sh(r,Object.keys(CATS)),a=ks[0],b=ks[1];items=sh(r,CATS[a]).slice(0,4).map(e=>({e}));odd={e:pick(r,CATS[b])};expl=`나머지는 모두 ${a}이에요. 이것만 ${b}예요.`}
+  expl=mode==='col'?`나머지는 모두 ${J(COL[v][1],'이에요','예요')}.`:`나머지는 모두 ${J(SHN[SHP[v]],'이에요','예요')}.`}
+ else if(mode==='cat'){const ks=sh(r,Object.keys(CATS)),a=ks[0],b=ks[1];items=sh(r,CATS[a]).slice(0,4).map(e=>({e}));odd={e:pick(r,CATS[b])};expl=`나머지는 모두 ${J(a,'이에요','예요')}. 이것만 ${J(b,'이에요','예요')}.`}
  else{const ev=r()<.5;const nums=[];while(nums.length<4){const x=2+Math.floor(r()*40);if((x%2===0)===ev&&!nums.includes(x))nums.push(x)}items=nums.map(n=>({n}));let o;do{o=3+Math.floor(r()*40)}while((o%2===0)===ev);odd={n:o};expl=`나머지는 모두 ${ev?'짝수':'홀수'}예요.`}
  const all=sh(r,items.concat([odd]));
  return {tag:'분류',prompt:'규칙이 <b>다른 하나</b>를 골라요.',img:'',ans:odd,opts:all.map(o=>({t:tok(o,true),v:sig(o)})),expl}}
@@ -89,11 +90,11 @@ function machineGen(r,L){
  const arrow='<span class="larr">⚙️➜</span>';
  if(k==='rule'){const c1=Math.floor(r()*6),c2=(c1+1+Math.floor(r()*5))%6;const dir1=pick(r,['위','아래','왼쪽','오른쪽']),dir2=pick(r,['위','아래','왼쪽','오른쪽'].filter(x=>x!==dir1));
   const t={s:pick(r,SHP),c:r()<.5?c1:c2};const ans=t.c===c1?dir1:dir2;const ems={위:'⬆️',아래:'⬇️',왼쪽:'⬅️',오른쪽:'➡️'};
-  return {tag:'조건 판단',prompt:`규칙: <b>${COL[c1][1]}</b>이면 ${dir1}(${ems[dir1]}), <b>${COL[c2][1]}</b>이면 ${dir2}(${ems[dir2]})로 가요. 이 도형은 어디로 갈까?`,img:seqHtml([t]),
-   ans:{e:ems[ans]},opts:mcq(r,{e:ems[ans]},sh(r,Object.values(ems)).map(e=>({e})),()=>({e:'⬆️'})),expl:`${COL[t.c][1]}이니까 ${ans}로 가요.`}}
+  return {tag:'조건 판단',prompt:`규칙: <b>${COL[c1][1]}</b>${hasJ(COL[c1][1])?'이면':'면'} ${dir1}(${ems[dir1]}), <b>${COL[c2][1]}</b>${hasJ(COL[c2][1])?'이면':'면'} ${dir2}(${ems[dir2]})${dir2.endsWith('쪽')?'으로':'로'} 가요. 이 도형은 어디로 갈까?`,img:seqHtml([t]),
+   ans:{e:ems[ans]},opts:mcq(r,{e:ems[ans]},sh(r,Object.values(ems)).map(e=>({e})),()=>({e:'⬆️'})),expl:`${J(COL[t.c][1],'이니까','니까')} ${ans}${ans==='오른쪽'||ans==='왼쪽'?'으로':'로'} 가요.`}}
  const ex=[];let f,word;
- if(k==='color'){const to=Math.floor(r()*6);f=t=>({s:t.s,c:to});word=`모양은 그대로, 색깔은 모두 ${COL[to][1]}이 돼요.`;}
- else if(k==='shape'){const to=pick(r,SHP);f=t=>({s:to,c:t.c});word=`색깔은 그대로, 모양은 모두 ${SHN[to]}가 돼요.`}
+ if(k==='color'){const to=Math.floor(r()*6);f=t=>({s:t.s,c:to});word=`모양은 그대로, 색깔은 모두 ${J(COL[to][1],'이','가')} 돼요.`;}
+ else if(k==='shape'){const to=pick(r,SHP);f=t=>({s:to,c:t.c});word=`색깔은 그대로, 모양은 모두 ${J(SHN[to],'이','가')} 돼요.`}
  else{const add=pick(r,[1,2,3,5,10]),mul=L>=13&&r()<.4;f=t=>({n:mul?t.n*2:t.n+add});word=mul?'들어간 수의 2배가 나와요.':`들어간 수에 ${add}을(를) 더해요.`}
  const inp=()=>k==='num'?{n:1+Math.floor(r()*15)}:{s:pick(r,SHP),c:Math.floor(r()*6)};
  const ins=[];while(ins.length<4){const x=inp();if(!ins.some(y=>sig(y)===sig(x))&&(k!=='color'||!ins.some(y=>y.c===x.c))&&(k!=='shape'||!ins.some(y=>y.s===x.s)))ins.push(x)}

@@ -54,7 +54,9 @@ LEARN.register({id:'hid',name:'숨은그림 탐험대',area:'관찰',color:'#2e9
    r.style.cssText=`left:${o.x}%;top:${(o.y/HH*100).toFixed(2)}%;--r:${o.r}`;b.querySelector('.lhmarks').appendChild(r)})}
   let last=0;
   function tap(e){if(over||phase!=='play')return;const now=Date.now();if(now-last<250)return;last=now;
-   const b=e.currentTarget,rc=b.getBoundingClientRect();const x=(e.clientX-rc.left)/rc.width*100,y=(e.clientY-rc.top)/rc.width*100;
+   const b=e.currentTarget,rc=b.getBoundingClientRect();
+   // 물건 위치(left/top %)는 테두리 안쪽 기준이라, 누른 곳도 테두리를 빼고 같은 기준으로 바꾼다 (그림을 넣어도 위치가 그대로)
+   const x=(e.clientX-rc.left-b.clientLeft)/b.clientWidth*100,y=(e.clientY-rc.top-b.clientTop)/b.clientHeight*HH;
    // 가장 가까운 목표
    let best=-1,bd=1e9;tg.forEach(k=>{const o=m.items[k];const d=Math.hypot(o.x-x,o.y-y);if(d<=o.r&&d<bd){bd=d;best=k}});
    if(best>=0&&found.has(best))return; // 이미 찾은 곳은 다시 눌러도 괜찮아요
@@ -74,7 +76,7 @@ LEARN.register({id:'hid',name:'숨은그림 탐험대',area:'관찰',color:'#2e9
    ctx.finish({stars:st,q:total,fc:ok?Math.max(0,total-wrong):found.size,fin:found.size,hints,tries:wrong,wrongTypes:ok&&wrong<2?[]:[m.kind],rightTypes:ok&&wrong<2?[m.kind]:[],
     detail:`${esc(m.title)} — ${ok?'모두 찾았어요!':`${found.size}/${total}개 찾았어요.`} 잘못 누름 ${wrong}번 · 힌트 ${hints}번<br>★3 잘못 누름 0~1번 · ★2 2~4번 · ★1 5번 이상이나 힌트`})}
   render();
-  if(/bptest/.test(location.hash))window.__LHID={m,tg,order,tapAt:(k,p)=>{const o=m.items[k];const b=ctx.board.querySelectorAll('.lhb')[p||0];const rc=b.getBoundingClientRect();return {x:rc.left+o.x/100*rc.width,y:rc.top+o.y/100*rc.width}}};
+  if(/bptest/.test(location.hash))window.__LHID={m,tg,order,tapAt:(k,p)=>{const o=m.items[k];const b=ctx.board.querySelectorAll('.lhb')[p||0];const rc=b.getBoundingClientRect();return {x:rc.left+b.clientLeft+o.x/100*b.clientWidth,y:rc.top+b.clientTop+o.y/HH*b.clientHeight}}};
  }
 });
 })();
