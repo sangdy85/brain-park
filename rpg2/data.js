@@ -94,7 +94,9 @@ const WORLD={kingdom:{id:'kingdom',n:'나의 왕국',x:.5,y:0},
 /* ---------- 사냥터 기본형 구성 (명세 3) ---------- */
 const BASIC_PLAN=[
  {id:'first',n:'첫 전투',pick:[{lv:[1,1],n:1}]},
- {id:'middle',n:'중간 구간',pick:[{lv:[1,4],n:3}]},
+ {id:'second',n:'두 번째 전투',pick:[{fixed:'skeleton'}]},
+ {id:'third',n:'세 번째 전투',pick:[{fixed:'golem'}]},
+ {id:'fourth',n:'네 번째 전투',pick:[{fixed:'skeleton',n:2}]},
  {id:'final',n:'마지막 전투',pick:[{fixed:'goblinKing'},{lv:[1,2],n:1}]}];
 
 /* ---------- 미니게임 (Phase 26 명세 17·18) ---------- */
@@ -111,12 +113,11 @@ const GAME_ORDER=['memory','numseq','arith','pattern','balance','shapefit','tang
 
 /* ---------- 확률 (Phase 26 명세 9) ---------- */
 const ODDS={successCrit:RU.CONFIRMED.crit,failWeak:RU.CONFIRMED.failWeak};   // 성공: 크리 10% / 실패: 불발 75% · 약한 공격 25%
-/* Phase 25 에서 정해진 뒤 Phase 27 에서 바꿀 사냥터 규칙 (이번 Phase 에서는 Phase 25 구현을 그대로 둔다) */
-const LATER={basicPlan:'Phase 27: 5번 전투·몬스터 7마리로 바뀔 예정',explore:'Phase 27: 20×20칸·15마리·60초 재생성으로 바뀔 예정'};
-const PROVISIONAL={exploreW:9,exploreH:7,exploreMonsters:6};
+/* Phase 27: 확정된 탐험 규칙. 배회 시간·거리와 화면 크기는 초기 구현값으로 조정 가능. */
+const EXPLORE={w:20,h:20,counts:{slime:4,goblin:4,skeleton:3,golem:2,orc:2},respawnMs:60000,wanderMs:2000,wanderRadius:2,cellPx:40};
 const PENDING=RU.PENDING;
 
 const API={CLASSES,CLASS_ORDER,BASE_WEAPON,BASE_WEAPON_ATK,CATS,CAT_ORDER,MAX_EQUIP,SKILLS,SKILL,LATER_SKILLS,MONSTERS,MON_BY_LV,
- EQUIP_SLOTS,DROP_KIND_SLOTS,WORLD,BASIC_PLAN,GAMES,GAME_ORDER,ODDS,LATER,PROVISIONAL,PENDING,RANGE_N};
+ EQUIP_SLOTS,DROP_KIND_SLOTS,WORLD,BASIC_PLAN,GAMES,GAME_ORDER,ODDS,EXPLORE,PENDING,RANGE_N};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else (root.BP2=root.BP2||{}).DATA=API;
 })(typeof window!=='undefined'?window:globalThis);

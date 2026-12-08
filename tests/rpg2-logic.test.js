@@ -132,23 +132,37 @@ const T=(n)=>mk(n).map(m=>({uid:m.uid}));
  let sk=0;for(let i=0;i<20000;i++)if(HU.rollReward('skeleton',r).drop)sk++;check(Math.abs(sk/20000-.05)<.008,`스켈레톤 드롭 5% (${(sk/200).toFixed(1)}%)`);
  check(HU.rollReward('slime',r).drop===null&&HU.rollReward('orc',r).exp===5,'드롭 없는 몬스터·경험치')}
 
-/* ---------- 사냥터 기본형 ---------- */
-{const r=RNG.seeded(12);for(let k=0;k<200;k++){const h=HU.createBasic(r);const e=h.encounters;
-  const ok=e[0].ids.length===1&&D.MONSTERS[e[0].ids[0]].lv===1&&e[1].ids.length===3&&e[1].ids.every(id=>D.MONSTERS[id].lv<=4&&!D.MONSTERS[id].boss)&&
-   e[2].ids[0]==='goblinKing'&&e[2].ids.length===2&&D.MONSTERS[e[2].ids[1]].lv<=2&&e.length===3;if(!ok){check(false,'기본형 구성 '+JSON.stringify(e));break}}
- const h=HU.createBasic(r);check(h.later==='basicPlan','[P26] 기본형 구성은 Phase 27에서 바뀜 표시');
- check(HU.basicNext(h).stage==='first'&&!HU.basicWin(h,1)&&HU.basicWin(h,0)&&HU.basicNext(h).stage==='middle'&&!HU.basicWin(h,0),'기본형 순서대로 진행 (같은 전투 두 번 진행 안 됨)');
- HU.basicWin(h,1);check(HU.basicNext(h).stage==='final'&&!h.done,'마지막 전투');HU.basicWin(h,2);check(h.done&&HU.basicNext(h)===null,'모두 처치하면 클리어');
- const s=HU.createBasic(r,{middleSpawn:'sequential'});check(s.encounters.length===5&&s.encounters.slice(1,4).every(x=>x.ids.length===1),'따로 등장 모드 지원')}
+/* ---------- Phase 27 사냥터 기본형 ---------- */
+{const r=RNG.seeded(12);let good=true;for(let k=0;k<200;k++){const h=HU.createBasic(r),e=h.encounters;
+ good=good&&h.version===2&&e.length===5&&e[0].ids.length===1&&D.MONSTERS[e[0].ids[0]].lv===1&&e[1].ids.join()==='skeleton'&&e[2].ids.join()==='golem'&&e[3].ids.join()==='skeleton,skeleton'&&e[4].ids.length===2&&e[4].ids[0]==='goblinKing'&&D.MONSTERS[e[4].ids[1]].lv<=2}
+ check(good,'200개 기본형: 5회 전투·7마리 정확한 구성');
+ const h=HU.createBasic(r);check(HU.basicNext(h).stage==='first'&&!HU.basicWin(h,1),'첫 전투와 순서 건너뛰기 차단');
+ for(let i=0;i<5;i++){check(HU.basicWin(h,i)&&!HU.basicWin(h,i),'기본형 '+(i+1)+'회 승리 처리 한 번');if(i<4)check(!h.done&&HU.basicNext(h)!==null,'마지막 전에는 계속')}
+ check(h.done&&HU.basicNext(h)===null,'5회 모두 처치하면 클리어');
+ const old={mode:'basic',encounters:[{stage:'first',ids:['slime']},{stage:'final',ids:['goblinKing']}],at:1,done:false};check(HU.basicWin(old,1)&&old.done,'이전 저장의 진행 중 기본형 유지')}
 
-/* ---------- 사냥터 탐험형: 이동·몬스터 선택 ---------- */
-{const r=RNG.seeded(30);const m=HU.createExplore(r);check(m.W===9&&m.H===7&&m.mons.length===6&&m.later==='explore','임시 맵 9×7·몬스터 6 ([P26] Phase 27에서 바뀜 표시)');
- check(m.player.y===m.H-1,'왕국 쪽(아래)에서 시작');check(!HU.exMove(m,'down'),'맵 밖으로 못 나감');check(HU.exMove(m,'up')&&m.player.y===m.H-2,'위로 이동');
- const far=m.mons.find(x=>Math.abs(x.x-m.player.x)+Math.abs(x.y-m.player.y)>1);check(HU.exSelect(m,far.uid)===null,'멀리 있는 몬스터는 못 고름');
- // 몬스터 옆까지 걸어가서 고르기
- const t=m.mons[0];let g=0;while(Math.abs(t.x-m.player.x)+Math.abs(t.y-m.player.y)>1&&g++<40){if(t.x>m.player.x)HU.exMove(m,'right');else if(t.x<m.player.x)HU.exMove(m,'left');else if(t.y<m.player.y)HU.exMove(m,'up');else HU.exMove(m,'down')}
- check(HU.exSelect(m,t.uid)===t&&HU.exNear(m).includes(t),'붙어 있는 몬스터를 골라 전투');HU.exWin(m,t.uid);check(!t.alive&&HU.exSelect(m,t.uid)===null&&!HU.exWin(m,t.uid),'처치한 몬스터는 다시 못 고름');
- m.mons.forEach(x=>HU.exWin(m,x.uid));check(m.done,'모두 처치하면 탐험 끝')}
+/* ---------- Phase 27 탐험형 ---------- */
+{const r=RNG.seeded(30),m=HU.createExplore(r,0),counts={};m.mons.forEach(x=>counts[x.id]=(counts[x.id]||0)+1);
+ check(m.W===20&&m.H===20&&m.mons.length===15&&m.version===2,'20×20·15마리');
+ check(Object.entries(D.EXPLORE.counts).every(([id,n])=>counts[id]===n)&&!counts.goblinKing,'종류별 수 고정·보스 제외');
+ check(new Set(m.mons.map(x=>x.x+','+x.y)).size===15&&new Set(m.mons.map(x=>x.uid)).size===15,'최초 위치·UID 겹치지 않음');
+ check(m.player.y===19&&!HU.exMove(m,'down')&&HU.exMove(m,'up')&&m.player.y===18,'왕국 쪽 시작·경계·이동');
+ const far=m.mons.find(x=>Math.abs(x.x-m.player.x)+Math.abs(x.y-m.player.y)>1);check(HU.exSelect(m,far.uid)===null,'멀리 있는 몬스터 선택 불가');
+ const t=m.mons[0];while(Math.abs(t.x-m.player.x)+Math.abs(t.y-m.player.y)>1){if(t.x>m.player.x)HU.exMove(m,'right');else if(t.x<m.player.x)HU.exMove(m,'left');else if(t.y<m.player.y)HU.exMove(m,'up');else HU.exMove(m,'down')}
+ const uid=t.uid,kind=t.id,slot=t.slot;check(HU.exSelect(m,uid)===t&&HU.exNear(m).includes(t),'붙어 있는 몬스터 선택');
+ check(HU.exWin(m,uid,1000)&&!t.alive&&!HU.exWin(m,uid,1000)&&HU.exSelect(m,uid)===null&&t.respawnAt===61000,'처치 1회·60초 예약');
+ HU.exTick(m,60999,r);check(!t.alive,'60초 전에는 재생성 없음');
+ const saved=JSON.parse(JSON.stringify(m));HU.exTick(saved,61000,r);const t2=saved.mons.find(x=>x.slot===slot);
+ check(t2.alive&&t2.id===kind&&t2.uid!==uid&&t2.generation===1&&t2.hp===t2.maxHp&&t2.respawnAt===null,'저장 복원 후 60초에 같은 종류·새 UID·풀 HP');
+ const d=ST.defaults();const k1=m.id+':'+uid+':'+uid,k2=saved.id+':'+t2.uid+':'+t2.uid;
+ check(ST.pay(d,k1,{gold:1,exp:1})&&!ST.pay(d,k1,{gold:1,exp:1})&&ST.pay(d,k2,{gold:1,exp:1})&&d.gold===2,'재생성 별도 보상·같은 UID 중복 차단');
+ saved.mons.forEach(x=>HU.exWin(saved,x.uid,62000));check(!saved.done&&saved.mons.every(x=>!x.alive),'모두 처치해도 왕국 복귀 전 탐험 유지');
+ saved.player={x:10,y:19};HU.exTick(saved,122000,r);check(saved.mons.every(x=>x.alive),'모두 60초 뒤 재생성');
+ const initial=saved.mons.map(x=>x.x+','+x.y);let bounded=true,moved=false;
+ for(let i=1;i<=30;i++){HU.exTick(saved,122000+i*D.EXPLORE.wanderMs,r);const keys=saved.mons.map(x=>x.x+','+x.y);moved=moved||keys.some((x,j)=>x!==initial[j]);bounded=bounded&&new Set(keys).size===15&&saved.mons.every(x=>x.x>=0&&x.x<20&&x.y>=0&&x.y<20&&Math.abs(x.x-x.anchor.x)+Math.abs(x.y-x.anchor.y)<=D.EXPLORE.wanderRadius&&!(x.x===saved.player.x&&x.y===saved.player.y))}
+ check(moved&&bounded,'30회 배회: 이동·범위·충돌·경계 검증');
+ const old={mode:'explore',id:'legacy',W:9,H:7,player:{x:0,y:0},mons:[{uid:'old',id:'slime',x:0,y:1,alive:true}],done:false};
+ check(HU.exWin(old,'old',0)&&old.done&&!HU.exTick(old,60000,r),'이전 탐험 저장은 기존 종료 규칙 유지')}
 
 /* ---------- 보상 중복 지급 방지 ---------- */
 {const d=ST.defaults();ST.chooseClass(d,'sword');check(ST.pay(d,'b1:0:m0',{gold:5,exp:3,mon:'golem'})&&!ST.pay(d,'b1:0:m0',{gold:5,exp:3,mon:'golem'})&&d.gold===5&&d.exp===3&&d.kills.golem===1,'같은 지급 키는 한 번만');
