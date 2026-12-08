@@ -1304,7 +1304,8 @@ function worldParticle(sc,th,W,H,GY,dt){const p=WPART[WT[th].part];if(!p||Math.r
 function drawMon(c,mon,o){
  c.save();c.scale(mon.sz*(1+(o.sq||0)),mon.sz*(1-(o.sq||0)));
  const im=spr('mon.'+mon.look);
- if(im){c.drawImage(im,-80,-160,160,160)}else{
+ /* 그림 에셋(mon.<look>, 320×320, 아래 가운데 = 발): 대기·공격·사망 동작은 바깥의 위치·크기·회전·투명도로 그대로 연결되고, 피격은 깜빡임으로 보인다 */
+ if(im){if(o.flash>0&&Math.floor(o.flash*30)%2)c.filter='brightness(2.2) saturate(.3)';c.drawImage(im,-80,-160,160,160)}else{
   const col=o.flash>0?(Math.floor(o.flash*30)%2?'#ffffff':'#ff8080'):mon.col;
   if(MDRAW[mon.look])MDRAW[mon.look](c,Object.assign({},o,{col}));
   else{const own=['ghost','skeleton','golem','bat','serpent','fish','bird','dragon','knight'].includes(mon.base),pre=()=>monAcc(c,mon,o,'pre');

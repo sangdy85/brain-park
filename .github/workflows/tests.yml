@@ -23,6 +23,7 @@ jobs:
           git diff --exit-code learn/data/detective.js
           node tools/assets.js --check
           node tools/check-content.js
+          node tools/ai-assets/cli.js registry --check
       - run: node tests/assets.test.js
       - run: node tests/rewards.test.js
       - run: node tests/rpg.test.js
@@ -33,3 +34,5 @@ jobs:
       - run: node tests/content.test.js
       - run: node tests/combat-fx.test.js
       - run: node tests/economy.test.js
+      - run: node tests/ai-assets.test.js
+      - run: node tests/ai-game.test.js
