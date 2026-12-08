@@ -13,7 +13,7 @@ const mock = require('./mock-comfy');
 
 (async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bp-aigame-'));
-  for (const f of ['index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'sw.js', 'learn', 'rpg', 'assets', 'tools']) fs.cpSync(path.join(ROOT, f), path.join(tmp, f), { recursive: true });
+  for (const f of ['index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'sw.js', 'learn', 'rpg', 'rpg2', 'assets', 'tools']) fs.cpSync(path.join(ROOT, f), path.join(tmp, f), { recursive: true });
   // 파이프라인과 같은 후처리: 흰 배경 원본 → 배경 제거 → 320×320 아래 기준 → 휴대폰용 절반
   const raw = { width: 512, height: 512, data: mock.slimePicture(512, 512) };
   const n = IO.normalize(IO.removeBackground(raw).image, { width: 320, height: 320, anchor: 'bottom' }).image;
