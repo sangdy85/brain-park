@@ -9,6 +9,7 @@
 const isNode=typeof module!=='undefined'&&module.exports;
 const RNG=isNode?require('./rng.js'):root.BP2.RNG;
 const D=isNode?require('./data.js'):root.BP2.DATA;
+const RU=isNode?require('./rules.js'):root.BP2.RULES;
 const SH=isNode?require('../learn/games/shapes-solver.js'):root.SHAPES_CORE;   // 기존 도형 게임 엔진
 const {int,pick,shuffle,chance}=RNG;
 const ageKey=a=>Math.max(6,Math.min(10,Math.floor(+a||6)));
@@ -25,7 +26,7 @@ function limits(game,age){const A=ageKey(age);
   case 'balance':return {show:0,answer:15000};
   case 'shapefit':return {show:0,answer:30000};
   case 'tangram':return {show:0,answer:30000};
-  case 'rulefind':return {show:0,answer:D.RULES.rulefindTime||D.PROVISIONAL.rulefindMs,provisional:D.RULES.rulefindTime==null?19:0};
+  case 'rulefind':return {show:0,answer:RU.CONFIRMED.rulefindMs[A]};   // Phase 26: 6세 20·7세 18·8세 15·9세 12·10세 이상 10초
  }
  throw new Error('unknown game '+game)}
 // 사용자가 할 수 있는 조작(제출) 횟수: 정답 하나를 고르는 게임은 1번
@@ -81,7 +82,8 @@ function seqFrom(kind,o,n){const out=[];
   else if(kind==='grow'){out.push(i===0?o.s:out[i-1]+o.d0+o.dd*(i-1))}
   else if(kind==='geo')out.push(o.s*Math.pow(o.k,i));
  }return out}
-const PAT_KINDS={6:['step1','rep'],7:['step23'],8:['step'],9:['alt'],10:['grow','geo','alt']};
+// Phase 26 18.4: 6세 +1·단순 반복 / 7세 ±2·±3 / 8세 일정한 간격 / 9세 교차 / 10세 이상 변화하는 증가폭 (증가폭이 커지는 수열·두 배씩)
+const PAT_KINDS={6:['step1','rep'],7:['step23'],8:['step'],9:['alt'],10:['grow','geo']};
 function genPattern(age,r){const A=ageKey(age);
  for(let t=0;t<300;t++){const kk=pick(r,PAT_KINDS[A]);let kind,o,n=A<=7?5:A===8?6:7;
   if(kk==='step1'){kind='step';o={s:int(r,0,15),d:1}}
@@ -116,11 +118,11 @@ function checkPattern(p,v){return String(v).trim()!==''&&Number(v)===p.a}
 function validPattern(p){const s=p.q.seq.slice();s[p.q.blank]=p.a;const re=seqFrom(p.rule.kind,p.rule.o,s.length);
  return re.every((x,i)=>x===s[i])&&s.every(x=>x>=0&&x<=999)&&patternAnswers(p.q.seq,p.age).size===1&&[...patternAnswers(p.q.seq,p.age)][0]===p.a}
 
-/* ================= 5. 저울 맞추기 (명세 16) =================
-   무게추마다 한 번만 쓸 수 있다. 목표 무게를 만드는 모든 조합을 정답으로 인정한다 */
-const BAL={6:{t:[1,9],n:[3,5]},7:{t:[8,15],n:[5,8]},8:{t:[20,30],n:[10,15]},9:{t:[30,50],n:[15,25]}};
+/* ================= 5. 저울 맞추기 (Phase 26 명세 18.5, 주 스킬 미니게임) =================
+   무게추마다 한 번만 쓸 수 있다. 목표 무게를 만드는 모든 조합을 정답으로 인정한다.
+   합계는 내부에서만 계산하고 화면에는 보이지 않는다 (차이는 저울 기울기로만) */
+const BAL={6:{t:[1,9],n:[3,5]},7:{t:[8,15],n:[5,8]},8:{t:[20,30],n:[10,15]},9:{t:[30,50],n:[15,25]},10:{t:[50,100],n:[20,30]}};
 function genBalance(age,r){const A=ageKey(age),cfg=BAL[A];
- if(!cfg)throw new PendingError(12,'10세 이상 저울 난이도는 아직 정해지지 않았어요');
  for(let t=0;t<200;t++){const T=int(r,cfg.t[0],cfg.t[1]),n=int(r,cfg.n[0],cfg.n[1]),maxW=Math.max(9,Math.ceil(T/2));
   // 정답 조합부터: 1~min(n,4)개의 추로 T를 만든다
   const k=Math.min(n,int(r,1,Math.min(4,T)));const sol=[];let left=T;
@@ -132,6 +134,9 @@ function genBalance(age,r){const A=ageKey(age),cfg=BAL[A];
   if(balanceSolvable(T,weights))return p}
  throw new Error('balance gen')}
 function balanceSolvable(T,ws){let can=new Set([0]);for(const w of ws){const nx=new Set(can);can.forEach(s=>{if(s+w<=T)nx.add(s+w)});can=nx}return can.has(T)}
+/* 정답 조합 하나 (무게추 번호). 없으면 null — 테스트·검증용 */
+function balanceSolution(T,ws){const from=new Map([[0,null]]);ws.forEach((w,i)=>{[...from.keys()].forEach(s=>{const v=s+w;if(v<=T&&!from.has(v))from.set(v,[s,i])})});
+ if(!from.has(T))return null;const out=[];let v=T;while(v){const [s,i]=from.get(v);out.push(i);v=s}return out.sort((a,b)=>a-b)}
 // 고른 무게추 번호 목록 (같은 번호를 두 번 고를 수 없다)
 function checkBalance(p,idx){if(!Array.isArray(idx)||!idx.length)return false;const set=new Set(idx);if(set.size!==idx.length)return false;
  if(!idx.every(i=>Number.isInteger(i)&&i>=0&&i<p.q.weights.length))return false;return idx.reduce((a,i)=>a+p.q.weights[i],0)===p.q.target}
@@ -184,7 +189,7 @@ const tFlip=cs=>tNorm(cs.map(([x,y,q])=>[-x-1,y,[0,3,2,1][q]]));           // �
 const tKey=cs=>tNorm(cs).map(tq).join(' ');
 function tOrients(cs,flip){const out=[],seen=new Set();let a=tNorm(cs);for(let f=0;f<(flip?2:1);f++){for(let r=0;r<4;r++){const k=tKey(a);if(!seen.has(k)){seen.add(k);out.push(a)}a=tRot(a)}a=tFlip(a)}return out}
 const canFlip=k=>k==='para';     // 평행사변형만 뒤집기 필요
-const TAN={6:{k:[2,3],guide:'all'},7:{k:[3,4],guide:'some'},8:{k:[4,5],guide:'outline'},9:{k:[5,7],guide:'outline'},10:{k:[7,7],guide:'outline'}};
+const TAN={6:{k:[2,3],guide:'all'},7:{k:[3,4],guide:'some'},8:{k:[4,5],guide:'outline'},9:{k:[5,7],guide:'outline'},10:{k:[7,7],guide:'outline',complex:true}};
 // 이웃 삼각형 (같은 칸 안의 옆 삼각형 + 옆 칸의 마주 보는 삼각형)
 function tNeighbors([x,y,q]){const o=[[x,y,(q+1)%4],[x,y,(q+3)%4]];if(q===0)o.push([x,y-1,2]);if(q===1)o.push([x+1,y,3]);if(q===2)o.push([x,y+1,0]);if(q===3)o.push([x-1,y,1]);return o}
 function genTangram(age,r){const A=ageKey(age),cfg=TAN[A];
@@ -201,7 +206,8 @@ function genTangram(age,r){const A=ageKey(age),cfg=TAN[A];
     let touch=0;cells.forEach(c=>tNeighbors(c).forEach(nb=>{if(occ.has(tq(nb)))touch++}));if(!touch)continue;
     cands.push({cells,touch})}
    if(!cands.length){ok=false;break}
-   cands.sort((a,b)=>b.touch-a.touch);const top=cands.filter(c=>c.touch>=cands[0].touch-1);const ch=pick(r,top);
+   // 10세 이상은 "복잡한 도형": 덜 붙는 자리도 골라 겉모양이 울퉁불퉁해지게
+   cands.sort((a,b)=>b.touch-a.touch);const top=cfg.complex?cands:cands.filter(c=>c.touch>=cands[0].touch-1);const ch=pick(r,top);
    ch.cells.forEach(c=>occ.add(tq(c)));sol.push({i,cells:ch.cells})}
   if(!ok)continue;
   // 좌표를 0부터, 너무 넓으면 다시
@@ -334,7 +340,7 @@ function createRun(p,opt){opt=opt||{};const now=opt.now||(()=>Date.now());
 
 const API={limits,TRIES,makeProblem,check,validate,createRun,PendingError,ageKey,G,RECENT,
  // 테스트·화면용 내부
- MEM_N,SEQ_N,ARITH,BAL,FIT,TAN,TAN_SET,TAN_Q,RF_OPTS,RF_TYPES,patternAnswers,balanceSolvable,evalArith,
+ MEM_N,SEQ_N,ARITH,BAL,FIT,TAN,TAN_SET,TAN_Q,RF_OPTS,RF_TYPES,patternAnswers,balanceSolvable,balanceSolution,evalArith,
  fitPlacementOk,tanPlacementOk,rulefindSig,tOrients,tRot,tFlip,tNorm,tKey,canFlip,fKey,RF_SHAPE_N,RF_COL_N,RF_PAT_N,PICS};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).MG=API;
 })(typeof window!=='undefined'?window:globalThis);

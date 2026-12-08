@@ -11,7 +11,7 @@ const HOW={
  numseq:'숫자를 10초 동안 외워요. 숫자가 숨으면 10초 안에 순서대로 눌러요.',
  arith:'계산해서 답을 눌러요. 10초!',
  pattern:'규칙을 찾아 빈칸에 들어갈 수를 눌러요.',
- balance:'무게추를 골라 저울을 맞춰요. 무게추는 한 번씩만 쓸 수 있어요.',
+ balance:'목표 무게와 같아지도록 무게추를 저울에 올려요. 무게추는 한 번씩만 쓸 수 있고, 합계는 보이지 않아요. 저울 기울기를 보세요!',
  shapefit:'조각을 골라 빈칸에 놓아요. ⟳로 돌릴 수 있어요. 빈틈없이 채우면 성공!',
  tangram:'칠교 조각을 골라 그림자에 놓아요. ⟳ 돌리기, ⇋ 뒤집기. 빈틈없이 채우면 성공!',
  rulefind:'규칙에 맞는 그림을 골라요. 기회는 1번!'};
@@ -75,13 +75,17 @@ function play(host,p,opt){opt=opt||{};return new Promise(resolve=>{
    reveal=()=>{const d=document.createElement('p');d.className='r2-ans';d.textContent='정답: '+p.a.join(' ');body.appendChild(d)}},
   arith(){numberAnswer(`<div class="r2-expr jua">${esc(p.q.text)} = ?</div>`)},
   pattern(){numberAnswer(`<div class="r2-seq jua">${p.q.seq.map(v=>v==null?'<b class="blank">?</b>':`<b>${v}</b>`).join('<i>,</i>')}</div>`)},
-  balance(){const q=p.q,sel=new Set();
-   const draw=()=>{const sum=[...sel].reduce((a,i)=>a+q.weights[i],0),tilt=Math.max(-12,Math.min(12,(q.target-sum)*1.5));
-    body.querySelector('.r2-beam').style.transform=`rotate(${-tilt}deg)`;body.querySelector('.r2-sum').textContent=sum;
-    body.querySelectorAll('.r2-w').forEach(b=>b.classList.toggle('on',sel.has(+b.dataset.i)))};
-   body.innerHTML=`<div class="r2-scale"><div class="r2-beam"><span class="pan l"><b class="jua">${q.target}</b><small>목표</small></span><span class="pan r"><b class="jua r2-sum">0</b><small>내 무게</small></span></div><div class="r2-post"></div></div>
-    <div class="r2-ws">${q.weights.map((w,i)=>`<button class="r2-w" data-i="${i}">${w}</button>`).join('')}</div>`;draw();
-   body.onclick=e=>{const b=e.target.closest('.r2-w');if(!b||run.phase!=='answer')return;const i=+b.dataset.i;if(sel.has(i))sel.delete(i);else sel.add(i);draw();run.progress([...sel])}},
+  /* 저울 맞추기 (Phase 26): 목표·무게추 숫자만 보이고, 고른 무게추 합계와 차이는 숫자로 보이지 않는다 (기울기로만) */
+  balance(){const q=p.q,sel=[];
+   const draw=()=>{const sum=sel.reduce((a,i)=>a+q.weights[i],0),d=q.target-sum,tilt=d===0?0:Math.sign(d)*Math.min(14,4+Math.abs(d)/Math.max(1,q.target)*24);
+    body.querySelector('.r2-beam').style.transform=`rotate(${-tilt}deg)`;
+    body.querySelector('.r2-onpan').innerHTML=sel.length?sel.map(i=>`<button class="r2-pw" data-i="${i}" aria-label="${q.weights[i]} 빼기">${q.weights[i]}</button>`).join(''):'<small>무게추를 올려요</small>';
+    body.querySelectorAll('.r2-w').forEach(b=>{const on=sel.includes(+b.dataset.i);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})};
+   body.innerHTML=`<div class="r2-scale"><div class="r2-beam"><span class="pan l"><b class="jua">${q.target}</b><small>목표 무게</small></span><span class="pan r"><span class="r2-onpan"></span></span></div><div class="r2-post"></div></div>
+    <p class="r2-bhint">저울이 똑바로 서면 성공! 올린 무게추를 다시 누르면 내려요.</p>
+    <div class="r2-ws">${q.weights.map((w,i)=>`<button class="r2-w" data-i="${i}" aria-pressed="false">${w}</button>`).join('')}</div>`;draw();
+   body.onclick=e=>{const b=e.target.closest('.r2-w,.r2-pw');if(!b||run.phase!=='answer')return;const i=+b.dataset.i,k=sel.indexOf(i);
+    if(k>=0)sel.splice(k,1);else if(!b.classList.contains('r2-pw'))sel.push(i);draw();run.progress(sel.slice())}},
   shapefit(){puzzle('fit')},tangram(){puzzle('tan')},
   rulefind(){const q=p.q;
    const top=q.cards?`<div class="r2-two">${q.cards.map(c=>`<div class="r2-rcard">${c.map(i=>`<span class="r2-ic">${i}</span>`).join('')}</div>`).join('')}</div>`:

@@ -12,6 +12,6 @@ async function newApp(browser,port,opt={}){const ctx=opt.ctx||await browser.newC
  await p.reload();
  if(!opt.save){await p.fill('#nm','테스트');await p.click('.age[data-a="7"]');await p.click('#start')}
  return {p,ctx,errs}}
-let fails=0;const check=(ok,msg)=>{if(!ok){fails++;console.log('  ✗ '+msg)}};
-const done=name=>{console.log(fails?`${name}: 실패 ${fails}건`:`${name}: 통과`);process.exitCode=fails?1:0};
+let fails=0,total=0;const check=(ok,msg)=>{total++;if(!ok){fails++;console.log('  ✗ '+msg)}};
+const done=name=>{console.log(fails?`${name}: 실패 ${fails}건 (검사 ${total}개)`:`${name}: 통과 (검사 ${total}개)`);process.exitCode=fails?1:0};
 module.exports={serve,newApp,check,done,ROOT};

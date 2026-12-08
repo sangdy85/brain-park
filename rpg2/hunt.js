@@ -1,13 +1,14 @@
 /* 두뇌 RPG 리뉴얼 (Phase 25) · 사냥터(기본형·탐험형), 몬스터 생성, 보상
    - 보상(골드·경험치·드롭)은 전투 엔진과 분리한다. 지급은 store.pay()가 지급 키로 한 번만.
-   - 미확정: 중간 3마리 등장 방식(13), 탐험형 맵·재생성·종료(14), 드롭 실제 지급(17) → 임시 동작 + pending 번호 */
+   - Phase 26: 사냥터 구조는 Phase 27 에서 바뀐다(구성은 이미 확정, 구현은 다음 단계). 이번에는 Phase 25 구현을 그대로 두고 later 표시만 붙인다.
+   - 장비 실제 지급은 장비 명칭·능력치 미정(Phase 26 #17) → '미정 장비 상자'로 기록만 */
 (function(root){
 'use strict';
 const isNode=typeof module!=='undefined'&&module.exports;
 const RNG=isNode?require('./rng.js'):root.BP2.RNG;
 const D=isNode?require('./data.js'):root.BP2.DATA;
 const {int,pick,chance}=RNG;
-const rulesOf=o=>Object.assign({},D.RULES,o||{});
+const rulesOf=o=>Object.assign({middleSpawn:null,explore:null},o||{});
 let uidSeq=0;
 const newId=(r,p)=>(p||'h')+Date.now().toString(36)+Math.floor(r()*1e9).toString(36)+(uidSeq++).toString(36);
 
@@ -22,9 +23,9 @@ function createBasic(r,rules){rules=rulesOf(rules);r=r||RNG.sys;const pending=[]
  const first=[pick(r,poolLv(1,1))];
  const mid=[0,1,2].map(()=>pick(r,poolLv(1,4)));
  const fin=['goblinKing',pick(r,poolLv(1,2))];
- const how=rules.middleSpawn||'together';if(rules.middleSpawn==null)pending.push(13);
+ const how=rules.middleSpawn||'together';
  const encounters=[{stage:'first',ids:first}].concat(how==='sequential'?mid.map(id=>({stage:'middle',ids:[id]})):[{stage:'middle',ids:mid}],[{stage:'final',ids:fin}]);
- return {mode:'basic',id:newId(r,'b'),encounters,at:0,done:false,pending}}
+ return {mode:'basic',id:newId(r,'b'),encounters,at:0,done:false,pending,later:'basicPlan'}}
 function basicNext(h){if(h.done)return null;return h.encounters[h.at]||null}
 // 전투에서 이기면 다음으로. 마지막까지 이기면 클리어
 function basicWin(h,at){if(h.done||at!==h.at)return false;h.at++;if(h.at>=h.encounters.length)h.done=true;return true}
@@ -37,7 +38,7 @@ function createExplore(r,rules){rules=rulesOf(rules);r=r||RNG.sys;const ex=rules
  const player={x:Math.floor(W/2),y:H-1},used=new Set([player.x+','+player.y,player.x+','+(player.y-1)]),mons=[];
  let g=0;while(mons.length<N&&g++<500){const x=int(r,0,W-1),y=int(r,0,H-3),k=x+','+y;if(used.has(k))continue;used.add(k);
   const id=pick(r,poolLv(1,4));mons.push(Object.assign(spawn(id,r),{x,y,alive:true}))}
- return {mode:'explore',id:newId(r,'e'),W,H,player,mons,done:false,pending:rules.explore?[]:[14]}}
+ return {mode:'explore',id:newId(r,'e'),W,H,player,mons,done:false,pending:[],later:'explore'}}
 const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 function exMove(m,dir){if(m.done)return false;const d=DIRS[dir];if(!d)return false;const x=m.player.x+d[0],y=m.player.y+d[1];
  if(x<0||y<0||x>=m.W||y>=m.H)return false;m.player.x=x;m.player.y=y;return true}

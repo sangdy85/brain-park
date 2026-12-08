@@ -2,7 +2,8 @@
 // 난수는 고정 씨앗(seeded)과 고정 값(fixed)으로 재현하고, 확률은 많이 반복해서 확인한다.
 const path=require('path');
 const R2=p=>require(path.join(__dirname,'..','rpg2',p));
-const RNG=R2('rng.js'),D=R2('data.js'),MG=R2('minigames.js'),BT=R2('battle.js'),HU=R2('hunt.js'),ST=R2('store.js');
+const RNG=R2('rng.js'),D=R2('data.js'),MG=R2('minigames.js'),BT=R2('battle.js'),HU=R2('hunt.js'),ST=R2('store.js'),RU=R2('rules.js');
+// Phase 26: 아래에서 [P26] 표시가 붙은 검사는 Phase 25 임시 동작을 확인하던 것을 Phase 26 확정 규칙으로 바꾼 것이다 (기준 완화 아님)
 const {check,done}=require('./_util');
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const AGES=[6,7,8,9,10];
@@ -15,6 +16,7 @@ check(eq(D.EQUIP_SLOTS.map(s=>s[0]),['weapon','top','bottom','hat','gloves','sho
 
 /* ---------- 스킬 장착 최대 4개 ---------- */
 {const d=ST.defaults();ST.chooseClass(d,'mage');const all=D.SKILLS.filter(s=>s.cls==='mage').map(s=>s.id);
+ all.forEach(id=>ST.grantSkill(d,id));// [P26] 보조 스킬만 보유하고 시작 → 테스트 데이터로 4개 지급
  check(ST.setSkills(d,all).ok&&d.skills.length===4,'4개 장착 가능');
  check(!ST.setSkills(d,all.concat(['archer_shot'])).ok,'5개는 거부');
  check(ST.setSkills(d,['archer_shot']).why==='cls','다른 직업 스킬 거부');
@@ -31,11 +33,11 @@ check(D.SKILLS.length===16,'기본 스킬 16종');
 for(const [id,[d,c]] of Object.entries(want))check(S[id]&&eq(S[id].dmg,d)&&eq(S[id].crit,c),`${id} 일반 ${d} 크리 ${c}`);
 check(eq(S.mage_fireball.aoe.pct,{2:.6,3:.4})&&eq(S.mage_bigfire.aoe.pct,{2:.6,3:.4})&&eq(S.mage_meteor.aoe.pct,{2:.7,3:.5})&&S.sword_earth.aoe.type==='split','광역 비율');
 check(eq(S.archer_triple.volley.shots,{1:[3],2:[2,2],3:[1,1,1]})&&eq(S.archer_triple.volley.dmg3,[4,5])&&eq(S.archer_triple.volley.crit3,[7,7]),'연속 활 발 수·적 3명 피해');
-check(eq(S.archer_rain.rain.arrows,[5,7])&&S.archer_rain.rain.hit===.7&&S.archer_rain.rain.perExtra===1,'화살 비 5~7발·70%·1명당 +1');
+check(S.archer_rain.rain&&eq(RU.CONFIRMED.rain.arrows,{1:[5,7],2:[6,8],3:[7,9]})&&eq(RU.CONFIRMED.rain.hit,{1:.7,2:.6,3:.5}),'[P26] 화살 비 5~7·6~8·7~9발, 적중 70·60·50%');
 check(S.archer_frozen.status.freeze===.5,'프로즌 미사일 결빙 50%');
 check(D.SKILLS.every(s=>D.CATS[s.cat]),'스킬 분류 4종');
-check(eq(D.CATS.sub.games,['memory','numseq'])&&eq(D.CATS.main.games,['arith','pattern'])&&eq(D.CATS.power.games,['shapefit','tangram'])&&eq(D.CATS.ult.games,['rulefind']),'분류별 발동 미니게임');
-check(D.GAMES.balance.cat===null,'저울 맞추기는 스킬에 연결하지 않음 (미정 12)');
+check(eq(D.CATS.sub.games,['memory','numseq'])&&eq(D.CATS.main.games,['arith','pattern','balance'])&&eq(D.CATS.power.games,['shapefit','tangram'])&&eq(D.CATS.ult.games,['rulefind']),'분류별 발동 미니게임');
+check(D.GAMES.balance.cat==='main','[P26] 저울 맞추기는 주 스킬 미니게임');
 
 /* ---------- 공격 결과 확률: 성공 → 일반 90%·크리 10%, 실패 → 실패 75%·약한 공격 25% ---------- */
 {const r=RNG.seeded(11),N=40000;let crit=0,weak=0;
@@ -55,18 +57,18 @@ const T=(n)=>mk(n).map(m=>({uid:m.uid}));
  if(lo.length)check(Math.min(...lo)===s.dmg[0]&&Math.max(...lo)===s.dmg[1],`${s.n} 일반 피해 ${s.dmg} (${Math.min(...lo)}~${Math.max(...lo)})`);
  if(hi.length)check(Math.min(...hi)===s.crit[0]&&Math.max(...hi)===s.crit[1],`${s.n} 크리 피해 ${s.crit}`)}}
 {// 기본 무기 +1: 단일 공격에 한 번 더해진다 (적용 단위 미정 9 → pending 표시)
- const h=BT.computeHits(S.sword_slash,T(1),null,{r:RNG.seeded(1),crit:false,weaponAtk:1});check(h.hits[0].dmg===4&&h.pending.includes(9),'기본 검 베기 3 + 무기 1 = 4, 미정 9 표시')}
+ const h=BT.computeHits(S.sword_slash,T(1),null,{r:RNG.seeded(1),crit:false,weaponAtk:1});check(h.hits[0].dmg===4&&!h.pending.length,'[P26] 기본 검 베기 3 + 무기 1×100% = 4 (확정)')}
 {// 전투 엔진: 몬스터 체력은 실제 피해만큼 줄고, 0이면 처치
  const B=BT.createBattle({rng:RNG.fixed([.5]),player:{cls:'sword',hp:50,maxHp:50,weaponAtk:0},skills:['sword_x'],monsters:[{uid:'a',id:'slime',hp:12,maxHp:12}]});
  const r1=B.playerAttack('sword_x','success','a');check(r1.hits[0].dmg===5&&B.mons[0].hp===7,'연속 베기 5 → 체력 12→7');
  check(B.playerAttack('sword_x','success','a')===null,'플레이어 턴은 한 번만');check(B.phase==='monster','공격 뒤 몬스터 턴');
- const m1=B.monsterTurn();check(m1.acts[0].dmg===3&&B.player.hp===47,'슬라임 공격력 3만큼 피해');check(m1.pending.includes(1),'방어 미니게임 미정 1 표시');
+ const m1=B.monsterTurn();check(m1.acts[0].atk===3&&m1.dmg===3&&B.player.hp===47,'슬라임 공격력 3만큼 피해 (방어 실패 100%)');check(m1.pending.includes(4)&&m1.pending.includes(5),'[P26] 게이지 값 미정(4·5) → 방어 없이 100% 표시');
  B.playerAttack('sword_x','success','a');B.monsterTurn();const r3=B.playerAttack('sword_x','success','a');check(B.mons[0].hp===0&&B.mons[0].dead&&r3.killed[0]==='a'&&B.phase==='win','체력 0 → 처치 → 승리')}
 {const B=BT.createBattle({rng:RNG.fixed([.9]),player:{cls:'sword',hp:4,maxHp:50,weaponAtk:0},skills:['sword_slash'],monsters:[{uid:'a',id:'goblinKing',hp:50}]});
  const r=B.playerAttack('sword_slash','fail','a');check(r.outcome==='fail'&&r.hits.length===0&&B.mons[0].hp===50,'공격 실패 → 피해 없음');
  B.monsterTurn();check(B.player.hp===0&&B.phase==='lose','플레이어 체력 0 → 패배')}
 {const B=BT.createBattle({rng:RNG.fixed([.1]),player:{cls:'tao',hp:50,maxHp:50,weaponAtk:1},skills:['tao_ki'],monsters:[{uid:'a',id:'slime',hp:20}]});
- const r=B.playerAttack('tao_ki','fail','a');check(r.outcome==='weak'&&r.hits[0].weak&&r.hits[0].dmg===0&&r.pending.includes(6),'약한 공격: 피해량 미정(6) → 0으로 표시')}
+ const r=B.playerAttack('tao_ki','fail','a');check(r.outcome==='weak'&&r.hits[0].weak&&r.hits[0].dmg===1&&!r.hits[0].crit,'[P26] 약한 공격: (1+1)×20%=0.4 → 최소 1')}
 
 /* ---------- 광역 공격: 대상 수별 피해 ---------- */
 {const rr=RNG.fixed([.99]);// 굴림 최댓값
@@ -74,16 +76,16 @@ const T=(n)=>mk(n).map(m=>({uid:m.uid}));
  check(f2.length===2&&f2.every(h=>h.dmg===Math.round(5*.6)),'파이어볼 적 2명: 각 60% (5→3)');check(f3.length===3&&f3.every(h=>h.dmg===Math.round(5*.4)),'파이어볼 적 3명: 각 40% (5→2)');
  const c3=BT.computeHits(S.mage_fireball,T(3),null,{r:rr,crit:true,weaponAtk:0}).hits;check(c3.every(h=>h.dmg===Math.round(8*.4)&&h.crit),'파이어볼 크리 적 3명: 8×40%');
  const m2=BT.computeHits(S.mage_meteor,T(2),null,{r:RNG.fixed([.99]),crit:false,weaponAtk:0}),m3=BT.computeHits(S.mage_meteor,T(3),null,{r:RNG.fixed([.99]),crit:false,weaponAtk:0}).hits;
- check(m2.hits.every(h=>h.dmg===Math.round(13*.7))&&m3.every(h=>h.dmg===Math.round(13*.5)),'메테오 적 2명 70%·3명 50%');check(m2.pending.includes(10),'광역 소수점 처리 미정(10) 표시');
+ check(m2.hits.every(h=>h.dmg===Math.round(13*.7))&&m3.every(h=>h.dmg===Math.round(13*.5)),'메테오 적 2명 70%·3명 50%');check(m2.pending.includes(9),'[P26] 광역 난수·대상별 계산 미정(9) 표시');
  const b3=BT.computeHits(S.mage_bigfire,T(3),null,{r:RNG.fixed([0]),crit:false,weaponAtk:0}).hits;check(b3.every(h=>h.dmg===Math.round(5*.4)),'강화 파이어볼 적 3명 40%');
  const e2=BT.computeHits(S.sword_earth,T(2),null,{r:rr,crit:false,weaponAtk:0}).hits,e3=BT.computeHits(S.sword_earth,T(3),null,{r:rr,crit:true,weaponAtk:0}).hits;
- check(e2.every(h=>h.dmg===Math.round(7/2))&&e3.every(h=>h.dmg===Math.round(12/3)),'대지 가르기: 피해를 대상 수로 나눔 (7/2, 12/3)');
+ check(eq(e2.map(h=>h.dmg).sort(),[3,4])&&e3.every(h=>h.dmg===4),'[P26] 대지 가르기: 총 피해를 나눔, 총합 보존 (7 → 4+3, 12 → 4+4+4)');
  const one=BT.computeHits(S.mage_fireball,T(1),null,{r:RNG.fixed([.99]),crit:false,weaponAtk:0}).hits;check(one.length===1&&one[0].dmg===5,'적 1명이면 100%');
- const floor=BT.computeHits(S.sword_earth,T(2),null,{r:rr,crit:false,weaponAtk:0,rules:{rounding:'floor'}});check(floor.hits.every(h=>h.dmg===3)&&!floor.pending.includes(10),'소수점 규칙이 정해지면 그대로 따름 (내림)');
+ const e3n=BT.computeHits(S.sword_earth,T(3),null,{r:RNG.seeded(2),crit:false,weaponAtk:0}).hits;check(e3n.reduce((a,h)=>a+h.dmg,0)===7&&eq(e3n.map(h=>h.dmg).sort(),[2,2,3]),'[P26] 분할 7을 3마리에게: 3·2·2');
  // 다수 적 + 광역 스킬 → 자동 광역 / 광역 아닌 스킬 → 고른 1명
  const B=BT.createBattle({rng:RNG.seeded(5),player:{cls:'mage',hp:45,maxHp:45,weaponAtk:0},skills:['mage_fireball','mage_missile'],monsters:mk(3)});
  const a=B.playerAttack('mage_fireball','success');check(a.aoe&&new Set(a.hits.map(h=>h.uid)).size===3,'다수 적 → 광역 스킬 자동 광역');B.monsterTurn();
- const b=B.playerAttack('mage_missile','success','m2');check(b.hits.length===1&&b.hits[0].uid==='m2'&&b.pending.includes(11),'광역 아닌 스킬은 고른 몬스터 1명 (대상 선택 미정 11)')}
+ const b=B.playerAttack('mage_missile','success','m2');check(b.hits.length===1&&b.hits[0].uid==='m2'&&!b.pending.includes(11),'[P26] 광역 아닌 스킬은 고른 몬스터 1명 (확정)')}
 
 /* ---------- 다단 공격 수 ---------- */
 {const r=RNG.seeded(9);
@@ -94,10 +96,10 @@ const T=(n)=>mk(n).map(m=>({uid:m.uid}));
  let lo3=99,hi3=0,lo1=99,hi1=0;for(let i=0;i<500;i++){BT.computeHits(S.archer_triple,T(3),null,{r,crit:false,weaponAtk:0}).hits.forEach(h=>{lo3=Math.min(lo3,h.dmg);hi3=Math.max(hi3,h.dmg)});BT.computeHits(S.archer_triple,T(1),null,{r,crit:false,weaponAtk:0}).hits.forEach(h=>{lo1=Math.min(lo1,h.dmg);hi1=Math.max(hi1,h.dmg)})}
  check(lo1===3&&hi1===5&&lo3===4&&hi3===5,`발당 피해 3~5, 적 3명 4~5 (${lo1}~${hi1}, ${lo3}~${hi3})`);
  check(BT.computeHits(S.archer_triple,T(3),null,{r,crit:true,weaponAtk:0}).hits.every(h=>h.dmg===7)&&BT.computeHits(S.archer_triple,T(2),null,{r,crit:true,weaponAtk:0}).hits.every(h=>h.dmg===6),'크리 6, 적 3명 7');
- const ph=BT.computeHits(S.archer_triple,T(1),null,{r,crit:false,weaponAtk:0});check(ph.pending.includes(8),'다단 크리 판정 단위 미정(8) 표시');
+ const ph=BT.computeHits(S.archer_triple,T(1),null,{r,crit:false,weaponAtk:0});check(!ph.pending.length,'[P26] 다단 크리는 타격마다 (확정, 미정 표시 없음)');
  // 크리 판정 단위를 'hit'로 정하면 화살마다 따로
- let mixed=false;for(let i=0;i<300&&!mixed;i++){const hs=BT.computeHits(S.archer_triple,T(1),null,{r,crit:false,weaponAtk:0,rules:{multiCrit:'hit'}}).hits;if(hs.some(h=>h.crit)&&hs.some(h=>!h.crit))mixed=true}
- check(mixed,'화살마다 크리 판정 모드 지원')}
+ let mixed=false;for(let i=0;i<300&&!mixed;i++){const hs=BT.computeHits(S.archer_triple,T(1),null,{r,weaponAtk:0}).hits;if(hs.some(h=>h.crit)&&hs.some(h=>!h.crit))mixed=true}
+ check(mixed,'[P26] 화살마다 크리 판정 (기본 동작)')}
 
 /* ---------- 화살 비: 개별 적중 ---------- */
 {const r=RNG.seeded(21);let n1=new Set(),tot=0,hit=0;
@@ -106,7 +108,7 @@ const T=(n)=>mk(n).map(m=>({uid:m.uid}));
  const n2=new Set(),n3=new Set();for(let i=0;i<500;i++){n2.add(BT.computeHits(S.archer_rain,T(2),null,{r,crit:false,weaponAtk:0}).hits.length);n3.add(BT.computeHits(S.archer_rain,T(3),null,{r,crit:false,weaponAtk:0}).hits.length)}
  check(eq([...n2].sort(),[6,7,8])&&eq([...n3].sort(),[7,8,9]),'적 1명 추가마다 1발 추가');
  const mh=BT.computeHits(S.archer_rain,T(1),null,{r:RNG.fixed([0,.8,.5,.5]),crit:false,weaponAtk:0}).hits;check(mh.some(h=>h.miss)&&mh.some(h=>!h.miss),'빗나간 화살은 피해 0');
- check(BT.computeHits(S.archer_rain,T(2),null,{r,crit:false,weaponAtk:0}).pending.includes(7),'광역 적중률 미정(7) 표시');
+ check(BT.computeHits(S.archer_rain,T(2),null,{r,crit:false,weaponAtk:0}).pending.includes(10),'[P26] 화살 대상별 배분 미정(10) 표시 (적중률은 확정)');
  check(BT.computeHits(S.archer_rain,T(1),null,{r,crit:true,weaponAtk:0}).hits.filter(h=>!h.miss).every(h=>h.dmg===7),'화살 비 크리 7')}
 
 /* ---------- 결빙 ---------- */
@@ -134,13 +136,13 @@ const T=(n)=>mk(n).map(m=>({uid:m.uid}));
 {const r=RNG.seeded(12);for(let k=0;k<200;k++){const h=HU.createBasic(r);const e=h.encounters;
   const ok=e[0].ids.length===1&&D.MONSTERS[e[0].ids[0]].lv===1&&e[1].ids.length===3&&e[1].ids.every(id=>D.MONSTERS[id].lv<=4&&!D.MONSTERS[id].boss)&&
    e[2].ids[0]==='goblinKing'&&e[2].ids.length===2&&D.MONSTERS[e[2].ids[1]].lv<=2&&e.length===3;if(!ok){check(false,'기본형 구성 '+JSON.stringify(e));break}}
- const h=HU.createBasic(r);check(h.pending.includes(13),'중간 3마리 등장 방식 미정(13) 표시');
+ const h=HU.createBasic(r);check(h.later==='basicPlan','[P26] 기본형 구성은 Phase 27에서 바뀜 표시');
  check(HU.basicNext(h).stage==='first'&&!HU.basicWin(h,1)&&HU.basicWin(h,0)&&HU.basicNext(h).stage==='middle'&&!HU.basicWin(h,0),'기본형 순서대로 진행 (같은 전투 두 번 진행 안 됨)');
  HU.basicWin(h,1);check(HU.basicNext(h).stage==='final'&&!h.done,'마지막 전투');HU.basicWin(h,2);check(h.done&&HU.basicNext(h)===null,'모두 처치하면 클리어');
  const s=HU.createBasic(r,{middleSpawn:'sequential'});check(s.encounters.length===5&&s.encounters.slice(1,4).every(x=>x.ids.length===1),'따로 등장 모드 지원')}
 
 /* ---------- 사냥터 탐험형: 이동·몬스터 선택 ---------- */
-{const r=RNG.seeded(30);const m=HU.createExplore(r);check(m.W===9&&m.H===7&&m.mons.length===6&&m.pending.includes(14),'임시 맵 9×7·몬스터 6 (미정 14)');
+{const r=RNG.seeded(30);const m=HU.createExplore(r);check(m.W===9&&m.H===7&&m.mons.length===6&&m.later==='explore','임시 맵 9×7·몬스터 6 ([P26] Phase 27에서 바뀜 표시)');
  check(m.player.y===m.H-1,'왕국 쪽(아래)에서 시작');check(!HU.exMove(m,'down'),'맵 밖으로 못 나감');check(HU.exMove(m,'up')&&m.player.y===m.H-2,'위로 이동');
  const far=m.mons.find(x=>Math.abs(x.x-m.player.x)+Math.abs(x.y-m.player.y)>1);check(HU.exSelect(m,far.uid)===null,'멀리 있는 몬스터는 못 고름');
  // 몬스터 옆까지 걸어가서 고르기
@@ -155,10 +157,10 @@ const T=(n)=>mk(n).map(m=>({uid:m.uid}));
 /* ---------- 미니게임 8종: 생성·정답·오답·검증 (나이 6~10세 이상) ---------- */
 const G=['memory','numseq','arith','pattern','shapefit','tangram','rulefind','balance'];
 const right=p=>({memory:()=>p.a,numseq:()=>p.a.slice(),arith:()=>p.a,pattern:()=>p.a,shapefit:()=>p.a,tangram:()=>p.a,rulefind:()=>p.q.opts.findIndex(o=>MG.fKey(o)===p.a),
- balance:()=>{const w=p.q.weights,n=w.length;for(let m=1;m<(1<<Math.min(n,20));m++){let s=0;const ix=[];for(let i=0;i<n;i++)if(m>>i&1){s+=w[i];ix.push(i)}if(s===p.q.target)return ix}return null}})[p.game]();
+ balance:()=>MG.balanceSolution(p.q.target,p.q.weights)})[p.game]();   // [P26] 무게추 30개까지 → 부분합 표로 정답 찾기
 const wrong=p=>({memory:()=>(p.a+1)%p.q.cards.length,numseq:()=>p.a.map((d,i)=>i===0?(d+1)%10:d),arith:()=>p.a+1,pattern:()=>p.a+1,shapefit:()=>p.a.slice(1),tangram:()=>p.a.slice(1),
  rulefind:()=>p.q.opts.findIndex(o=>MG.fKey(o)!==p.a),balance:()=>[0]})[p.game]();
-{const r=RNG.seeded(77);for(const g of G)for(const a of AGES){if(g==='balance'&&a===10){let pend=false;try{MG.makeProblem(g,a,{rng:r})}catch(e){pend=e.pending===12}check(pend,'저울 10세 이상 난이도는 미정(12) → 만들지 않음');continue}
+{const r=RNG.seeded(77);for(const g of G)for(const a of AGES){
   const hist={};let bad=0,n=g==='tangram'||g==='shapefit'?60:150;
   for(let i=0;i<n;i++){const p=MG.makeProblem(g,a,{rng:r,hist});if(!MG.validate(p)||!MG.check(p,right(p))){bad++;continue}
    const w=wrong(p);if(g==='balance'){if(p.q.weights[0]===p.q.target)continue}if(MG.check(p,w))bad++}
@@ -190,7 +192,7 @@ const wrong=p=>({memory:()=>(p.a+1)%p.q.cards.length,numseq:()=>p.a.map((d,i)=>i
  check(AGES.every(a=>L('arith',a).answer===10000),'덧셈·뺄셈 10초');
  check(eq(AGES.map(a=>L('pattern',a).answer),[15000,15000,15000,10000,10000]),'숫자 패턴 15·15·15·10·10초');
  check(L('balance',7).answer===15000&&L('shapefit',6).answer===30000&&L('tangram',10).answer===30000,'저울 15초·도형 30초·칠교 30초');
- check(L('rulefind',8).answer===15000&&L('rulefind',8).provisional===19,'그림 찾기 15초 (제안값, 미정 19)')}
+ check(eq(AGES.map(a=>L('rulefind',a).answer),[20000,18000,15000,12000,10000])&&!L('rulefind',8).provisional,'[P26] 그림 찾기 20·18·15·12·10초')}
 /* 실행기: 안내 중 시간 안 흐름 · 선택 1회 · 결과 한 번만 */
 {let t=0;const now=()=>t;const r=RNG.seeded(2);const res=[];
  const p=MG.makeProblem('memory',7,{rng:r});const run=MG.createRun(p,{now,onResult:x=>res.push(x)});
@@ -227,12 +229,12 @@ const wrong=p=>({memory:()=>(p.a+1)%p.q.cards.length,numseq:()=>p.a.map((d,i)=>i
 /* ---------- 저장: 새 키만 쓰고 기존 brainpark-v2는 건드리지 않음 ---------- */
 {const mem={};const ls={getItem:k=>k in mem?mem[k]:null,setItem:(k,v)=>{mem[k]=String(v)}};
  const old=JSON.stringify({name:'하늘',age:8,coins:123,rpg:{cls:'mage',lv:7,hstar:20}});mem['brainpark-v2']=old;
- const d=ST.load(ls);check(d.v===1&&d.cls===null,'새 저장 기본값');ST.chooseClass(d,'tao');ST.setSkills(d,['tao_ki','tao_taiji']);ST.pay(d,'x',{gold:3,exp:1});check(ST.save(ls,d),'저장 확인');
+ const d=ST.load(ls);check(d.v===1&&d.cls===null,'새 저장 기본값');ST.chooseClass(d,'tao');ST.grantSkill(d,'tao_taiji');ST.setSkills(d,['tao_ki','tao_taiji']);ST.pay(d,'x',{gold:3,exp:1});check(ST.save(ls,d),'저장 확인');
  check(mem['brainpark-v2']===old,'기존 brainpark-v2 그대로');check(ST.KEY!=='brainpark-v2'&&Object.keys(mem).sort().join()==='brainpark-rpg2-v1,brainpark-v2','새 키 brainpark-rpg2-v1만 추가');
  check(eq(ST.readOld(ls),{name:'하늘',age:8}),'기존 저장에서 이름·나이만 읽음');const d2=ST.load(ls);check(d2.cls==='tao'&&d2.gold===3&&eq(d2.skills,['tao_ki','tao_taiji']),'다시 불러오기');
  mem['brainpark-rpg2-v1']='{깨진';check(ST.load(ls).v===1&&mem['brainpark-v2']===old,'깨진 새 저장은 기본값, 기존 저장 그대로')}
 
 /* ---------- 미확정 19개 목록 ---------- */
-check(D.PENDING.length===19&&D.PENDING.every(([n,,k],i)=>n===i+1&&k in D.RULES&&D.RULES[k]===null),'미확정 19개는 모두 아직 null (임의 확정 없음)');
+check(D.PENDING.length===19&&D.PENDING.every(([n,,k],i)=>n===i+1&&k in RU.UNDECIDED&&RU.UNDECIDED[k]===null),'[P26] 미확정 19개(지시서 23)는 운영 설정에서 모두 null (임의 확정 없음)');
 
 done('rpg2-logic');
