@@ -25,6 +25,8 @@ async function winBattle(p,skill){for(let t=0;t<40;t++){const st=await p.evaluat
   await useSkill(p,skill,true);await p.waitForFunction(()=>{const B=window.__r2battle&&window.__r2battle.B;return !document.querySelector('.r2-battle')||(B&&(B.phase==='win'||B.phase==='lose'))||document.querySelector('.r2-use:not([disabled])')},null,{timeout:30000})}
  return false}
 const G=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('brainpark-rpg2-v1')));
+/* [P26] 새 캐릭터는 보조 스킬만 가진다. 흐름 검사는 테스트 데이터로 직업 스킬 4개를 지급한 뒤 진행한다 (일반 플레이 지급 아님) */
+const grantAll=p=>p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brainpark-rpg2-v1'));d.owned=BP2.DATA.SKILLS.filter(s=>s.cls===d.cls).map(s=>s.id);localStorage.setItem('brainpark-rpg2-v1',JSON.stringify(d));BPX.go(BP2.UI.skillPick)});
 
 (async()=>{const srv=await serve(PORT);const b=await chromium.launch();try{
  const {p,ctx,errs}=await newApp(b,PORT,{viewport:{width:1100,height:1000}});
@@ -37,7 +39,9 @@ const G=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('brainpark-rpg2-v1')))
  const cls=await p.$$eval('.r2-ccard',a=>a.map(x=>x.textContent));check(cls.length===4&&/마법사.*45/.test(cls[0])&&/궁수.*45/.test(cls[1])&&/검사.*50/.test(cls[2])&&/도사.*50/.test(cls[3]),'직업 4종·기본 체력 표시');await shot(p,'pc-class');
  await p.click('.r2-ccard[data-c="mage"]');await p.waitForSelector('.r2-sk');
  check((await p.$$('.r2-sk')).length===4,'마법사 스킬 4개');
- for(const s of ['mage_missile','mage_fireball','mage_bigfire','mage_meteor'])await p.click(`.r2-sk[data-s="${s}"]`);
+ check((await p.$$('.r2-sk.locked')).length===3&&(await p.$$('.r2-sk.on')).length===1,'[P26] 처음에는 보조 스킬만 보유·장착, 나머지 3개 잠김');
+ await grantAll(p);await p.waitForSelector('.r2-sk:not(.locked)[data-s="mage_meteor"]');
+ for(const s of ['mage_fireball','mage_bigfire','mage_meteor'])await p.click(`.r2-sk[data-s="${s}"]`);
  check((await p.$$('.r2-sk.on')).length===4,'4개 장착');await shot(p,'pc-skills');
  await p.click('#r2ok');await p.waitForSelector('.r2-king');await p.waitForTimeout(300);await shot(p,'pc-kingdom');
  let g=await G(p);check(g.cls==='mage'&&g.hp===45&&g.eq.weapon.atk===1&&g.skills.length===4,'저장: 직업·체력·기본 무기 +1·스킬');
@@ -53,11 +57,12 @@ const G=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('brainpark-rpg2-v1')))
  await useSkill(p,'mage_missile',false);await p.waitForFunction(()=>__r2battle.B.log.length>=1);
  const l1=await p.evaluate(()=>__r2battle.B.log[0]);check(l1.mg!=='success'&&['fail','weak'].includes(l1.outcome),'미니게임 실패 → 공격 실패 또는 약한 공격 '+l1.outcome);
  await p.waitForSelector('.r2-use:not([disabled])',{timeout:20000});
- const after1=await p.evaluate(()=>({hp:__r2battle.B.player.hp,log:__r2battle.B.log}));const md=after1.log[1];check(md&&md.t==='mon'&&after1.hp===45-md.acts[0].dmg,'몬스터 공격만큼 체력 감소');
+ const after1=await p.evaluate(()=>({hp:__r2battle.B.player.hp,log:__r2battle.B.log}));const md=after1.log[1];check(md&&md.t==='mon'&&after1.hp===45-md.dmg&&md.dmg===md.sum,'몬스터 공격만큼 체력 감소 ([P26] 운영: 게이지 미정 → 100%)');
  await useSkill(p,'mage_fireball',true);await p.waitForFunction(()=>__r2battle.B.log.length>=3);
- const a2=await p.evaluate(()=>({l:__r2battle.B.log[2],m:__r2battle.B.mons[0]}));const dealt=a2.l.hits.reduce((s,h)=>s+h.dmg,0);
- check(a2.l.outcome==='success'&&a2.m.hp===Math.max(0,hp0-dealt),`몬스터 체력은 실제 피해만큼 감소 (${hp0}-${dealt}=${a2.m.hp})`);
- const pend=await p.textContent('#r2pend');check(/#9/.test(pend)&&/임시 규칙/.test(pend),'임시 규칙 사용 표시: '+pend.slice(0,60));
+ const a2=await p.evaluate(()=>({l:__r2battle.B.log[2],m:__r2battle.B.mons[0],w:__r2battle.B.log[0].hits.reduce((s,h)=>s+h.dmg,0)}));const dealt=a2.l.hits.reduce((s,h)=>s+h.dmg,0);
+ // [P26] 약한 공격도 피해(최소 1)를 주므로 첫 공격 피해(a2.w)를 함께 뺀다
+ check(a2.l.outcome==='success'&&a2.m.hp===Math.max(0,hp0-a2.w-dealt),`몬스터 체력은 실제 피해만큼 감소 (${hp0}-${a2.w}-${dealt}=${a2.m.hp})`);
+ const pend=await p.textContent('#r2pend');check(/#1 #2/.test(pend)&&/#4 #5/.test(pend)&&/정해지지 않은 규칙/.test(pend),'[P26] 미정 규칙 표시: '+pend.slice(0,60));
  check(await winBattle(p,'mage_fireball'),'첫 전투 승리');await p.waitForSelector('.r2-steps',{timeout:20000});
  g=await G(p);check(g.hunt.at===1&&g.gold>=1&&g.exp>=1&&Object.keys(g.paid).length===1,'첫 처치 보상 지급 (골드·경험치)');
  /* 중간 3마리: 광역 자동 */
@@ -145,7 +150,7 @@ const G=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('brainpark-rpg2-v1')))
 
  /* 휴대폰 화면 */
  const m=await newApp(b,PORT,{viewport:{width:390,height:844}});const q=m.p;await q.evaluate(()=>{window.__r2auto=true});
- await q.click('#lrpg2');await q.click('.r2-ccard[data-c="archer"]');for(const s of ['archer_shot','archer_triple','archer_rain','archer_frozen'])await q.click(`.r2-sk[data-s="${s}"]`);await shot(q,'mobile-skills');
+ await q.click('#lrpg2');await q.click('.r2-ccard[data-c="archer"]');await q.waitForSelector('.r2-sk');await grantAll(q);await q.waitForSelector('.r2-sk:not(.locked)[data-s="archer_rain"]');for(const s of ['archer_triple','archer_rain','archer_frozen'])await q.click(`.r2-sk[data-s="${s}"]`);await shot(q,'mobile-skills');
  await q.click('#r2ok');await q.waitForSelector('.r2-king');await q.waitForTimeout(300);await shot(q,'mobile-kingdom');
  const ovf=await q.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1);check(ovf,'휴대폰: 가로 넘침 없음 (왕국)');
  await q.click('[data-nav="map"]');await shot(q,'mobile-worldmap');await q.click('[data-p="forest"]');await q.click('[data-m="basic"]');await q.click('#r2fight');await q.waitForSelector('.r2-use:not([disabled])',{timeout:20000});await shot(q,'mobile-battle');
@@ -162,9 +167,9 @@ const G=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('brainpark-rpg2-v1')))
  await op.waitForFunction(()=>navigator.serviceWorker&&navigator.serviceWorker.controller,null,{timeout:15000}).catch(()=>{});
  await op.reload();await op.waitForTimeout(800);
  const cached=await op.evaluate(async()=>{const ks=await caches.keys();const c=await caches.open(ks.find(k=>/rpg2/.test(k)));const r=await c.keys();return r.map(x=>new URL(x.url).pathname).filter(x=>/rpg2/.test(x)).length});
- check(cached>=10,'서비스 워커가 rpg2 파일 10개 캐시 ('+cached+')');
+ check(cached>=15,'서비스 워커가 rpg2 파일 15개 캐시 ('+cached+')');
  await o.ctx.setOffline(true);await op.reload();await op.waitForSelector('#lrpg2',{timeout:10000});await op.click('#lrpg2');await op.waitForSelector('.r2-ccard');
- await op.click('.r2-ccard[data-c="sword"]');await op.click('.r2-sk[data-s="sword_slash"]');await op.click('#r2ok');await op.waitForSelector('.r2-king');
+ await op.click('.r2-ccard[data-c="sword"]');await op.waitForSelector('.r2-sk.on[data-s="sword_slash"]');await op.click('#r2ok');await op.waitForSelector('.r2-king');
  check(true,'오프라인에서 새 게임 열기·직업·스킬 장착');await o.ctx.setOffline(false);await o.ctx.close();
 }catch(e){console.log('  ✗ 예외 '+(e&&e.stack||e));process.exitCode=1}finally{await b.close();srv.kill()}
  if(process.exitCode!==1)done('rpg2');else console.log('rpg2: 실패')})();
