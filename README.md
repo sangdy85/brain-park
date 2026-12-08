@@ -56,6 +56,16 @@
 - 오프라인: 본 그림은 서비스 워커가 300장까지 저장해 오프라인에서도 나오고, 안 본 그림은 임시 그림으로 나와요. 학습 설정의 **그림 모두 받기**를 누르면 전체를 받아 오프라인에서도 다 나와요 (멈추기·받은 그림 지우기 가능)
 - 목록 다시 만들기: `node tools/gen-asset-manifest.js` (Playwright 필요, 개발용)
 
+## 두뇌 RPG (Phase 25 리뉴얼, 시험판)
+
+학습 미니게임과 RPG 전투를 하나로 합친 새 게임이에요. 학습 왕국의 **두뇌 RPG** 버튼으로 들어가요. 기존 수학 몬스터 RPG는 그대로 남아 있어요.
+
+- 흐름: 나의 왕국 → 직업(마법사·궁수 체력 45, 검사·도사 50)·스킬 최대 4개 → 월드맵 → 모험가의 숲(기본형·탐험형) → 턴제 전투 → 골드·경험치·장비 상자 → 왕국 복귀
+- 스킬을 쓰면 그 분류의 미니게임을 전투 화면 위에서 풀어요: 보조(기억력 카드·숫자 순서), 주(덧셈·뺄셈·숫자 패턴), 강화(도형 맞추기·칠교), 필살기(규칙 그림 찾기). 저울 맞추기는 연습 화면에만
+- 성공: 일반 90%·크리 10%, 실패·시간 초과: 공격 실패 75%·약한 공격 25%. 몬스터 체력은 실제 피해만큼 줄어요
+- 저장: `brainpark-rpg2-v1` (기존 `brainpark-v2`는 이름·나이만 읽고 쓰지 않아요)
+- 정해지지 않은 규칙 19개는 임시 동작으로 돌아가고 화면에 표시돼요. 자세한 내용·파일 구조·테스트: [docs/rpg2.md](docs/rpg2.md)
+
 ## 수학 몬스터 RPG
 
 - 마을 건물(Phase 19): 모험 지도, 학습 왕국, 상점(지역 상점 포함), 대장간, 펫의 집, 모험가 길드(퀘스트·업적), 모험 박물관(도감), 여관, 인벤토리, 캐릭터, 100단계 뒤 전설의 문. 설정(그래픽 품질·화면 흔들림·합 직접 계산·소리)
@@ -96,6 +106,21 @@
 - 밸런스: 4직업 × 5가지 플레이 유형으로 1~100단계 정상 성장을 시뮬레이션한 결과와 분석은 `docs/rpg-balance.md` (`node tools/sim-balance.js`로 다시 계산, 결과 `docs/balance-sim.md`). 실제 아이들의 사용성 검사는 아니에요
 - 저장: 기존 `brainpark-v2` 저장에 `coins`, `rpg`만 추가 (없으면 기본값으로 채움)
 
+### AI 그래픽 생성 (Phase 20, 개발용)
+
+이 컴퓨터의 ComfyUI(`http://127.0.0.1:8188`)로 몬스터·장비·펫 그림을 만들고, 후처리(배경 제거·투명 PNG·정규화)와 검수(승인·반려·재생성)를 거쳐 **승인한 그림만** `assets/`에 넣는 도구예요: `tools/ai-assets/` ([사용법](tools/ai-assets/README.md)).
+
+```
+node tools/ai-assets/cli.js status            # ComfyUI 연결 확인
+node tools/ai-assets/cli.js slimes            # 슬라임 시범 5종 계획 (dry-run)
+node tools/ai-assets/cli.js slimes --execute  # 실제 생성 → review serve 로 검수
+node tools/ai-assets/cli.js install --execute # 승인본만 게임에 복사 + present.js 갱신
+```
+
+- 게임은 ComfyUI 없이 돌아가요 (승인·설치된 PNG/WebP만 읽고, 없으면 원래 캔버스 그림)
+- 유료·외부 AI 서비스를 부르지 않고, ComfyUI 주소는 localhost만 허용해요. 모델 파일·작업 폴더·개인 설정은 Git에 올리지 않아요 (`.gitignore`)
+- 레지스트리 `tools/ai-assets/registry.json`: 게임 데이터의 실제 ID로 만든 388개 (게임 데이터는 바꾸지 않음)
+
 ### RPG 그림 키
 
 `hero.<직업>`, `mon.<몬스터>`(100종), `bg.<지역>`, `pet.<펫>`·`pet.<펫>.<egg|baby|teen|adult>`, `item.<부위>.<등급>`(10등급), `mat.<재료>`, `bld.<건물>` 키로 `assets/present.js`에 들어 있으면 캔버스 그림 대신 쓰여요. 전체 목록과 권장 크기는 `docs/assets/`를 봐 주세요.
@@ -124,6 +149,10 @@ node tests/rewards.test.js     # 학습 보상 장착·저장·공격 숫자 불
 node tests/combat-fx.test.js   # 전투 연출·숫자 식·반격·보스·품질 설정
 node tests/economy.test.js     # Phase 19: 등급·기존 저장·강화·세트·드롭·제작·분해·펫·길드·박물관·지역 상점·끝판·휴대폰·서비스 워커
 node tests/assets.test.js      # 에셋 검사 도구·자동 적용·레이어 15개·지연 로딩·동시 요청·캐시·오프라인·모두 받기
+node tests/ai-assets.test.js   # Phase 20: 가짜 ComfyUI로 API 클라이언트·오류·중복 방지·후처리·CLI·검수·설치
+node tests/ai-game.test.js     # Phase 20: 설치한 그림이 전투에 쓰이는지, 없으면 원래 그림, ComfyUI 없이 동작
+node tests/rpg2-logic.test.js  # Phase 25 두뇌 RPG 규칙 (직업·스킬·전투·미니게임 8종·문제 생성·사냥터·보상·저장)
+node tests/rpg2.test.js        # Phase 25 두뇌 RPG 화면 (전체 흐름·미니게임 조작·기존 저장 그대로·휴대폰·오프라인)
 node tools/gen-detective.js    # 사건 데이터 생성·검증
 ```
 

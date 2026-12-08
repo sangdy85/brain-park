@@ -1,0 +1,15 @@
+{
+ "note": "모델별 라이선스 기록. commercialUse가 'verified-allowed'가 아니면 approved → 게임 설치(install) 때 --accept-license가 필요해요. 모델 파일은 Git에 올리지 않아요.",
+ "checkpoints": [
+  {
+   "file": "DreamShaper_8_pruned.safetensors",
+   "name": "DreamShaper 8 (Stable Diffusion 1.5 기반)",
+   "source": "https://civitai.com/models/4384/dreamshaper",
+   "license": "CreativeML OpenRAIL-M (SD 1.5 계열) - 모델 페이지의 permissions 항목으로 최종 확인 필요",
+   "commercialUse": "unverified",
+   "checkedOn": null,
+   "checkedBy": null,
+   "memo": "클라우드 작업 환경에서는 모델 페이지 권한 표를 확인하지 못했어요. 사람이 모델 페이지에서 '이미지 판매/상업적 이용' 허용 여부를 확인한 뒤 commercialUse를 'verified-allowed'로, checkedOn·checkedBy를 채워 주세요."
+  }
+ ]
+}

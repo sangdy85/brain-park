@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="learn/learn.css">
+<link rel="stylesheet" href="rpg2/rpg2.css">
 <style>
 /* VOICE occasion: children's game, bright and friendly
    IDEA a chunky toy box: thick ink outlines, pressable blocks, one guide owl, clear mission cards
@@ -360,6 +361,21 @@ button.reg{cursor:pointer;color:inherit}.reg.sel{outline:3px solid #ffcf4a;outli
 <script src="rpg/skill-fx.js"></script>
 <script src="rpg/monster-fx.js"></script>
 <script src="rpg/boss-fx.js"></script>
+<!-- Phase 25·26 두뇌 RPG 리뉴얼: 규칙(순수 로직) → 화면. 기존 게임과 저장을 따로 쓴다 (brainpark-rpg2-v1) -->
+<script src="rpg2/rng.js"></script>
+<script src="rpg2/rules.js"></script>
+<script src="rpg2/data.js"></script>
+<script src="rpg2/minigames.js"></script>
+<script src="rpg2/damage.js"></script>
+<script src="rpg2/mana.js"></script>
+<script src="rpg2/defense.js"></script>
+<script src="rpg2/battle.js"></script>
+<script src="rpg2/hunt.js"></script>
+<script src="rpg2/store.js"></script>
+<script src="rpg2/minigame-ui.js"></script>
+<script src="rpg2/defense-ui.js"></script>
+<script src="rpg2/battle-ui.js"></script>
+<script src="rpg2/ui.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -1304,7 +1320,8 @@ function worldParticle(sc,th,W,H,GY,dt){const p=WPART[WT[th].part];if(!p||Math.r
 function drawMon(c,mon,o){
  c.save();c.scale(mon.sz*(1+(o.sq||0)),mon.sz*(1-(o.sq||0)));
  const im=spr('mon.'+mon.look);
- if(im){c.drawImage(im,-80,-160,160,160)}else{
+ /* 그림 에셋(mon.<look>, 320×320, 아래 가운데 = 발): 대기·공격·사망 동작은 바깥의 위치·크기·회전·투명도로 그대로 연결되고, 피격은 깜빡임으로 보인다 */
+ if(im){if(o.flash>0&&Math.floor(o.flash*30)%2)c.filter='brightness(2.2) saturate(.3)';c.drawImage(im,-80,-160,160,160)}else{
   const col=o.flash>0?(Math.floor(o.flash*30)%2?'#ffffff':'#ff8080'):mon.col;
   if(MDRAW[mon.look])MDRAW[mon.look](c,Object.assign({},o,{col}));
   else{const own=['ghost','skeleton','golem','bat','serpent','fish','bird','dragon','knight'].includes(mon.base),pre=()=>monAcc(c,mon,o,'pre');
@@ -2207,7 +2224,8 @@ window.BP={get S(){return S},KEY,PIN,today,save,go,view,later,every,onLeave:f=>c
 /* Phase 19 화면(rpg/town-ui.js)이 쓰는 브리지 */
 window.BPX={get S(){return S},view,go,save,say,sfx,toast,confetti,shake,owl,esc,rpgHud,rtitle,navClick,paintStatic,itemDef,statText,eqDefs,uDef,pstats,addCoins,spendCoins,
  GRADES,GRADE_COL,PRICE,GRADE_NEED,SLOTS,SLOT_N,CLASSES,MONSTERS,REGIONS,POTIONS,POT_KEYS,potText,battle,town,invScreen,shopScreen,questScreen,dexScreen,lookPanel,rewardsGot,LOOK_SLOTS,
- lookDefs,extraTitles,noteSets,petEnv,petExp,RP,today,makeScene,drawPet,drawMon,drawHero,ell,healHp,totalLearnStars,rpgInit,QUESTS,claimable,nar,LAST_ST,regionOf};
+ lookDefs,extraTitles,noteSets,petEnv,petExp,RP,today,makeScene,drawPet,drawMon,drawHero,ell,healHp,totalLearnStars,rpgInit,QUESTS,claimable,nar,LAST_ST,regionOf,
+ /* Phase 25 리뉴얼(rpg2/)이 배경을 다시 쓰도록 */bgScene,grassFront};
 rpgInit();
 if(TESTMODE)window.__bpT={S,HUNT_COST,HUNT_GIFT,addHuntStars,spendHuntStars,jobState,doJob,giveJobReward,jobScreen,jobUnclaimed,drawItemIcon,itemDef,drawHero,HERO_LAYERS,JOB_REQ,JOB_REWARD,PRICE,GRADE_NEED,regionOf,giveExp,needExp,JOB_LV,JOB_BONUS,rpgDefaults,addCoins,drawMon,MONSTERS,POTIONS,REGIONS,SKILL_UNITS,CLASSES,SLOTS,GRADES,WT,unitOpen,slotPlan,skillValues,pstats,go,battle,adventure,dexScreen,charScreen,questScreen,shopScreen,invScreen,LAST_ST,lookDefs};
 if(S.name&&S.age&&(S.day!==today()||!S.run.mem))newDay();
