@@ -14,7 +14,10 @@ const CAT={
  monsters:{dir:'monsters',size:[320,320],alpha:true,name:'몬스터 (RPG)'},
  backgrounds:{dir:'backgrounds',size:[1920,880],alpha:false,name:'전투 배경 (RPG)'},
  items:{dir:'items',size:[128,128],alpha:true,name:'장비·물약 아이콘 (RPG)'},
- pets:{dir:'pets',size:[128,128],alpha:true,name:'학습 보상 펫 (RPG)'},
+ pets:{dir:'pets',size:[128,128],alpha:true,name:'펫 (RPG, 성장 단계 포함)'},
+ materials:{dir:'materials',size:[128,128],alpha:true,name:'재료·강화석 (RPG, Phase 19)'},
+ town:{dir:'town',size:[256,208],alpha:true,name:'마을 건물 (RPG, Phase 19)'},
+ effects:{dir:'effects',size:[256,256],alpha:true,name:'전투 이펙트·공격 동작 (RPG, 선택)'},
  english:{dir:'english',size:[512,512],alpha:true,name:'영어 단어 그림'},
  memory:{dir:'memory',size:[256,256],alpha:true,name:'짝꿍 카드 그림'},
  detective:{dir:'detective',size:[256,256],alpha:true,name:'명탐정 (등장인물·증거)'},
@@ -47,13 +50,14 @@ const cp=e=>[...e].map(c=>c.codePointAt(0).toString(16)).filter(h=>h!=='fe0f').j
 try{const pg=await b.newPage();await pg.goto(`http://127.0.0.1:${PORT}/index.html#bptest`);await pg.evaluate(()=>localStorage.clear());await pg.reload();
  await pg.fill('#nm','에셋');await pg.click('.age[data-a="7"]');await pg.click('#start');
  const D=await pg.evaluate(()=>{const T=window.__bpT,L=window.LEARN_DATA;
-  const items=[];T.SLOTS.forEach(([s,n])=>{for(let g=0;g<6;g++){if(s==='weapon')Object.keys(T.CLASSES).forEach(c=>{const d=T.itemDef(`weapon:${c}:${g}`);items.push({key:d.key,n:d.n,slot:n,g:T.GRADES[g],cls:T.CLASSES[c].n})});else{const d=T.itemDef(`${s}:${g}`);items.push({key:d.key,n:d.n,slot:n,g:T.GRADES[g]})}}});
+  const items=[];T.SLOTS.forEach(([s,n])=>{for(let g=0;g<T.GRADES.length;g++){if(s==='weapon')Object.keys(T.CLASSES).forEach(c=>{const d=T.itemDef(`weapon:${c}:${g}`);items.push({key:d.key,n:d.n,slot:n,g:T.GRADES[g],cls:T.CLASSES[c].n})});else{const d=T.itemDef(`${s}:${g}`);items.push({key:d.key,n:d.n,slot:n,g:T.GRADES[g]})}}});
   const det=L.detective,chars={};det.forEach(c=>[c.client].concat(c.people).forEach(p=>{if(!chars[p.n])chars[p.n]={e:p.e,n:0};chars[p.n].n++}));
   const hidObj={};L.hidden.missions.forEach(m=>{(m.items||[]).forEach(x=>{hidObj[x.e]=(hidObj[x.e]||0)+1});if(m.show)hidObj[m.show]=(hidObj[m.show]||0)+1});
   return {classes:Object.entries(T.CLASSES).map(([k,c])=>({k,n:c.n,trait:c.trait,skills:c.skills})),
    monsters:T.MONSTERS.slice(1).map(m=>({st:m.st,n:m.n,look:m.look,base:m.base||m.look,col:m.col,acc:m.acc||[],boss:!!m.boss,desc:m.desc,region:T.REGIONS.find(g=>m.st>=g.from&&m.st<=g.to).n})),
    regions:T.REGIONS.map(g=>({n:g.n,theme:g.theme})),items,pots:Object.entries(T.POTIONS).map(([k,p])=>({k,n:p.n})),
-   pets:LEARN.REWARDS.filter(r=>r.k==='펫').map(r=>({id:r.id,n:r.n,ic:r.ic})),
+   pets:LEARN.REWARDS.filter(r=>r.k==='펫').map(r=>({id:r.id,n:r.n,ic:r.ic})),pets19:BP_PETS.PETS.map(p=>({id:p.id,n:p.n,ic:p.ic,old:!!p.old,pers:p.pers})),
+   mats:Object.entries(BP_ITEMS.MATS).map(([k,m])=>({k,n:m.n,ic:m.ic,col:m.col})),
    words:L.english.words.map(w=>({id:w.id,word:w.word,ko:w.ko,cat:w.cat,img:w.img||null,example:w.example,age:w.age})),
    mem:LEARN.memThemes.filter(t=>Array.isArray(t.items)&&!['num','abc'].includes(t.id)).map(t=>({id:t.id,n:t.n,items:t.id==='shape'?t.names:t.items})),
    chars:Object.entries(chars).map(([n,v])=>({n,e:v.e,count:v.n})).sort((a,b)=>b.count-a.count||a.n.localeCompare(b.n)),
@@ -74,6 +78,22 @@ try{const pg=await b.newPage();await pg.goto(`http://127.0.0.1:${PORT}/index.htm
   prompt:P(STYLE,`Game item icon: "${it.n}" (${it.slot}${it.cls?`, for the ${it.cls} class`:''}), grade ${it.g}.`,`Grade color hint: ${({일반:'plain grey',고급:'green trim',희귀:'blue trim',영웅:'purple glow',전설:'orange-gold glow',신화:'rainbow-red legendary glow'})[it.g]}.`,'Slightly tilted 3/4 view, fills about 80% of the canvas.',ALPHA)}));
  D.pots.forEach(p=>add('items',`item.pot.${p.k}`,`item-pot-${p.k}.png`,{extra:{name:p.n,usedFor:'상점·인벤토리·전투 물약 아이콘'},prompt:P(STYLE,`Potion bottle icon: "${p.n}". Round glass bottle with a cork, colored liquid, small sparkle.`,ALPHA)}));
  D.pets.forEach(p=>add('pets',`pet.${p.id}`,`pet-${p.id}.png`,{extra:{name:p.n,usedFor:'영웅 옆을 따라다니는 학습 보상 펫'},prompt:P(STYLE,`Tiny companion pet "${p.n}" (like the emoji ${p.ic}), baby version, floating happily, facing right.`,ALPHA)}));
+/* Phase 19: 새 펫과 성장 단계(알·아기·성장기·어른), 재료·강화석, 마을 건물. 없으면 캔버스·이모지·SVG 임시 그림 */
+ const STG={egg:'as a cute spotted EGG with a tiny crack (not hatched yet)',baby:'as a tiny BABY, very round and small',teen:'as a GROWING youngster, a bit bigger and braver',adult:'as a grown-up ADULT, majestic but still cute, with a soft sparkle'};
+ D.pets19.forEach(p=>{if(!p.old)add('pets',`pet.${p.id}`,`pet-${p.id}.png`,{extra:{name:p.n,usedFor:'펫 기본 그림 (단계 그림이 없을 때)'},prompt:P(STYLE,`Tiny companion pet "${p.n}" (like the emoji ${p.ic}), ${p.pers}, floating happily, facing right.`,ALPHA)});
+  Object.entries(STG).forEach(([k,t])=>add('pets',`pet.${p.id}.${k}`,`pet-${p.id}-${k}.png`,{extra:{name:`${p.n} (${({egg:'알',baby:'아기',teen:'성장기',adult:'어른'})[k]})`,optional:true,usedFor:'펫의 집·영웅 옆 펫 (성장 단계)'},prompt:P(STYLE,`Companion pet "${p.n}" (like the emoji ${p.ic}) ${t}, facing right.`,ALPHA)}))});
+ D.mats.forEach(m=>add('materials',`mat.${m.k}`,`mat-${m.k}.png`,{extra:{name:m.n,usedFor:'재료 칩·인벤토리·대장간'},prompt:P(STYLE,`Crafting material icon: "${m.n}" (like the emoji ${m.ic}), main color ${m.col}, readable at 32 pixels.`,ALPHA)}));
+ [['adv','모험 지도','an adventurer signpost with a rolled map and a red flag'],['mini','학습 왕국','a small purple castle of learning with a book and star banner'],['shop','상점','a cozy green market stall with potions and a shield on display'],['smith','대장간','a stone blacksmith forge with an anvil, hammer and warm glowing chimney'],
+  ['pets','펫의 집','an orange round pet house with a paw sign and little bowl'],['guild','모험가 길드','a blue guild hall with a quest board and scroll banner'],['museum','모험 박물관','a white columned museum with a purple roof and a trophy'],['inn','여관','a pink cozy inn with a bed sign and warm windows'],
+  ['inv','인벤토리','a big leather adventurer backpack with straps'],['char','캐릭터','a dressing-room tent with a mirror and costume rack'],['end','전설의 문','a mysterious glowing starry gate made of stone with swirling galaxy light']].forEach(([k,n,d])=>add('town',`bld.${k}`,`bld-${k}.png`,{extra:{name:n,usedFor:'마을 건물 버튼 (없으면 SVG 집 그림)'},prompt:P(STYLE,`Small town building icon for a kids' fantasy RPG village: ${d}. Front view, slightly isometric, fits a 256x208 frame.`,ALPHA)}));
+/* 전투 이펙트(선택): 없으면 캔버스 연출을 그대로 쓴다. 가로로 긴 스프라이트 시트(정사각 프레임 여러 장)도 된다 */
+ const ELX={sword:'steel blue-white sword light',mage:'elemental magic',tao:'jade and gold talisman energy',archer:'arrow impact'};
+ D.classes.forEach(c=>c.skills.forEach((n,i)=>add('effects',`fx.${c.k}.${i+1}`,`fx-${c.k}-${i+1}.png`,{extra:{name:`${c.n} · ${n}`,optional:true,usedFor:'몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션',spritesheet:'가로 스트립, 프레임 크기 256×256, 4~8프레임 권장'},
+  prompt:P(STYLE,`Impact effect for the kid-friendly RPG skill "${n}" of the ${c.n} class (${ELX[c.k]}). A bright burst centered in the square, no characters, no blood, soft glowing edges.`,ALPHA)})));
+ [['dragon','청룡','a friendly cute blue Eastern dragon flying right, long serpentine body'],['tiger','백호','a friendly cute white tiger with teal stripes pouncing right'],['phoenix','봉황','a friendly cute phoenix with flame-colored wings flying right']].forEach(([k,n,d])=>add('effects',`fx.tao.${k}`,`fx-tao-${k}.png`,{size:[400,280],extra:{name:`도사 영수 · ${n}`,optional:true,usedFor:'도사 청룡부·백호참·봉황부에서 날아가는 영수 (없으면 벡터 그림)'},prompt:P(STYLE,`${d}, glowing spiritual energy, no text.`,ALPHA)}));
+ const MOT={sword:['atk','dash'],mage:['cast'],tao:['atk','cast'],archer:['atk']};
+ D.classes.forEach(c=>MOT[c.k].forEach(a=>add('classes',`hero.${c.k}.${a}`,`hero-${c.k}-${a}.png`,{extra:{name:`${c.n} ${({atk:'공격',dash:'돌진',cast:'시전'})[a]} 동작`,optional:true,usedFor:'공격 동작 그림. 없으면 기본 몸(hero.'+c.k+') + 캔버스 팔·무기 동작',spritesheet:'240×260 프레임을 가로로 이어 붙이면 동작 진행에 맞춰 넘김'},
+  prompt:P(STYLE,`Same hero as hero.${c.k} (${c.n}), ${({atk:'mid-attack pose swinging or releasing',dash:'running dash pose leaning forward',cast:'casting pose with the staff raised'})[a]}, facing right, no weapon drawn.`,ALPHA)})));
  // 영어 단어
  const SCENE=new Set(['짧은 문장','상황 표현','추상 명사','개념','시간','성격','세계와 방향']);
  D.words.forEach(w=>{const sid=w.id.slice(3);const no=!w.img,scene=SCENE.has(w.cat),sent=/\s/.test(w.word.trim());add('english',`en.${sid}`,`en-${sid}.png`,{alpha:!scene,extra:{word:w.word,ko:w.ko,cat:w.cat,age:w.age,priority:no?'high':'normal',current:no?'그림 없음 (뜻 카드로 출제)':w.img[0]==='#'?'색 견본':w.img[0]==='='?'숫자 글자':`이모지 ${w.img}`},

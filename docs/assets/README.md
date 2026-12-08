@@ -19,11 +19,14 @@ Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple ou
 
 | 카테고리 | 폴더 | 개수 | 기본 크기 | 투명 | 문서 |
 | --- | --- | --- | --- | --- | --- |
-| 직업 캐릭터 (RPG) | `assets/classes/` | 4 | 240×260 | 예 | [classes.md](classes.md) |
+| 직업 캐릭터 (RPG) | `assets/classes/` | 10 | 240×260 | 예 | [classes.md](classes.md) |
 | 몬스터 (RPG) | `assets/monsters/` | 100 | 320×320 | 예 | [monsters.md](monsters.md) |
 | 전투 배경 (RPG) | `assets/backgrounds/` | 20 | 1920×880 | 아니요 | [backgrounds.md](backgrounds.md) |
-| 장비·물약 아이콘 (RPG) | `assets/items/` | 71 | 128×128 | 예 | [items.md](items.md) |
-| 학습 보상 펫 (RPG) | `assets/pets/` | 3 | 128×128 | 예 | [pets.md](pets.md) |
+| 장비·물약 아이콘 (RPG) | `assets/items/` | 115 | 128×128 | 예 | [items.md](items.md) |
+| 펫 (RPG, 성장 단계 포함) | `assets/pets/` | 60 | 128×128 | 예 | [pets.md](pets.md) |
+| 재료·강화석 (RPG, Phase 19) | `assets/materials/` | 28 | 128×128 | 예 | [materials.md](materials.md) |
+| 마을 건물 (RPG, Phase 19) | `assets/town/` | 11 | 256×208 | 예 | [town.md](town.md) |
+| 전투 이펙트·공격 동작 (RPG, 선택) | `assets/effects/` | 43 | 256×256 | 예 | [effects.md](effects.md) |
 | 영어 단어 그림 | `assets/english/` | 1000 | 512×512 | 예 | [english.md](english.md) |
 | 짝꿍 카드 그림 | `assets/memory/` | 139 | 256×256 | 예 | [memory.md](memory.md) |
 | 명탐정 (등장인물·증거) | `assets/detective/` | 1011 | 256×256 | 예 | [detective.md](detective.md) |
@@ -31,6 +34,6 @@ Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple ou
 | 숨은그림 (배경·물건) | `assets/hidden/` | 217 | 128×128 | 예 | [hidden.md](hidden.md) |
 | 도형 퍼즐 | `assets/shapes/` | 1 | 256×256 | 예 | [shapes.md](shapes.md) |
 
-전체 2606장. 영어 단어 중 지금 그림 없이 뜻 카드로만 나오는 단어 546개는 `priority: high`로 표시했어요 (각 단어마다 따로 쓴 프롬프트).
+전체 2795장. 영어 단어 중 지금 그림 없이 뜻 카드로만 나오는 단어 546개는 `priority: high`로 표시했어요 (각 단어마다 따로 쓴 프롬프트).
 명탐정 증거 그림은 많아서 `priority: low`예요. 넣지 않으면 이모지로 나와요.
 짝꿍 카드의 숫자·영어 알파벳 카드는 글자 자체가 내용이라 목록에서 뺐어요. 몬스터 카드는 RPG 몬스터 그림(mon.*)을 그대로 써요.

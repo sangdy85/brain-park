@@ -1,0 +1,13 @@
+# Phase 20 AI 그래픽 파이프라인: 개인 설정·경로, 모델 파일, 생성 임시 파일은 Git에 올리지 않음
+tools/ai-assets/config.local.json
+.ai-work/
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.onnx
+**/generated/
+**/state/registry-state.json
+**/state/run.lock
+**/state/PAUSE
+node_modules/

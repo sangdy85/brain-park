@@ -13,7 +13,7 @@ const JPG=Buffer.from('ffd8ffe000104a46494600010100000100010000ffc0000b080040004
 (async()=>{const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'bp-assets-'));
  // 투명 WebP 한 장을 브라우저로 만든다 (WebP만 있는 그림)
  const b0=await chromium.launch();const webp=await (await b0.newPage()).evaluate(()=>{const cv=document.createElement('canvas');cv.width=cv.height=512;const c=cv.getContext('2d');c.fillStyle='#8e5cff';c.beginPath();c.arc(256,256,200,0,7);c.fill();return cv.toDataURL('image/webp',.9)});await b0.close();
- for(const f of ['index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','sw.js','learn','rpg','assets','tools'])fs.cpSync(path.join(ROOT,f),path.join(tmp,f),{recursive:true});
+ for(const f of ['index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','sw.js','learn','rpg','rpg2','assets','tools'])fs.cpSync(path.join(ROOT,f),path.join(tmp,f),{recursive:true});
  const put=(p,b)=>{fs.mkdirSync(path.dirname(path.join(tmp,p)),{recursive:true});fs.writeFileSync(path.join(tmp,p),b)};
  put('assets/english/en-dog.png',png(512,512,[255,120,40,255]));        // 올바른 그림
  put('assets/english/en-dog-m.png',png(256,256,[255,120,40,255]));      // 모바일용 작은 그림

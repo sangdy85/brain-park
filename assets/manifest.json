@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generated": "2026-12-04",
+ "generated": "2026-12-05",
  "note": "지금 앱의 그림은 모두 임시 리소스(캔버스·이모지·SVG)입니다. 이 목록의 파일을 assets 폴더에 넣고 node tools/assets.js 를 실행하면 코드 수정 없이 적용됩니다.",
  "style": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature.",
  "categories": {
@@ -12,7 +12,7 @@
     260
    ],
    "transparent": true,
-   "count": 4
+   "count": 10
   },
   "monsters": {
    "name": "몬스터 (RPG)",
@@ -42,17 +42,47 @@
     128
    ],
    "transparent": true,
-   "count": 71
+   "count": 115
   },
   "pets": {
-   "name": "학습 보상 펫 (RPG)",
+   "name": "펫 (RPG, 성장 단계 포함)",
    "folder": "assets/pets/",
    "size": [
     128,
     128
    ],
    "transparent": true,
-   "count": 3
+   "count": 60
+  },
+  "materials": {
+   "name": "재료·강화석 (RPG, Phase 19)",
+   "folder": "assets/materials/",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "count": 28
+  },
+  "town": {
+   "name": "마을 건물 (RPG, Phase 19)",
+   "folder": "assets/town/",
+   "size": [
+    256,
+    208
+   ],
+   "transparent": true,
+   "count": 11
+  },
+  "effects": {
+   "name": "전투 이펙트·공격 동작 (RPG, 선택)",
+   "folder": "assets/effects/",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "count": 43
   },
   "english": {
    "name": "영어 단어 그림",
@@ -2657,6 +2687,262 @@
    "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"신화의 별빛 활\" (무기, for the 궁수 class), grade 신화. Grade color hint: rainbow-red legendary glow. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
   },
   {
+   "id": "item.weapon.sword.6",
+   "category": "items",
+   "file": "item-weapon-sword-6.png",
+   "path": "assets/items/item-weapon-sword-6.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "고대 용사의 검",
+   "grade": "고대",
+   "slot": "무기",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"고대 용사의 검\" (무기, for the 검사 class), grade 고대. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.weapon.mage.6",
+   "category": "items",
+   "file": "item-weapon-mage-6.png",
+   "path": "assets/items/item-weapon-mage-6.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "고대 현자의 지팡이",
+   "grade": "고대",
+   "slot": "무기",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"고대 현자의 지팡이\" (무기, for the 마법사 class), grade 고대. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.weapon.tao.6",
+   "category": "items",
+   "file": "item-weapon-tao-6.png",
+   "path": "assets/items/item-weapon-tao-6.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "고대 선인의 부채",
+   "grade": "고대",
+   "slot": "무기",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"고대 선인의 부채\" (무기, for the 도사 class), grade 고대. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.weapon.archer.6",
+   "category": "items",
+   "file": "item-weapon-archer-6.png",
+   "path": "assets/items/item-weapon-archer-6.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "고대 사냥꾼의 활",
+   "grade": "고대",
+   "slot": "무기",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"고대 사냥꾼의 활\" (무기, for the 궁수 class), grade 고대. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.weapon.sword.7",
+   "category": "items",
+   "file": "item-weapon-sword-7.png",
+   "path": "assets/items/item-weapon-sword-7.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "천상의 검",
+   "grade": "천상",
+   "slot": "무기",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"천상의 검\" (무기, for the 검사 class), grade 천상. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.weapon.mage.7",
+   "category": "items",
+   "file": "item-weapon-mage-7.png",
+   "path": "assets/items/item-weapon-mage-7.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "천상의 지팡이",
+   "grade": "천상",
+   "slot": "무기",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"천상의 지팡이\" (무기, for the 마법사 class), grade 천상. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.weapon.tao.7",
+   "category": "items",
+   "file": "item-weapon-tao-7.png",
+   "path": "assets/items/item-weapon-tao-7.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "천상의 부채",
+   "grade": "천상",
+   "slot": "무기",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"천상의 부채\" (무기, for the 도사 class), grade 천상. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.weapon.archer.7",
+   "category": "items",
+   "file": "item-weapon-archer-7.png",
+   "path": "assets/items/item-weapon-archer-7.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "천상의 활",
+   "grade": "천상",
+   "slot": "무기",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"천상의 활\" (무기, for the 궁수 class), grade 천상. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.weapon.sword.8",
+   "category": "items",
+   "file": "item-weapon-sword-8.png",
+   "path": "assets/items/item-weapon-sword-8.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "초월의 성검",
+   "grade": "초월",
+   "slot": "무기",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"초월의 성검\" (무기, for the 검사 class), grade 초월. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.weapon.mage.8",
+   "category": "items",
+   "file": "item-weapon-mage-8.png",
+   "path": "assets/items/item-weapon-mage-8.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "초월의 별 지팡이",
+   "grade": "초월",
+   "slot": "무기",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"초월의 별 지팡이\" (무기, for the 마법사 class), grade 초월. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.weapon.tao.8",
+   "category": "items",
+   "file": "item-weapon-tao-8.png",
+   "path": "assets/items/item-weapon-tao-8.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "초월의 태극선",
+   "grade": "초월",
+   "slot": "무기",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"초월의 태극선\" (무기, for the 도사 class), grade 초월. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.weapon.archer.8",
+   "category": "items",
+   "file": "item-weapon-archer-8.png",
+   "path": "assets/items/item-weapon-archer-8.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "초월의 바람 활",
+   "grade": "초월",
+   "slot": "무기",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"초월의 바람 활\" (무기, for the 궁수 class), grade 초월. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.weapon.sword.9",
+   "category": "items",
+   "file": "item-weapon-sword-9.png",
+   "path": "assets/items/item-weapon-sword-9.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "창조의 검",
+   "grade": "창조",
+   "slot": "무기",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"창조의 검\" (무기, for the 검사 class), grade 창조. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.weapon.mage.9",
+   "category": "items",
+   "file": "item-weapon-mage-9.png",
+   "path": "assets/items/item-weapon-mage-9.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "창조의 지팡이",
+   "grade": "창조",
+   "slot": "무기",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"창조의 지팡이\" (무기, for the 마법사 class), grade 창조. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.weapon.tao.9",
+   "category": "items",
+   "file": "item-weapon-tao-9.png",
+   "path": "assets/items/item-weapon-tao-9.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "창조의 부채",
+   "grade": "창조",
+   "slot": "무기",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"창조의 부채\" (무기, for the 도사 class), grade 창조. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.weapon.archer.9",
+   "category": "items",
+   "file": "item-weapon-archer-9.png",
+   "path": "assets/items/item-weapon-archer-9.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "창조의 활",
+   "grade": "창조",
+   "slot": "무기",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"창조의 활\" (무기, for the 궁수 class), grade 창조. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
    "id": "item.armor.0",
    "category": "items",
    "file": "item-armor-0.png",
@@ -2751,6 +3037,70 @@
    "slot": "갑옷",
    "usedFor": "상점·인벤토리 아이콘",
    "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"신화의 빛 갑옷\" (갑옷), grade 신화. Grade color hint: rainbow-red legendary glow. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.armor.6",
+   "category": "items",
+   "file": "item-armor-6.png",
+   "path": "assets/items/item-armor-6.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "고대 거인의 갑옷",
+   "grade": "고대",
+   "slot": "갑옷",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"고대 거인의 갑옷\" (갑옷), grade 고대. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.armor.7",
+   "category": "items",
+   "file": "item-armor-7.png",
+   "path": "assets/items/item-armor-7.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "천상의 날개 갑옷",
+   "grade": "천상",
+   "slot": "갑옷",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"천상의 날개 갑옷\" (갑옷), grade 천상. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.armor.8",
+   "category": "items",
+   "file": "item-armor-8.png",
+   "path": "assets/items/item-armor-8.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "초월의 성광 갑옷",
+   "grade": "초월",
+   "slot": "갑옷",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"초월의 성광 갑옷\" (갑옷), grade 초월. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.armor.9",
+   "category": "items",
+   "file": "item-armor-9.png",
+   "path": "assets/items/item-armor-9.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "창조의 근원 갑옷",
+   "grade": "창조",
+   "slot": "갑옷",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"창조의 근원 갑옷\" (갑옷), grade 창조. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
   },
   {
    "id": "item.shield.0",
@@ -2849,6 +3199,70 @@
    "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"신화의 수호 방패\" (방패), grade 신화. Grade color hint: rainbow-red legendary glow. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
   },
   {
+   "id": "item.shield.6",
+   "category": "items",
+   "file": "item-shield-6.png",
+   "path": "assets/items/item-shield-6.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "고대 석판 방패",
+   "grade": "고대",
+   "slot": "방패",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"고대 석판 방패\" (방패), grade 고대. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.shield.7",
+   "category": "items",
+   "file": "item-shield-7.png",
+   "path": "assets/items/item-shield-7.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "천상의 빛 방패",
+   "grade": "천상",
+   "slot": "방패",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"천상의 빛 방패\" (방패), grade 천상. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.shield.8",
+   "category": "items",
+   "file": "item-shield-8.png",
+   "path": "assets/items/item-shield-8.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "초월의 결계 방패",
+   "grade": "초월",
+   "slot": "방패",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"초월의 결계 방패\" (방패), grade 초월. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.shield.9",
+   "category": "items",
+   "file": "item-shield-9.png",
+   "path": "assets/items/item-shield-9.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "창조의 세계 방패",
+   "grade": "창조",
+   "slot": "방패",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"창조의 세계 방패\" (방패), grade 창조. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
    "id": "item.helm.0",
    "category": "items",
    "file": "item-helm-0.png",
@@ -2943,6 +3357,70 @@
    "slot": "투구",
    "usedFor": "상점·인벤토리 아이콘",
    "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"신화의 별 투구\" (투구), grade 신화. Grade color hint: rainbow-red legendary glow. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.helm.6",
+   "category": "items",
+   "file": "item-helm-6.png",
+   "path": "assets/items/item-helm-6.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "고대 왕의 투구",
+   "grade": "고대",
+   "slot": "투구",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"고대 왕의 투구\" (투구), grade 고대. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.helm.7",
+   "category": "items",
+   "file": "item-helm-7.png",
+   "path": "assets/items/item-helm-7.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "천상의 후광 투구",
+   "grade": "천상",
+   "slot": "투구",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"천상의 후광 투구\" (투구), grade 천상. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.helm.8",
+   "category": "items",
+   "file": "item-helm-8.png",
+   "path": "assets/items/item-helm-8.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "초월의 별자리 투구",
+   "grade": "초월",
+   "slot": "투구",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"초월의 별자리 투구\" (투구), grade 초월. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.helm.9",
+   "category": "items",
+   "file": "item-helm-9.png",
+   "path": "assets/items/item-helm-9.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "창조의 왕관",
+   "grade": "창조",
+   "slot": "투구",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"창조의 왕관\" (투구), grade 창조. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
   },
   {
    "id": "item.gloves.0",
@@ -3041,6 +3519,70 @@
    "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"신화의 손\" (장갑), grade 신화. Grade color hint: rainbow-red legendary glow. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
   },
   {
+   "id": "item.gloves.6",
+   "category": "items",
+   "file": "item-gloves-6.png",
+   "path": "assets/items/item-gloves-6.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "고대 룬 장갑",
+   "grade": "고대",
+   "slot": "장갑",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"고대 룬 장갑\" (장갑), grade 고대. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.gloves.7",
+   "category": "items",
+   "file": "item-gloves-7.png",
+   "path": "assets/items/item-gloves-7.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "천상의 손길",
+   "grade": "천상",
+   "slot": "장갑",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"천상의 손길\" (장갑), grade 천상. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.gloves.8",
+   "category": "items",
+   "file": "item-gloves-8.png",
+   "path": "assets/items/item-gloves-8.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "초월의 건틀릿",
+   "grade": "초월",
+   "slot": "장갑",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"초월의 건틀릿\" (장갑), grade 초월. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.gloves.9",
+   "category": "items",
+   "file": "item-gloves-9.png",
+   "path": "assets/items/item-gloves-9.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "창조의 손",
+   "grade": "창조",
+   "slot": "장갑",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"창조의 손\" (장갑), grade 창조. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
    "id": "item.boots.0",
    "category": "items",
    "file": "item-boots-0.png",
@@ -3135,6 +3677,70 @@
    "slot": "신발",
    "usedFor": "상점·인벤토리 아이콘",
    "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"신화의 구름 신발\" (신발), grade 신화. Grade color hint: rainbow-red legendary glow. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.boots.6",
+   "category": "items",
+   "file": "item-boots-6.png",
+   "path": "assets/items/item-boots-6.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "고대 바람 장화",
+   "grade": "고대",
+   "slot": "신발",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"고대 바람 장화\" (신발), grade 고대. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.boots.7",
+   "category": "items",
+   "file": "item-boots-7.png",
+   "path": "assets/items/item-boots-7.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "천상의 구름 신발",
+   "grade": "천상",
+   "slot": "신발",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"천상의 구름 신발\" (신발), grade 천상. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.boots.8",
+   "category": "items",
+   "file": "item-boots-8.png",
+   "path": "assets/items/item-boots-8.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "초월의 번개 신발",
+   "grade": "초월",
+   "slot": "신발",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"초월의 번개 신발\" (신발), grade 초월. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.boots.9",
+   "category": "items",
+   "file": "item-boots-9.png",
+   "path": "assets/items/item-boots-9.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "창조의 별길 신발",
+   "grade": "창조",
+   "slot": "신발",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"창조의 별길 신발\" (신발), grade 창조. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
   },
   {
    "id": "item.neck.0",
@@ -3233,6 +3839,70 @@
    "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"신화의 하트\" (목걸이), grade 신화. Grade color hint: rainbow-red legendary glow. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
   },
   {
+   "id": "item.neck.6",
+   "category": "items",
+   "file": "item-neck-6.png",
+   "path": "assets/items/item-neck-6.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "고대 룬 목걸이",
+   "grade": "고대",
+   "slot": "목걸이",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"고대 룬 목걸이\" (목걸이), grade 고대. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.neck.7",
+   "category": "items",
+   "file": "item-neck-7.png",
+   "path": "assets/items/item-neck-7.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "천상의 눈물",
+   "grade": "천상",
+   "slot": "목걸이",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"천상의 눈물\" (목걸이), grade 천상. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.neck.8",
+   "category": "items",
+   "file": "item-neck-8.png",
+   "path": "assets/items/item-neck-8.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "초월의 심장",
+   "grade": "초월",
+   "slot": "목걸이",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"초월의 심장\" (목걸이), grade 초월. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.neck.9",
+   "category": "items",
+   "file": "item-neck-9.png",
+   "path": "assets/items/item-neck-9.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "창조의 생명 목걸이",
+   "grade": "창조",
+   "slot": "목걸이",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"창조의 생명 목걸이\" (목걸이), grade 창조. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
    "id": "item.ring.0",
    "category": "items",
    "file": "item-ring-0.png",
@@ -3327,6 +3997,70 @@
    "slot": "반지",
    "usedFor": "상점·인벤토리 아이콘",
    "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"신화의 보석 반지\" (반지), grade 신화. Grade color hint: rainbow-red legendary glow. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.ring.6",
+   "category": "items",
+   "file": "item-ring-6.png",
+   "path": "assets/items/item-ring-6.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "고대 인장 반지",
+   "grade": "고대",
+   "slot": "반지",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"고대 인장 반지\" (반지), grade 고대. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.ring.7",
+   "category": "items",
+   "file": "item-ring-7.png",
+   "path": "assets/items/item-ring-7.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "천상의 고리",
+   "grade": "천상",
+   "slot": "반지",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"천상의 고리\" (반지), grade 천상. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.ring.8",
+   "category": "items",
+   "file": "item-ring-8.png",
+   "path": "assets/items/item-ring-8.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "초월의 반지",
+   "grade": "초월",
+   "slot": "반지",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"초월의 반지\" (반지), grade 초월. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "item.ring.9",
+   "category": "items",
+   "file": "item-ring-9.png",
+   "path": "assets/items/item-ring-9.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "창조의 무한 반지",
+   "grade": "창조",
+   "slot": "반지",
+   "usedFor": "상점·인벤토리 아이콘",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Game item icon: \"창조의 무한 반지\" (반지), grade 창조. Grade color hint: undefined. Slightly tilted 3/4 view, fills about 80% of the canvas. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
   },
   {
    "id": "item.pot.s",
@@ -3439,6 +4173,2179 @@
    "name": "아기 유니콘 펫",
    "usedFor": "영웅 옆을 따라다니는 학습 보상 펫",
    "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Tiny companion pet \"아기 유니콘 펫\" (like the emoji 🦄), baby version, floating happily, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.pet1.egg",
+   "category": "pets",
+   "file": "pet-pet1-egg.png",
+   "path": "assets/pets/pet-pet1-egg.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "부엉이 (알)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"부엉이\" (like the emoji 🦉) as a cute spotted EGG with a tiny crack (not hatched yet), facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.pet1.baby",
+   "category": "pets",
+   "file": "pet-pet1-baby.png",
+   "path": "assets/pets/pet-pet1-baby.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "부엉이 (아기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"부엉이\" (like the emoji 🦉) as a tiny BABY, very round and small, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.pet1.teen",
+   "category": "pets",
+   "file": "pet-pet1-teen.png",
+   "path": "assets/pets/pet-pet1-teen.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "부엉이 (성장기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"부엉이\" (like the emoji 🦉) as a GROWING youngster, a bit bigger and braver, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.pet1.adult",
+   "category": "pets",
+   "file": "pet-pet1-adult.png",
+   "path": "assets/pets/pet-pet1-adult.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "부엉이 (어른)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"부엉이\" (like the emoji 🦉) as a grown-up ADULT, majestic but still cute, with a soft sparkle, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.pet2.egg",
+   "category": "pets",
+   "file": "pet-pet2-egg.png",
+   "path": "assets/pets/pet-pet2-egg.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "아기 드래곤 (알)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"아기 드래곤\" (like the emoji 🐉) as a cute spotted EGG with a tiny crack (not hatched yet), facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.pet2.baby",
+   "category": "pets",
+   "file": "pet-pet2-baby.png",
+   "path": "assets/pets/pet-pet2-baby.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "아기 드래곤 (아기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"아기 드래곤\" (like the emoji 🐉) as a tiny BABY, very round and small, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.pet2.teen",
+   "category": "pets",
+   "file": "pet-pet2-teen.png",
+   "path": "assets/pets/pet-pet2-teen.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "아기 드래곤 (성장기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"아기 드래곤\" (like the emoji 🐉) as a GROWING youngster, a bit bigger and braver, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.pet2.adult",
+   "category": "pets",
+   "file": "pet-pet2-adult.png",
+   "path": "assets/pets/pet-pet2-adult.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "아기 드래곤 (어른)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"아기 드래곤\" (like the emoji 🐉) as a grown-up ADULT, majestic but still cute, with a soft sparkle, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.pet3.egg",
+   "category": "pets",
+   "file": "pet-pet3-egg.png",
+   "path": "assets/pets/pet-pet3-egg.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "유니콘 (알)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"유니콘\" (like the emoji 🦄) as a cute spotted EGG with a tiny crack (not hatched yet), facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.pet3.baby",
+   "category": "pets",
+   "file": "pet-pet3-baby.png",
+   "path": "assets/pets/pet-pet3-baby.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "유니콘 (아기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"유니콘\" (like the emoji 🦄) as a tiny BABY, very round and small, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.pet3.teen",
+   "category": "pets",
+   "file": "pet-pet3-teen.png",
+   "path": "assets/pets/pet-pet3-teen.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "유니콘 (성장기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"유니콘\" (like the emoji 🦄) as a GROWING youngster, a bit bigger and braver, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.pet3.adult",
+   "category": "pets",
+   "file": "pet-pet3-adult.png",
+   "path": "assets/pets/pet-pet3-adult.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "유니콘 (어른)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"유니콘\" (like the emoji 🦄) as a grown-up ADULT, majestic but still cute, with a soft sparkle, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.slime",
+   "category": "pets",
+   "file": "pet-slime.png",
+   "path": "assets/pets/pet-slime.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "슬라임",
+   "usedFor": "펫 기본 그림 (단계 그림이 없을 때)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Tiny companion pet \"슬라임\" (like the emoji 🟢), 말랑말랑 잘 웃어요, floating happily, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.slime.egg",
+   "category": "pets",
+   "file": "pet-slime-egg.png",
+   "path": "assets/pets/pet-slime-egg.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "슬라임 (알)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"슬라임\" (like the emoji 🟢) as a cute spotted EGG with a tiny crack (not hatched yet), facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.slime.baby",
+   "category": "pets",
+   "file": "pet-slime-baby.png",
+   "path": "assets/pets/pet-slime-baby.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "슬라임 (아기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"슬라임\" (like the emoji 🟢) as a tiny BABY, very round and small, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.slime.teen",
+   "category": "pets",
+   "file": "pet-slime-teen.png",
+   "path": "assets/pets/pet-slime-teen.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "슬라임 (성장기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"슬라임\" (like the emoji 🟢) as a GROWING youngster, a bit bigger and braver, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.slime.adult",
+   "category": "pets",
+   "file": "pet-slime-adult.png",
+   "path": "assets/pets/pet-slime-adult.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "슬라임 (어른)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"슬라임\" (like the emoji 🟢) as a grown-up ADULT, majestic but still cute, with a soft sparkle, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.fox",
+   "category": "pets",
+   "file": "pet-fox.png",
+   "path": "assets/pets/pet-fox.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "숲의 여우",
+   "usedFor": "펫 기본 그림 (단계 그림이 없을 때)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Tiny companion pet \"숲의 여우\" (like the emoji 🦊), 호기심이 많아요, floating happily, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.fox.egg",
+   "category": "pets",
+   "file": "pet-fox-egg.png",
+   "path": "assets/pets/pet-fox-egg.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "숲의 여우 (알)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"숲의 여우\" (like the emoji 🦊) as a cute spotted EGG with a tiny crack (not hatched yet), facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.fox.baby",
+   "category": "pets",
+   "file": "pet-fox-baby.png",
+   "path": "assets/pets/pet-fox-baby.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "숲의 여우 (아기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"숲의 여우\" (like the emoji 🦊) as a tiny BABY, very round and small, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.fox.teen",
+   "category": "pets",
+   "file": "pet-fox-teen.png",
+   "path": "assets/pets/pet-fox-teen.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "숲의 여우 (성장기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"숲의 여우\" (like the emoji 🦊) as a GROWING youngster, a bit bigger and braver, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.fox.adult",
+   "category": "pets",
+   "file": "pet-fox-adult.png",
+   "path": "assets/pets/pet-fox-adult.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "숲의 여우 (어른)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"숲의 여우\" (like the emoji 🦊) as a grown-up ADULT, majestic but still cute, with a soft sparkle, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.wolf",
+   "category": "pets",
+   "file": "pet-wolf.png",
+   "path": "assets/pets/pet-wolf.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "늑대",
+   "usedFor": "펫 기본 그림 (단계 그림이 없을 때)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Tiny companion pet \"늑대\" (like the emoji 🐺), 든든한 친구예요, floating happily, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.wolf.egg",
+   "category": "pets",
+   "file": "pet-wolf-egg.png",
+   "path": "assets/pets/pet-wolf-egg.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "늑대 (알)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"늑대\" (like the emoji 🐺) as a cute spotted EGG with a tiny crack (not hatched yet), facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.wolf.baby",
+   "category": "pets",
+   "file": "pet-wolf-baby.png",
+   "path": "assets/pets/pet-wolf-baby.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "늑대 (아기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"늑대\" (like the emoji 🐺) as a tiny BABY, very round and small, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.wolf.teen",
+   "category": "pets",
+   "file": "pet-wolf-teen.png",
+   "path": "assets/pets/pet-wolf-teen.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "늑대 (성장기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"늑대\" (like the emoji 🐺) as a GROWING youngster, a bit bigger and braver, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.wolf.adult",
+   "category": "pets",
+   "file": "pet-wolf-adult.png",
+   "path": "assets/pets/pet-wolf-adult.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "늑대 (어른)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"늑대\" (like the emoji 🐺) as a grown-up ADULT, majestic but still cute, with a soft sparkle, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.griffin",
+   "category": "pets",
+   "file": "pet-griffin.png",
+   "path": "assets/pets/pet-griffin.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "그리핀",
+   "usedFor": "펫 기본 그림 (단계 그림이 없을 때)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Tiny companion pet \"그리핀\" (like the emoji 🦅), 하늘을 좋아해요, floating happily, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.griffin.egg",
+   "category": "pets",
+   "file": "pet-griffin-egg.png",
+   "path": "assets/pets/pet-griffin-egg.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "그리핀 (알)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"그리핀\" (like the emoji 🦅) as a cute spotted EGG with a tiny crack (not hatched yet), facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.griffin.baby",
+   "category": "pets",
+   "file": "pet-griffin-baby.png",
+   "path": "assets/pets/pet-griffin-baby.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "그리핀 (아기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"그리핀\" (like the emoji 🦅) as a tiny BABY, very round and small, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.griffin.teen",
+   "category": "pets",
+   "file": "pet-griffin-teen.png",
+   "path": "assets/pets/pet-griffin-teen.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "그리핀 (성장기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"그리핀\" (like the emoji 🦅) as a GROWING youngster, a bit bigger and braver, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.griffin.adult",
+   "category": "pets",
+   "file": "pet-griffin-adult.png",
+   "path": "assets/pets/pet-griffin-adult.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "그리핀 (어른)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"그리핀\" (like the emoji 🦅) as a grown-up ADULT, majestic but still cute, with a soft sparkle, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.icefox",
+   "category": "pets",
+   "file": "pet-icefox.png",
+   "path": "assets/pets/pet-icefox.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "얼음 여우",
+   "usedFor": "펫 기본 그림 (단계 그림이 없을 때)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Tiny companion pet \"얼음 여우\" (like the emoji ❄️), 시원하고 새침해요, floating happily, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.icefox.egg",
+   "category": "pets",
+   "file": "pet-icefox-egg.png",
+   "path": "assets/pets/pet-icefox-egg.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "얼음 여우 (알)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"얼음 여우\" (like the emoji ❄️) as a cute spotted EGG with a tiny crack (not hatched yet), facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.icefox.baby",
+   "category": "pets",
+   "file": "pet-icefox-baby.png",
+   "path": "assets/pets/pet-icefox-baby.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "얼음 여우 (아기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"얼음 여우\" (like the emoji ❄️) as a tiny BABY, very round and small, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.icefox.teen",
+   "category": "pets",
+   "file": "pet-icefox-teen.png",
+   "path": "assets/pets/pet-icefox-teen.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "얼음 여우 (성장기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"얼음 여우\" (like the emoji ❄️) as a GROWING youngster, a bit bigger and braver, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.icefox.adult",
+   "category": "pets",
+   "file": "pet-icefox-adult.png",
+   "path": "assets/pets/pet-icefox-adult.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "얼음 여우 (어른)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"얼음 여우\" (like the emoji ❄️) as a grown-up ADULT, majestic but still cute, with a soft sparkle, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.phoenix",
+   "category": "pets",
+   "file": "pet-phoenix.png",
+   "path": "assets/pets/pet-phoenix.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "불사조",
+   "usedFor": "펫 기본 그림 (단계 그림이 없을 때)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Tiny companion pet \"불사조\" (like the emoji 🔥), 따뜻하고 힘이 넘쳐요, floating happily, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.phoenix.egg",
+   "category": "pets",
+   "file": "pet-phoenix-egg.png",
+   "path": "assets/pets/pet-phoenix-egg.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "불사조 (알)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"불사조\" (like the emoji 🔥) as a cute spotted EGG with a tiny crack (not hatched yet), facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.phoenix.baby",
+   "category": "pets",
+   "file": "pet-phoenix-baby.png",
+   "path": "assets/pets/pet-phoenix-baby.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "불사조 (아기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"불사조\" (like the emoji 🔥) as a tiny BABY, very round and small, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.phoenix.teen",
+   "category": "pets",
+   "file": "pet-phoenix-teen.png",
+   "path": "assets/pets/pet-phoenix-teen.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "불사조 (성장기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"불사조\" (like the emoji 🔥) as a GROWING youngster, a bit bigger and braver, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.phoenix.adult",
+   "category": "pets",
+   "file": "pet-phoenix-adult.png",
+   "path": "assets/pets/pet-phoenix-adult.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "불사조 (어른)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"불사조\" (like the emoji 🔥) as a grown-up ADULT, majestic but still cute, with a soft sparkle, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.tiger",
+   "category": "pets",
+   "file": "pet-tiger.png",
+   "path": "assets/pets/pet-tiger.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "백호",
+   "usedFor": "펫 기본 그림 (단계 그림이 없을 때)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Tiny companion pet \"백호\" (like the emoji 🐯), 씩씩하고 의젓해요, floating happily, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.tiger.egg",
+   "category": "pets",
+   "file": "pet-tiger-egg.png",
+   "path": "assets/pets/pet-tiger-egg.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "백호 (알)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"백호\" (like the emoji 🐯) as a cute spotted EGG with a tiny crack (not hatched yet), facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.tiger.baby",
+   "category": "pets",
+   "file": "pet-tiger-baby.png",
+   "path": "assets/pets/pet-tiger-baby.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "백호 (아기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"백호\" (like the emoji 🐯) as a tiny BABY, very round and small, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.tiger.teen",
+   "category": "pets",
+   "file": "pet-tiger-teen.png",
+   "path": "assets/pets/pet-tiger-teen.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "백호 (성장기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"백호\" (like the emoji 🐯) as a GROWING youngster, a bit bigger and braver, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.tiger.adult",
+   "category": "pets",
+   "file": "pet-tiger-adult.png",
+   "path": "assets/pets/pet-tiger-adult.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "백호 (어른)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"백호\" (like the emoji 🐯) as a grown-up ADULT, majestic but still cute, with a soft sparkle, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.thunder",
+   "category": "pets",
+   "file": "pet-thunder.png",
+   "path": "assets/pets/pet-thunder.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "천둥새",
+   "usedFor": "펫 기본 그림 (단계 그림이 없을 때)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Tiny companion pet \"천둥새\" (like the emoji ⚡), 빠르고 신나요, floating happily, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.thunder.egg",
+   "category": "pets",
+   "file": "pet-thunder-egg.png",
+   "path": "assets/pets/pet-thunder-egg.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "천둥새 (알)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"천둥새\" (like the emoji ⚡) as a cute spotted EGG with a tiny crack (not hatched yet), facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.thunder.baby",
+   "category": "pets",
+   "file": "pet-thunder-baby.png",
+   "path": "assets/pets/pet-thunder-baby.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "천둥새 (아기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"천둥새\" (like the emoji ⚡) as a tiny BABY, very round and small, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.thunder.teen",
+   "category": "pets",
+   "file": "pet-thunder-teen.png",
+   "path": "assets/pets/pet-thunder-teen.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "천둥새 (성장기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"천둥새\" (like the emoji ⚡) as a GROWING youngster, a bit bigger and braver, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.thunder.adult",
+   "category": "pets",
+   "file": "pet-thunder-adult.png",
+   "path": "assets/pets/pet-thunder-adult.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "천둥새 (어른)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"천둥새\" (like the emoji ⚡) as a grown-up ADULT, majestic but still cute, with a soft sparkle, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.bluedragon",
+   "category": "pets",
+   "file": "pet-bluedragon.png",
+   "path": "assets/pets/pet-bluedragon.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "청룡",
+   "usedFor": "펫 기본 그림 (단계 그림이 없을 때)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Tiny companion pet \"청룡\" (like the emoji 🐲), 지혜롭고 멋져요, floating happily, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.bluedragon.egg",
+   "category": "pets",
+   "file": "pet-bluedragon-egg.png",
+   "path": "assets/pets/pet-bluedragon-egg.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "청룡 (알)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"청룡\" (like the emoji 🐲) as a cute spotted EGG with a tiny crack (not hatched yet), facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.bluedragon.baby",
+   "category": "pets",
+   "file": "pet-bluedragon-baby.png",
+   "path": "assets/pets/pet-bluedragon-baby.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "청룡 (아기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"청룡\" (like the emoji 🐲) as a tiny BABY, very round and small, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.bluedragon.teen",
+   "category": "pets",
+   "file": "pet-bluedragon-teen.png",
+   "path": "assets/pets/pet-bluedragon-teen.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "청룡 (성장기)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"청룡\" (like the emoji 🐲) as a GROWING youngster, a bit bigger and braver, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "pet.bluedragon.adult",
+   "category": "pets",
+   "file": "pet-bluedragon-adult.png",
+   "path": "assets/pets/pet-bluedragon-adult.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "청룡 (어른)",
+   "optional": true,
+   "usedFor": "펫의 집·영웅 옆 펫 (성장 단계)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Companion pet \"청룡\" (like the emoji 🐲) as a grown-up ADULT, majestic but still cute, with a soft sparkle, facing right. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.twig",
+   "category": "materials",
+   "file": "mat-twig.png",
+   "path": "assets/materials/mat-twig.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "나뭇가지",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"나뭇가지\" (like the emoji 🪵), main color #a8784a, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.slimeg",
+   "category": "materials",
+   "file": "mat-slimeg.png",
+   "path": "assets/materials/mat-slimeg.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "슬라임 결정",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"슬라임 결정\" (like the emoji 🟢), main color #7cd36a, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.gleather",
+   "category": "materials",
+   "file": "mat-gleather.png",
+   "path": "assets/materials/mat-gleather.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "고블린 가죽",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"고블린 가죽\" (like the emoji 🟫), main color #8a6a3a, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.soul",
+   "category": "materials",
+   "file": "mat-soul.png",
+   "path": "assets/materials/mat-soul.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "영혼의 결정",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"영혼의 결정\" (like the emoji 💠), main color #b49bff, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.moon",
+   "category": "materials",
+   "file": "mat-moon.png",
+   "path": "assets/materials/mat-moon.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "달빛 가루",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"달빛 가루\" (like the emoji 🌙), main color #e8e0ff, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.ore",
+   "category": "materials",
+   "file": "mat-ore.png",
+   "path": "assets/materials/mat-ore.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "철광석",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"철광석\" (like the emoji 🪨), main color #8a8f99, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.qshard",
+   "category": "materials",
+   "file": "mat-qshard.png",
+   "path": "assets/materials/mat-qshard.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "수정 조각",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"수정 조각\" (like the emoji 🔷), main color #8fd3ff, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.gsand",
+   "category": "materials",
+   "file": "mat-gsand.png",
+   "path": "assets/materials/mat-gsand.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "황금 모래",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"황금 모래\" (like the emoji ✨), main color #f0d37a, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.rune",
+   "category": "materials",
+   "file": "mat-rune.png",
+   "path": "assets/materials/mat-rune.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "고대의 룬",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"고대의 룬\" (like the emoji 🔶), main color #e0a040, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.icec",
+   "category": "materials",
+   "file": "mat-icec.png",
+   "path": "assets/materials/mat-icec.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "얼음 결정",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"얼음 결정\" (like the emoji ❄️), main color #bfe8ff, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.frost",
+   "category": "materials",
+   "file": "mat-frost.png",
+   "path": "assets/materials/mat-frost.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "서리 구슬",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"서리 구슬\" (like the emoji 🔵), main color #5ab0ff, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.fstone",
+   "category": "materials",
+   "file": "mat-fstone.png",
+   "path": "assets/materials/mat-fstone.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "화염석",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"화염석\" (like the emoji 🔥), main color #ff7a2f, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.pfeather",
+   "category": "materials",
+   "file": "mat-pfeather.png",
+   "path": "assets/materials/mat-pfeather.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "불사조 깃털",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"불사조 깃털\" (like the emoji 🪶), main color #ff4f4f, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.pearl",
+   "category": "materials",
+   "file": "mat-pearl.png",
+   "path": "assets/materials/mat-pearl.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "심해 진주",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"심해 진주\" (like the emoji ⚪), main color #f4f0ff, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.coral",
+   "category": "materials",
+   "file": "mat-coral.png",
+   "path": "assets/materials/mat-coral.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "산호 결정",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"산호 결정\" (like the emoji 🪸), main color #ff8aa0, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.skyf",
+   "category": "materials",
+   "file": "mat-skyf.png",
+   "path": "assets/materials/mat-skyf.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "천상의 깃털",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"천상의 깃털\" (like the emoji 🕊️), main color #ffffff, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.bolt",
+   "category": "materials",
+   "file": "mat-bolt.png",
+   "path": "assets/materials/mat-bolt.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "번개 결정",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"번개 결정\" (like the emoji ⚡), main color #ffe14a, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.mana",
+   "category": "materials",
+   "file": "mat-mana.png",
+   "path": "assets/materials/mat-mana.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "마력 결정",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"마력 결정\" (like the emoji 🔮), main color #9b59ff, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.drune",
+   "category": "materials",
+   "file": "mat-drune.png",
+   "path": "assets/materials/mat-drune.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "어둠의 룬",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"어둠의 룬\" (like the emoji 🌑), main color #4a3a6a, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.dscale",
+   "category": "materials",
+   "file": "mat-dscale.png",
+   "path": "assets/materials/mat-dscale.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "드래곤 비늘",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"드래곤 비늘\" (like the emoji 🐲), main color #3cb371, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.dcore",
+   "category": "materials",
+   "file": "mat-dcore.png",
+   "path": "assets/materials/mat-dcore.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "용의 결정",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"용의 결정\" (like the emoji 💎), main color #ff5fd2, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.stone1",
+   "category": "materials",
+   "file": "mat-stone1.png",
+   "path": "assets/materials/mat-stone1.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "하급 강화석",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"하급 강화석\" (like the emoji 🔹), main color #9ac8ff, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.stone2",
+   "category": "materials",
+   "file": "mat-stone2.png",
+   "path": "assets/materials/mat-stone2.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "중급 강화석",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"중급 강화석\" (like the emoji 🔷), main color #4a9dff, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.stone3",
+   "category": "materials",
+   "file": "mat-stone3.png",
+   "path": "assets/materials/mat-stone3.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "상급 강화석",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"상급 강화석\" (like the emoji 💎), main color #a64dff, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.stone4",
+   "category": "materials",
+   "file": "mat-stone4.png",
+   "path": "assets/materials/mat-stone4.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "최상급 강화석",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"최상급 강화석\" (like the emoji 🌟), main color #ffb700, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.cryst",
+   "category": "materials",
+   "file": "mat-cryst.png",
+   "path": "assets/materials/mat-cryst.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "장비 제작 결정",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"장비 제작 결정\" (like the emoji 🧊), main color #5ac8ff, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.legend",
+   "category": "materials",
+   "file": "mat-legend.png",
+   "path": "assets/materials/mat-legend.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "전설의 정수",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"전설의 정수\" (like the emoji 🏵️), main color #ffcf4a, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "mat.tower",
+   "category": "materials",
+   "file": "mat-tower.png",
+   "path": "assets/materials/mat-tower.png",
+   "size": [
+    128,
+    128
+   ],
+   "transparent": true,
+   "name": "시련의 증표",
+   "usedFor": "재료 칩·인벤토리·대장간",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Crafting material icon: \"시련의 증표\" (like the emoji 🗼), main color #c0a0ff, readable at 32 pixels. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "bld.adv",
+   "category": "town",
+   "file": "bld-adv.png",
+   "path": "assets/town/bld-adv.png",
+   "size": [
+    256,
+    208
+   ],
+   "transparent": true,
+   "name": "모험 지도",
+   "usedFor": "마을 건물 버튼 (없으면 SVG 집 그림)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Small town building icon for a kids' fantasy RPG village: an adventurer signpost with a rolled map and a red flag. Front view, slightly isometric, fits a 256x208 frame. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "bld.mini",
+   "category": "town",
+   "file": "bld-mini.png",
+   "path": "assets/town/bld-mini.png",
+   "size": [
+    256,
+    208
+   ],
+   "transparent": true,
+   "name": "학습 왕국",
+   "usedFor": "마을 건물 버튼 (없으면 SVG 집 그림)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Small town building icon for a kids' fantasy RPG village: a small purple castle of learning with a book and star banner. Front view, slightly isometric, fits a 256x208 frame. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "bld.shop",
+   "category": "town",
+   "file": "bld-shop.png",
+   "path": "assets/town/bld-shop.png",
+   "size": [
+    256,
+    208
+   ],
+   "transparent": true,
+   "name": "상점",
+   "usedFor": "마을 건물 버튼 (없으면 SVG 집 그림)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Small town building icon for a kids' fantasy RPG village: a cozy green market stall with potions and a shield on display. Front view, slightly isometric, fits a 256x208 frame. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "bld.smith",
+   "category": "town",
+   "file": "bld-smith.png",
+   "path": "assets/town/bld-smith.png",
+   "size": [
+    256,
+    208
+   ],
+   "transparent": true,
+   "name": "대장간",
+   "usedFor": "마을 건물 버튼 (없으면 SVG 집 그림)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Small town building icon for a kids' fantasy RPG village: a stone blacksmith forge with an anvil, hammer and warm glowing chimney. Front view, slightly isometric, fits a 256x208 frame. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "bld.pets",
+   "category": "town",
+   "file": "bld-pets.png",
+   "path": "assets/town/bld-pets.png",
+   "size": [
+    256,
+    208
+   ],
+   "transparent": true,
+   "name": "펫의 집",
+   "usedFor": "마을 건물 버튼 (없으면 SVG 집 그림)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Small town building icon for a kids' fantasy RPG village: an orange round pet house with a paw sign and little bowl. Front view, slightly isometric, fits a 256x208 frame. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "bld.guild",
+   "category": "town",
+   "file": "bld-guild.png",
+   "path": "assets/town/bld-guild.png",
+   "size": [
+    256,
+    208
+   ],
+   "transparent": true,
+   "name": "모험가 길드",
+   "usedFor": "마을 건물 버튼 (없으면 SVG 집 그림)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Small town building icon for a kids' fantasy RPG village: a blue guild hall with a quest board and scroll banner. Front view, slightly isometric, fits a 256x208 frame. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "bld.museum",
+   "category": "town",
+   "file": "bld-museum.png",
+   "path": "assets/town/bld-museum.png",
+   "size": [
+    256,
+    208
+   ],
+   "transparent": true,
+   "name": "모험 박물관",
+   "usedFor": "마을 건물 버튼 (없으면 SVG 집 그림)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Small town building icon for a kids' fantasy RPG village: a white columned museum with a purple roof and a trophy. Front view, slightly isometric, fits a 256x208 frame. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "bld.inn",
+   "category": "town",
+   "file": "bld-inn.png",
+   "path": "assets/town/bld-inn.png",
+   "size": [
+    256,
+    208
+   ],
+   "transparent": true,
+   "name": "여관",
+   "usedFor": "마을 건물 버튼 (없으면 SVG 집 그림)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Small town building icon for a kids' fantasy RPG village: a pink cozy inn with a bed sign and warm windows. Front view, slightly isometric, fits a 256x208 frame. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "bld.inv",
+   "category": "town",
+   "file": "bld-inv.png",
+   "path": "assets/town/bld-inv.png",
+   "size": [
+    256,
+    208
+   ],
+   "transparent": true,
+   "name": "인벤토리",
+   "usedFor": "마을 건물 버튼 (없으면 SVG 집 그림)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Small town building icon for a kids' fantasy RPG village: a big leather adventurer backpack with straps. Front view, slightly isometric, fits a 256x208 frame. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "bld.char",
+   "category": "town",
+   "file": "bld-char.png",
+   "path": "assets/town/bld-char.png",
+   "size": [
+    256,
+    208
+   ],
+   "transparent": true,
+   "name": "캐릭터",
+   "usedFor": "마을 건물 버튼 (없으면 SVG 집 그림)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Small town building icon for a kids' fantasy RPG village: a dressing-room tent with a mirror and costume rack. Front view, slightly isometric, fits a 256x208 frame. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "bld.end",
+   "category": "town",
+   "file": "bld-end.png",
+   "path": "assets/town/bld-end.png",
+   "size": [
+    256,
+    208
+   ],
+   "transparent": true,
+   "name": "전설의 문",
+   "usedFor": "마을 건물 버튼 (없으면 SVG 집 그림)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Small town building icon for a kids' fantasy RPG village: a mysterious glowing starry gate made of stone with swirling galaxy light. Front view, slightly isometric, fits a 256x208 frame. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.sword.1",
+   "category": "effects",
+   "file": "fx-sword-1.png",
+   "path": "assets/effects/fx-sword-1.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "검사 · 베기",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"베기\" of the 검사 class (steel blue-white sword light). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.sword.2",
+   "category": "effects",
+   "file": "fx-sword-2.png",
+   "path": "assets/effects/fx-sword-2.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "검사 · 찌르기",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"찌르기\" of the 검사 class (steel blue-white sword light). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.sword.3",
+   "category": "effects",
+   "file": "fx-sword-3.png",
+   "path": "assets/effects/fx-sword-3.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "검사 · 연속 베기",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"연속 베기\" of the 검사 class (steel blue-white sword light). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.sword.4",
+   "category": "effects",
+   "file": "fx-sword-4.png",
+   "path": "assets/effects/fx-sword-4.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "검사 · 방패 치기",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"방패 치기\" of the 검사 class (steel blue-white sword light). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.sword.5",
+   "category": "effects",
+   "file": "fx-sword-5.png",
+   "path": "assets/effects/fx-sword-5.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "검사 · 회전 베기",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"회전 베기\" of the 검사 class (steel blue-white sword light). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.sword.6",
+   "category": "effects",
+   "file": "fx-sword-6.png",
+   "path": "assets/effects/fx-sword-6.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "검사 · 돌진 베기",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"돌진 베기\" of the 검사 class (steel blue-white sword light). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.sword.7",
+   "category": "effects",
+   "file": "fx-sword-7.png",
+   "path": "assets/effects/fx-sword-7.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "검사 · 검기 날리기",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"검기 날리기\" of the 검사 class (steel blue-white sword light). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.sword.8",
+   "category": "effects",
+   "file": "fx-sword-8.png",
+   "path": "assets/effects/fx-sword-8.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "검사 · 대지 가르기",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"대지 가르기\" of the 검사 class (steel blue-white sword light). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.sword.9",
+   "category": "effects",
+   "file": "fx-sword-9.png",
+   "path": "assets/effects/fx-sword-9.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "검사 · 섬광검",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"섬광검\" of the 검사 class (steel blue-white sword light). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.sword.10",
+   "category": "effects",
+   "file": "fx-sword-10.png",
+   "path": "assets/effects/fx-sword-10.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "검사 · 용사의 일격",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"용사의 일격\" of the 검사 class (steel blue-white sword light). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.mage.1",
+   "category": "effects",
+   "file": "fx-mage-1.png",
+   "path": "assets/effects/fx-mage-1.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "마법사 · 불씨",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"불씨\" of the 마법사 class (elemental magic). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.mage.2",
+   "category": "effects",
+   "file": "fx-mage-2.png",
+   "path": "assets/effects/fx-mage-2.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "마법사 · 물방울",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"물방울\" of the 마법사 class (elemental magic). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.mage.3",
+   "category": "effects",
+   "file": "fx-mage-3.png",
+   "path": "assets/effects/fx-mage-3.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "마법사 · 바람 칼날",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"바람 칼날\" of the 마법사 class (elemental magic). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.mage.4",
+   "category": "effects",
+   "file": "fx-mage-4.png",
+   "path": "assets/effects/fx-mage-4.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "마법사 · 얼음 창",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"얼음 창\" of the 마법사 class (elemental magic). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.mage.5",
+   "category": "effects",
+   "file": "fx-mage-5.png",
+   "path": "assets/effects/fx-mage-5.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "마법사 · 화염구",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"화염구\" of the 마법사 class (elemental magic). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.mage.6",
+   "category": "effects",
+   "file": "fx-mage-6.png",
+   "path": "assets/effects/fx-mage-6.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "마법사 · 번개",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"번개\" of the 마법사 class (elemental magic). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.mage.7",
+   "category": "effects",
+   "file": "fx-mage-7.png",
+   "path": "assets/effects/fx-mage-7.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "마법사 · 눈보라",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"눈보라\" of the 마법사 class (elemental magic). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.mage.8",
+   "category": "effects",
+   "file": "fx-mage-8.png",
+   "path": "assets/effects/fx-mage-8.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "마법사 · 운석 조각",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"운석 조각\" of the 마법사 class (elemental magic). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.mage.9",
+   "category": "effects",
+   "file": "fx-mage-9.png",
+   "path": "assets/effects/fx-mage-9.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "마법사 · 원소 폭발",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"원소 폭발\" of the 마법사 class (elemental magic). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.mage.10",
+   "category": "effects",
+   "file": "fx-mage-10.png",
+   "path": "assets/effects/fx-mage-10.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "마법사 · 메테오",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"메테오\" of the 마법사 class (elemental magic). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.1",
+   "category": "effects",
+   "file": "fx-tao-1.png",
+   "path": "assets/effects/fx-tao-1.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "도사 · 부적",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"부적\" of the 도사 class (jade and gold talisman energy). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.2",
+   "category": "effects",
+   "file": "fx-tao-2.png",
+   "path": "assets/effects/fx-tao-2.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "도사 · 기공파",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"기공파\" of the 도사 class (jade and gold talisman energy). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.3",
+   "category": "effects",
+   "file": "fx-tao-3.png",
+   "path": "assets/effects/fx-tao-3.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "도사 · 풍뢰부",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"풍뢰부\" of the 도사 class (jade and gold talisman energy). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.4",
+   "category": "effects",
+   "file": "fx-tao-4.png",
+   "path": "assets/effects/fx-tao-4.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "도사 · 연꽃 손바닥",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"연꽃 손바닥\" of the 도사 class (jade and gold talisman energy). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.5",
+   "category": "effects",
+   "file": "fx-tao-5.png",
+   "path": "assets/effects/fx-tao-5.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "도사 · 청룡부",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"청룡부\" of the 도사 class (jade and gold talisman energy). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.6",
+   "category": "effects",
+   "file": "fx-tao-6.png",
+   "path": "assets/effects/fx-tao-6.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "도사 · 뇌전부",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"뇌전부\" of the 도사 class (jade and gold talisman energy). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.7",
+   "category": "effects",
+   "file": "fx-tao-7.png",
+   "path": "assets/effects/fx-tao-7.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "도사 · 태극권",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"태극권\" of the 도사 class (jade and gold talisman energy). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.8",
+   "category": "effects",
+   "file": "fx-tao-8.png",
+   "path": "assets/effects/fx-tao-8.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "도사 · 백호참",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"백호참\" of the 도사 class (jade and gold talisman energy). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.9",
+   "category": "effects",
+   "file": "fx-tao-9.png",
+   "path": "assets/effects/fx-tao-9.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "도사 · 봉황부",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"봉황부\" of the 도사 class (jade and gold talisman energy). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.10",
+   "category": "effects",
+   "file": "fx-tao-10.png",
+   "path": "assets/effects/fx-tao-10.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "도사 · 천지개벽",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"천지개벽\" of the 도사 class (jade and gold talisman energy). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.archer.1",
+   "category": "effects",
+   "file": "fx-archer-1.png",
+   "path": "assets/effects/fx-archer-1.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "궁수 · 화살",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"화살\" of the 궁수 class (arrow impact). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.archer.2",
+   "category": "effects",
+   "file": "fx-archer-2.png",
+   "path": "assets/effects/fx-archer-2.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "궁수 · 쌍발 화살",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"쌍발 화살\" of the 궁수 class (arrow impact). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.archer.3",
+   "category": "effects",
+   "file": "fx-archer-3.png",
+   "path": "assets/effects/fx-archer-3.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "궁수 · 독화살",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"독화살\" of the 궁수 class (arrow impact). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.archer.4",
+   "category": "effects",
+   "file": "fx-archer-4.png",
+   "path": "assets/effects/fx-archer-4.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "궁수 · 불화살",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"불화살\" of the 궁수 class (arrow impact). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.archer.5",
+   "category": "effects",
+   "file": "fx-archer-5.png",
+   "path": "assets/effects/fx-archer-5.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "궁수 · 얼음 화살",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"얼음 화살\" of the 궁수 class (arrow impact). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.archer.6",
+   "category": "effects",
+   "file": "fx-archer-6.png",
+   "path": "assets/effects/fx-archer-6.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "궁수 · 연속 사격",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"연속 사격\" of the 궁수 class (arrow impact). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.archer.7",
+   "category": "effects",
+   "file": "fx-archer-7.png",
+   "path": "assets/effects/fx-archer-7.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "궁수 · 바람 화살",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"바람 화살\" of the 궁수 class (arrow impact). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.archer.8",
+   "category": "effects",
+   "file": "fx-archer-8.png",
+   "path": "assets/effects/fx-archer-8.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "궁수 · 번개 화살",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"번개 화살\" of the 궁수 class (arrow impact). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.archer.9",
+   "category": "effects",
+   "file": "fx-archer-9.png",
+   "path": "assets/effects/fx-archer-9.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "궁수 · 폭풍 사격",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"폭풍 사격\" of the 궁수 class (arrow impact). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.archer.10",
+   "category": "effects",
+   "file": "fx-archer-10.png",
+   "path": "assets/effects/fx-archer-10.png",
+   "size": [
+    256,
+    256
+   ],
+   "transparent": true,
+   "name": "궁수 · 별똥별 화살",
+   "optional": true,
+   "usedFor": "몬스터가 맞는 순간 겹쳐 그리는 효과 (십·백·천의 자리는 크게). 정사각 프레임을 가로로 이어 붙이면 애니메이션",
+   "spritesheet": "가로 스트립, 프레임 크기 256×256, 4~8프레임 권장",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Impact effect for the kid-friendly RPG skill \"별똥별 화살\" of the 궁수 class (arrow impact). A bright burst centered in the square, no characters, no blood, soft glowing edges. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.dragon",
+   "category": "effects",
+   "file": "fx-tao-dragon.png",
+   "path": "assets/effects/fx-tao-dragon.png",
+   "size": [
+    400,
+    280
+   ],
+   "transparent": true,
+   "name": "도사 영수 · 청룡",
+   "optional": true,
+   "usedFor": "도사 청룡부·백호참·봉황부에서 날아가는 영수 (없으면 벡터 그림)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. a friendly cute blue Eastern dragon flying right, long serpentine body, glowing spiritual energy, no text. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.tiger",
+   "category": "effects",
+   "file": "fx-tao-tiger.png",
+   "path": "assets/effects/fx-tao-tiger.png",
+   "size": [
+    400,
+    280
+   ],
+   "transparent": true,
+   "name": "도사 영수 · 백호",
+   "optional": true,
+   "usedFor": "도사 청룡부·백호참·봉황부에서 날아가는 영수 (없으면 벡터 그림)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. a friendly cute white tiger with teal stripes pouncing right, glowing spiritual energy, no text. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "fx.tao.phoenix",
+   "category": "effects",
+   "file": "fx-tao-phoenix.png",
+   "path": "assets/effects/fx-tao-phoenix.png",
+   "size": [
+    400,
+    280
+   ],
+   "transparent": true,
+   "name": "도사 영수 · 봉황",
+   "optional": true,
+   "usedFor": "도사 청룡부·백호참·봉황부에서 날아가는 영수 (없으면 벡터 그림)",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. a friendly cute phoenix with flame-colored wings flying right, glowing spiritual energy, no text. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "hero.sword.atk",
+   "category": "classes",
+   "file": "hero-sword-atk.png",
+   "path": "assets/classes/hero-sword-atk.png",
+   "size": [
+    240,
+    260
+   ],
+   "transparent": true,
+   "name": "검사 공격 동작",
+   "optional": true,
+   "usedFor": "공격 동작 그림. 없으면 기본 몸(hero.sword) + 캔버스 팔·무기 동작",
+   "spritesheet": "240×260 프레임을 가로로 이어 붙이면 동작 진행에 맞춰 넘김",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Same hero as hero.sword (검사), mid-attack pose swinging or releasing, facing right, no weapon drawn. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "hero.sword.dash",
+   "category": "classes",
+   "file": "hero-sword-dash.png",
+   "path": "assets/classes/hero-sword-dash.png",
+   "size": [
+    240,
+    260
+   ],
+   "transparent": true,
+   "name": "검사 돌진 동작",
+   "optional": true,
+   "usedFor": "공격 동작 그림. 없으면 기본 몸(hero.sword) + 캔버스 팔·무기 동작",
+   "spritesheet": "240×260 프레임을 가로로 이어 붙이면 동작 진행에 맞춰 넘김",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Same hero as hero.sword (검사), running dash pose leaning forward, facing right, no weapon drawn. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "hero.mage.cast",
+   "category": "classes",
+   "file": "hero-mage-cast.png",
+   "path": "assets/classes/hero-mage-cast.png",
+   "size": [
+    240,
+    260
+   ],
+   "transparent": true,
+   "name": "마법사 시전 동작",
+   "optional": true,
+   "usedFor": "공격 동작 그림. 없으면 기본 몸(hero.mage) + 캔버스 팔·무기 동작",
+   "spritesheet": "240×260 프레임을 가로로 이어 붙이면 동작 진행에 맞춰 넘김",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Same hero as hero.mage (마법사), casting pose with the staff raised, facing right, no weapon drawn. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "hero.tao.atk",
+   "category": "classes",
+   "file": "hero-tao-atk.png",
+   "path": "assets/classes/hero-tao-atk.png",
+   "size": [
+    240,
+    260
+   ],
+   "transparent": true,
+   "name": "도사 공격 동작",
+   "optional": true,
+   "usedFor": "공격 동작 그림. 없으면 기본 몸(hero.tao) + 캔버스 팔·무기 동작",
+   "spritesheet": "240×260 프레임을 가로로 이어 붙이면 동작 진행에 맞춰 넘김",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Same hero as hero.tao (도사), mid-attack pose swinging or releasing, facing right, no weapon drawn. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "hero.tao.cast",
+   "category": "classes",
+   "file": "hero-tao-cast.png",
+   "path": "assets/classes/hero-tao-cast.png",
+   "size": [
+    240,
+    260
+   ],
+   "transparent": true,
+   "name": "도사 시전 동작",
+   "optional": true,
+   "usedFor": "공격 동작 그림. 없으면 기본 몸(hero.tao) + 캔버스 팔·무기 동작",
+   "spritesheet": "240×260 프레임을 가로로 이어 붙이면 동작 진행에 맞춰 넘김",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Same hero as hero.tao (도사), casting pose with the staff raised, facing right, no weapon drawn. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+  },
+  {
+   "id": "hero.archer.atk",
+   "category": "classes",
+   "file": "hero-archer-atk.png",
+   "path": "assets/classes/hero-archer-atk.png",
+   "size": [
+    240,
+    260
+   ],
+   "transparent": true,
+   "name": "궁수 공격 동작",
+   "optional": true,
+   "usedFor": "공격 동작 그림. 없으면 기본 몸(hero.archer) + 캔버스 팔·무기 동작",
+   "spritesheet": "240×260 프레임을 가로로 이어 붙이면 동작 진행에 맞춰 넘김",
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Same hero as hero.archer (궁수), mid-attack pose swinging or releasing, facing right, no weapon drawn. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
   },
   {
    "id": "en.dog",
@@ -10237,12 +13144,12 @@
    ],
    "transparent": true,
    "word": "scared",
-   "ko": "무서운",
+   "ko": "겁먹은",
    "cat": "감정",
    "age": 8,
    "priority": "normal",
    "current": "이모지 😨",
-   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Vocabulary picture card that shows the meaning of the English word \"scared\" (Korean: 무서운), category: 감정. Show a child character whose face and body clearly express this emotion. It should fit this example sentence: \"I feel scared.\". (Currently shown as the emoji 😨; make a richer illustration of the same idea.) Simple composition readable at small size. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Vocabulary picture card that shows the meaning of the English word \"scared\" (Korean: 겁먹은), category: 감정. Show a child character whose face and body clearly express this emotion. It should fit this example sentence: \"I feel scared.\". (Currently shown as the emoji 😨; make a richer illustration of the same idea.) Simple composition readable at small size. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
   },
   {
    "id": "en.surprised",
@@ -13333,12 +16240,12 @@
    ],
    "transparent": true,
    "word": "seal",
-   "ko": "물개",
+   "ko": "바다표범(물개)",
    "cat": "동물",
    "age": 9,
    "priority": "normal",
    "current": "이모지 🦭",
-   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Vocabulary picture card that shows the meaning of the English word \"seal\" (Korean: 물개), category: 동물. Show one clear, recognizable picture of it. It should fit this example sentence: \"Look at the seal!\". (Currently shown as the emoji 🦭; make a richer illustration of the same idea.) Simple composition readable at small size. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Vocabulary picture card that shows the meaning of the English word \"seal\" (Korean: 바다표범(물개)), category: 동물. Show one clear, recognizable picture of it. It should fit this example sentence: \"Look at the seal!\". (Currently shown as the emoji 🦭; make a richer illustration of the same idea.) Simple composition readable at small size. Single subject, centered, fully visible, isolated on a fully transparent background (PNG with alpha channel), no background scenery, no cast shadow."
   },
   {
    "id": "en.ladybug",
@@ -19867,12 +22774,12 @@
    ],
    "transparent": false,
    "word": "goal",
-   "ko": "목표",
+   "ko": "목표(골)",
    "cat": "추상 명사",
    "age": 10,
    "priority": "normal",
    "current": "이모지 🥅",
-   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Vocabulary picture card that shows the meaning of the English word \"goal\" (Korean: 목표), category: 추상 명사. Depict a simple concrete scene a 7-year-old would connect with this idea. It should fit this example sentence: \"We talk about goal.\". (Currently shown as the emoji 🥅; make a richer illustration of the same idea.) Simple composition readable at small size. Square picture with a soft, simple background; keep the main idea large and in the center."
+   "prompt": "Cute 2D cartoon game art for children aged 6 to 10. Thick rounded dark-purple outlines (#2b2140), bright friendly flat colors with soft cel shading, simple readable silhouette, gentle and not scary. No text, no letters, no numbers, no watermark, no signature. Vocabulary picture card that shows the meaning of the English word \"goal\" (Korean: 목표(골)), category: 추상 명사. Depict a simple concrete scene a 7-year-old would connect with this idea. It should fit this example sentence: \"We talk about goal.\". (Currently shown as the emoji 🥅; make a richer illustration of the same idea.) Simple composition readable at small size. Square picture with a soft, simple background; keep the main idea large and in the center."
   },
   {
    "id": "en.contest",
