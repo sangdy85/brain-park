@@ -15,10 +15,11 @@ async function answerRun(p,ok){await p.waitForFunction(()=>window.__r2run&&['sho
    rulefind:()=>P.q.opts.findIndex(o=>ok?BP2.MG.fKey(o)===P.a:BP2.MG.fKey(o)!==P.a)};
   if(R[P.game]){run.submit(R[P.game]());return P.game}
   if(!ok){run.finish('timeout');return P.game}
-  if(P.game==='balance'){const w=P.q.weights;for(let m=1;m<(1<<w.length);m++){let s=0;const ix=[];for(let i=0;i<w.length;i++)if(m>>i&1){s+=w[i];ix.push(i)}if(s===P.q.target){run.progress(ix);break}}}
+  if(P.game==='balance'){const ix=BP2.MG.balanceSolution(P.q.target,P.q.weights);if(!ix)throw Error('balance has no solution');run.progress(ix)}
   else run.progress(P.a);return P.game},ok)}
-async function useSkill(p,id,ok){await p.waitForSelector(`.r2-use[data-s="${id}"]:not([disabled])`,{timeout:20000});await p.evaluate(()=>{window.__r2run=null});
- await p.click(`.r2-use[data-s="${id}"]`);return answerRun(p,ok)}
+// 장시간 사냥 흐름 테스트용으로만 MP 부족 시 채운다. MP 제한 자체는 phase26 테스트에서 검사한다.
+async function useSkill(p,id,ok){await p.evaluate(id=>{const x=window.__r2battle;if(x&&x.B.canUse(id).why==='mana'){x.B.player.mp=x.B.player.maxMp;x.refresh()}},id);await p.waitForSelector(`.r2-use[data-s="${id}"]:not([disabled])`,{timeout:20000});await p.evaluate(()=>{window.__r2run=null});
+ await p.click(`.r2-use[data-s="${id}"]`);const g=await answerRun(p,ok);await p.waitForFunction(()=>{const B=window.__r2battle.B;return ['win','lose'].includes(B.phase)||(document.querySelector('.r2-def')&&window.__r2def&&!window.__r2def.result)},null,{timeout:30000});await p.evaluate(()=>{const S=window.__r2def;if(window.__r2battle.B.phase==='monster'&&S&&!S.result){S.press(S.t0);S.onTest()}});return g}
 /* 전투 하나를 끝까지: 성공만 하면서 몬스터가 다 쓰러질 때까지 */
 // 흐름 검사용: 매 턴 체력을 채워서 지지 않게 한다 (패배는 아래에서 따로 검사)
 async function winBattle(p,skill){for(let t=0;t<40;t++){const st=await p.evaluate(()=>{const B=window.__r2battle&&window.__r2battle.B;if(B&&B.phase==='player')B.player.hp=B.player.maxHp;return B&&B.phase});if(st==='win'||!(await p.$('.r2-battle')))return true;
@@ -57,12 +58,12 @@ const grantAll=p=>p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brain
  await useSkill(p,'mage_missile',false);await p.waitForFunction(()=>__r2battle.B.log.length>=1);
  const l1=await p.evaluate(()=>__r2battle.B.log[0]);check(l1.mg!=='success'&&['fail','weak'].includes(l1.outcome),'미니게임 실패 → 공격 실패 또는 약한 공격 '+l1.outcome);
  await p.waitForSelector('.r2-use:not([disabled])',{timeout:20000});
- const after1=await p.evaluate(()=>({hp:__r2battle.B.player.hp,log:__r2battle.B.log}));const md=after1.log[1];check(md&&md.t==='mon'&&after1.hp===45-md.dmg&&md.dmg===md.sum,'몬스터 공격만큼 체력 감소 ([P26] 운영: 게이지 미정 → 100%)');
+ const after1=await p.evaluate(()=>({hp:__r2battle.B.player.hp,log:__r2battle.B.log}));const md=after1.log[1];check(md&&md.t==='mon'&&after1.hp===45-md.dmg&&md.dmg===md.sum,'몬스터 공격만큼 체력 감소 ([P26.1] 방어 실패 → 100%)');
  await useSkill(p,'mage_fireball',true);await p.waitForFunction(()=>__r2battle.B.log.length>=3);
  const a2=await p.evaluate(()=>({l:__r2battle.B.log[2],m:__r2battle.B.mons[0],w:__r2battle.B.log[0].hits.reduce((s,h)=>s+h.dmg,0)}));const dealt=a2.l.hits.reduce((s,h)=>s+h.dmg,0);
  // [P26] 약한 공격도 피해(최소 1)를 주므로 첫 공격 피해(a2.w)를 함께 뺀다
  check(a2.l.outcome==='success'&&a2.m.hp===Math.max(0,hp0-a2.w-dealt),`몬스터 체력은 실제 피해만큼 감소 (${hp0}-${a2.w}-${dealt}=${a2.m.hp})`);
- const pend=await p.textContent('#r2pend');check(/#1 #2/.test(pend)&&/#4 #5/.test(pend)&&/정해지지 않은 규칙/.test(pend),'[P26] 미정 규칙 표시: '+pend.slice(0,60));
+ const pend=await p.textContent('#r2pend');check(!/#(?:1|2|4|5)(?!\d)/.test(pend),'[P26.1] MP·게이지 미정 표시 없음: '+pend.slice(0,60));
  check(await winBattle(p,'mage_fireball'),'첫 전투 승리');await p.waitForSelector('.r2-steps',{timeout:20000});
  g=await G(p);check(g.hunt.at===1&&g.gold>=1&&g.exp>=1&&Object.keys(g.paid).length===1,'첫 처치 보상 지급 (골드·경험치)');
  /* 중간 3마리: 광역 자동 */
@@ -120,11 +121,16 @@ const grantAll=p=>p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brain
  // 덧셈·뺄셈, 숫자 패턴: 숫자 패드 + 확인
  for(const gm of ['arith','pattern']){P=await open(gm);await p.waitForTimeout(80);await shot(p,'pc-mg-'+gm);for(const ch of String(P.a))await p.click(`.r2-pad [data-k="${ch}"]`);await p.click('.r2-pad [data-k="ok"]');check(/성공/.test(await result()),gm+': 정답 → 성공')}
  P=await open('arith');for(const ch of String(P.a+1))await p.click(`.r2-pad [data-k="${ch}"]`);await p.click('.r2-pad [data-k="ok"]');check(/실패/.test(await result()),'덧셈·뺄셈 오답 → 실패');
- // 저울: 무게추를 눌러 맞춤 (한 번씩만: 같은 추를 다시 누르면 빠짐)
- P=await open('balance');await p.waitForTimeout(80);await shot(p,'pc-mg-balance');
- const w=P.q.weights;let ix=null;for(let m=1;m<(1<<w.length)&&!ix;m++){let s=0;const a=[];for(let i=0;i<w.length;i++)if(m>>i&1){s+=w[i];a.push(i)}if(s===P.q.target)ix=a}
- await p.click(`.r2-w[data-i="${ix[0]}"]`);await p.click(`.r2-w[data-i="${ix[0]}"]`);check(!(await p.$('.r2-w.on')),'같은 무게추를 다시 누르면 빠짐 (두 번 못 씀)');
- for(const i of ix)await p.click(`.r2-w[data-i="${i}"]`);check(/성공/.test(await result()),'저울: 목표 무게 맞추면 성공');
+ // 저울: 실제 UI에서 단일 정답·다중 정답을 각각 재현한다. 출제 난수는 별도의 생성 테스트에서 검사.
+ async function balanceFixture(weights){await p.evaluate(weights=>{const MG=BP2.MG,make=MG.makeProblem;MG.makeProblem=function(game,age,opt){MG.makeProblem=make;if(game!=='balance')throw Error('expected balance');const q={game,age:MG.ageKey(age),q:{target:9,weights},a:null,limit:MG.limits(game,age),sig:'fixture-balance-'+weights.join(',')};if(!MG.validate(q))throw Error('invalid balance fixture');return q}},weights);return open('balance')}
+ P=await balanceFixture([4,5,2,7,3]);await shot(p,'pc-mg-balance');
+ await p.click('.r2-w[data-i="0"]');check(await p.evaluate(()=>__r2run.phase==='answer'&&document.querySelectorAll('.r2-pw').length===1),'정답 미달 추를 한 번 올림');
+ await p.click('.r2-w[data-i="0"]');check(await p.evaluate(()=>__r2run.phase==='answer'&&!document.querySelector('.r2-w.on,.r2-pw')),'같은 무게추를 다시 누르면 빠짐 (두 번 못 씀)');
+ await p.click('.r2-w[data-i="0"]');await p.click('.r2-w[data-i="1"]');check(/성공/.test(await result()),'저울: 4+5=9 자동 성공');
+ P=await balanceFixture([9,2,3,4,5]);await p.click('.r2-w[data-i="0"]');check(await p.evaluate(()=>__r2run.result==='success'),'저울: 단일 무게추 9도 즉시 성공');
+ check(/성공/.test(await result()),'저울: 단일 정답 성공 결과 표시');
+ P=await open('balance');const ix=await p.evaluate(()=>BP2.MG.balanceSolution(__r2run.p.q.target,__r2run.p.q.weights));if(!ix)throw Error('random balance has no solution');
+ for(const i of ix)await p.click(`.r2-w[data-i="${i}"]`);check(/성공/.test(await result()),'저울: 실제 무작위 문제도 정답 선택 시 성공');
  // 도형 맞추기·칠교: 조각 고르기 → 돌리기 → 칸 누르기 (실제 클릭)
  for(const gm of ['shapefit','tangram']){P=await open(gm);await p.waitForTimeout(80);await shot(p,'pc-mg-'+gm);const tan=gm==='tangram';
   for(const s of P.a){await p.click(`.r2-piece[data-p="${s.i}"]`);
@@ -157,7 +163,7 @@ const grantAll=p=>p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brain
  check(await q.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'휴대폰: 가로 넘침 없음 (전투)');
  await q.evaluate(()=>{window.__r2auto=false;window.__r2run=null});await q.click('.r2-use[data-s="archer_rain"]');await q.waitForSelector('#r2go');await q.click('#r2go');await q.waitForTimeout(150);await shot(q,'mobile-mg-'+(await q.evaluate(()=>__r2run.p.game)));
  const fit=await q.evaluate(()=>{const b=document.querySelector('.r2-mgbox').getBoundingClientRect();return b.right<=innerWidth+1&&b.left>=-1});check(fit,'휴대폰: 미니게임 창이 화면 안');
- await q.evaluate(()=>__r2run.finish('fail'));await q.waitForFunction(()=>!document.querySelector('.r2-mg'));
+ await q.evaluate(()=>__r2run.finish('fail'));await q.waitForFunction(()=>document.querySelector('.r2-def')&&window.__r2def&&!window.__r2def.result);await q.evaluate(()=>{const S=window.__r2def;S.press(S.t0);S.onTest()});await q.waitForSelector('.r2-use:not([disabled])',{timeout:20000});
  await q.evaluate(()=>{BPX.go(BP2.UI.practice)});for(const gm of ['memory','tangram','rulefind']){await q.evaluate(()=>{window.__r2run=null});await q.click(`[data-g="${gm}"]`);await q.click('#r2go');await q.waitForTimeout(120);if(gm==='memory')await q.evaluate(()=>__r2run.toAnswer());await q.waitForTimeout(80);
   await shot(q,'mobile-mg-'+gm);check(await q.evaluate(()=>{const b=document.querySelector('.r2-mgbox').getBoundingClientRect();return b.right<=innerWidth+1}),'휴대폰 미니게임 '+gm);await q.evaluate(()=>__r2run.finish('fail'));await q.waitForFunction(()=>!document.querySelector('.r2-mg'))}
  check(!m.errs.length,'휴대폰 오류 없음 '+m.errs.slice(0,3).join(' | '));await m.ctx.close();

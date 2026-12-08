@@ -17,8 +17,8 @@ function play(host,g,opt){opt=opt||{};return new Promise(resolve=>{
   <button class="go r2-defbtn" type="button">🛡️ 방어!</button><small class="r2-defkey">PC: 스페이스·엔터 키 / 게이지를 눌러도 돼요</small>${opt.note?`<small class="r2-defnote">${opt.note}</small>`:''}</div>`;
  host.appendChild(box);
  const gauge=box.querySelector('.r2-gauge'),ptr=box.querySelector('.r2-ptr'),zones=box.querySelector('.r2-zones'),tbar=box.querySelector('.r2-deftime i'),btn=box.querySelector('.r2-defbtn');
- // 휴대폰에서도 누를 수 있게: 가장 좁은 구간도 28px 이상
- const G=DEF.widenForPx(g,gauge.getBoundingClientRect().width||300,28);
+ // 판정 영역 최소 폭은 설정에서 관리한다. 방어 버튼 자체의 터치 영역은 변경하지 않는다.
+ const G=DEF.widenForPx(g,gauge.getBoundingClientRect().width||300,g.minPx||28);
  zones.innerHTML=['slight','normal','good','great','evade'].map(id=>`<span class="z-${id}" style="left:${(.5-G.half[id])*100}%;width:${G.half[id]*200}%;background:${ZONE_COL[id]}"></span>`).join('');
  const S=DEF.createSession(G,now());if(root.__R2TEST)root.__r2def=S;
  let raf=0,iv=0,closed=false;

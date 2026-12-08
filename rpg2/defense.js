@@ -23,7 +23,7 @@ function gaugeFor(lv,c){c=c||RU.cfg();if(!gaugeReady(c))return null;const sp=c.u
  for(const id of TIER_IDS)if(id!=='fail')half[id]=Math.max(z.minHalf||0,z.half[id]*shrink);
  // 바깥 구간이 안쪽 구간보다 좁아지지 않게
  let prev=0;for(const id of ['evade','great','good','normal','slight']){half[id]=Math.max(half[id],prev+.005);prev=half[id]}
- return {cps:sp.cps*(1+(sp.perLevel||0)*L),windowMs:sp.windowMs,half}}
+ return {cps:sp.cps*(1+(sp.perLevel||0)*L),windowMs:sp.windowMs,half,minPx:z.minPx||28}}
 /* 화면 폭에 맞춰 너무 좁은 구간 넓히기 (모바일에서 손가락으로 누를 수 있게: 가장 좁은 구간도 minPx 이상) */
 function widenForPx(g,widthPx,minPx){if(!g||!widthPx)return g;const m=(minPx||28)/2/widthPx,half={};let prev=0;
  for(const id of ['evade','great','good','normal','slight']){half[id]=Math.max(g.half[id],m,prev+.005);prev=half[id]}return Object.assign({},g,{half})}

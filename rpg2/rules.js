@@ -1,10 +1,10 @@
 /* 두뇌 RPG (Phase 26) · 전투 규칙 설정
    - CONFIRMED : 사용자가 확정한 규칙 (Phase 26 지시서 4~20). 운영(실제 플레이)에 그대로 쓴다.
-   - UNDECIDED : 아직 정해지지 않은 값 (지시서 23의 19개). 운영에서는 모두 null 이다.
+   - UNDECIDED : 지시서 23의 원래 19개 미정 항목. LIVE_VALUES에서 활성화한 값 외에는 null 이다.
                  null 인 값이 필요한 기능은 아래 FALLBACK 동작만 하고, 결과에 미정 번호(pending)를 남긴다.
    - TEST_VALUES : 테스트 전용 값 (지시서 8.3의 제안값 + 테스트용 게이지 값). 운영 기본값이 아니다.
                  테스트 코드나 #rpg2test 주소로 들어온 테스트 화면에서만 켠다.
-   사용자가 값을 정하면 UNDECIDED 의 해당 칸에만 값을 넣으면 된다. */
+   운영 조정값은 LIVE_VALUES에서 관리한다. */
 (function(root){
 'use strict';
 
@@ -47,6 +47,13 @@ const PENDING=[
  [16,'스킬 드롭 확률·중복 획득 처리','skillDrop'],[17,'장비별 명칭·능력치','equipDefs'],[18,'왕국 건설 비용·자원 종류','kingdomCost'],
  [19,'전투 패배 시 보상·사망 처리','defeat']];
 const UNDECIDED=Object.freeze(Object.fromEntries(PENDING.map(([,,k])=>[k,null])));
+// Phase 26.1 초기 플레이 밸런스. MP는 제안값, 게이지는 난이도 상향 조정값.
+// 나머지 미확정 규칙은 null 유지. 번호는 기존 보고서와 호환되도록 보존.
+const LIVE_VALUES=Object.freeze({
+ classMp:{mage:50,archer:30,sword:25,tao:40},
+ skillMp:{sub:0,main:5,power:10,ult:20},halfRound:'ceil',
+ gaugeSpeed:{cps:.7,windowMs:4000,perLevel:.10},
+ gaugeZones:{half:{evade:.025,great:.055,good:.11,normal:.21,slight:.33},perLevel:.06,minHalf:.018,minPx:12}});
 
 /* 미정 값이 필요할 때 엔진이 쓰는 동작 (확정 아님, 결과에 pending 번호가 붙는다)
    - Phase 25 에 있던 임시 동작을 확정 규칙과 부딪히지 않는 범위에서만 남겼다 */
@@ -73,12 +80,12 @@ let mode='live',allSkills=false;
 /* 'test' 는 테스트 코드와 #rpg2test 테스트 화면에서만. opt.allSkills: 직업 스킬 전부를 보유한 것으로 (저장 안 함) */
 function setMode(m,opt){mode=m==='test'?'test':'live';allSkills=mode==='test'&&!!(opt&&opt.allSkills);return mode}
 /* 지금 쓰는 설정: 확정 + (운영: 미정 null | 테스트: 테스트 값). over 로 미정 값 일부를 바꿔 볼 수 있다 (테스트용) */
-function cfg(over){const u=Object.assign({},UNDECIDED,mode==='test'?TEST_VALUES:{},over||{});return Object.assign({},CONFIRMED,{u,mode,testAllSkills:allSkills})}
+function cfg(over){const u=Object.assign({},UNDECIDED,LIVE_VALUES,mode==='test'?TEST_VALUES:{},over||{});return Object.assign({},CONFIRMED,{u,mode,testAllSkills:allSkills})}
 /* 미정 값 읽기: 값이 있으면 그 값, 없으면 FALLBACK 과 pending 번호 */
 const NO=Object.fromEntries(PENDING.map(([n,,k])=>[k,n]));
 function undecided(c,key,pend){const v=c.u[key];if(v!=null)return v;if(pend)pend.add(NO[key]);return FALLBACK[key]}
 const tierOf=id=>CONFIRMED.defense.find(t=>t[0]===id);
 
-const API={CONFIRMED,UNDECIDED,FALLBACK,TEST_VALUES,PENDING,NO,cfg,setMode,mode:()=>mode,undecided,tierOf};
+const API={CONFIRMED,UNDECIDED,LIVE_VALUES,FALLBACK,TEST_VALUES,PENDING,NO,cfg,setMode,mode:()=>mode,undecided,tierOf};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else (root.BP2=root.BP2||{}).RULES=API;
 })(typeof window!=='undefined'?window:globalThis);
