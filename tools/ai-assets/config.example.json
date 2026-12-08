@@ -1,0 +1,12 @@
+{
+ "_note": "이 파일을 config.local.json 으로 복사해서 고쳐 쓰세요 (config.local.json 은 Git에 올라가지 않아요). 환경변수(BP_COMFY_URL, BP_AI_ROOT ...)가 이 파일보다 우선해요.",
+ "comfyUrl": "http://127.0.0.1:8188",
+ "root": "C:\\AI\\BrainPark",
+ "checkpoint": "DreamShaper_8_pruned.safetensors",
+ "generation": { "width": 512, "height": 512, "steps": 24, "cfg": 6.0, "sampler": "dpmpp_2m", "scheduler": "karras", "img2imgDenoise": 0.30, "variantDenoise": [0.40, 0.55] },
+ "client": { "requestTimeoutMs": 15000, "submitTimeoutMs": 30000, "jobTimeoutMs": 600000, "pollIntervalMs": 1500, "getRetries": 2 },
+ "bgOptions": { "tolerance": 38, "softness": 30 },
+ "holeProtectFrac": 0.03,
+ "bgRemover_예시(선택)": { "command": "C:\\AI\\BrainPark\\venv-rembg\\Scripts\\rembg.exe", "args": ["i", "-m", "isnet-anime", "{in}", "{out}"] },
+ "webpCommand_예시(선택)": { "command": "C:\\AI\\BrainPark\\venv-rembg\\Scripts\\python.exe", "args": ["-c", "import sys;from PIL import Image;Image.open(sys.argv[1]).save(sys.argv[2],lossless=True,exact=True)", "{in}", "{out}"] }
+}
