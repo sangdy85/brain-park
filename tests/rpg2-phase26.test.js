@@ -15,8 +15,8 @@ const battle=(o)=>BT.createBattle(Object.assign({rng:RNG.seeded(1),cfg:TESTC,pla
 const freq=(N,f)=>{let k=0;for(let i=0;i<N;i++)if(f())k++;return k/N};
 
 /* ================= 설정: 확정 / 미정 구분 ================= */
-check(Object.values(RU.UNDECIDED).every(v=>v===null)&&RU.PENDING.length===19,'운영 설정의 미정 19개는 모두 null');
-check(LIVE.mode==='live'&&LIVE.u.classMp===null&&LIVE.u.gaugeSpeed===null,'기본은 운영 설정');
+check(RU.PENDING.length===19&&Object.values(LIVE.u).filter(v=>v===null).length===14,'기존 번호 유지, 운영 5개 활성화·나머지 14개 미정');
+check(LIVE.mode==='live'&&MANA.enabled(LIVE)&&DEF.gaugeReady(LIVE)&&LIVE.u.halfRound==='ceil','기본 운영 설정에서 MP·방어 활성화');
 check(TESTC.mode==='test'&&eq(TESTC.u.classMp,{mage:50,archer:30,sword:25,tao:40})&&eq(TESTC.u.skillMp,{sub:0,main:5,power:10,ult:20}),'테스트 설정 = 8.3 제안값');
 check(RU.cfg().mode==='live','테스트 설정을 켰다 꺼도 운영 설정으로 돌아옴');
 
@@ -150,10 +150,12 @@ function int(r,a,b){return RNG.int(r,a,b)}
  check(MANA.apply(3,10)===0,'마나 음수 방지');
  // 전투 중 자동 회복 없음
  B=mk(50,RNG.seeded(3));B.playerAttack('mage_fireball','success');const left=B.player.mp;B.monsterTurn('fail');B.playerAttack('mage_missile','success');B.monsterTurn('fail');check(B.player.mp===left,'전투 중 자동 회복 없음');
- // 운영 설정: MP 미정 → 마나 계산 꺼짐 (막지도 빼지도 않음) + 미정 1·2 표시
- const L=BT.createBattle({rng:RNG.seeded(2),cfg:LIVE,player:{cls:'mage',hp:45,maxHp:45,weaponAtk:0},skills:['mage_meteor'],monsters:mons(1)});
+ // 누락 설정 회귀 테스트: 명시적으로 MP 설정을 제거했을 때만 비활성화
+ const L=BT.createBattle({rng:RNG.seeded(2),cfg:RU.cfg({classMp:null,skillMp:null}),player:{cls:'mage',hp:45,maxHp:45,weaponAtk:0},skills:['mage_meteor'],monsters:mons(1)});
  const la=L.playerAttack('mage_meteor','success');check(!L.manaOn&&L.player.mp===null&&la&&la.pending.includes(1)&&la.pending.includes(2),'운영: MP 미정이면 마나 계산 꺼짐 + 미정 1·2 표시');
- check(MANA.cost(S.mage_meteor,LIVE)===null&&MANA.cost(S.mage_missile,LIVE)===0,'운영: 스킬 MP는 보조 0, 나머지 미정(null)')}
+ check(MANA.cost(S.mage_meteor,LIVE)===20&&MANA.cost(S.mage_missile,LIVE)===0&&MANA.spend(S.mage_fireball,'fail',LIVE)===3,'운영: 필살기 20, 보조 0, 주 스킬 실패 3');
+ const A=battle({cfg:LIVE});const la2=A.playerAttack('mage_meteor','success');check(A.manaOn&&la2.mp.spent===20&&A.player.mp===30&&!la2.pending.includes(1)&&!la2.pending.includes(2),'운영 MP 실제 차감');
+ for(const [cls,mp] of Object.entries({mage:50,archer:30,sword:25,tao:40}))check(MANA.maxMp(cls,LIVE)===mp,'운영 기본 MP '+cls+' '+mp)}
 
 /* ================= 24.3 방어 ================= */
 {const tiers=[['fail',1],['slight',.8],['normal',.6],['good',.4],['great',.2],['evade',0]];
@@ -173,7 +175,9 @@ function int(r,a,b){return RNG.int(r,a,b)}
  check(B.log.filter(l=>l.t==='mon').length===1,'몬스터 턴 기록 1번')}
 // 타이밍 게이지 (테스트 값)
 {const g=DEF.gaugeFor(1,TESTC);check(g&&g.cps===.6&&g.windowMs===4000,'테스트 게이지: 왕복 0.6/초, 4초');
- check(DEF.gaugeFor(1,LIVE)===null&&!DEF.gaugeReady(LIVE),'운영: 게이지 값 미정 → 게이지 없음');
+ const gl=DEF.gaugeFor(1,LIVE),gl5=DEF.gaugeFor(5,LIVE);check(gl&&gl.cps===.7&&gl.windowMs===4000&&gl5.cps>gl.cps&&gl5.half.great<gl.half.great,'운영 게이지 활성화, 레벨에 따른 난이도 증가');
+ check(gl.half.evade<g.half.evade&&gl.half.great<g.half.great&&gl.minPx===12,'운영 판정 영역은 테스트보다 좁음');
+ check(DEF.gaugeFor(1,RU.cfg({gaugeSpeed:null,gaugeZones:null}))===null,'설정 누락 시 비활성화 회귀');
  check(DEF.pointerPos(0,1)===0&&Math.abs(DEF.pointerPos(250,1)-.5)<1e-9&&Math.abs(DEF.pointerPos(500,1)-1)<1e-9&&Math.abs(DEF.pointerPos(750,1)-.5)<1e-9,'포인터는 시간으로만 정해짐 (왕복)');
  check(DEF.judge(.5,g)==='evade'&&DEF.judge(.5+g.half.great-.001,g)==='great'&&DEF.judge(.5-g.half.good+.001,g)==='good'&&DEF.judge(.5+g.half.normal-.001,g)==='normal'&&DEF.judge(.5+g.half.slight-.001,g)==='slight'&&DEF.judge(.02,g)==='fail','위치 → 6단계 판정');
  check(g.half.evade<g.half.great&&g.half.great<g.half.good&&g.half.good<g.half.normal,'방어 성공·완전 회피 구간이 더 좁음');
@@ -187,7 +191,7 @@ function int(r,a,b){return RNG.int(r,a,b)}
  // 같은 입력 시각이면 프레임(틱) 횟수와 상관없이 같은 결과
  const sa=DEF.createSession(g,0),sb=DEF.createSession(g,0);for(let t=0;t<at(.45);t+=16)sa.tick(t);for(let t=0;t<at(.45);t+=50)sb.tick(t);check(sa.press(at(.45))===sb.press(at(.45))&&sa.result===DEF.judge(.45,g),'프레임 속도가 달라도 같은 판정')}
 // 전투: 게이지 없이(운영) 몬스터 턴 → 100% + 미정 4·5
-{const L=BT.createBattle({rng:RNG.fixed([.5]),cfg:LIVE,player:{cls:'tao',hp:50,maxHp:50,weaponAtk:0},skills:['tao_ki'],monsters:mons(2,'goblin',15)});L.playerAttack('tao_ki','fail');
+{const L=BT.createBattle({rng:RNG.fixed([.5]),cfg:RU.cfg({gaugeSpeed:null,gaugeZones:null}),player:{cls:'tao',hp:50,maxHp:50,weaponAtk:0},skills:['tao_ki'],monsters:mons(2,'goblin',15)});L.playerAttack('tao_ki','fail');
  const m=L.monsterTurn();check(m.tier==='fail'&&m.dmg===8&&m.pending.includes(4)&&m.pending.includes(5),'운영: 게이지 미정 → 방어 실패와 같이 100%, 미정 4·5 표시');
  check(eq(Object.keys(RU.CONFIRMED.defenseFx),['mage','archer','sword','tao'])&&RU.CONFIRMED.defenseFx.mage[1]==='순간이동'&&RU.CONFIRMED.defenseFx.tao[1]==='잔상 회피','직업별 방어·회피 연출 이름')}
 
@@ -242,8 +246,8 @@ function int(r,a,b){return RNG.int(r,a,b)}
  check(!ST.recoverWin(e,'win:b1',c)&&e.hp===25&&e.mp===13,'같은 전투 회복은 한 번만');
  e.hp=44;e.mp=29;ST.recoverWin(e,'win:b2',c);check(e.hp===45&&e.mp===30,'최대치 초과 없음');
  e.hp=3;e.mp=0;ST.restoreAll(e,c);check(e.hp===45&&e.mp===30,'왕국 복귀 시 전체 회복');
- // 운영(MP 미정): HP만 회복, MP는 null
- const f=ST.defaults();ST.chooseClass(f,'sword');f.hp=10;ST.recoverWin(f,'w',LIVE);check(f.hp===15&&f.mp===null,'운영: 승리 HP 10% (50→5), MP 미정');
+ // 운영: HP와 MP 모두 회복
+ const f=ST.defaults();ST.chooseClass(f,'sword');f.hp=10;f.mp=10;ST.recoverWin(f,'w',LIVE);check(f.hp===15&&f.mp===13,'운영: 승리 HP 5, MP 3 회복');
  // 테스트 전용 보유 스킬은 저장하지 않음
  RU.setMode('test',{allSkills:true});const g=ST.defaults();ST.chooseClass(g,'tao');check(ST.owned(g).length===4&&g.owned.length===1,'테스트 화면 전체 스킬 보유는 저장에 쓰지 않음');RU.setMode('live');check(ST.owned(g).length===1,'일반 플레이에서는 테스트 스킬 지급 없음')}
 

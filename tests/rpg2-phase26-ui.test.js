@@ -32,6 +32,7 @@ async function use(p,id,ok,o){o=o||{};await p.waitForSelector(`button.r2-use[dat
 async function defend(p,pos,o){o=o||{};await p.waitForSelector('.r2-def',{timeout:30000});if(o.shotGauge)await o.shotGauge();
  return p.evaluate(pos=>{const S=window.__r2def;const t=S.t0+pos/(S.g.cps*2)*1000;const r=S.press(t);S.onTest();return {r,half:S.g.half}},pos)}
 const center=0.5;
+async function liveSettle(p,pos){await p.waitForFunction(()=>{const B=window.__r2battle.B;return ['win','lose'].includes(B.phase)||(document.querySelector('.r2-def')&&window.__r2def&&!window.__r2def.result)},null,{timeout:30000});if(await p.evaluate(()=>window.__r2battle.B.phase==='monster'))await defend(p,pos);await ready(p)}
 const W=p=>p.evaluate(()=>BPX.nar()?640:960);
 async function clickMon(p,i){const w=await W(p);const box=await p.evaluate(i=>{const M=__r2battle.ui.MO[i];const r=document.getElementById('r2cv').getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height,mx:M.MX}},i);
  await p.mouse.click(box.x+box.mx/w*box.w,box.y+box.h*.6)}
@@ -53,19 +54,18 @@ const after=(p,k,ms)=>p.waitForFunction(k=>window[k],k,{timeout:20000}).then(()=
  await p.click('.r2-sk[data-s="mage_meteor"]',{force:true});check(!(await p.$('.r2-sk.on[data-s="mage_meteor"]')),'잠긴 스킬은 눌러도 장착 안 됨');
  check(await p.evaluate(()=>{const d=BP2.STORE.load(localStorage);return BP2.STORE.setSkills(d,['mage_missile','mage_meteor']).why}) ==='locked','저장 단계에서도 미보유 스킬 장착 거부');
  await p.click('#r2ok');await p.waitForSelector('.r2-king');
- const kt=await p.textContent('.r2-kinfo');check(/HP 45 \/ 45/.test(kt)&&/MP 미정/.test(kt),'왕국: HP 45/45 · MP 미정');
+ const kt=await p.textContent('.r2-kinfo');check(/HP 45 \/ 45/.test(kt)&&/MP 50 \/ 50/.test(kt),'왕국: HP 45/45 · MP 50/50');
  await fight(p,['slime','goblin']);await p.waitForTimeout(150);
  const bar=await p.$$eval('.r2-skbar > *',a=>a.map(x=>x.className+'|'+x.textContent));
  check(bar.length===4&&/r2-use c-sub/.test(bar[0])&&bar.slice(1).every(x=>/locked/.test(x)&&/미획득/.test(x)),'전투 스킬 칸: 보조 + 잠긴 3칸');
  check(/MP 0/.test(bar[0]),'보조 스킬 MP 0 표시');
- const ps=await p.textContent('#r2pstat');check(/마법사/.test(ps)&&/테스트/.test(ps)&&/Lv 1/.test(ps)&&/45 \/ 45/.test(ps)&&/미정/.test(ps),'플레이어 영역: 직업·이름·레벨·HP·MP(미정)');
- const pend=await p.textContent('#r2pend');check(/#1 #2 #4 #5/.test(pend),'미정 규칙 표시 #1 #2 #4 #5: '+pend.slice(0,50));
+ const ps=await p.textContent('#r2pstat');check(/마법사/.test(ps)&&/테스트/.test(ps)&&/Lv 1/.test(ps)&&/45 \/ 45/.test(ps)&&/50 \/ 50/.test(ps),'플레이어 영역: 직업·이름·레벨·HP·MP');
+ const pend=await p.textContent('#r2pend');check(!/#(?:1|2|4|5)(?!\d)/.test(pend),'운영 MP·방어 설정 미정 표시 없음');
  await shot(p,'06-skill-locked-live');
- await use(p,'mage_missile',true);await ready(p);
- check(!(await p.$('.r2-def')),'운영: 방어 게이지 값 미정 → 게이지 없이 진행');
- const ml=await p.evaluate(()=>__r2battle.B.log.find(l=>l.t==='mon'));check(ml&&ml.tier==='fail'&&ml.attackers===2&&ml.dmg===ml.sum&&ml.pending.join()==='4,5','운영: 두 마리 동시 공격 1번, 피해 100%');
+ await use(p,'mage_missile',true);await p.waitForSelector('.r2-def');check(await p.$('.r2-defbtn'),'운영: 타이밍 방어 게이지 활성화');await defend(p,0);await ready(p);
+ const ml=await p.evaluate(()=>__r2battle.B.log.find(l=>l.t==='mon'));check(ml&&ml.tier==='fail'&&ml.attackers===2&&ml.dmg===ml.sum&&!ml.pending.includes(4)&&!ml.pending.includes(5),'운영: 두 마리 동시 공격 1번, 피해 100%');
  // 승리까지 → HP 10% 회복
- let endHp=45;for(let t=0;t<30;t++){const st=await p.evaluate(()=>{const B=window.__r2battle&&window.__r2battle.B;if(B&&B.phase==='player')B.player.hp=Math.max(B.player.hp,20);return B&&{ph:B.phase,hp:B.player.hp}});if(!st||st.ph==='win'||st.ph==='lose')break;endHp=st.hp;await use(p,'mage_missile',true);await ready(p)}
+ let endHp=45;for(let t=0;t<30;t++){const st=await p.evaluate(()=>{const B=window.__r2battle&&window.__r2battle.B;if(B&&B.phase==='player')B.player.hp=Math.max(B.player.hp,20);return B&&{ph:B.phase,hp:B.player.hp}});if(!st||st.ph==='win'||st.ph==='lose')break;endHp=st.hp;await use(p,'mage_missile',true);await liveSettle(p,.5)}
  await p.waitForFunction(()=>window.__r2end==='win',null,{timeout:30000});let g=await G(p);
  check(g.hp===Math.min(45,endHp+5)&&Object.keys(g.rec).length===1,`승리 후 HP 10% 회복 (${endHp} → ${g.hp})`);
  check(await p.evaluate(()=>localStorage.getItem('brainpark-v2'))===OLD,'기존 brainpark-v2 그대로');

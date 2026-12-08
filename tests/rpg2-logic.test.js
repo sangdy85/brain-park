@@ -62,7 +62,7 @@ const T=(n)=>mk(n).map(m=>({uid:m.uid}));
  const B=BT.createBattle({rng:RNG.fixed([.5]),player:{cls:'sword',hp:50,maxHp:50,weaponAtk:0},skills:['sword_x'],monsters:[{uid:'a',id:'slime',hp:12,maxHp:12}]});
  const r1=B.playerAttack('sword_x','success','a');check(r1.hits[0].dmg===5&&B.mons[0].hp===7,'연속 베기 5 → 체력 12→7');
  check(B.playerAttack('sword_x','success','a')===null,'플레이어 턴은 한 번만');check(B.phase==='monster','공격 뒤 몬스터 턴');
- const m1=B.monsterTurn();check(m1.acts[0].atk===3&&m1.dmg===3&&B.player.hp===47,'슬라임 공격력 3만큼 피해 (방어 실패 100%)');check(m1.pending.includes(4)&&m1.pending.includes(5),'[P26] 게이지 값 미정(4·5) → 방어 없이 100% 표시');
+ const m1=B.monsterTurn();check(m1.acts[0].atk===3&&m1.dmg===3&&B.player.hp===47,'슬라임 공격력 3만큼 피해 (방어 실패 100%)');check(!m1.pending.includes(4)&&!m1.pending.includes(5),'[P26.1] 운영 게이지 설정 존재, 방어 실패 100%');
  B.playerAttack('sword_x','success','a');B.monsterTurn();const r3=B.playerAttack('sword_x','success','a');check(B.mons[0].hp===0&&B.mons[0].dead&&r3.killed[0]==='a'&&B.phase==='win','체력 0 → 처치 → 승리')}
 {const B=BT.createBattle({rng:RNG.fixed([.9]),player:{cls:'sword',hp:4,maxHp:50,weaponAtk:0},skills:['sword_slash'],monsters:[{uid:'a',id:'goblinKing',hp:50}]});
  const r=B.playerAttack('sword_slash','fail','a');check(r.outcome==='fail'&&r.hits.length===0&&B.mons[0].hp===50,'공격 실패 → 피해 없음');
@@ -235,6 +235,6 @@ const wrong=p=>({memory:()=>(p.a+1)%p.q.cards.length,numseq:()=>p.a.map((d,i)=>i
  mem['brainpark-rpg2-v1']='{깨진';check(ST.load(ls).v===1&&mem['brainpark-v2']===old,'깨진 새 저장은 기본값, 기존 저장 그대로')}
 
 /* ---------- 미확정 19개 목록 ---------- */
-check(D.PENDING.length===19&&D.PENDING.every(([n,,k],i)=>n===i+1&&k in RU.UNDECIDED&&RU.UNDECIDED[k]===null),'[P26] 미확정 19개(지시서 23)는 운영 설정에서 모두 null (임의 확정 없음)');
+check(D.PENDING.length===19&&D.PENDING.every(([n,,k],i)=>n===i+1&&k in RU.cfg().u)&&Object.values(RU.cfg().u).filter(v=>v===null).length===14,'[P26.1] 미정 번호 유지, 활성화 5개·나머지 14개 null');
 
 done('rpg2-logic');
