@@ -253,3 +253,32 @@
 .cs-btn.lit{opacity:1;filter:none;transform:scale(1.08);box-shadow:0 0 0 6px #fff,0 0 24px 8px var(--c)}
 .cs-btn.hit{animation:cshit .25s}
 @keyframes cshit{50%{opacity:1;filter:none;transform:scale(.94)}}
+/* Phase 27.5-4 물리 게임 공통: 게임 좌표는 SVG viewBox 고정, 화면에 맞춰 늘고 줄어든다 */
+.ph{height:100%;grid-template-rows:minmax(0,1fr) auto auto;align-content:stretch}
+.ph-stage{position:relative;width:100%;height:100%;min-height:180px;border:3px solid var(--ink);border-radius:16px;overflow:hidden;background:#eaf7ff}
+.ph-svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.ph-ctl{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
+.ph-btn{min-width:52px;min-height:48px;font-size:22px;border:3px solid var(--ink);border-radius:14px;background:#fff;box-shadow:0 3px 0 var(--ink)}
+.ph-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.ph-deg{min-width:3.2em;font-size:28px;text-align:center;font-variant-numeric:tabular-nums}
+.ph-fire{min-height:52px;font-size:22px;padding:6px 22px}
+.ph-fire:disabled{opacity:.5}
+/* 각도 조절 */
+.ph-guide{fill:none;stroke:#2b2140;stroke-width:4;stroke-dasharray:2 12;stroke-linecap:round;opacity:.7}
+.ph-guide.dir{stroke-dasharray:none;stroke-width:6;opacity:.55}
+.ph-trail{fill:none;stroke:#ff7a2f;stroke-width:4;stroke-dasharray:14 8;opacity:.9}
+.ph-trail.old{stroke:#7a6f8f;opacity:.35}
+.ph-obs{fill:#9b7b5b;stroke:#2b2140;stroke-width:4}.ph-obs.ledge{fill:#8a8fa3}
+.ph-obs.hit{animation:phshake .3s}
+.ph-tgt{transition:opacity .3s}.ph-tgt.done{opacity:.28}
+.ph-barrel{transition:transform .06s}.ph-barrel.recoil>rect{animation:phrecoil .25s}
+.ph-smoke{fill:#d8d2e6;animation:phpuff .7s ease-out forwards}
+.ph-pop{fill:none;stroke:#ffcf4a;stroke-width:8;animation:phpop .7s ease-out forwards}
+.ph-spark{fill:#ff7a2f;animation:phpuff .5s ease-out forwards}
+.ph-dust{fill:#b49a74;animation:phpuff .5s ease-out forwards}
+@keyframes phrecoil{30%{transform:translateX(-12px)}}
+@keyframes phpuff{to{r:34px;opacity:0}}
+@keyframes phpop{to{r:70px;opacity:0}}
+@keyframes phshake{25%{transform:translateX(4px)}75%{transform:translateX(-4px)}}
+.m2-area.locked .ph-svg{cursor:default}
+@media(prefers-reduced-motion:reduce){.ph-smoke,.ph-pop,.ph-spark,.ph-dust,.ph-barrel.recoil>rect,.ph-obs.hit{animation-duration:.01s}}

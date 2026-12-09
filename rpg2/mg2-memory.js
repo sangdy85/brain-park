@@ -59,13 +59,16 @@ const IM_BASE={6:5,7:4.5,8:4,9:3.5,10:3};   // 기본 기억 시간(초)
 const IM_T={grid:[4,5,5,6],rounds:[1,2,3,3],adj:[-1,0,1,2],lives:2};
 function instantParams(A,T){const i=TI[T];return {grid:IM_T.grid[i],rounds:IM_T.rounds[i],counts:IM_N[A][i].slice(),memSec:IM_BASE[A]+IM_T.adj[i],baseSec:IM_BASE[A],adjSec:IM_T.adj[i],lives:IM_T.lives}}
 /* 숫자 배치: 칸 번호(0 ~ grid²-1) 목록, k번째가 숫자 k+1 의 자리. 라운드마다 [처음, 재도전용] 두 판 */
+const RETRY_TRIES=64;   // 재도전 판(처음 판과 달라야 함)을 뽑는 최대 시도 횟수
 const imLayout=(n,g,r)=>shuffle(r,Array.from({length:g*g},(_,i)=>i)).slice(0,n);
 function genInstant(cf,r){const P=cf.params;if(P.counts.length!==P.rounds)return null;
  // 재도전 판은 처음 판과 다른 자리 (같은 판이 다시 나오지 않게)
- const rounds=P.counts.map(n=>{const a=imLayout(n,P.grid,r);let b;do{b=imLayout(n,P.grid,r)}while(b.join()===a.join());return [a,b]});
+ // 비정상 난수(고정값·반복값)에도 멈추지 않게 시도 횟수 상한. 상한에 닿으면 처음 판의 칸을 한 칸씩 민 판(결정적, 모든 숫자 자리가 달라짐)
+ const rounds=P.counts.map(n=>{const a=imLayout(n,P.grid,r);let b=null;for(let t=0;t<RETRY_TRIES;t++){const c=imLayout(n,P.grid,r);if(c.join()!==a.join()){b=c;break}}
+  if(!b)b=a.map(c=>(c+1)%(P.grid*P.grid));return [a,b]});
  return {q:{grid:P.grid,counts:P.counts,rounds,memMs:P.memSec*1000},a:null,sig:'im|'+rounds.map(x=>x[0].join('.')).join('/')}}
 function validInstant(p){const P=p.cfg.params,q=p.q;if(q.rounds.length!==P.rounds)return false;
- return q.rounds.every((pair,k)=>pair.every(l=>l.length===P.counts[k]&&new Set(l).size===l.length&&l.every(c=>c>=0&&c<P.grid*P.grid)))}
+ return q.rounds.every((pair,k)=>pair[0].join()!==pair[1].join()&&pair.every(l=>l.length===P.counts[k]&&new Set(l).size===l.length&&l.every(c=>c>=0&&c<P.grid*P.grid)))}
 /* 라운드 k(0부터)의 배치: 그 라운드에서 재도전했으면 두 번째 판 */
 const imLayoutFor=(q,k,retried)=>q.rounds[k][retried?1:0];
 /* 판정: 누른 칸 순서가 1 → N 의 자리와 같은가 */
@@ -89,12 +92,15 @@ function genColorseq(cf,r){const P=cf.params,k=P.colors;if(P.lens.length!==P.rou
  const base=csSeq(P.lens[0],k,r),add=P.lens.slice(1).map(()=>int(r,0,k-1));
  // 재도전 순서: 그 라운드의 원래 순서와 다른 새 순서 (같은 길이)
  const orig=P.lens.map((n,j)=>{let s2=base.slice();for(let i=1;i<=j;i++)s2=s2.concat([add[i-1]]);return s2.join()});
- const retry=P.lens.map((n,j)=>{let s2;do{s2=csSeq(n,k,r)}while(s2.join()===orig[j]);return s2});
+ // 시도 횟수 상한. 상한에 닿으면 원래 순서의 마지막 색을 다음 색으로 바꾼 순서(결정적, 길이 같음, 원래와 다름)
+ const retry=P.lens.map((n,j)=>{for(let t=0;t<RETRY_TRIES;t++){const s2=csSeq(n,k,r);if(s2.join()!==orig[j])return s2}
+  const s2=orig[j].split(',').map(Number);s2[n-1]=(s2[n-1]+1)%k;return s2});
  return {q:{colors:k,onMs:P.onMs,gapMs:P.gapMs,lens:P.lens,base,add,retry},a:null,sig:'cs|'+base.join('')+'|'+add.join('')}}
 /* 라운드 k(0부터)의 순서. retryRound: 재도전한 라운드(없으면 -1). 재도전한 라운드부터는 새 순서에 이어 붙인다 */
 function csSeqFor(q,k,retryRound){let s=q.base.slice();for(let j=0;j<=k;j++){if(j>0)s=s.concat([q.add[j-1]]);if(retryRound===j)s=q.retry[j].slice()}return s}
 function validColorseq(p){const P=p.cfg.params,q=p.q;if(q.base.length!==P.lens[0]||q.add.length!==P.rounds-1||q.retry.length!==P.rounds)return false;
  if(![...q.base,...q.add,...q.retry.flat()].every(c=>c>=0&&c<P.colors))return false;
+ for(let k=0;k<P.rounds;k++)if(q.retry[k].join()===csSeqFor(q,k,-1).join())return false;
  for(let k=0;k<P.rounds;k++)for(const rr of [-1,...Array.from({length:k+1},(_,j)=>j)])if(csSeqFor(q,k,rr).length!==P.lens[k])return false;return true}
 /* 점등 일정: i번째 점등 시작 = LEAD + i × (점등 + 소등). 전체 길이 = 기억 단계 길이 */
 const csSchedule=(q,len)=>Array.from({length:len},(_,i)=>({at:CS_LEAD+i*(q.onMs+q.gapMs),on:q.onMs}));

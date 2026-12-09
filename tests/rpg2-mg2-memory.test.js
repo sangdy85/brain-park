@@ -109,5 +109,17 @@ function sess(id,a,t,seed,extra){const o=M.prepare(id,a,t,{rng:RNG.seeded(seed||
  check(e1&&e1.stage==='rules'&&!('mg2:colorsequence' in h2)&&h2.__mg2.last==='mg2:pattern','규칙 조회 실패: 오류(stage=rules), 출제 이력·직전 게임 그대로');
  const g=m.gen;m.gen=()=>null;let e2=null;const h3={};try{M.prepare('mg2:colorsequence',8,'sub',{hist:h3})}catch(e){e2=e}m.gen=g;
  check(e2&&e2.stage==='problem'&&!Object.keys(h3).length,'문제 생성 실패: 오류(stage=problem), 이력 그대로')}
+/* ---------- [경계] 비정상 난수: 고정값·반복값에서도 멈추지 않고, 재도전 판은 처음 판과 다르다 (Phase 27.5-4 보완) ---------- */
+{const mk={zero:()=>()=>0,max:()=>()=>0.9999999999,half:()=>()=>0.5,rep2:()=>{let i=0;return ()=>[0.1,0.7][i++%2]},rep3:()=>{let i=0;return ()=>[0.2,0.5,0.8][i++%3]}};
+ for(const id of ['mg2:instantmemory','mg2:colorsequence']){const bad=[];let slow=0;
+  for(const [nm,f] of Object.entries(mk))for(const a of A)for(const t of T){const cf=M.config(id,a,t),t0=Date.now(),p=MM.MODS[id].gen(cf,f());if(Date.now()-t0>100)slow++;
+   if(!p){bad.push(`${nm}/${a}/${t}:null`);continue}p.cfg=cf;if(!MM.MODS[id].valid(p))bad.push(`${nm}/${a}/${t}:invalid`);
+   const diff=id==='mg2:instantmemory'?p.q.rounds.every(([x,y])=>J(x)!==J(y)):p.q.retry.every((r2,k)=>J(r2)!==J(MM.csSeqFor(p.q,k,-1)));if(!diff)bad.push(`${nm}/${a}/${t}:same`);
+   // 확정 난이도 그대로: 라운드별 개수·길이
+   const lens=id==='mg2:instantmemory'?p.q.rounds.map(x=>x[1].length):p.q.retry.map(x=>x.length),want=id==='mg2:instantmemory'?cf.params.counts:cf.params.lens;if(J(lens)!==J(want))bad.push(`${nm}/${a}/${t}:len`)}
+  check(!bad.length&&!slow,`${id} 고정·반복 난수 5종 × 20조합: 무한 반복 없음, 재도전 판 다름, 확정 개수 그대로 ${bad.slice(0,3).join(' ')}`)}
+ // 검증 함수도 같은 판을 거른다
+ {const cf=M.config('mg2:instantmemory',8,'main'),p=MM.MODS['mg2:instantmemory'].gen(cf,RNG.seeded(3));p.cfg=cf;p.q.rounds[0][1]=p.q.rounds[0][0].slice();check(!MM.MODS['mg2:instantmemory'].valid(p),'순간기억력 검증: 재도전 판이 처음 판과 같으면 무효')}
+ {const cf=M.config('mg2:colorsequence',8,'main'),p=MM.MODS['mg2:colorsequence'].gen(cf,RNG.seeded(3));p.cfg=cf;p.q.retry[0]=MM.csSeqFor(p.q,0,-1);check(!MM.MODS['mg2:colorsequence'].valid(p),'색깔 누르기 검증: 재도전 순서가 원래 순서와 같으면 무효')}}
 console.log(`  [생성기] ${gen}개`);
 done('rpg2-mg2-memory');
