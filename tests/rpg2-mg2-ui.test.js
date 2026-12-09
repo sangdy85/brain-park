@@ -12,25 +12,26 @@ async function setupMage(p){await p.evaluate(()=>{window.__r2auto=false});await 
  await grantAll(p);await p.waitForSelector('.r2-sk:not(.locked)[data-s="mage_meteor"]');for(const s of ['mage_fireball','mage_bigfire','mage_meteor'])await p.click(`.r2-sk[data-s="${s}"]`);
  await p.click('#r2ok');await p.waitForSelector('.r2-king')}
 /* 테스트 전용 가짜 게임 (15종이 아니다. 공통 화면·생명주기 연결만 검사) */
-const FIXTURES=p=>p.evaluate(()=>{const M=BP2.MG2;M.clearFixtures();window.__fx={keys:0,moves:0,taps:0};
+const FIXTURES=p=>p.evaluate(()=>{const M=BP2.MG2;M.clearFixtures();window.__fx={keys:0,moves:0,taps:0};const base={gen:()=>({q:{},a:null,sig:null}),rules:()=>Object.assign({},window.__fxRules||{})};
  // 1) 정답 고르고 제출 버튼으로 내는 게임 (보조 10초·주 20초·강화 30초·필살기 45초)
- const quiz={how:'정답 버튼을 고른 뒤 제출해요. (테스트 게임)',help:'테스트용 도움말입니다.',
+ const quiz={...base,how:'정답 버튼을 고른 뒤 제출해요. (테스트 게임)',help:'테스트용 도움말입니다.',
   view(c){let pick=null;c.area.innerHTML='<div class="fx"><button class="go alt" data-fx="ok">정답</button><button class="go alt" data-fx="no">오답</button></div>';
    c.scope.on(c.area,'click',e=>{const b=e.target.closest('[data-fx]');if(!b)return;pick=b.dataset.fx;c.setSubmit(true)});
    c.onSubmit(()=>{const r=c.S.submit(pick==='ok');c.hud();if(c.S.phase==='play')c.setSubmit(true)})}};
  M.registerFixture('test:quiz',{n:'테스트 퀴즈',time:[10,20,30,45]},quiz);M.registerFixture('test:quiz2',{n:'테스트 퀴즈 2',time:[10,20,30,45]},quiz);
  // 2) 자동 판정·무제한·생명 3·목표 3·드래그 영역·키보드 (숫자 1 = 정답, 0 = 오답)
- M.registerFixture('test:tap',{n:'테스트 누르기',time:[null,null,null,null]},{how:'초록 버튼을 3번 누르면 성공, 빨간 버튼 3번이면 실패. (테스트 게임)',
+ M.registerFixture('test:tap',{n:'테스트 누르기',time:[null,null,null,null]},{...base,how:'초록 버튼을 3번 누르면 성공, 빨간 버튼 3번이면 실패. (테스트 게임)',
   view(c){c.area.dataset.drag='1';c.area.innerHTML='<div class="fx"><button class="go" data-fx="ok" style="background:#9be7a8">초록 +1</button><button class="go" data-fx="no" style="background:#ffb3b3">빨강</button><div class="fx-pad" style="width:220px;height:140px;border:3px solid #2b2140;border-radius:14px;background:#e9f6ff;display:grid;place-items:center">드래그 영역</div></div>';
    c.scope.on(c.area,'click',e=>{const b=e.target.closest('[data-fx]');if(!b)return;__fx.taps++;b.dataset.fx==='ok'?c.S.answerCorrect():c.S.answerWrong();c.hud()});
    c.scope.on(c.area,'pointermove',()=>{__fx.moves++});
    c.scope.on(document,'keydown',e=>{__fx.keys++;if(e.key==='1'){c.S.answerCorrect();c.hud()}if(e.key==='0'){c.S.answerWrong();c.hud()}})}});
  // 3) 기억 단계 + 라운드 2
- M.registerFixture('test:mem',{n:'테스트 기억',time:[15,15,15,15]},{how:'숫자를 외운 뒤 다음을 누르세요. (테스트 게임)',
+ M.registerFixture('test:mem',{n:'테스트 기억',time:[15,15,15,15]},{...base,how:'숫자를 외운 뒤 다음을 누르세요. (테스트 게임)',
   view(c){const draw=()=>{c.area.innerHTML=c.S.phase==='memorize'?'<b class="fx-mem jua" style="font-size:48px">7 3 9</b>':'<button class="go" data-fx="next">라운드 완료</button>'};draw();c.onPhase=draw;
    c.scope.on(c.area,'click',e=>{if(e.target.closest('[data-fx="next"]')){c.S.roundClear();c.hud()}})}});
  return true});
-const RULES=(p,r)=>p.evaluate(r=>{window.__r2mg2rules=r},r);
+// 실행 규칙은 게임 모듈의 rules() 로 (Phase 27.5-2: 화면 코드는 테스트 전역 변수를 읽지 않는다). 가짜 게임 모듈만 테스트 값 __fxRules 를 돌려준다
+const RULES=(p,r)=>p.evaluate(r=>{window.__fxRules=r},r);
 const POOL=(p,a)=>p.evaluate(a=>{window.__r2mg2pool=a},a);
 async function toBattle(p){await p.evaluate(()=>BP2.UI.battle(['goblinKing','golem'],'t'+Date.now(),res=>{window.__r2end=res;BPX.go(BP2.UI.kingdom)}));await p.waitForSelector('button.r2-use:not([disabled])',{timeout:30000})}
 const atks=p=>p.evaluate(()=>__r2battle.B.log.filter(l=>l.t==='atk'));

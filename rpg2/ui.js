@@ -176,8 +176,8 @@ function exploreHunt(){load();const m=G.hunt;if(!m||m.mode!=='explore'){go(kingd
 /* 신규 미니게임 출제 (Phase 27.5-1): 운영은 MG2.liveEnabled() 가 false 라서 항상 null → 기존 8종.
    테스트 화면(#bptest)에서만 root.__r2mg2pool(테스트 게임 목록)로 출제해 본다 */
 function mg2Pick(){if(!MG2)return null;
- if(TEST&&Array.isArray(root.__r2mg2pool))return MG2.pick({hist:G.hist,pool:root.__r2mg2pool});
- return MG2.liveEnabled()?MG2.pick({hist:G.hist}):null}
+ if(TEST&&Array.isArray(root.__r2mg2pool))return MG2.pick({hist:G.hist,pool:root.__r2mg2pool,commit:false});
+ return MG2.liveEnabled()?MG2.pick({hist:G.hist,commit:false}):null}
 const battleStatus=B=>({player:{hp:B.player.hp,maxHp:B.player.maxHp,mp:B.player.mp,maxMp:B.player.maxMp},mons:B.mons.map(m=>({n:m.n,lv:m.lv,hp:m.hp,maxHp:m.maxHp,dead:m.dead,target:m.uid===B.target}))});
 function battle(ids,key,onEnd,preset){go(()=>battleScreen(ids,key,onEnd,preset))}
 const bar=(cls,v,m)=>`<div class="r2-bar ${cls}"><i style="width:${m?Math.max(0,Math.min(100,v/m*100)):0}%"></i></div>`;
@@ -219,9 +219,13 @@ function battleScreen(ids,key,onEnd,preset){load();const cfg=C();
   const st=B.begin(id);if(!st||!st.ok){if(st&&st.why==='mana'){msg(`MP가 부족해요 (${s.n}: MP ${st.cost} 필요)`);say('MP가 부족해요')}return}
   lock(true);sfx('tap');setState('미니게임 중');
   // Phase 27.5-1: 신규 미니게임(mg2)은 운영에서 꺼져 있다 (15종 미구현). 테스트(#bptest)에서만 __r2mg2pool 로 공통 화면 연결을 검사한다
+  // 게임 선택 → 난이도 → 문제 생성·검증 → 실행 규칙 → 게임 화면 → 결과 1번 전달. 생성 실패면 스킬 사용을 되돌린다 (MP·이력 그대로)
   const id2=mg2Pick();let mg;
-  if(id2){const cf2=MG2.config(id2,age(),s.cat);save();msg(`${s.n}! ${MG2.get(id2).n}을(를) 풀어요`);
-   const out=await BP2.MG2UI.play(view().querySelector('.r2-mghost'),{id:id2,cfg:cf2,skill:s,rules:(root.__r2mg2rules||{}),status:()=>battleStatus(B),autoStart:TEST&&root.__r2auto,fast:TEST&&!root.__r2slow});
+  if(id2){let cf2,p2,rules2;try{cf2=MG2.config(id2,age(),s.cat);p2=MG2.makeProblem(id2,cf2,{hist:G.hist});rules2=MG2.rulesOf(id2,cf2,p2)}
+   catch(err){B.cancelBegin();msg('문제를 만들지 못했어요. 다시 골라 주세요.');lock(false);setState('내 차례');return}
+   MG2.markPicked(G.hist,id2);save();msg(`${s.n}! ${MG2.get(id2).n}을(를) 풀어요`);
+   const out=await BP2.MG2UI.play(view().querySelector('.r2-mghost'),{id:id2,cfg:cf2,problem:p2,rules:rules2,skill:s,sfx,status:()=>battleStatus(B),
+    inert:[view().querySelector('.r2-skbar'),view().querySelector('#r2pstat'),cv],autoStart:TEST&&root.__r2auto,fast:TEST&&!root.__r2slow});
    mg=out.battle}
   else{let p;try{p=MG.makeProblem(st.game,age(),{hist:G.hist})}catch(err){B.cancelBegin();msg('문제를 만들지 못했어요. 다시 골라 주세요.');lock(false);setState('내 차례');return}save();
    msg(`${s.n}! ${D.GAMES[st.game].n}을(를) 풀어요`);
