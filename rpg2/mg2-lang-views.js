@@ -10,7 +10,8 @@ const testLog=(ctx,t,x)=>{if(root.__R2TEST&&root.__m2){(root.__m2.vlog=root.__m2
 const nowMs=()=>(root.performance&&performance.now)?performance.now():Date.now();
 const COMBO=[3,5,10];   // 콤보 연출 (시각 기록만, 점수·공격 보너스 없음)
 const comboText=n=>COMBO.includes(n)||(n>10&&n%10===0)?`${n} 콤보!`:'';
-function pop(el,txt,cls){if(!el)return;const s=document.createElement('span');s.className='lg-pop '+(cls||'');s.textContent=txt;el.appendChild(s);setTimeout(()=>s.remove(),900)}
+/* 떠오르는 글자. Phase 27.5-6: 지우는 타이머도 게임 자원 묶음(scope)에 등록한다 (결과·화면 이탈 때 함께 정리. 남은 글자는 창과 함께 지워진다) */
+function pop(sc,el,txt,cls){if(!el)return;const s=document.createElement('span');s.className='lg-pop '+(cls||'');s.textContent=txt;el.appendChild(s);if(sc&&sc.timeout)sc.timeout(()=>s.remove(),900)}
 
 /* =================== 08. 스트룹 테스트 =================== */
 function viewStroop(ctx){const p=ctx.problem,q=p.q,S=ctx.S,P=p.cfg.params,K=q.colors,C=L.SP_COLORS.slice(0,K);
@@ -27,7 +28,7 @@ function viewStroop(ctx){const p=ctx.problem,q=p.q,S=ctx.S,P=p.cfg.params,K=q.co
   if(ok){combo++;maxCombo=Math.max(maxCombo,combo);S.answerCorrect(P.right)}
   else{combo=0;S.answerWrong();if(S.phase==='play'){S.score=L.stroopScore(before,false)}}
   testLog(ctx,'ans',{idx,c,ink:t.ink,word:t.word,ok,score:S.score});ctx.sfx(ok?'ok':'bad');
-  pop(card,ok?`+${P.right}`:`${P.wrong}`,ok?'good':'bad');card.classList.remove('good','bad');void card.offsetWidth;card.classList.add(ok?'good':'bad');
+  pop(ctx.scope,card,ok?`+${P.right}`:`${P.wrong}`,ok?'good':'bad');card.classList.remove('good','bad');void card.offsetWidth;card.classList.add(ok?'good':'bad');
   const ct=ok?comboText(combo):'';if(ct){cmb.textContent=ct;cmb.classList.remove('on');void cmb.offsetWidth;cmb.classList.add('on')}
   ctx.hud();if(S.phase!=='play')return;
   idx++;lockUntil=nowMs()+P.lockMs;draw();msg.textContent=`맞힌 문제 ${S.correct} · 틀린 문제 ${S.wrong}`}   // 맞히든 틀리든 바로 다음 문제
@@ -63,8 +64,8 @@ function viewAnagram(ctx){const p=ctx.problem,q=p.q,S=ctx.S,P=p.cfg.params;let k
  function judge(){const w=W(),ids=sel.slice(),ok=M.implOf('mg2:anagram').check(p,k,ids);testLog(ctx,'judge',{k,ids,ok,word:ids.map(id=>w.tiles.find(t=>t.id===id).s).join('')});
   if(ok){locked=true;combo++;const add0=S.added;const r=S.answerCorrect();ctx.hud();ctx.sfx('ok');
    slots.classList.add('win');mean.innerHTML=`<b class="jua">${esc(w.w)}</b> · ${esc(w.hint)}`;
-   const plus=S.added-add0;if(plus>0)pop(slots,`+${plus/1000}초`,'time');testLog(ctx,'correct',{k,plus,added:S.added,r,combo});
-   if(combo>=2)pop(slots,`${combo}연속!`,'good');
+   const plus=S.added-add0;if(plus>0)pop(ctx.scope,slots,`+${plus/1000}초`,'time');testLog(ctx,'correct',{k,plus,added:S.added,r,combo});
+   if(combo>=2)pop(ctx.scope,slots,`${combo}연속!`,'good');
    if(r!=='ok')return;                                                     // 마지막 낱말 → 성공 (세션이 결과 전달)
    ctx.scope.timeout(()=>{if(ended)return;k++;sel=[];locked=false;slots.classList.remove('win');mean.textContent='';drawHint();draw()},P.revealMs);draw();return}
   combo=0;locked=true;const r=S.answerWrong();ctx.hud();ctx.sfx('bad');slots.classList.add('nope');testLog(ctx,'wrong',{k,r,lives:S.lives});
