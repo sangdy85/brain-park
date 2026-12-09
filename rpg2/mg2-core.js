@@ -81,9 +81,11 @@ function markPicked(hist,id){if(!get(id))return false;histOf(hist).last=id;retur
    ④ 필수 함수(gen·valid·check·rules) 있음. 테스트 게임(test:)은 후보에 들어가지 않는다. 이번 단계: LIVE.enabled=false */
 const LIVE=Object.freeze({enabled:false});
 const NEED=['gen','valid','check','rules'];
-function readiness(){const missing=[],invalid=[];
+/* Phase 27.5-3: 실제 화면(view)도 있어야 준비 완료. 화면은 브라우저에서만 붙으므로 Node 에서는 view 없음으로 나온다 (opt.ignoreView 로 로직만 검사) */
+function readiness(opt){opt=opt||{};const missing=[],invalid=[];
  for(const id of ids()){const m=impl.get(id);if(!m){missing.push(id);continue}
   const why=[];NEED.forEach(f=>{if(!(typeof m[f]==='function'||(f==='rules'&&m.rules&&typeof m.rules==='object')))why.push(f)});
+  if(!opt.ignoreView&&typeof m.view!=='function')why.push('view');
   if(typeof m.params!=='function')why.push('params');else for(const a of AGES)for(const t of TIERS){let v=null;try{v=m.params(a,t)}catch(e){}if(v==null){why.push('params '+a+t);break}}
   if(why.length)invalid.push({id,why})}
  return {ready:!missing.length&&!invalid.length,implemented:ids().length-missing.length,missing,invalid}}
@@ -96,19 +98,31 @@ function rulesOf(id,cf,p){const m=implOf(id);if(!m||m.rules==null)return {};retu
    rules (게임이 쓰는 것만): memorizeMs, lives, attempts, rounds, goal, autoGoal(목표 점수 도달 시 성공), submit:'auto'|'button'
    결과: 'success' | 'fail' | 'timeout' | 'giveup' — onResult 는 정확히 한 번.
    재도전(생명·기회 소모)·라운드 진행은 풀이 제한 시간을 되돌리지 않는다. 시간 추가는 addTime() 으로만. */
-function createSession(id,cf,o){o=o||{};const now=o.now||(()=>Date.now());const R=Object.assign({memorizeMs:0,lives:null,attempts:null,rounds:1,goal:null,autoGoal:true,submit:'auto'},o.rules||{});
+function createSession(id,cf,o){o=o||{};const now=o.now||(()=>Date.now());const R=Object.assign({memorizeMs:0,memorizeEach:false,retryMemorize:false,lives:null,attempts:null,rounds:1,goal:null,autoGoal:true,submit:'auto'},o.rules||{});
  const limitMs=cf&&cf.timeSec!=null?cf.timeSec*1000:null;
+ /* 테스트 전용 시간 배율 (o.timeScale, 화면 테스트에서만). 난이도 값(memMsConfig)은 그대로 두고, 실제 기다리는 시간(memMs)만 줄인다 */
+ const scale=o.timeScale>0?o.timeScale:1;
  const S={id,cfg:cf,rules:R,phase:'intro',result:null,reason:null,
   lives:R.lives,attempts:R.attempts,round:1,rounds:R.rounds,score:0,goal:R.goal,
-  correct:0,wrong:0,added:0,t0:null,memEnd:null,deadline:null,playStart:null,endAt:null,events:[],onResult:o.onResult||null};
+  correct:0,wrong:0,added:0,t0:null,memEnd:null,memMs:0,memMsConfig:0,stage:0,retry:0,retries:0,deadline:null,playStart:null,endAt:null,events:[],onResult:o.onResult||null,onPhase:o.onPhase||null};
  const log=(t,x)=>{S.events.push(Object.assign({t,at:now()},x||{}))};
  const live=()=>S.phase!=='done';
- function enterPlay(){S.phase='play';S.playStart=now();S.deadline=limitMs!=null?S.playStart+limitMs:null;log('play')}
- S.start=()=>{if(S.phase!=='intro')return false;S.t0=now();if(R.memorizeMs>0){S.phase='memorize';S.memEnd=S.t0+R.memorizeMs;log('memorize')}else enterPlay();return true};
- /* 기억 단계를 먼저 끝내기 (다 외웠어요) */
- S.toPlay=()=>{if(S.phase!=='memorize')return false;enterPlay();return true};
+ const emit=()=>{if(S.onPhase)try{S.onPhase(S.phase,S)}catch(e){if(typeof console!=='undefined')console.warn(e)}};
+ let paused=null;   // 기억 단계 동안 멈춘 풀이 남은 시간 (제한 있는 게임만)
+ function enterPlay(){S.phase='play';const t=now();if(S.playStart==null)S.playStart=t;
+  if(paused!=null){S.deadline=t+paused;paused=null}else if(S.deadline==null&&limitMs!=null&&!S._limitStarted){S.deadline=t+limitMs;S._limitStarted=true}
+  log('play',{stage:S.stage});emit()}
+ /* 기억 단계 길이: 숫자 또는 함수 ({round, retry, stage}) → ms. 라운드·재도전마다 바뀔 수 있다 */
+ const memFor=()=>{const m=typeof R.memorizeMs==='function'?R.memorizeMs({round:S.round,retry:S.retry,stage:S.stage}):R.memorizeMs;return m>0?m:0};
+ /* 기억 단계 들어가기: stage 번호가 바뀐다 → 화면은 stage 로 이전 단계의 예약 타이머를 무시한다 */
+ function enterMemorize(){const ms=memFor();if(!(ms>0)){S.stage++;enterPlay();return}
+  if(S.phase==='play'&&S.deadline!=null){paused=Math.max(0,S.deadline-now());S.deadline=null}
+  S.stage++;S.phase='memorize';S.memMsConfig=ms;S.memMs=Math.round(ms*scale);S.memEnd=now()+S.memMs;log('memorize',{stage:S.stage,round:S.round,retry:S.retry,ms});emit()}
+ S.start=()=>{if(S.phase!=='intro')return false;S.t0=now();enterMemorize();return true};
+ /* 기억 단계를 먼저 끝내기 (다 외웠어요 / 순간기억력: 숫자 1 선택). 같은 단계에서 한 번만 */
+ S.toPlay=stage=>{if(S.phase!=='memorize')return false;if(stage!=null&&stage!==S.stage)return false;log('memEnd',{stage:S.stage,early:true});enterPlay();return true};
  /* 시간 진행: 화면 타이머가 부른다. 제한 없는 게임은 절대 시간 초과가 없다 */
- S.tick=()=>{if(S.phase==='memorize'&&now()>=S.memEnd)enterPlay();if(S.phase==='play'&&S.deadline!=null&&now()>=S.deadline)finish('timeout','time');return S.phase};
+ S.tick=()=>{if(S.phase==='memorize'&&now()>=S.memEnd){log('memEnd',{stage:S.stage});enterPlay()}if(S.phase==='play'&&S.deadline!=null&&now()>=S.deadline)finish('timeout','time');return S.phase};
  S.left=()=>S.phase==='play'&&S.deadline!=null?Math.max(0,S.deadline-now()):S.phase==='memorize'?Math.max(0,S.memEnd-now()):null;
  S.limitMs=()=>limitMs==null?null:limitMs+S.added;
  const playing=()=>{if(S.phase!=='play')return false;S.tick();return S.phase==='play'};
@@ -121,22 +135,26 @@ function createSession(id,cf,o){o=o||{};const now=o.now||(()=>Date.now());const 
  /* 오답: 생명 → 기회 순서로 줄이고, 0 이 되면 실패. 둘 다 없는 게임은 오답만 기록 */
  S.answerWrong=()=>{if(!playing())return null;S.wrong++;log('wrong');
   if(S.lives!=null){S.lives=Math.max(0,S.lives-1);if(S.lives===0){finish('fail','lives');return 'fail'}}
+  /* 기억력 게임: 같은 라운드를 새 기억 단계부터 다시 (생명은 그대로, 완료한 라운드 유지) */
+  if(R.retryMemorize){S.retry++;S.retries++;log('retry',{round:S.round,retry:S.retry});enterMemorize();return 'retry'}
   return 'ok'};
  /* 제출 한 번 (정답 확인이 필요한 게임): 기회를 쓰고, 맞으면 성공/진행, 다 쓰면 실패 */
  S.submit=ok=>{if(!playing())return null;if(S.attempts!=null&&S.attempts<=0)return null;if(S.attempts!=null)S.attempts--;
   const r=ok?S.answerCorrect():S.answerWrong();if(S.phase==='done')return S.result;
   if(ok&&S.goal==null&&S.rounds<=1){finish('success','submit');return 'success'}
-  if(!ok&&S.attempts!=null&&S.attempts<=0){finish('fail','attempts');return 'fail'}return r};
+  /* 기회를 다 쓰면 실패. 마지막 기회에 목표를 이뤘으면 위에서 이미 성공 (성공 우선) */
+  if(S.attempts!=null&&S.attempts<=0){finish('fail','attempts');return 'fail'}return r};
  /* 라운드 클리어: 마지막 라운드면 성공. 시간은 이어진다 */
- S.roundClear=()=>{if(!playing())return null;log('round',{round:S.round});if(S.round>=S.rounds){finish('success','rounds');return 'success'}S.round++;return 'next'};
+ S.roundClear=()=>{if(!playing())return null;log('round',{round:S.round});if(S.round>=S.rounds){finish('success','rounds');return 'success'}S.round++;S.retry=0;
+  if(R.memorizeEach)enterMemorize();return 'next'};
  S.succeed=why=>playing()&&finish('success',why||'game');
  S.fail=why=>playing()&&finish('fail',why||'game');
  /* 도전 포기: 안내·기억·풀이 어느 단계에서도 (결과는 한 번만) */
  S.giveUp=()=>live()&&finish('giveup','giveup');
- function finish(res,why){if(S.result)return false;S.result=res;S.reason=why;S.phase='done';S.endAt=now();log('done',{res,why});
+ function finish(res,why){if(S.result)return false;S.result=res;S.reason=why;S.phase='done';S.endAt=now();log('done',{res,why});emit();
   if(S.onResult){const f=S.onResult;S.onResult=null;try{f(res,S)}catch(e){if(typeof console!=='undefined')console.warn(e)}}return true}
  S.finish=finish;
- S.summary=()=>({id,result:S.result,reason:S.reason,score:S.score,goal:S.goal,correct:S.correct,wrong:S.wrong,lives:S.lives,attempts:S.attempts,round:S.round,added:S.added,
+ S.summary=()=>({id,result:S.result,reason:S.reason,score:S.score,goal:S.goal,correct:S.correct,wrong:S.wrong,lives:S.lives,attempts:S.attempts,round:S.round,retries:S.retries,added:S.added,
   playMs:S.playStart==null?0:(S.endAt||now())-S.playStart});
  return S}
 
@@ -158,14 +176,22 @@ function createScope(env){env=env||(typeof window!=='undefined'?window:globalThi
 /* 문제 만들기 (구현된 게임): 기존과 같은 방식으로 검증 통과 + 최근 서명 피하기. 이력은 hist[id] (네임스페이스 키) */
 const RECENT=30;
 /* 시도는 opt.tries(기본 60)번까지만 — 후보가 부족해도 무한 반복하지 않는다. 실패하면 오류 (이력은 건드리지 않음) */
-function makeProblem(id,cf,opt){opt=opt||{};const m=implOf(id);if(!m||typeof m.gen!=='function')throw new Error('구현되지 않은 게임: '+id);
+function makeProblem(id,cf,opt){opt=opt||{};const commit=opt.commit!==false;const m=implOf(id);if(!m||typeof m.gen!=='function')throw new Error('구현되지 않은 게임: '+id);
  const r=opt.rng||RNG.sys,hist=opt.hist||{},recent=Array.isArray(hist[id])?hist[id]:[],last=recent[recent.length-1],tries=opt.tries||60;let best=null;const stats={tries:0,invalid:0,repeat:0};
  for(let t=0;t<tries;t++){stats.tries++;let p;try{p=m.gen(cf,r)}catch(e){stats.invalid++;continue}if(!p){stats.invalid++;continue}p.game=id;p.cfg=cf;
   if(typeof m.valid==='function'&&!m.valid(p)){stats.invalid++;continue}if(p.sig!=null&&p.sig===last){stats.repeat++;continue}if(!best)best=p;if(p.sig!=null&&recent.includes(p.sig)){stats.repeat++;continue}best=p;break}
  if(!best){const e=new Error('문제를 만들지 못했어요: '+id);e.stats=stats;throw e}
- if(best.sig!=null){if(!Array.isArray(hist[id]))hist[id]=recent;recent.push(best.sig);while(recent.length>RECENT)recent.shift()}best.stats=stats;return best}
+ best.stats=stats;if(commit)commitProblem(hist,id,best);return best}
+function commitProblem(hist,id,p){if(!hist||!p||p.sig==null)return;if(!Array.isArray(hist[id]))hist[id]=[];const r=hist[id];r.push(p.sig);while(r.length>RECENT)r.shift()}
+/* Phase 27.5-3: 한 번에 준비 — 난이도 → 문제 생성·검증 → 실행 규칙. 모두 성공한 뒤에만 출제 이력(문제 서명·직전 게임)을 기록한다.
+   어느 단계든 실패하면 오류 (e.stage = 'config'|'problem'|'rules'), 이력은 그대로 → 호출하는 쪽은 스킬 사용을 되돌린다 */
+function prepare(id,age,tier,opt){opt=opt||{};let stage='config';
+ try{const cf=config(id,age,tier);stage='problem';const p=makeProblem(id,cf,{rng:opt.rng,hist:opt.hist,tries:opt.tries,commit:false});
+  stage='rules';const rules=rulesOf(id,cf,p);if(!rules||typeof rules!=='object')throw new Error('실행 규칙 없음: '+id);
+  commitProblem(opt.hist,id,p);markPicked(opt.hist,id);return {cfg:cf,problem:p,rules}}
+ catch(e){e.stage=e.stage||stage;throw e}}
 
 const API={NS,AGES,TIERS,TIER_N,LIST,ids,get,implOf,ageKey,tierKey,isImplemented,register,registerFixture,clearFixtures,config,allConfigs,
- candidates,pick,markPicked,histOf,LIVE,readiness,liveEnabled,rulesOf,createSession,toBattle,createScope,makeProblem,RECENT};
+ candidates,pick,markPicked,histOf,LIVE,readiness,liveEnabled,rulesOf,createSession,toBattle,createScope,makeProblem,commitProblem,prepare,RECENT};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).MG2=API;
 })(typeof window!=='undefined'?window:globalThis);

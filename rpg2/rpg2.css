@@ -226,3 +226,30 @@
 .ub-pl{cursor:grab}.ub-pl.sel{stroke:#1d8fef}
 .ub-ghost{position:absolute;pointer-events:none;opacity:.75;z-index:5}.ub-ghost[hidden]{display:none}
 .pz-pat .pz-seq svg,.pz-opt svg{display:block}
+/* Phase 27.5-3 기억력 3종 */
+.m2-area.locked .cm-card,.m2-area.locked .cs-btn,.m2-area.locked .im-cell{cursor:default}
+.cm-grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,var(--cw,92px)));gap:10px;justify-content:center;width:100%;--cw:min(92px,calc((100% - 10px * (var(--cols) - 1)) / var(--cols)))}
+.cm-card{aspect-ratio:3/4;min-height:52px;padding:0;border:0;background:none;perspective:600px;cursor:pointer}
+.cm-in{position:relative;display:block;width:100%;height:100%;transition:transform .32s;transform-style:preserve-3d}
+.cm-card.up .cm-in{transform:rotateY(180deg)}
+.cm-back,.cm-face{position:absolute;inset:0;display:grid;place-items:center;border:3px solid var(--ink);border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.cm-back{background:repeating-linear-gradient(45deg,#7b5cff 0 8px,#8f74ff 8px 16px);color:#fff;font:700 28px 'Jua',sans-serif}
+.cm-face{background:#fff;transform:rotateY(180deg)}
+.cm-face svg{width:72%;height:auto;max-width:56px}
+.cm-emo{font-size:clamp(26px,9vw,40px);line-height:1}
+.cm-card.done .cm-face{background:#e6f8ec;border-color:#16a463}
+.cm-card.nope .cm-face{background:#ffe9ea;animation:pznope .3s}
+.im-grid{display:grid;grid-template-columns:repeat(var(--g),1fr);gap:6px;width:min(100%,calc(var(--g) * 64px));margin:0 auto}
+.im-cell{aspect-ratio:1;border-radius:12px;min-height:40px}
+.im-cell.empty{background:rgba(43,33,64,.06)}
+.im-cell.num{border:3px solid var(--ink);background:#fff8e6;font-size:clamp(20px,6vw,30px);cursor:pointer;padding:0}
+.im-cell.num.done{background:#e6f8ec;border-color:#16a463;color:#16a463}
+.im-cell.num.nope{background:#ffe9ea;animation:pznope .3s}
+.im-cell .ans{color:#e5484d}
+.cs-pad{display:grid;gap:12px;justify-content:center;grid-template-columns:repeat(3,minmax(64px,104px));margin:6px auto}
+.cs-pad.cs-4{grid-template-columns:repeat(2,minmax(72px,116px))}
+.cs-btn{position:relative;aspect-ratio:1;border:4px solid var(--ink);border-radius:20px;background:var(--c);opacity:.55;filter:saturate(.75);transition:opacity .08s,transform .08s,box-shadow .08s;display:grid;place-items:center;min-height:64px;padding:0}
+.cs-btn small{position:absolute;right:8px;bottom:4px;color:#fff;font:700 14px 'Jua',sans-serif;text-shadow:0 1px 0 rgba(0,0,0,.4)}
+.cs-btn.lit{opacity:1;filter:none;transform:scale(1.08);box-shadow:0 0 0 6px #fff,0 0 24px 8px var(--c)}
+.cs-btn.hit{animation:cshit .25s}
+@keyframes cshit{50%{opacity:1;filter:none;transform:scale(.94)}}

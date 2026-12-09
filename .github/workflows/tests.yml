@@ -45,3 +45,16 @@ jobs:
       - run: node tests/rpg2-mg2-ui.test.js
       - run: node tests/rpg2-mg2-puzzles.test.js
       - run: node tests/rpg2-mg2-puzzles-ui.test.js
+        env:
+          DIAG: test-results/mg2-diag
+      - run: node tests/rpg2-mg2-memory.test.js
+      - run: node tests/rpg2-mg2-memory-ui.test.js
+        env:
+          DIAG: test-results/mg2-diag
+      # 미니게임 브라우저 검사가 실패하면 진단(씨앗·서명·세션·입력·콘솔·스크린샷·Playwright trace)을 올린다
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mg2-diag
+          path: test-results/mg2-diag
+          if-no-files-found: ignore

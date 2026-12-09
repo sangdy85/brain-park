@@ -4,8 +4,12 @@
 // 화면 캡처: SHOTS 환경 변수 폴더
 const {chromium}=require('playwright');
 const fs=require('fs'),path=require('path');
-const U=require('./_util'),{serve,newApp,done}=U;let LAST='';const check=(ok,m)=>{if(m)LAST=m;U.check(ok,m||'-')};
-const PORT=8799,SHOTS=process.env.SHOTS||'';
+const DG=require('./_diag');const U=require('./_util'),{serve,newApp,done}=U;let LAST='',NFAIL=0;const PEND=[];
+// 검사 실패 때도 그 순간의 진단을 남긴다 (DIAG 폴더가 있을 때). 실패를 숨기지 않고 그대로 실패로 센다
+const check=(ok,m)=>{if(m)LAST=m;U.check(ok,m||'-');if(!ok&&DG.DIAG){const a=AM||A0;PEND.push(DG.dump('puzzles-check-'+(++NFAIL),a,{check:m,seedBase:SEED_BASE}))}};
+const PORT=+process.env.PORT||8799,SHOTS=process.env.SHOTS||'';
+// 문제 난수 고정 (재현용): 게임을 열 때마다 SEED_BASE×1000 + 순번. 실패 진단에 씨앗·서명이 남는다
+const SEED_BASE=+process.env.SEED_BASE||1;let launchN=0;
 const shot=async(p,n)=>{if(SHOTS){fs.mkdirSync(SHOTS,{recursive:true});await p.screenshot({path:path.join(SHOTS,n+'.png')})}};
 const grantAll=p=>p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brainpark-rpg2-v1'));d.owned=BP2.DATA.SKILLS.filter(s=>s.cls===d.cls).map(s=>s.id);localStorage.setItem('brainpark-rpg2-v1',JSON.stringify(d));BPX.go(BP2.UI.skillPick)});
 async function setupMage(p){await p.evaluate(()=>{window.__r2auto=false});await p.click('#lrpg2');await p.waitForSelector('.r2-ccard');await p.click('.r2-ccard[data-c="mage"]');await p.waitForSelector('.r2-sk');
@@ -20,7 +24,7 @@ async function settle(p){await p.waitForFunction(()=>{const B=window.__r2battle.
 async function ready(p){if(await p.evaluate(()=>!window.__r2battle||['win','lose'].includes(__r2battle.B.phase)||!document.querySelector('.r2-battle')))await toBattle(p);
  await p.evaluate(()=>{const B=__r2battle.B;B.player.hp=B.player.maxHp;B.player.mp=B.player.maxMp;B.mons.forEach(m=>{if(m.hp>0)m.hp=m.maxHp});__r2battle.refresh()})}
 // 스킬을 눌러 실제 게임 시작 (age: 나이, tier: 등급)
-async function launch(p,id,tier,age,tap){await p.evaluate(([id,a])=>{window.__r2mg2pool=[id];BPX.S.age=a;const d=JSON.parse(localStorage.getItem('brainpark-rpg2-v1'));if(d.hist&&d.hist.__mg2)d.hist.__mg2.last=null;localStorage.setItem('brainpark-rpg2-v1',JSON.stringify(d))},[id,age]);
+async function launch(p,id,tier,age,tap){const seed=SEED_BASE*1000+(++launchN);await p.evaluate(([id,a,seed])=>{window.__r2mg2pool=[id];window.__r2mg2seed=seed;BPX.S.age=a;const d=JSON.parse(localStorage.getItem('brainpark-rpg2-v1'));if(d.hist&&d.hist.__mg2)d.hist.__mg2.last=null;localStorage.setItem('brainpark-rpg2-v1',JSON.stringify(d))},[id,age,seed]);
  // 직전 게임 제외 규칙 때문에 같은 게임을 이어서 검사할 때는 기록을 지우고 새 전투로 (전투 시작 때 저장을 다시 읽음)
  await toBattle(p);await ready(p);const sel=`button.r2-use[data-s="${SK[tier]}"]`;tap?await p.tap(sel):await p.click(sel);await p.waitForSelector('.m2 .m2-start');
  const info=await p.evaluate(()=>({id:__m2.S.id,tier:__m2.S.cfg.tier,age:__m2.S.cfg.age,time:__m2.S.cfg.timeSec}));
@@ -73,9 +77,11 @@ async function playUbongo(p,io){const n=await p.evaluate(()=>__m2.problem.q.piec
 const PLAY={'mg2:pattern':playPattern,'mg2:balance':playBalance,'mg2:longcat':(p,io)=>playLongcat(p,io,io.touch?'swipe':'key'),'mg2:connect':playConnect,'mg2:ubongo':playUbongo};
 const IDS=Object.keys(PLAY);
 
+let A0=null,AM=null;
 (async()=>{const srv=await serve(PORT);const b=await chromium.launch();try{
- const {p,errs}=await newApp(b,PORT,{viewport:{width:1280,height:900}});await setupMage(p);const io=pointer(p);
- check(await p.evaluate(()=>BP2.MG2.liveEnabled()===false&&BP2.MG2.readiness().implemented===5),'운영 신규 출제 꺼짐 (5/15 구현)');
+ const pcCtx=await b.newContext({viewport:{width:1280,height:900},serviceWorkers:'block'});const {p,errs}=await newApp(b,PORT,{ctx:pcCtx});A0=await DG.attach(pcCtx,p,errs);await setupMage(p);const io=pointer(p);
+ // Phase 27.5-3: 퍼즐 5종 + 기억력 3종 = 8/15 구현. 운영 활성화는 15종 완성·승인 전 꺼짐
+ check(await p.evaluate(()=>BP2.MG2.liveEnabled()===false&&BP2.MG2.readiness().implemented===8),'운영 신규 출제 꺼짐 (8/15 구현)');
  await toBattle(p);await p.click('button.r2-use[data-s="mage_missile"]');await p.waitForSelector('.r2-mg');check(!(await p.$('.m2')),'운영 경로는 기존 미니게임 그대로');await p.evaluate(()=>__r2run.finish('fail'));await settle(p);
 
  /* ===== 1. 패턴 맞추기 (PC 마우스): 첫 오답 → 재도전 → 정답 ===== */
@@ -101,13 +107,14 @@ const IDS=Object.keys(PLAY);
  let A=await atks(p);check(A.length===1&&A[0].mg==='success','[패턴] 두 번째에 정답 → 성공 1번 전달');
  check(await p.evaluate(()=>__m2.game.disposed&&__m2.scope.disposed&&['.r2-skbar','#r2pstat'].every(s=>!document.querySelector(s).hasAttribute('inert'))),'[패턴] 닫힌 뒤 게임·화면 자원 정리, inert 해제');
  // 두 번 모두 오답 → 정답 공개 후 실패
- I=await launch(p,'mg2:pattern','main',9);P=await prob(p);check(P.q.len>=6&&P.q.len<=7&&P.q.opts.length===4&&I.time===20,'[패턴] 9세 주: 길이 6~7·선택지 4·20초');
+ // 결과 화면을 운영처럼 1초 보여 준다 (__r2slow). 테스트 가속(60ms)에서는 정답 공개를 보기 전에 창이 닫혀 버리는 경쟁이 있었다 (간헐 실패 원인)
+ await p.evaluate(()=>{window.__r2slow=true});I=await launch(p,'mg2:pattern','main',9);P=await prob(p);check(P.q.len>=6&&P.q.len<=7&&P.q.opts.length===4&&I.time===20,'[패턴] 9세 주: 길이 6~7·선택지 4·20초');
  for(let k=0;k<2;k++){for(let j=0;j<P.q.blanks.length;j++){await p.click(`[data-b="${j}"]`);const w=await p.evaluate(j=>__m2.problem.q.opts.findIndex(o=>BP2.MG2P.tk(o)!==__m2.problem.a[j]),j);await p.click(`.pz-opt[data-o="${w}"]`)}
   await p.click('.m2-submit')}
  await p.waitForSelector('.pz-cell.ans');await shot(p,'pc-pattern-fail');
  check(await p.evaluate(()=>__m2.S.result==='fail'&&__m2.game.disposed),'[패턴] 두 번째 오답 → 실패, 결과 순간 게임 입력 정지');
  await p.evaluate(()=>{const b=document.querySelector('.pz-opt');b&&b.click();const s=document.querySelector('.m2-submit');s&&(s.disabled=false,s.click())});
- await closed(p);await settle(p);A=await atks(p);check(A.length===1&&A[0].mg==='fail','[패턴] 실패 결과 1번 전달 (결과 뒤 입력 무시)');
+ await closed(p);await settle(p);A=await atks(p);check(A.length===1&&A[0].mg==='fail','[패턴] 실패 결과 1번 전달 (결과 뒤 입력 무시)');await p.evaluate(()=>{window.__r2slow=false});
  // 필살기 10세: 길이 10~12·빈칸 3·선택지 6·무제한
  I=await launch(p,'mg2:pattern','ult',10);P=await prob(p);check(P.q.len>=10&&P.q.blanks.length===3&&P.q.opts.length===6&&I.time===null&&!(await p.$('.m2-time')),'[패턴] 10세 필살기: 길이 10~12·빈칸 3·선택지 6·시간 표시 없음');
  await shot(p,'pc-pattern-ult');await playPattern(p,io);await closed(p);await settle(p);check((await lastAtk(p)).mg==='success','[패턴] 필살기 빈칸 3개 마우스로 풀기 성공');
@@ -173,6 +180,16 @@ const IDS=Object.keys(PLAY);
  await playConnect(p,io);await closed(p);await settle(p);check((await lastAtk(p)).mg==='success','[선 잇기] 모두 연결 → 자동 성공');
  I=await launch(p,'mg2:connect','ult',10);P=await prob(p);check(P.q.n===6&&P.q.pairs.length===5&&P.q.fill&&I.time===null,'[선 잇기] 필살기: 6×6·5쌍·빈칸 채우기·무제한');await shot(p,'pc-connect-ult');
  await playConnect(p,io);await closed(p);await settle(p);check((await lastAtk(p)).mg==='success','[선 잇기] 6×6 모든 칸 채워 성공');
+ // 키보드만으로 풀기 (Phase 27.5-3): 판에 포커스 → 방향키 이동 → Enter 로 점에서 시작 → 방향키로 선 → Enter
+ I=await launch(p,'mg2:connect','power',9);P=await prob(p);await p.focus('.pz-board.cn');
+ check(await p.evaluate(()=>!!__m2.view.kb&&!!document.querySelector('.cn-kb')),'[선 잇기·키보드] 판 포커스 → 커서 표시');
+ const mv=async(from,to)=>{let [x,y]=from;while(x!==to[0]){await p.keyboard.press(to[0]>x?'ArrowRight':'ArrowLeft');x+=Math.sign(to[0]-x)}while(y!==to[1]){await p.keyboard.press(to[1]>y?'ArrowDown':'ArrowUp');y+=Math.sign(to[1]-y)}};
+ const KEYD=(a,b)=>b[0]>a[0]?'ArrowRight':b[0]<a[0]?'ArrowLeft':b[1]>a[1]?'ArrowDown':'ArrowUp';
+ for(let i=0;i<P.a.length;i++){const pa=P.a[i];const cur=await p.evaluate(()=>[__m2.view.kb.x,__m2.view.kb.y]);await mv(cur,pa[0]);await p.keyboard.press('Enter');
+  if(i===0){check(await p.evaluate(()=>__m2.view.kb.draw===0),'[선 잇기·키보드] Enter: 점에서 그리기 시작');
+   await p.keyboard.press(KEYD(pa[0],pa[1]));await p.keyboard.press('Escape');check(await p.evaluate(([x,y])=>__m2.view.kb.draw==null&&__m2.view.paths[0].length===0&&__m2.view.kb.x===x&&__m2.view.kb.y===y,pa[0]),'[선 잇기·키보드] Esc: 그리기 취소·커서는 시작 점으로');await p.keyboard.press('Enter')}
+  for(let j=1;j<pa.length;j++)await p.keyboard.press(KEYD(pa[j-1],pa[j]));if(await p.evaluate(()=>__m2.S.phase==='play'))await p.keyboard.press('Enter')}
+ await closed(p);await settle(p);check((await lastAtk(p)).mg==='success','[선 잇기·키보드] 키보드만으로 모두 연결 → 성공');
 
  /* ===== 5. 우봉고 (PC 마우스 드래그·돌리기) ===== */
  I=await launch(p,'mg2:ubongo','sub',6);P=await prob(p);check(P.q.pieces.length===2&&I.time===15&&P.q.guide.length===2,'[우봉고] 6세 보조: 블록 2·보조선 전체·15초');
@@ -196,19 +213,33 @@ const IDS=Object.keys(PLAY);
  await playUbongo(p,io);await closed(p);await settle(p);check((await lastAtk(p)).mg==='success','[우봉고] 회전·드래그로 강화 문제 성공');
  I=await launch(p,'mg2:ubongo','ult',10);P=await prob(p);check(P.q.pieces.length>=6&&!BP2_isRect(P.q.region),'[우봉고] 10세 필살기: 블록 6~7·복잡한 영역');await shot(p,'pc-ubongo-ult');
  await playUbongo(p,io);await closed(p);await settle(p);check((await lastAtk(p)).mg==='success','[우봉고] 블록 6~7개 필살기 성공');
+ // 키보드만으로 풀기 (Phase 27.5-3): 블록에서 Enter → 판으로 포커스, R 돌리기, 방향키로 자리, Enter 놓기
+ I=await launch(p,'mg2:ubongo','main',8);P=await prob(p);
+ for(let i=0;i<P.q.pieces.length;i++){await p.focus(`.pz-piece[data-p="${i}"]`);await p.keyboard.press('Enter');
+  if(i===0)check(await p.evaluate(()=>document.activeElement===document.querySelector('.pz-board.ub')&&__m2.view.sel===0&&!!document.querySelector('.ub-kb')),'[우봉고·키보드] Enter: 블록 고르고 판에서 미리보기');
+  const k=await p.evaluate(i=>{const P=BP2.MG2P,A=__m2.problem.a[__m2.problem.q.pieces[i].sol],key=c=>JSON.stringify(P.nrm(c));let sh=__m2.view.shape[i],r=0;while(key(sh)!==key(A)&&r<4){sh=P.rot(sh);r++}return {r,x:Math.min(...A.map(c=>c[0])),y:Math.min(...A.map(c=>c[1]))}},i);
+  for(let j=0;j<k.r;j++)await p.keyboard.press('r');for(let j=0;j<k.x;j++)await p.keyboard.press('ArrowRight');for(let j=0;j<k.y;j++)await p.keyboard.press('ArrowDown');
+  // 판 밖(왼쪽 끝 -1칸)으로 옮겨 Enter → 놓이지 않음, 다시 제자리로
+  if(i===0){for(let j=0;j<=k.x;j++)await p.keyboard.press('ArrowLeft');const before=await p.evaluate(()=>Object.keys(__m2.view.placed).length);await p.keyboard.press('Enter');
+   const bad=await p.evaluate(()=>({n:Object.keys(__m2.view.placed).length,no:!!document.querySelector('.ub-kb.no')}));check(bad.n===before,'[우봉고·키보드] 놓을 수 없는 자리에서 Enter: 놓이지 않음');
+   for(let j=0;j<=k.x;j++)await p.keyboard.press('ArrowRight')}
+  await p.keyboard.press('Enter')}
+ await closed(p);await settle(p);check((await lastAtk(p)).mg==='success','[우봉고·키보드] 키보드만으로 채움 → 성공');
 
  /* ===== 6. 문제 생성 실패 → 스킬 취소 (MP·이력 그대로, 멈춤 없음) ===== */
- await ready(p);await p.evaluate(()=>{window.__r2mg2pool=['mg2:balance'];window.__mk=BP2.MG2.makeProblem;BP2.MG2.makeProblem=()=>{throw new Error('test')}});
- const before6=await p.evaluate(()=>({mp:__r2battle.B.player.mp,log:__r2battle.B.log.length,hist:JSON.stringify(JSON.parse(localStorage.getItem('brainpark-rpg2-v1')).hist)}));
- await p.click('button.r2-use[data-s="mage_fireball"]');await p.waitForTimeout(300);
- const after6=await p.evaluate(()=>({mp:__r2battle.B.player.mp,ph:__r2battle.B.phase,m2:!!document.querySelector('.m2'),btn:!!document.querySelector('button.r2-use:not([disabled])'),hist:JSON.stringify(JSON.parse(localStorage.getItem('brainpark-rpg2-v1')).hist)}));
- await p.evaluate(()=>{BP2.MG2.makeProblem=window.__mk});
- check(after6.mp===before6.mp&&after6.ph==='player'&&!after6.m2&&after6.btn&&after6.hist===before6.hist,'생성 실패: 스킬 취소·MP 그대로·이력 그대로·바로 다시 선택 가능');
+ // 게임 모듈의 문제 생성(gen) 또는 실행 규칙(rules)을 일부러 실패시킨다 (Phase 27.5-3: 생성·규칙·이력은 prepare() 한 곳에서)
+ for(const [what,stage] of [['gen','problem'],['rules','rules']]){await toBattle(p);await ready(p);
+  await p.evaluate(w=>{window.__r2mg2pool=['mg2:balance'];window.__r2mg2err=null;const m=BP2.MG2.implOf('mg2:balance');window.__keep=m[w];m[w]=()=>{throw new Error('test '+w)}},what);
+  const before6=await p.evaluate(()=>({mp:__r2battle.B.player.mp,hist:JSON.stringify(JSON.parse(localStorage.getItem('brainpark-rpg2-v1')).hist)}));
+  await p.click('button.r2-use[data-s="mage_fireball"]');await p.waitForFunction(()=>!!window.__r2mg2err&&__r2battle.B.phase==='player'&&!!document.querySelector('button.r2-use:not([disabled])'),null,{timeout:5000});
+  const after6=await p.evaluate(()=>({mp:__r2battle.B.player.mp,ph:__r2battle.B.phase,m2:!!document.querySelector('.m2'),err:window.__r2mg2err,hist:JSON.stringify(JSON.parse(localStorage.getItem('brainpark-rpg2-v1')).hist)}));
+  await p.evaluate(w=>{BP2.MG2.implOf('mg2:balance')[w]=window.__keep},what);
+  check(after6.mp===before6.mp&&after6.ph==='player'&&!after6.m2&&after6.err.stage===stage&&after6.hist===before6.hist,`${what==='gen'?'문제 생성':'규칙 조회'} 실패: 스킬 취소·MP 그대로·이력(문제 서명·직전 게임) 그대로·바로 다시 선택 가능`)}
  check(!errs.length,'PC 오류 없음 '+errs.slice(0,3).join(' | '));
 
  /* ===== 7. 휴대폰 320·360·390·430: 가장 복잡한 필살기 화면 + 터치 플레이 ===== */
  for(const w of [320,360,390,430]){const ctx=await b.newContext({viewport:{width:w,height:740},deviceScaleFactor:2,isMobile:true,hasTouch:true,serviceWorkers:'block'});
-  const m=await newApp(b,PORT,{ctx});const q=m.p;await setupMage(q);const cdp=await ctx.newCDPSession(q);const tio=pointer(q,cdp);tio.touch=true;
+  const m=await newApp(b,PORT,{ctx});const q=m.p;AM=await DG.attach(ctx,q,m.errs);await setupMage(q);const cdp=await ctx.newCDPSession(q);const tio=pointer(q,cdp);tio.touch=true;
   for(const id of IDS){const tier=w===320?'ult':(['sub','main','power','ult'][(IDS.indexOf(id)+w)%4]);await launch(q,id,tier,10,true);
    const L=await q.evaluate(()=>{const W=innerWidth,area=document.querySelector('.m2-area');const els=[...document.querySelectorAll('.m2 .pz *')].filter(e=>e.getBoundingClientRect().width>0);
     return {doc:document.documentElement.scrollWidth<=W,over:els.filter(e=>{const r=e.getBoundingClientRect();return r.right>W+1||r.left<-1}).length,areaOver:area.scrollWidth<=area.clientWidth+1,
@@ -223,6 +254,8 @@ const IDS=Object.keys(PLAY);
   await launch(q,'mg2:connect','main',8,true);const P2=await q.evaluate(()=>__m2.problem);const pp=[];for(const c of P2.a[0])pp.push(await cnCell(q,c));
   await tio.drag([pp[0],...lerp(pp[0],pp[pp.length-1],6)],{cancel:true});check(await q.waitForFunction(()=>__m2.view.paths.every(x=>!x.length),null,{timeout:2000}).then(()=>true,()=>false),`${w}px: 터치 취소 → 그리기 전으로`);
   await q.evaluate(()=>__m2.S.giveUp());await closed(q);await settle(q);
-  check(!m.errs.length,`${w}px 오류 없음 `+m.errs.slice(0,3).join(' | '));await ctx.close()}
-}catch(e){check(false,'예외 (마지막 통과: '+LAST+'): '+e.message+' '+(e.stack||'').split('\n')[1])}finally{await b.close();srv.kill();done('rpg2-mg2-puzzles-ui')}})();
+  check(!m.errs.length,`${w}px 오류 없음 `+m.errs.slice(0,3).join(' | '));await DG.close(AM);AM=null;await ctx.close()}
+ await DG.close(A0);A0=null;
+}catch(e){const d=await DG.dump('puzzles-fail-'+Date.now(),AM||A0,{lastPassed:LAST,error:e.message,stack:e.stack,seedBase:SEED_BASE});
+ check(false,'예외 (마지막 통과: '+LAST+'): '+e.message+' '+(e.stack||'').split('\n')[1]+(d?' · 진단: '+d:''))}finally{await Promise.all(PEND).catch(()=>{});await b.close();srv.kill();done('rpg2-mg2-puzzles-ui')}})();
 function BP2_isRect(r){const xs=r.map(c=>c[0]),ys=r.map(c=>c[1]);return (Math.max(...xs)-Math.min(...xs)+1)*(Math.max(...ys)-Math.min(...ys)+1)===r.length}

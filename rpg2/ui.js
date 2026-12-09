@@ -221,11 +221,14 @@ function battleScreen(ids,key,onEnd,preset){load();const cfg=C();
   // Phase 27.5-1: 신규 미니게임(mg2)은 운영에서 꺼져 있다 (15종 미구현). 테스트(#bptest)에서만 __r2mg2pool 로 공통 화면 연결을 검사한다
   // 게임 선택 → 난이도 → 문제 생성·검증 → 실행 규칙 → 게임 화면 → 결과 1번 전달. 생성 실패면 스킬 사용을 되돌린다 (MP·이력 그대로)
   const id2=mg2Pick();let mg;
-  if(id2){let cf2,p2,rules2;try{cf2=MG2.config(id2,age(),s.cat);p2=MG2.makeProblem(id2,cf2,{hist:G.hist});rules2=MG2.rulesOf(id2,cf2,p2)}
-   catch(err){B.cancelBegin();msg('문제를 만들지 못했어요. 다시 골라 주세요.');lock(false);setState('내 차례');return}
-   MG2.markPicked(G.hist,id2);save();msg(`${s.n}! ${MG2.get(id2).n}을(를) 풀어요`);
+  if(id2){let cf2,p2,rules2;
+   // 난이도·문제·실행 규칙을 한 번에 준비. 모두 성공한 뒤에만 출제 이력 기록 (실패하면 스킬 사용을 되돌린다: MP·이력 그대로)
+   // 테스트 화면(#bptest)에서만 root.__r2mg2seed 로 문제 난수를 고정할 수 있다 (재현용)
+   try{const seed=TEST&&root.__r2mg2seed!=null?root.__r2mg2seed:null;const o2=MG2.prepare(id2,age(),s.cat,{hist:G.hist,rng:seed!=null?RNG.seeded(seed):undefined});cf2=o2.cfg;p2=o2.problem;rules2=o2.rules}
+   catch(err){B.cancelBegin();msg('문제를 만들지 못했어요. 다시 골라 주세요.');lock(false);setState('내 차례');if(TEST)root.__r2mg2err={stage:err.stage||null,message:err.message};return}
+   save();msg(`${s.n}! ${MG2.get(id2).n}을(를) 풀어요`);
    const out=await BP2.MG2UI.play(view().querySelector('.r2-mghost'),{id:id2,cfg:cf2,problem:p2,rules:rules2,skill:s,sfx,status:()=>battleStatus(B),
-    inert:[view().querySelector('.r2-skbar'),view().querySelector('#r2pstat'),cv],autoStart:TEST&&root.__r2auto,fast:TEST&&!root.__r2slow});
+    inert:[view().querySelector('.r2-skbar'),view().querySelector('#r2pstat'),cv],autoStart:TEST&&root.__r2auto,fast:TEST&&!root.__r2slow,timeScale:TEST&&root.__r2mgScale>0?root.__r2mgScale:1});
    mg=out.battle}
   else{let p;try{p=MG.makeProblem(st.game,age(),{hist:G.hist})}catch(err){B.cancelBegin();msg('문제를 만들지 못했어요. 다시 골라 주세요.');lock(false);setState('내 차례');return}save();
    msg(`${s.n}! ${D.GAMES[st.game].n}을(를) 풀어요`);

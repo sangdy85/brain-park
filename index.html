@@ -368,6 +368,7 @@ button.reg{cursor:pointer;color:inherit}.reg.sel{outline:3px solid #ffcf4a;outli
 <script src="rpg2/minigames.js"></script>
 <script src="rpg2/mg2-core.js"></script>
 <script src="rpg2/mg2-puzzles.js"></script>
+<script src="rpg2/mg2-memory.js"></script>
 <script src="rpg2/damage.js"></script>
 <script src="rpg2/mana.js"></script>
 <script src="rpg2/defense.js"></script>
@@ -377,6 +378,7 @@ button.reg{cursor:pointer;color:inherit}.reg.sel{outline:3px solid #ffcf4a;outli
 <script src="rpg2/minigame-ui.js"></script>
 <script src="rpg2/mg2-ui.js"></script>
 <script src="rpg2/mg2-puzzle-views.js"></script>
+<script src="rpg2/mg2-memory-views.js"></script>
 <script src="rpg2/defense-ui.js"></script>
 <script src="rpg2/battle-ui.js"></script>
 <script src="rpg2/ui.js"></script>
@@ -409,6 +411,7 @@ function sfx(k){if(!S.sound)return;
  else if(k==='flip')tone(560,0,.06,'sine',.08);
  else if(k==='boom'){tone(120,0,.4,'square',.1);tone(80,.05,.5,'sawtooth',.08)}
  else if(k==='win')[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.1,.26));
+ else if(/^note[0-5]$/.test(k))tone([262,330,392,440,523,587][+k[4]],0,.3,'sine',.12);   // 두뇌 RPG 색깔 누르기: 색마다 다른 음
 }
 function confetti(){const c=document.createElement('div');c.className='confetti';const cols=['#ffcf4a','#7b5cff','#ff7a2f','#16a463','#1d8fef','#ff4f8b'];c.innerHTML=Array.from({length:50},(_,i)=>`<i style="left:${rnd(100)}%;background:${cols[i%6]};animation-delay:${(rnd(60)/100).toFixed(2)}s"></i>`).join('');document.body.appendChild(c);setTimeout(()=>c.remove(),2800)}
 
