@@ -86,6 +86,9 @@ const NO=Object.fromEntries(PENDING.map(([n,,k])=>[k,n]));
 function undecided(c,key,pend){const v=c.u[key];if(v!=null)return v;if(pend)pend.add(NO[key]);return FALLBACK[key]}
 const tierOf=id=>CONFIRMED.defense.find(t=>t[0]===id);
 
-const API={CONFIRMED,UNDECIDED,LIVE_VALUES,FALLBACK,TEST_VALUES,PENDING,NO,cfg,setMode,mode:()=>mode,undecided,tierOf};
+/* Phase 27.5-7: 신규 미니게임 15종 운영 출제 '활성화 의도'. 준비 상태(MG2.readiness)와 따로 둔다.
+   MG2 모듈이 없어도 화면(ui.js)이 의도를 읽을 수 있게 규칙 모듈에 둔다 (MG2.LIVE 는 이 객체를 그대로 가리킨다). 승인 전까지 false */
+const LIVE_MG2=Object.freeze({enabled:false});
+const API={LIVE_MG2,CONFIRMED,UNDECIDED,LIVE_VALUES,FALLBACK,TEST_VALUES,PENDING,NO,cfg,setMode,mode:()=>mode,undecided,tierOf};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else (root.BP2=root.BP2||{}).RULES=API;
 })(typeof window!=='undefined'?window:globalThis);

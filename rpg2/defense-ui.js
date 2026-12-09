@@ -32,7 +32,7 @@ function play(host,g,opt){opt=opt||{};return new Promise(resolve=>{
  gauge.addEventListener('pointerdown',press);document.addEventListener('keydown',key);
  S.onTest=()=>finish();
  // Phase 27.5-6: 게이지 도중 화면을 떠나면 애니메이션·타이머·키 입력을 정리하고 결과를 돌려주지 않는다 (stale callback 방지)
- let left=false;if(root.BP&&root.BP.onLeave)root.BP.onLeave(()=>{if(left)return;left=true;closed=true;root.cancelAnimationFrame(raf);clearInterval(iv);document.removeEventListener('keydown',key);box.remove()});   // 테스트에서 S.press(t)로 직접 입력한 뒤 화면을 닫을 때
+ let left=false;if(root.BP&&root.BP.onLeave)root.BP.onLeave(()=>{if(left)return;left=true;closed=true;root.cancelAnimationFrame(raf);clearInterval(iv);document.removeEventListener('keydown',key);box.remove();resolve({tier:null,cancelled:true})});   // 테스트에서 S.press(t)로 직접 입력한 뒤 화면을 닫을 때
  function finish(){if(closed||!S.result)return;closed=true;root.cancelAnimationFrame(raf);clearInterval(iv);document.removeEventListener('keydown',key);btn.disabled=true;
   if(S.pos!=null)ptr.style.left=(S.pos*100)+'%';
   const r=document.createElement('div');r.className='r2-defres t-'+S.result;r.innerHTML=`<b class="jua">${S.timeout?'시간 초과! ':''}${DEF.tierName(S.result)}</b><small>받는 피해 ${Math.round(DEF.ratio(S.result)*100)}%</small>`;

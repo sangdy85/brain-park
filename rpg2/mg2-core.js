@@ -79,7 +79,7 @@ function pick(opt){opt=opt||{};const r=opt.rng||RNG.sys,h=histOf(opt.hist),c=can
 function markPicked(hist,id){if(!get(id))return false;histOf(hist).last=id;return true}
 /* 운영 활성화 조건 (Phase 27.5-2 보완): ① 별도 승인(LIVE.enabled) ② 등록 15종 전부 구현 ③ 각 게임의 300조합 중 자기 20조합 난이도(params) 전부 있음
    ④ 필수 함수(gen·valid·check·rules) 있음. 테스트 게임(test:)은 후보에 들어가지 않는다. 이번 단계: LIVE.enabled=false */
-const LIVE=Object.freeze({enabled:false});
+const LIVE=(!isNode&&root.BP2&&root.BP2.RULES&&root.BP2.RULES.LIVE_MG2)||Object.freeze({enabled:false});   // 활성화 의도 (Phase 27.5-7: 규칙 모듈의 LIVE_MG2 와 같은 객체)
 const NEED=['gen','valid','check','rules'];
 /* Phase 27.5-3: 실제 화면(view)도 있어야 준비 완료. 화면은 브라우저에서만 붙으므로 Node 에서는 view 없음으로 나온다 (opt.ignoreView 로 로직만 검사) */
 function readiness(opt){opt=opt||{};const missing=[],invalid=[];

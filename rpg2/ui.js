@@ -20,12 +20,17 @@ if(mainOn()&&root.document&&document.body)document.body.classList.add('r2main');
    'live' : 운영 활성화(MG2.LIVE.enabled + 준비 완료) 뒤. 'full': 테스트 전용 통합 경로(#bptest 에서 __r2mg2full=true 또는 주소 r2full) — 강제 게임 없이 15종 전체 무작위.
    'pool' : 테스트 게임 목록(__r2mg2pool) 강제. null: 기존 8종 (운영 현재 상태).
    'live'·'full' 에서는 생성에 실패해도 기존 8종으로 돌아가지 않는다 (MP·이력 그대로 스킬 선택으로). */
-function mg2Mode(){if(!MG2)return null;
+/* Phase 27.5-7: 운영 '활성화 의도'(RU.LIVE_MG2)와 실제 '준비 상태'(MG2.readiness)를 나눈다.
+   의도 false → 기존 8종. 의도 true → 항상 'live' (준비가 안 됐거나 MG2 모듈이 없으면 출제 실패로 처리: 기존 8종 대체 금지).
+   테스트 화면에서만 __r2liveIntent=true 로 의도를 켠 경우를 흉내 낼 수 있다 (운영 값은 바뀌지 않음) */
+const liveIntent=()=>(RU.LIVE_MG2&&RU.LIVE_MG2.enabled===true)||(TEST&&root.__r2liveIntent===true);
+function mg2Mode(){
+ if(liveIntent())return 'live';
+ if(!MG2)return null;
  if(TEST&&Array.isArray(root.__r2mg2pool))return 'pool';
- if(MG2.liveEnabled())return 'live';
  if(TEST&&(root.__r2mg2full===true||/r2full/.test(location.hash)))return 'full';
  return null}
-const newGames=()=>{const m=mg2Mode();return m==='live'||m==='full'};
+const newGames=()=>{const m=mg2Mode();return !!MG2&&(m==='live'||m==='full')};
 const testBanner=()=>RU.mode()==='test'?`<p class="r2-testbar jua">🧪 테스트 설정값 사용 중 — MP 제안값·방어 게이지 테스트값${C().testAllSkills?'·모든 스킬 보유':''} (운영 값 아님)</p>`:'';
 const mpCostText=s=>{const k=MANA.cost(s,C());return s.cat==='sub'?'MP 0':k==null?'MP 미정':`MP ${k}`};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -180,7 +185,8 @@ function basicHunt(){load();const h=G.hunt;if(!h||h.mode!=='basic'){go(kingdom);
    `<button class="go" id="r2fight">⚔️ 몬스터 발견! 전투 시작</button><button class="go alt" id="r2home">🏰 왕국으로 돌아가기</button>`}</div></section>`;
  view().onclick=e=>{if(e.target.closest('[data-nav="kingdom"]')){endHunt();go(kingdom);return}if(nav(e))return;
   if(e.target.closest('#r2fight')){const at=h.at,enc=HU.basicNext(h);if(!enc)return;
-   battle(enc.ids,`${h.id}:${at}`,res=>{load();if(res==='win'){HU.basicWin(G.hunt,at);save();go(basicHunt)}else{endHunt();go(()=>defeatScreen())}})}
+   // Phase 27.5-7: 결과 기록(onRecord)과 화면 이동(onEnd)을 나눈다 — 연출 중 화면을 떠나도 사냥 진행·패배 처리는 한 번 저장된다
+   const hid=h.id;battle(enc.ids,`${h.id}:${at}`,res=>{go(res==='win'?basicHunt:()=>defeatScreen())},null,res=>{load();if(!G.hunt||G.hunt.id!==hid)return;if(res==='win'){HU.basicWin(G.hunt,at);save()}else endHunt()})}
   if(e.target.closest('#r2home')){endHunt();go(kingdom)}}}
 /* 사냥 끝 = 왕국 복귀: HP·MP 100% (명세 19) */
 function endHunt(){load();G.hunt=null;ST.restoreAll(G,C());save()}
@@ -214,21 +220,22 @@ function exploreHunt(){load();const m=G.hunt;if(!m||m.mode!=='explore'){go(kingd
  view().onclick=e=>{if(e.target.closest('[data-nav="kingdom"],#r2home')){endHunt();go(kingdom);return}if(nav(e))return;const d=e.target.closest('[data-d]');if(d){move(d.dataset.d);return}
   const b=e.target.closest('[data-u]');if(b){const mon=HU.exSelect(m,b.dataset.u);if(!mon){say('조금 더 가까이 가요!');return}
    const uid=mon.uid;
-   battle([mon.id],`${m.id}:${uid}`,res=>{load();if(res==='win'){HU.exWin(G.hunt,uid,huntNow());save();go(exploreHunt)}else{endHunt();go(()=>defeatScreen())}},[mon]);return}}}
+   const hid=m.id;battle([mon.id],`${m.id}:${uid}`,res=>{go(res==='win'?exploreHunt:()=>defeatScreen())},[mon],res=>{load();if(!G.hunt||G.hunt.id!==hid)return;if(res==='win'){HU.exWin(G.hunt,uid,huntNow());save()}else endHunt()});return}}}
 
 /* ---------- 전투 (Phase 26) ----------
    대상 선택 → 스킬 → 분류 미니게임(무작위) → 성공·실패 → 마나 → 적중·크리 → 피해 → 연출 → 처치 → (승리 | 몬스터 동시 공격 → 타이밍 방어 → 피해) */
 /* 신규 미니게임 출제 (Phase 27.5-1): 운영은 MG2.liveEnabled() 가 false 라서 항상 null → 기존 8종.
    테스트 화면(#bptest)에서만 root.__r2mg2pool(테스트 게임 목록)로 출제해 본다 */
-function mg2Pick(mode){if(!mode)return null;
+function mg2Pick(mode){if(!mode||!MG2||!BP2.MG2UI||typeof BP2.MG2UI.play!=='function')return null;
  if(mode==='pool')return MG2.pick({hist:G.hist,pool:root.__r2mg2pool,commit:false});
  // live·full: 준비(15종·300조합·필수 함수·화면)가 끝나지 않았으면 출제하지 않는다 (기존 8종으로 돌아가지도 않음 → 호출한 쪽이 실패 처리)
  if(!MG2.readiness().ready)return null;
  return MG2.pick({hist:G.hist,commit:false})}
 const battleStatus=B=>({player:{hp:B.player.hp,maxHp:B.player.maxHp,mp:B.player.mp,maxMp:B.player.maxMp},mons:B.mons.map(m=>({n:m.n,lv:m.lv,hp:m.hp,maxHp:m.maxHp,dead:m.dead,target:m.uid===B.target}))});
-function battle(ids,key,onEnd,preset){go(()=>battleScreen(ids,key,onEnd,preset))}
+/* battle(몬스터, 전투 키, onEnd(결과): 연출 뒤 화면 이동, preset, onRecord(결과): 결과가 정해진 순간 저장할 것 — 사냥 진행·패배 처리) */
+function battle(ids,key,onEnd,preset,onRecord){go(()=>battleScreen(ids,key,onEnd,preset,onRecord))}
 const bar=(cls,v,m)=>`<div class="r2-bar ${cls}"><i style="width:${m?Math.max(0,Math.min(100,v/m*100)):0}%"></i></div>`;
-function battleScreen(ids,key,onEnd,preset){load();const cfg=C();
+function battleScreen(ids,key,onEnd,preset,onRecord){load();const cfg=C();const rewards={};
  // 전투 판정 난수. 테스트(#bptest)에서만 window.__r2rng 로 판정 난수를 정할 수 있다 (연출 난수와 분리)
  const r=TEST?()=>(root.__r2rng?root.__r2rng():Math.random()):RNG.sys;
  const mons=preset?preset.map(p=>({uid:p.uid,id:p.id,hp:p.hp,maxHp:p.maxHp})):ids.map((id,i)=>HU.spawn(id,r,'m'+i));
@@ -245,7 +252,8 @@ function battleScreen(ids,key,onEnd,preset){load();const cfg=C();
   <p class="r2-note" id="r2pend"></p></section>`;
  const cv=document.getElementById('r2cv'),msg=t=>{const el=document.getElementById('r2msg');if(el)el.textContent=t};
  const ui=BP2.BUI.create(cv,{hero:{cls:G.cls,hp:G.hp,maxHp:ST.maxHp(G)},mons:B.mons,boss,sel:B.target});
- if(TEST)root.__r2battle={B,ui,refresh:()=>refresh()};
+ if(TEST)root.__r2battle={B,ui,refresh:()=>refresh(),stage:'enter',get recorded(){return recorded}};
+ const mark=k=>{if(TEST&&root.__r2battle&&root.__r2battle.B===B)root.__r2battle.stage=k};   // 테스트: 화면 이탈 시점 맞추기
  let busy=true,ended=false,gone=false,state='등장';const pend=new Set();
  // 화면을 떠나면(휴식 안내·다른 화면) 이 전투의 남은 콜백이 새 화면을 건드리지 않게 한다 (stale callback 방지)
  root.BP.onLeave(()=>{gone=true;ended=true});
@@ -279,39 +287,48 @@ function battleScreen(ids,key,onEnd,preset){load();const cfg=C();
    // 테스트 화면(#bptest)에서만 root.__r2mg2seed 로 문제 난수를 고정할 수 있다 (재현용)
    try{const seed=TEST&&root.__r2mg2seed!=null?root.__r2mg2seed:null;const o2=MG2.prepare(id2,age(),s.cat,{hist:G.hist,rng:seed!=null?RNG.seeded(seed):undefined});cf2=o2.cfg;p2=o2.problem;rules2=o2.rules}
    catch(err){B.cancelBegin();msg('문제를 만들지 못했어요. 다시 골라 주세요.');lock(false);setState('내 차례');if(TEST)root.__r2mg2err={stage:err.stage||null,message:err.message};return}
-   save();msg(`${s.n}! ${MG2.get(id2).n}을(를) 풀어요`);
+   save();msg(`${s.n}! ${MG2.get(id2).n}을(를) 풀어요`);mark('minigame');
    const out=await BP2.MG2UI.play(view().querySelector('.r2-mghost'),{id:id2,cfg:cf2,problem:p2,rules:rules2,skill:s,sfx,status:()=>battleStatus(B),
     inert:[view().querySelector('.r2-skbar'),view().querySelector('#r2pstat'),cv],autoStart:TEST&&root.__r2auto,fast:TEST&&!root.__r2slow,timeScale:TEST&&root.__r2mgScale>0?root.__r2mgScale:1});
+   if(out&&out.cancelled)return;   // 화면 이탈로 취소된 미니게임 (실패·MP·보상으로 처리하지 않음)
    mg=out.battle}
   else{let p;try{p=MG.makeProblem(st.game,age(),{hist:G.hist})}catch(err){B.cancelBegin();msg('문제를 만들지 못했어요. 다시 골라 주세요.');lock(false);setState('내 차례');return}save();
    msg(`${s.n}! ${D.GAMES[st.game].n}을(를) 풀어요`);
-   mg=await BP2.MGUI.play(view().querySelector('.r2-mghost'),p,{skill:s,autoStart:TEST&&root.__r2auto,fast:TEST&&!root.__r2slow})}
+   mg=await BP2.MGUI.play(view().querySelector('.r2-mghost'),p,{skill:s,autoStart:TEST&&root.__r2auto,fast:TEST&&!root.__r2slow});if(mg==='cancel')return}
   if(ended||gone)return;
+  /* Phase 27.5-7: 결과가 정해지는 순간(연출 전에) 한 번에 저장한다 — MP, 처치 보상 전부(지급 키로 한 번), 승리 기록(회복·사냥 진행).
+     연출 도중 화면을 떠나거나 새로고침해도 저장은 이미 끝나 있고, 떠난 화면의 콜백은 아무것도 바꾸지 않는다 (gone) */
   const res=B.playerAttack(id,mg);if(!res){B.cancelBegin();lock(false);return}notePending(res.pending);setState('공격 중');panel();
-  load();G.mp=B.player.mp;save();
+  load();G.mp=B.player.mp;const paid=[];
+  for(const uid of res.killed){const m=B.mons.find(x=>x.uid===uid);const rw=HU.rollReward(m.id,RNG.sys);rw.mon=m.id;if(ST.pay(G,`${key}:${uid}`,rw))paid.push(uid+'');rewards[uid]=rw}
+  G.hp=B.player.hp;save();
+  const healed=B.phase==='win'?record('win'):false;
   const nCrit=res.hits.filter(h=>h.crit).length;
   msg(res.outcome==='fail'?'공격 불발…':res.outcome==='weak'?'약한 공격!':nCrit>1?`크리티컬 ${nCrit}번!`:nCrit?'크리티컬!':'공격 성공!');
-  await ui.attack(s,res);if(gone)return;
-  // 처치 → 보상 (지급 키로 한 번만)
-  for(const uid of res.killed){await ui.die(uid);const m=B.mons.find(x=>x.uid===uid);if(gone)return;const rw=HU.rollReward(m.id,RNG.sys);rw.mon=m.id;
-   load();const paid=ST.pay(G,`${key}:${uid}`,rw);G.hp=B.player.hp;save();if(paid)await ui.reward(uid,rw)}
-  if(B.phase==='win'){ended=true;msg('승리!');setState('승리');refresh();await ui.win();finish('win');return}
+  mark('attack');await ui.attack(s,res);if(gone)return;
+  for(const uid of res.killed){mark('die');await ui.die(uid);if(gone)return;if(paid.includes(uid+'')){mark('reward');await ui.reward(uid,rewards[uid]);if(gone)return}}
+  if(B.phase==='win'){ended=true;msg(healed?`승리! HP${B.manaOn?'·MP':''} 10% 회복`:'승리!');setState('승리');refresh();mark('win');await ui.win();if(gone)return;finish('win');return}
   ui.setSel(B.target);
   // 몬스터 동시 공격 → 타이밍 방어 1번
   const attackers=B.alive().filter(m=>!m.frozen).length;msg(attackers>1?`몬스터 ${attackers}마리가 한꺼번에 공격해요!`:attackers?'몬스터의 공격!':'몬스터가 얼어서 못 움직여요!');setState('방어');
   let tier=null;
-  if(attackers&&DEF.gaugeReady(cfg)){const g=DEF.gaugeFor(B.attackLevel(),cfg);const d=await BP2.DEFUI.play(view().querySelector('.r2-mghost'),g,{count:attackers,fast:TEST&&!root.__r2slow,note:RU.mode()==='test'?'🧪 게이지 속도·구간은 테스트 값':''});tier=d.tier}
+  if(attackers&&DEF.gaugeReady(cfg)){mark('defense');const g=DEF.gaugeFor(B.attackLevel(),cfg);const d=await BP2.DEFUI.play(view().querySelector('.r2-mghost'),g,{count:attackers,fast:TEST&&!root.__r2slow,note:RU.mode()==='test'?'🧪 게이지 속도·구간은 테스트 값':''});if(d&&d.cancelled)return;tier=d.tier}
   if(gone)return;
+  // 몬스터 턴 결과도 정해지는 순간 저장 (패배면 패배 기록까지)
   const mt=B.monsterTurn(tier);notePending(mt.pending);
-  await ui.monAttackAll(mt,()=>{ui.setHeroHp(B.player.hp);panel()});if(gone)return;
+  load();G.hp=B.player.hp;save();if(B.phase==='lose'){ended=true;record('lose')}
+  mark('monster');await ui.monAttackAll(mt,()=>{ui.setHeroHp(B.player.hp);panel()});if(gone)return;
   if(attackers)msg(mt.tier==='evade'?'완전 회피!':`${mt.tierName}: 피해 ${mt.dmg}`);
-  load();G.hp=B.player.hp;save();
-  if(B.phase==='lose'){ended=true;msg('쓰러졌어요…');setState('쓰러짐');await ui.down();finish('lose');return}
+  if(B.phase==='lose'){msg('쓰러졌어요…');setState('쓰러짐');mark('lose');await ui.down();if(gone)return;finish('lose');return}
   await new Promise(ok=>setTimeout(ok,TEST?30:400));if(!gone)ready()}
- /* 전투 끝: 승리면 HP·MP 10% 회복 (전투 키로 한 번만) */
- function finish(res){load();G.hp=B.player.hp;if(B.manaOn)G.mp=B.player.mp;
-  if(res==='win'&&ST.recoverWin(G,'win:'+key,cfg)){B.player.hp=G.hp;if(B.manaOn)B.player.mp=G.mp;panel();msg(`승리! HP${B.manaOn?'·MP':''} 10% 회복`)}
-  save();setTimeout(()=>{if(!gone)onEnd(res)},TEST?50:900)}
+ /* 전투 결과 기록 (한 번만): 승리면 HP·MP 10% 회복(전투 키로 한 번), 그 뒤 호출한 쪽의 기록(onRecord: 사냥 진행·패배 처리).
+    화면 이동은 하지 않는다. 연출이 끝나면 finish 가 화면만 옮긴다 */
+ let recorded=false;
+ function record(res){if(recorded)return false;recorded=true;load();G.hp=B.player.hp;if(B.manaOn)G.mp=B.player.mp;let healed=false;
+  if(res==='win'&&ST.recoverWin(G,'win:'+key,cfg)){B.player.hp=G.hp;if(B.manaOn)B.player.mp=G.mp;healed=true;panel()}
+  save();if(typeof onRecord==='function'){try{onRecord(res)}catch(err){console.warn('[rpg2] 전투 기록 실패',err)}}return healed}
+ /* 전투 끝: 화면만 옮긴다 (떠난 화면이면 아무것도 안 함). 기록은 record 가 이미 했다 */
+ function finish(res){if(!recorded)record(res);mark('finish');setTimeout(()=>{if(!gone)onEnd(res)},TEST?50:900)}
  view().onclick=e=>{const b=e.target.closest('button.r2-use');if(b)useSkill(b.dataset.s)};
  panel();ui.enter().then(()=>{if(!gone)ready()})}
 

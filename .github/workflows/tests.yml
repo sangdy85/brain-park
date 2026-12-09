@@ -62,6 +62,9 @@ jobs:
       # Phase 27.5-6: 전투 통합(15종 무작위·실패 복구·안전장치·사냥)과 신규 메인 화면(테스트 진입)
       - run: node tests/rpg2-integration.test.js
       - run: node tests/rpg2-integration-ui.test.js
+      # Phase 27.5-7: 최종 검증 (의도/준비 분리, 300조합 설계 대조, 화면 이탈 12시점, 실제 입력 15종 전투)
+      - run: node tests/rpg2-final-qa.test.js
+      - run: node tests/rpg2-final-qa-ui.test.js
       # 미니게임 브라우저 검사가 실패하면 진단(씨앗·서명·세션·물리 상태·프레임 시간·입력·콘솔·스크린샷·Playwright trace)을 올린다
       - if: failure()
         uses: actions/upload-artifact@v4
