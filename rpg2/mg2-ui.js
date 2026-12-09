@@ -25,9 +25,10 @@ function play(host,o){return new Promise(resolve=>{
  const scope=M.createScope(),game=M.createScope();let resolved=false;
  const doc=document.documentElement,prevOverflow=doc.style.overflow,sx=root.scrollX||0,sy=root.scrollY||0;doc.style.overflow='hidden';
  scope.add(()=>{doc.style.overflow=prevOverflow;try{if((root.scrollX||0)!==sx||(root.scrollY||0)!==sy)root.scrollTo(sx,sy)}catch(e){}});
+ // 포커스 복원은 inert 해제 뒤에 해야 한다 (inert 안의 요소에는 포커스가 가지 않음). scope 는 등록의 역순으로 정리하므로 포커스 복원을 먼저 등록한다
+ const prevFocus=document.activeElement;scope.add(()=>{try{if(prevFocus&&prevFocus.focus&&document.contains(prevFocus)&&!prevFocus.closest('[inert]'))prevFocus.focus({preventScroll:true});if(root.__R2TEST&&root.__m2)root.__m2.focusBack={el:prevFocus&&(prevFocus.id||prevFocus.className||prevFocus.tagName),ok:document.activeElement===prevFocus}}catch(e){}});
  // 뒤쪽 전투 화면 조작 막기 (inert): 닫을 때 원래대로
  (o.inert||[]).filter(Boolean).forEach(el=>{const had=el.hasAttribute('inert');el.setAttribute('inert','');scope.add(()=>{if(!had)el.removeAttribute('inert')})});
- const prevFocus=document.activeElement;scope.add(()=>{try{if(prevFocus&&prevFocus.focus&&document.contains(prevFocus))prevFocus.focus({preventScroll:true})}catch(e){}});
  const wrap=document.createElement('div');wrap.className='m2';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');wrap.setAttribute('aria-label',g.n);
  const how=o.how||(o.impl&&o.impl.how)||'게임 방법을 준비하고 있어요.',help=o.help||(o.impl&&o.impl.help)||how;
  wrap.innerHTML=`<div class="m2-box">
@@ -41,24 +42,25 @@ function play(host,o){return new Promise(resolve=>{
  host.appendChild(wrap);scope.add(()=>wrap.remove());
  const $=s=>wrap.querySelector(s),area=$('.m2-area'),hudEl=$('.m2-hud');
  let submitFn=null;
- const S=M.createSession(o.id,cf,{now:o.now,rules:R,onResult:res=>end(res)});
+ const S=M.createSession(o.id,cf,{now:o.now,rules:R,onResult:res=>end(res),timeScale:o.timeScale,onPhase:ph=>{if(ph==='done')return;hud();if(ctx.onPhase)try{ctx.onPhase(ph,S.stage)}catch(e){if(typeof console!=='undefined')console.warn(e)}}});
  if(root.__R2TEST)root.__m2={S,scope,game,wrap,problem:o.problem||null,ui:{refresh:()=>hud()}};
  /* HUD: 게임이 쓰는 것만 */
  function hud(){const parts=[];
-  if(S.phase==='memorize')parts.push(`<span class="m2-time mem" data-k="mem"><i style="width:${pct(S.left(),R.memorizeMs)}%"></i><small>외우기 ${Math.ceil(S.left()/1000)}초</small></span>`);
+  if(S.phase==='memorize')parts.push(`<span class="m2-time mem" data-k="mem"><i style="width:${pct(S.left(),S.memMs)}%"></i><small>${esc(R.memLabel||'외우기')} ${Math.ceil(S.left()/1000)}초</small></span>`);
   else if(S.phase==='play'&&S.deadline!=null){const lim=S.limitMs();parts.push(`<span class="m2-time${S.left()<=3000?' low':''}" data-k="time"><i style="width:${pct(S.left(),lim)}%"></i><small>${Math.ceil(S.left()/1000)}초</small></span>`)}
   if(S.lives!=null)parts.push(`<span class="m2-chip" data-k="lives" aria-label="남은 생명 ${S.lives}">${'❤️'.repeat(S.lives)}${'🤍'.repeat(Math.max(0,(R.lives||0)-S.lives))}</span>`);
   if(S.attempts!=null)parts.push(`<span class="m2-chip" data-k="attempts">기회 ${S.attempts}</span>`);
-  if(S.goal!=null)parts.push(`<span class="m2-chip" data-k="score">점수 ${S.score} / ${S.goal}</span>`);else if(R.showScore)parts.push(`<span class="m2-chip" data-k="score">점수 ${S.score}</span>`);
+  if(S.goal!=null)parts.push(`<span class="m2-chip" data-k="score">${esc(R.scoreLabel||'점수')} ${S.score} / ${S.goal}</span>`);else if(R.showScore)parts.push(`<span class="m2-chip" data-k="score">점수 ${S.score}</span>`);
   if(S.rounds>1)parts.push(`<span class="m2-chip" data-k="round">라운드 ${S.round} / ${S.rounds}</span>`);
   hudEl.innerHTML=parts.join('');hudEl.hidden=!parts.length}
  const ctx={area,S,scope:game,cfg:cf,problem:o.problem||null,hud,fast:!!o.fast,sfx:k=>{try{o.sfx&&o.sfx(k)}catch(e){}},rules:R,
   setSubmit:on=>{const b=$('.m2-submit');if(b)b.disabled=!on},onSubmit:fn=>{submitFn=fn}};
  /* 안내: 시작 전에는 풀이 시간이 흐르지 않는다 */
  function intro(){const lim=cf.timeSec==null?'풀이 시간 제한 없음':`풀이 시간 ${cf.timeSec}초${cf.bonusSec?` · 맞히면 +${cf.bonusSec}초`:''}`;
-  area.innerHTML=`<div class="m2-intro"><p class="m2-lead">${esc(how)}</p><p class="m2-lim">${R.memorizeMs?`외우기 ${R.memorizeMs/1000}초 · `:''}${esc(lim)}</p><button class="go m2-start" data-a="start">시작!</button></div>`;hud()}
+  const mem=R.memIntro||(typeof R.memorizeMs==='number'&&R.memorizeMs?`외우기 ${R.memorizeMs/1000}초`:'');
+  area.innerHTML=`<div class="m2-intro"><p class="m2-lead">${esc(how)}</p><p class="m2-lim">${mem?esc(mem)+' · ':''}${esc(lim)}</p><button class="go m2-start" data-a="start">시작!</button></div>`;hud()}
  function begin(){if(!S.start())return;hud();area.innerHTML='';try{(o.view||(o.impl&&o.impl.view)||noView)(ctx)}catch(e){if(typeof console!=='undefined')console.warn(e);S.fail('view')}
-  game.interval(()=>{const before=S.phase;S.tick();if(S.phase!=='done')hud();if(before!==S.phase&&ctx.onPhase)ctx.onPhase(S.phase)},100)}
+  game.interval(()=>{S.tick();if(S.phase!=='done')hud()},100)}
  function noView(c){c.area.innerHTML='<p class="m2-lead">이 게임 화면은 아직 준비 중이에요.</p>'}
  let quitArm=0;
  scope.on(wrap,'click',e=>{const b=e.target.closest('[data-a]');if(!b||resolved)return;const a=b.dataset.a;

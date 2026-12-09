@@ -79,17 +79,20 @@ function viewLongcat(ctx){const p=ctx.problem,q=p.q,S=ctx.S,n=q.n,block=new Set(
 
 /* =================== 선 잇기 =================== */
 function viewConnect(ctx){const p=ctx.problem,q=p.q,S=ctx.S,n=q.n;let paths=q.pairs.map(()=>[]),drag=null,snap=null;
+ // 키보드 (Phase 27.5-3): 판에 포커스 → 방향키로 칸 이동, Enter/Space 로 점에서 그리기 시작·끝내기, 그리는 중 방향키로 선 늘이기, Esc 취소, 선 위에서 Enter/Delete = 그 선 지우기
+ let kb=null;
  const endAt=new Map();q.pairs.forEach((pr,i)=>{endAt.set(PZ.K(...pr.a),i);endAt.set(PZ.K(...pr.b),i)});
  ctx.area.dataset.drag='1';
  ctx.area.innerHTML=`<div class="pz pz-cn"><p class="pz-ask jua">같은 색·모양끼리 이어요${q.fill?' · 빈칸도 모두 채워요':''}</p><div class="pz-board cn"></div>
   <div class="pz-tools"><button class="go alt pz-reset" data-a2="reset">↺ 처음부터</button></div><p class="pz-msg" aria-live="polite"></p></div>`;
- const board=ctx.area.querySelector('.pz-board');let cs=48;
+ const board=ctx.area.querySelector('.pz-board');let cs=48;board.tabIndex=0;board.setAttribute('aria-label','선 잇기 판: 방향키로 움직이고 Enter로 그리기');
  const ownerOf=k=>{for(let i=0;i<paths.length;i++)if(paths[i].some(c=>PZ.K(...c)===k))return i;return -1};
  let sized=false;ctx.scope.on(root,'resize',()=>{sized=false;if(!drag)draw()});
  function draw(){if(!sized){cs=fit(ctx,n,64,40);sized=true}const W=n*cs;let g='';
   for(let y=0;y<n;y++)for(let x=0;x<n;x++)g+=`<rect x="${x*cs+1.5}" y="${y*cs+1.5}" width="${cs-3}" height="${cs-3}" rx="8" fill="#fffaf0" stroke="#d9cfb8" stroke-width="2"/>`;
   paths.forEach((pa,i)=>{if(pa.length<2)return;const c=COL[q.pairs[i].c];g+=`<polyline points="${pa.map(([x,y])=>`${x*cs+cs/2},${y*cs+cs/2}`).join(' ')}" fill="none" stroke="${c}" stroke-width="${cs*.36}" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>`});
   q.pairs.forEach((pr,i)=>[pr.a,pr.b].forEach(([x,y])=>{const s=cs*.8;g+=`<g transform="translate(${x*cs+(cs-s)/2} ${y*cs+(cs-s)/2})">${shapeSvg(pr.m,pr.c,3,0,s)}</g>`}));
+  if(kb)g+=`<rect class="cn-kb${kb.draw!=null?' on':''}" x="${kb.x*cs+3}" y="${kb.y*cs+3}" width="${cs-6}" height="${cs-6}" rx="9" fill="none" stroke="#1d8fef" stroke-width="4" stroke-dasharray="${kb.draw!=null?'0':'6 4'}"/>`;
   board.innerHTML=`<svg viewBox="0 0 ${W} ${W}" width="${W}" height="${W}" class="cn-svg" role="img" aria-label="선 잇기 판">${g}</svg>`;
   const st=PZ.connectState(q,paths);ctx.area.querySelector('.pz-msg').textContent=`연결 ${st.done} / ${q.pairs.length}${q.fill?` · 채운 칸 ${st.filled} / ${n*n}`:''}`}
  const cellAt=e=>{const r=board.querySelector('svg').getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/(r.width/n)),y=Math.floor((e.clientY-r.top)/(r.height/n));return x>=0&&y>=0&&x<n&&y<n?[x,y]:null};
@@ -118,14 +121,28 @@ function viewConnect(ctx){const p=ctx.problem,q=p.q,S=ctx.S,n=q.n;let paths=q.pa
   snap=null;draw();ctx.sfx('flip');if(M.implOf(p.game).check(p,paths.map(x=>x.slice()))){ctx.sfx('ok');S.succeed('connected')}};
  ctx.scope.on(board,'pointerup',finish);
  ctx.scope.on(board,'pointercancel',e=>{if(!drag||e.pointerId!==drag.id)return;drag=null;if(snap)paths=snap;snap=null;draw()});   // 취소: 끌기 전으로
- ctx.scope.on(ctx.area,'click',e=>{if(e.target.closest('[data-a2="reset"]')&&S.phase==='play'){paths=q.pairs.map(()=>[]);draw()}});
- ctx.test={get paths(){return paths},set paths(v){paths=v;draw()},cellPx:()=>cs,board};draw()}
+ ctx.scope.on(ctx.area,'click',e=>{if(e.target.closest('[data-a2="reset"]')&&S.phase==='play'){paths=q.pairs.map(()=>[]);kb&&(kb.draw=null);draw()}});
+ const done=()=>{if(M.implOf(p.game).check(p,paths.map(x=>x.slice()))){ctx.sfx('ok');S.succeed('connected')}};
+ ctx.scope.on(board,'focus',()=>{if(!kb){kb={x:q.pairs[0].a[0],y:q.pairs[0].a[1],draw:null,snap:null};draw()}});
+ ctx.scope.on(board,'keydown',e=>{if(S.phase!=='play'||!kb)return;const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if(d){e.preventDefault();const c=[kb.x+d[0],kb.y+d[1]];if(c[0]<0||c[1]<0||c[0]>=n||c[1]>=n)return;
+   if(kb.draw!=null){if(step(kb.draw,c)){const t=paths[kb.draw][paths[kb.draw].length-1];kb.x=t[0];kb.y=t[1];ctx.sfx('flip')}}else{kb.x=c[0];kb.y=c[1]}draw();return}
+  const k=PZ.K(kb.x,kb.y);
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();
+   if(kb.draw!=null){kb.draw=null;kb.snap=null;draw();done();return}
+   if(endAt.has(k)){const i=endAt.get(k);kb.snap=paths.map(pa=>pa.map(x=>x.slice()));paths[i]=[[kb.x,kb.y]];kb.draw=i;kb.from=[kb.x,kb.y];draw();return}
+   const i=ownerOf(k);if(i>=0){paths[i]=[];draw()}return}
+  if(e.key==='Escape'&&kb.draw!=null){e.preventDefault();if(kb.snap)paths=kb.snap;if(kb.from){kb.x=kb.from[0];kb.y=kb.from[1]}kb.draw=null;kb.snap=null;draw();return}   // 취소: 선과 커서 모두 시작 점으로
+  if((e.key==='Delete'||e.key==='Backspace')&&kb.draw==null){const i=ownerOf(k);if(i>=0){e.preventDefault();paths[i]=[];draw()}}});
+ ctx.test={get kb(){return kb},get paths(){return paths},set paths(v){paths=v;draw()},cellPx:()=>cs,board};draw()}
 
 /* =================== 우봉고 퍼즐 =================== */
 function viewUbongo(ctx){const p=ctx.problem,q=p.q,S=ctx.S;const R=new Set(q.region.map(c=>PZ.K(...c)));
  const W=Math.max(...q.region.map(c=>c[0]))+1,H=Math.max(...q.region.map(c=>c[1]))+1;
  const shape=q.pieces.map(x=>x.cells.map(c=>c.slice()));   // 조각마다 지금 방향
  let placed={},sel=null,drag=null,cs=48;                     // placed[i] = 판 위 칸 목록
+ // 키보드 (Phase 27.5-3): 블록에서 Enter → 판으로 포커스, 방향키로 놓을 자리 미리보기, R 돌리기, Enter/Space 놓기, Esc 취소, 판 위 블록을 고른 뒤 Delete = 빼기
+ let kbAt=null;
  ctx.area.dataset.drag='1';
  ctx.area.innerHTML=`<div class="pz pz-ub"><p class="pz-ask jua">모든 블록으로 빈틈없이 채워요 (회전만)</p><div class="pz-board ub"></div>
   <div class="pz-tray" aria-label="블록"></div>
@@ -142,6 +159,7 @@ function viewUbongo(ctx){const p=ctx.problem,q=p.q,S=ctx.S;const R=new Set(q.reg
   q.guide.forEach(gi=>{const sol=p.a[gi];if(sol)sol.forEach(([x,y])=>{const s=new Set(sol.map(c=>PZ.K(...c)));[[0,-1,x*cs,y*cs,x*cs+cs,y*cs],[1,0,x*cs+cs,y*cs,x*cs+cs,y*cs+cs],[0,1,x*cs,y*cs+cs,x*cs+cs,y*cs+cs],[-1,0,x*cs,y*cs,x*cs,y*cs+cs]].forEach(([dx,dy,x1,y1,x2,y2])=>{if(!s.has(PZ.K(x+dx,y+dy)))g+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(255,255,255,.8)" stroke-width="3" stroke-linecap="round" class="ub-guide"/>`})})});
   Object.entries(placed).forEach(([i,cells])=>cells.forEach(([x,y])=>{g+=`<rect class="ub-pl${sel===+i?' sel':''}" data-p="${i}" x="${x*cs+2}" y="${y*cs+2}" width="${cs-4}" height="${cs-4}" rx="6" fill="${q.pieces[i].col}" stroke="#2b2140" stroke-width="3"/>`}));
   if(preview)preview.cells.forEach(([x,y])=>{g+=`<rect class="ub-pv ${preview.ok?'ok':'no'}" x="${x*cs+3}" y="${y*cs+3}" width="${cs-6}" height="${cs-6}" rx="6" fill="${preview.ok?'rgba(22,164,99,.55)':'rgba(229,72,77,.55)'}" stroke="${preview.ok?'#16a463':'#e5484d'}" stroke-width="3" pointer-events="none"/>`});
+  if(!preview&&kbAt&&sel!=null&&!placed[sel]){const cells=kbCells();const ok=okAt(sel,cells);cells.forEach(([x,y])=>{g+=`<rect class="ub-pv ub-kb ${ok?'ok':'no'}" x="${x*cs+3}" y="${y*cs+3}" width="${cs-6}" height="${cs-6}" rx="6" fill="${ok?'rgba(22,164,99,.55)':'rgba(229,72,77,.55)'}" stroke="${ok?'#16a463':'#e5484d'}" stroke-width="3" pointer-events="none"/>`})}
   board.innerHTML=`<svg viewBox="-3 -3 ${W*cs+6} ${H*cs+6}" width="${W*cs+6}" height="${H*cs+6}" class="ub-svg">${g}</svg>`;
   tray.innerHTML=q.pieces.map((pc,i)=>placed[i]?'':`<button class="pz-piece${sel===i?' sel':''}" data-p="${i}" aria-label="블록 ${i+1} (${pc.cells.length}칸)" aria-pressed="${sel===i}">${pieceSvg(shape[i],pc.col,Math.max(16,Math.round(cs*.45)))}</button>`).join('');
   ctx.area.querySelector('[data-a2="rot"]').disabled=sel==null;
@@ -172,9 +190,18 @@ function viewUbongo(ctx){const p=ctx.problem,q=p.q,S=ctx.S;const R=new Set(q.reg
   draw();done()};
  ctx.scope.on(ctx.area,'pointerup',e=>drop(e,false));ctx.scope.on(ctx.area,'pointercancel',e=>drop(e,true));
  ctx.scope.on(ctx.area,'click',e=>{const b=e.target.closest('[data-a2]');if(!b||S.phase!=='play')return;if(b.dataset.a2==='rot')rotateSel();else{placed={};sel=null;draw()}});
- ctx.scope.on(ctx.area,'keydown',e=>{const t=e.target.closest&&e.target.closest('.pz-piece');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sel=+t.dataset.p;draw();const b=ctx.area.querySelector(`.pz-piece[data-p="${sel}"]`);b&&b.focus()}});
+ const kbCells=()=>PZ.nrm(shape[sel]).map(([x,y])=>[x+kbAt[0],y+kbAt[1]]);
+ board.tabIndex=0;board.setAttribute('aria-label','퍼즐 판: 방향키로 자리 고르기, Enter로 놓기, R로 돌리기');
+ ctx.scope.on(ctx.area,'keydown',e=>{const t=e.target.closest&&e.target.closest('.pz-piece');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sel=+t.dataset.p;kbAt=[0,0];draw();board.focus();return}
+  if(e.target!==board||S.phase!=='play')return;
+  const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if(d){e.preventDefault();if(sel==null)return;if(placed[sel]){shape[sel]=PZ.nrm(placed[sel]);kbAt=[Math.min(...placed[sel].map(c=>c[0])),Math.min(...placed[sel].map(c=>c[1]))];delete placed[sel]}
+   kbAt=kbAt||[0,0];const nx=kbAt[0]+d[0],ny=kbAt[1]+d[1];if(nx>=-1&&ny>=-1&&nx<=W&&ny<=H)kbAt=[nx,ny];draw();return}
+  if((e.key==='Enter'||e.key===' ')&&sel!=null&&kbAt&&!placed[sel]){e.preventDefault();const cells=kbCells();if(okAt(sel,cells)){placed[sel]=cells;kbAt=null;ctx.sfx('flip');draw();done();const nb=ctx.area.querySelector('.pz-piece');if(nb&&S.phase==='play')nb.focus()}else{ctx.sfx('bad');board.classList.remove('nope');void board.offsetWidth;board.classList.add('nope')}return}
+  if(e.key==='Escape'){e.preventDefault();kbAt=null;sel=null;draw();return}
+  if((e.key==='Delete'||e.key==='Backspace')&&sel!=null&&placed[sel]){e.preventDefault();delete placed[sel];kbAt=null;draw()}});
  ctx.scope.on(document,'keydown',e=>{if(e.key==='r'||e.key==='R'){rotateSel()}});
- ctx.test={get placed(){return placed},place:(i,cells)=>{if(okAt(i,cells)){placed[i]=cells;draw();done();return true}return false},cellPx:()=>cs,shape};draw()}
+ ctx.test={get kbAt(){return kbAt},get sel(){return sel},get placed(){return placed},place:(i,cells)=>{if(okAt(i,cells)){placed[i]=cells;draw();done();return true}return false},cellPx:()=>cs,shape};draw()}
 
 const V={'mg2:pattern':viewPattern,'mg2:balance':viewBalance,'mg2:longcat':viewLongcat,'mg2:connect':viewConnect,'mg2:ubongo':viewUbongo};
 Object.entries(V).forEach(([id,v])=>{const m=M.implOf(id);if(m)m.view=c=>{v(c);if(root.__R2TEST&&root.__m2)root.__m2.view=c.test||null}});
