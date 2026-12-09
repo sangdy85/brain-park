@@ -484,6 +484,9 @@ function setup(){
 }
 const stgRow=k=>{const r=R(k);return `<span class="stg">${Array.from({length:STAGES},(_,i)=>i<r.used?`<i class="s${r.stars[i]}">${r.stars[i]}</i>`:`<i class="${i===r.used?'now':''}">${i+1}</i>`).join('')}</span>`};
 function home(){
+ /* Phase 27.5-6: 신규 메인(왕국 건설·몬스터 사냥). 운영 전환 전(MAIN.enabled=false)에는 테스트 화면 #bptest…r2main 에서만 연다.
+    이때 학습 왕국·기존 수학 RPG·학습 별/코인 표시는 일반 화면에서 숨긴다 (코드·저장은 그대로) */
+ if(window.BP2&&BP2.UI&&BP2.UI.mainOn&&BP2.UI.mainOn()){document.body.classList.add('r2main');return BP2.UI.main()}
  if(window.LEARN&&LEARN.hub)return LEARN.hub();
  const all=KS.every(k=>R(k).used>=STAGES);
  view.innerHTML=`<div class="say">${owl()}<div class="bubble">${all?`${esc(S.name)}, 오늘 놀이를 모두 마쳤어! 결과를 볼까?`:`안녕, ${esc(S.name)}! 놀이마다 스테이지가 10개 있어. 별을 모으면 코인도 생겨! 코인으로 몬스터 RPG 장비를 사 봐.`}</div></div>

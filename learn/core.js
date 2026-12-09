@@ -215,6 +215,7 @@ function hub(){
  };
 }
 LEARN.hub=hub;
+LEARN.optModal=()=>optModal();   // Phase 27.5-6: 신규 메인 화면의 보조 메뉴(소리·화면 설정)에서 다시 쓴다
 const AREA_ART_RPG='<svg viewBox="0 0 160 100" aria-hidden="true"><ellipse cx="44" cy="90" rx="24" ry="5" fill="rgba(0,0,0,.18)"/><path d="M30 86h28l-3-30H33z" fill="#e5484d" stroke="#2b2140" stroke-width="3.5" stroke-linejoin="round"/><circle cx="44" cy="40" r="20" fill="#ffd9b8" stroke="#2b2140" stroke-width="3.5"/><path d="M24 38q4-22 22-22t20 20q-10-8-22-6t-20 8z" fill="#7a4a2a" stroke="#2b2140" stroke-width="3"/><circle cx="48" cy="42" r="3.5" fill="#2b2140"/><circle cx="58" cy="41" r="3" fill="#2b2140"/><path d="M60 62l26-34" stroke="#dfe6f0" stroke-width="7" stroke-linecap="round"/><path d="M100 88q-6-40 22-42t22 42z" fill="#5fd36a" stroke="#2b2140" stroke-width="3.5"/><circle cx="114" cy="66" r="5" fill="#fff" stroke="#2b2140" stroke-width="2.5"/><circle cx="130" cy="66" r="5" fill="#fff" stroke="#2b2140" stroke-width="2.5"/><circle cx="113" cy="67" r="2.5" fill="#2b2140"/><circle cx="129" cy="67" r="2.5" fill="#2b2140"/></svg>';
 function nextReward(tot){const r=REWARDS.find(x=>tot<x.need);return r?`<span class="chip">다음 보상 ${r.ic} ${r.n} · ★ ${r.need-tot}개 더</span>`:'<span class="chip g">모든 학습 보상을 모았어요!</span>'}
 

@@ -75,6 +75,8 @@ function viewLongcat(ctx){const p=ctx.problem,q=p.q,S=ctx.S,n=q.n,block=new Set(
  let st=null;ctx.scope.on(board,'pointerdown',e=>{st={x:e.clientX,y:e.clientY,id:e.pointerId};try{board.setPointerCapture(e.pointerId)}catch(_){}});
  ctx.scope.on(board,'pointerup',e=>{if(!st||e.pointerId!==st.id)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;st=null;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;move(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'))});
  ctx.scope.on(board,'pointercancel',()=>{st=null});
+ // Phase 27.5-6: 앱 전환·창 이탈 때 누르고 있던 입력 해제
+ ctx.scope.on(root,'blur',()=>{st=null});ctx.scope.on(document,'visibilitychange',()=>{if(document.hidden)st=null});
  ctx.onEnd=()=>{};ctx.test={move};draw()}
 
 /* =================== 선 잇기 =================== */
@@ -121,6 +123,8 @@ function viewConnect(ctx){const p=ctx.problem,q=p.q,S=ctx.S,n=q.n;let paths=q.pa
   snap=null;draw();ctx.sfx('flip');if(M.implOf(p.game).check(p,paths.map(x=>x.slice()))){ctx.sfx('ok');S.succeed('connected')}};
  ctx.scope.on(board,'pointerup',finish);
  ctx.scope.on(board,'pointercancel',e=>{if(!drag||e.pointerId!==drag.id)return;drag=null;if(snap)paths=snap;snap=null;draw()});   // 취소: 끌기 전으로
+ // Phase 27.5-6: 앱 전환·창 이탈 때도 끌기 취소 (끌기 전으로)
+ const dropAll=()=>{if(!drag)return;drag=null;if(snap)paths=snap;snap=null;draw()};ctx.scope.on(root,'blur',dropAll);ctx.scope.on(document,'visibilitychange',()=>{if(document.hidden)dropAll()});
  ctx.scope.on(ctx.area,'click',e=>{if(e.target.closest('[data-a2="reset"]')&&S.phase==='play'){paths=q.pairs.map(()=>[]);kb&&(kb.draw=null);draw()}});
  const done=()=>{if(M.implOf(p.game).check(p,paths.map(x=>x.slice()))){ctx.sfx('ok');S.succeed('connected')}};
  ctx.scope.on(board,'focus',()=>{if(!kb){kb={x:q.pairs[0].a[0],y:q.pairs[0].a[1],draw:null,snap:null};draw()}});
@@ -189,6 +193,8 @@ function viewUbongo(ctx){const p=ctx.problem,q=p.q,S=ctx.S;const R=new Set(q.reg
   if(!cancel&&d.ok){placed[d.i]=d.cells;sel=d.i;ctx.sfx('flip')}else if(d.from){placed[d.i]=d.from;shape[d.i]=PZ.nrm(d.from)}   // 잘못 놓으면 원래 자리
   draw();done()};
  ctx.scope.on(ctx.area,'pointerup',e=>drop(e,false));ctx.scope.on(ctx.area,'pointercancel',e=>drop(e,true));
+ // Phase 27.5-6: 앱 전환·창 이탈 때 끌던 블록을 원래 자리로 (pointercancel 이 오지 않는 브라우저 대비)
+ const dropAll=()=>{if(drag)drop({pointerId:drag.id,clientX:0,clientY:0},true)};ctx.scope.on(root,'blur',dropAll);ctx.scope.on(document,'visibilitychange',()=>{if(document.hidden)dropAll()});
  ctx.scope.on(ctx.area,'click',e=>{const b=e.target.closest('[data-a2]');if(!b||S.phase!=='play')return;if(b.dataset.a2==='rot')rotateSel();else{placed={};sel=null;draw()}});
  const kbCells=()=>PZ.nrm(shape[sel]).map(([x,y])=>[x+kbAt[0],y+kbAt[1]]);
  board.tabIndex=0;board.setAttribute('aria-label','퍼즐 판: 방향키로 자리 고르기, Enter로 놓기, R로 돌리기');
