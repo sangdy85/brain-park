@@ -51,7 +51,7 @@ const grantAll=p=>p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brain
  const places=await p.$$eval('.r2-place',a=>a.map(x=>x.textContent));check(places.length===2&&/모험가의 숲/.test(places[0])&&/나의 왕국/.test(places[1]),'월드맵: 왕국(아래) + 모험가의 숲만');
  const pos=await p.evaluate(()=>{const f=document.querySelector('[data-p="forest"]').getBoundingClientRect(),k=document.querySelector('.r2-place.home').getBoundingClientRect();return f.top<k.top});check(pos,'왕국은 아래, 탐험 장소는 위');
  await p.click('[data-p="forest"]');await p.click('[data-m="basic"]');await p.waitForSelector('.r2-steps');await shot(p,'pc-basic');
- g=await G(p);const enc=g.hunt.encounters;check(enc.length===3&&enc[0].ids.length===1&&enc[1].ids.length===3&&enc[2].ids[0]==='goblinKing','기본형 구성 (첫 1마리 → 중간 3마리 → 고블린 킹 + 1마리)');
+ g=await G(p);const enc=g.hunt.encounters;check(enc.length===5&&enc[0].ids.length===1&&enc[1].ids.join()==='skeleton'&&enc[2].ids.join()==='golem'&&enc[3].ids.join()==='skeleton,skeleton'&&enc[4].ids[0]==='goblinKing','기본형 5회 전투 정확한 구성');
  /* 첫 전투: 공격 실패·약한 공격·성공 확인 + 실제 체력 감소 */
  await p.click('#r2fight');await p.waitForSelector('.r2-use:not([disabled])',{timeout:20000});await shot(p,'pc-battle-1');
  const hp0=await p.evaluate(()=>__r2battle.B.mons[0].hp);
@@ -66,11 +66,13 @@ const grantAll=p=>p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brain
  const pend=await p.textContent('#r2pend');check(!/#(?:1|2|4|5)(?!\d)/.test(pend),'[P26.1] MP·게이지 미정 표시 없음: '+pend.slice(0,60));
  check(await winBattle(p,'mage_fireball'),'첫 전투 승리');await p.waitForSelector('.r2-steps',{timeout:20000});
  g=await G(p);check(g.hunt.at===1&&g.gold>=1&&g.exp>=1&&Object.keys(g.paid).length===1,'첫 처치 보상 지급 (골드·경험치)');
- /* 중간 3마리: 광역 자동 */
+ /* 두 번째·세 번째 순차 전투 */
+ for(const [at,id] of [[1,'skeleton'],[2,'golem']]){await p.click('#r2fight');await p.waitForSelector('.r2-use:not([disabled])',{timeout:20000});check(await p.evaluate(id=>__r2battle.B.mons.length===1&&__r2battle.B.mons[0].id===id,id),'순차 전투 '+id);check(await winBattle(p,'mage_fireball'),'순차 승리 '+id);await p.waitForSelector('.r2-steps',{timeout:30000});check((await G(p)).hunt.at===at+1,'다음 단계 '+(at+1))}
+ /* 네 번째 2마리: 광역 자동 */
  await p.click('#r2fight');await p.waitForSelector('.r2-use:not([disabled])',{timeout:20000});await p.waitForTimeout(200);await shot(p,'pc-battle-3');
- const nm=await p.evaluate(()=>__r2battle.B.mons.length);check(nm===3,'중간 전투 몬스터 3마리 함께 (임시: 미정 13)');
+ const nm=await p.evaluate(()=>__r2battle.B.mons.length);check(nm===2,'네 번째 전투 스켈레톤 2마리 동시');
  await useSkill(p,'mage_fireball',true);await p.waitForFunction(()=>__r2battle.B.log.length>=1);
- const aoe=await p.evaluate(()=>__r2battle.B.log[0]);check(aoe.aoe&&new Set(aoe.hits.map(h=>h.uid)).size===3,'적 3명 → 파이어볼 자동 광역');
+ const aoe=await p.evaluate(()=>__r2battle.B.log[0]);check(aoe.aoe&&new Set(aoe.hits.map(h=>h.uid)).size===2,'적 2명 → 파이어볼 자동 광역');
  await p.waitForTimeout(100);await shot(p,'pc-battle-aoe');
  check(await winBattle(p,'mage_meteor'),'중간 전투 승리');await p.waitForSelector('.r2-steps',{timeout:30000});
  /* 마지막: 고블린 킹 + 1마리 (체력이 모자라면 테스트용으로만 체력 채움) */
@@ -81,27 +83,42 @@ const grantAll=p=>p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brain
  for(let t=0;t<30;t++){const ph=await p.evaluate(()=>{const B=window.__r2battle&&window.__r2battle.B;if(B)B.player.hp=45;return B&&B.phase});if(ph==='win'||!(await p.$('.r2-battle')))break;
   await useSkill(p,'mage_meteor',true);await p.waitForFunction(()=>!document.querySelector('.r2-battle')||document.querySelector('.r2-use:not([disabled])')||__r2battle.B.phase==='win',null,{timeout:30000})}
  await p.waitForSelector('.r2-clear',{timeout:30000});await shot(p,'pc-clear');
- g=await G(p);const kills=Object.values(g.kills).reduce((a,b)=>a+b,0);check(g.hunt.done&&kills===6&&Object.keys(g.paid).length===6,`기본형 클리어: 6마리 처치·보상 6번 (${kills}, ${Object.keys(g.paid).length})`);
+ g=await G(p);const kills=Object.values(g.kills).reduce((a,b)=>a+b,0);check(g.hunt.done&&kills===7&&Object.keys(g.paid).length===7&&g.exp>=18&&g.exp<=19&&g.gold>=26&&g.gold<=40,`기본형 클리어: 7마리 처치·보상 7번 (${kills}, ${Object.keys(g.paid).length})`);
  const goldNow=g.gold;
  // 보상 중복 지급 방지: 같은 지급 키로 다시 지급 시도
  const dup=await p.evaluate(k=>{const d=BP2.STORE.load(localStorage);const r=BP2.STORE.pay(d,k,{gold:99,exp:99});return r},Object.keys(g.paid)[0]);check(dup===false,'같은 처치로 보상 두 번 안 받음');
  await p.click('#r2home');await p.waitForSelector('.r2-king');g=await G(p);check(g.hunt===null&&g.gold===goldNow,'왕국으로 복귀 (골드 유지)');
- /* 탐험형: 이동 → 붙어 있는 몬스터 선택 → 전투 → 맵으로 */
+ /* 탐험형: 이동 → 붙어 있는 몬스터 선택 → 전투 → 맵으로. 테스트 시계 고정으로 배회 경합 방지. */
+ await p.evaluate(()=>window.__r2huntNow=100000);
+ // 출발 회복을 실제로 확인하려고 왕국에서 HP·MP를 낮춰 둔다 (테스트 데이터)
+ await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brainpark-rpg2-v1'));d.hp=5;d.mp=0;localStorage.setItem('brainpark-rpg2-v1',JSON.stringify(d))});
  await p.click('[data-nav="map"]');await p.click('[data-p="forest"]');await p.click('[data-m="explore"]');await p.waitForSelector('.r2-emap');await shot(p,'pc-explore');
- g=await G(p);const ex=g.hunt;check(ex.mode==='explore'&&ex.W===9&&ex.H===7&&ex.mons.length===6&&g.hp===45,'탐험형 임시 맵 9×7·몬스터 6·출발할 때 체력 가득');
+ g=await G(p);const ex=g.hunt;
+ check(ex.mode==='explore'&&ex.version===2,'탐험형 사냥 모드 (신규 구조 version 2)');
+ check(ex.W===20,'탐험 지도 가로 20칸 ('+ex.W+')');check(ex.H===20,'탐험 지도 세로 20칸 ('+ex.H+')');
+ {const cnt={};ex.mons.forEach(m=>cnt[m.id]=(cnt[m.id]||0)+1);check(ex.mons.length===15&&JSON.stringify(cnt)===JSON.stringify({slime:4,goblin:4,skeleton:3,golem:2,orc:2}),'몬스터 15마리 (슬라임4·고블린4·스켈레톤3·골렘2·오크2) '+JSON.stringify(cnt))}
+ {const mx=await p.evaluate(()=>{const d=BP2.STORE.load(localStorage),c=BP2.RULES.cfg();return {hp:BP2.STORE.maxHp(d),mp:BP2.STORE.maxMp(d,c)}});
+  check(g.hp===mx.hp&&g.hp===45,`왕국 출발 시 HP 전체 회복 (${g.hp}/${mx.hp})`);check(mx.mp>0&&g.mp===mx.mp,`왕국 출발 시 MP 전체 회복 (${g.mp}/${mx.mp})`)}
+ check((await p.$$('.r2-cell')).length===400,'화면에 지도 셀 400개 ('+(await p.$$('.r2-cell')).length+')');
+ {const ui=await p.evaluate(()=>({mons:[...document.querySelectorAll('.r2-emon')].map(b=>b.dataset.u).sort(),me:[...document.querySelectorAll('.r2-cell')].findIndex(c=>c.querySelector('.r2-me'))}));
+  check(JSON.stringify(ui.mons)===JSON.stringify(ex.mons.filter(m=>m.alive).map(m=>m.uid).sort())&&ui.me===ex.player.y*ex.W+ex.player.x,'저장 데이터와 화면 일치 (몬스터 15·플레이어 위치)')}
  const t0=ex.mons[0];let me=ex.player;
- for(let i=0;i<30;i++){const d=Math.abs(t0.x-me.x)+Math.abs(t0.y-me.y);if(d<=1)break;const k=t0.x>me.x?'ArrowRight':t0.x<me.x?'ArrowLeft':t0.y<me.y?'ArrowUp':'ArrowDown';await p.keyboard.press(k);me=(await G(p)).hunt.player}
+ for(let i=0;i<40;i++){const d=Math.abs(t0.x-me.x)+Math.abs(t0.y-me.y);if(d<=1)break;const k=t0.x>me.x?'ArrowRight':t0.x<me.x?'ArrowLeft':t0.y<me.y?'ArrowUp':'ArrowDown';await p.keyboard.press(k);me=(await G(p)).hunt.player}
  check(Math.abs(t0.x-me.x)+Math.abs(t0.y-me.y)<=1,'방향키로 이동해서 몬스터 옆까지');
  const far=ex.mons.find(m=>Math.abs(m.x-me.x)+Math.abs(m.y-me.y)>1);if(far){await p.click(`[data-u="${far.uid}"]`);check(await p.$('.r2-emap'),'멀리 있는 몬스터는 못 고름')}
  await p.click(`[data-u="${t0.uid}"]`);await p.waitForSelector('.r2-battle');const bm=await p.evaluate(()=>__r2battle.B.mons.map(m=>m.uid));check(bm.length===1&&bm[0]===t0.uid,'고른 몬스터와 전투');
  check(await winBattle(p,'mage_bigfire'),'탐험 전투 승리');await p.waitForSelector('.r2-emap',{timeout:20000});
- g=await G(p);check(g.hunt.mons.find(m=>m.uid===t0.uid).alive===false&&g.hunt.mons.filter(m=>m.alive).length===5,'처치한 몬스터는 맵에서 사라짐');
+ g=await G(p);check(g.hunt.mons.find(m=>m.uid===t0.uid).alive===false&&g.hunt.mons.filter(m=>m.alive).length===14,'처치한 몬스터는 맵에서 사라짐');
+ // 재생성 시간 경계 및 UI/보상 UID 검증
+ await p.evaluate(()=>window.__r2huntNow=159999);await p.waitForTimeout(400);check((await G(p)).hunt.mons.find(m=>m.uid===t0.uid).alive===false,'59.999초에는 재생성 없음');
+ await p.evaluate(()=>window.__r2huntNow=160000);await p.waitForFunction(slot=>JSON.parse(localStorage.getItem('brainpark-rpg2-v1')).hunt.mons.find(m=>m.slot===slot).generation===1,t0.slot);g=await G(p);const reborn=g.hunt.mons.find(m=>m.slot===t0.slot);check(reborn.alive&&reborn.uid!==t0.uid&&reborn.id===t0.id&&g.hunt.mons.filter(m=>m.alive).length===15,'60초에 새 UID로 동일 몬스터 재생성');
+ check(await p.$(`[data-u="${reborn.uid}"]`),'재생성 몬스터 지도 표시');
  /* 패배: 체력 0 → 패배 화면 → 왕국 */
  const t1=g.hunt.mons.find(m=>m.alive);await p.evaluate(u=>{const d=JSON.parse(localStorage.getItem('brainpark-rpg2-v1'));d.hp=1;const m=d.hunt.mons.find(x=>x.uid===u);m.x=d.hunt.player.x;m.y=d.hunt.player.y-1;localStorage.setItem('brainpark-rpg2-v1',JSON.stringify(d))},t1.uid);
  await p.click('#r2home');await p.waitForSelector('.r2-king');
- await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brainpark-rpg2-v1'));d.hunt=BP2.HUNT.createExplore();d.hp=1;const m=d.hunt.mons[0];m.x=d.hunt.player.x;m.y=d.hunt.player.y-1;localStorage.setItem('brainpark-rpg2-v1',JSON.stringify(d))});
+ await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brainpark-rpg2-v1'));d.hunt=BP2.HUNT.createExplore(undefined,window.__r2huntNow);d.hp=1;const m=d.hunt.mons[0];m.x=d.hunt.player.x;m.y=d.hunt.player.y-1;m.anchor={x:m.x,y:m.y};localStorage.setItem('brainpark-rpg2-v1',JSON.stringify(d))});
  await p.evaluate(()=>BPX.go(BP2.UI.exploreHunt));await p.waitForSelector('.r2-emon.near');await p.click('.r2-emon.near');
- await useSkill(p,'mage_missile',false);await p.waitForSelector('.r2-defeat',{timeout:30000});g=await G(p);check(g.hunt===null&&g.gold===goldNow+0||g.gold>=goldNow,'패배: 사냥 끝, 골드 유지');await shot(p,'pc-defeat');
+ await useSkill(p,'mage_missile',false);await p.waitForSelector('.r2-defeat',{timeout:30000});g=await G(p);check(g.hunt===null&&g.gold>=goldNow,'패배: 사냥 끝, 골드 유지');await shot(p,'pc-defeat');
  /* 기존 저장 손상 없음 */
  check(await p.evaluate(()=>localStorage.getItem('brainpark-v2'))===OLD,'기존 brainpark-v2 저장 그대로 (바이트 단위)');
  const KEYS1=await p.evaluate(()=>Object.keys(localStorage).sort());check(JSON.stringify(KEYS1.filter(k=>!KEYS0.includes(k)))==='["brainpark-rpg2-v1"]','새 저장 키는 brainpark-rpg2-v1 하나뿐');
@@ -164,6 +181,9 @@ const grantAll=p=>p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brain
  await q.evaluate(()=>{window.__r2auto=false;window.__r2run=null});await q.click('.r2-use[data-s="archer_rain"]');await q.waitForSelector('#r2go');await q.click('#r2go');await q.waitForTimeout(150);await shot(q,'mobile-mg-'+(await q.evaluate(()=>__r2run.p.game)));
  const fit=await q.evaluate(()=>{const b=document.querySelector('.r2-mgbox').getBoundingClientRect();return b.right<=innerWidth+1&&b.left>=-1});check(fit,'휴대폰: 미니게임 창이 화면 안');
  await q.evaluate(()=>__r2run.finish('fail'));await q.waitForFunction(()=>document.querySelector('.r2-def')&&window.__r2def&&!window.__r2def.result);await q.evaluate(()=>{const S=window.__r2def;S.press(S.t0);S.onTest()});await q.waitForSelector('.r2-use:not([disabled])',{timeout:20000});
+ await q.evaluate(()=>{window.__r2huntNow=100000;BPX.go(BP2.UI.kingdom)});await q.click('[data-nav="map"]');await q.click('[data-p="forest"]');await q.click('[data-m="explore"]');await q.waitForSelector('.r2-mapview');await shot(q,'mobile-explore');
+ check(await q.evaluate(()=>{const b=document.querySelector('.r2-mapview');return b.scrollWidth>b.clientWidth&&b.getBoundingClientRect().right<=innerWidth+1&&document.documentElement.scrollWidth<=innerWidth+1}),'휴대폰 20×20 지도 내부 스크롤·가로 넘침 없음');
+ const beforeMove=(await G(q)).hunt.player.y;await q.click('[data-d="up"]');check((await G(q)).hunt.player.y===beforeMove-1,'휴대폰 방향 버튼 이동');await q.click('[data-nav="kingdom"]');await q.waitForSelector('.r2-king');check((await G(q)).hunt===null,'상단 왕국 복귀 시 탐험 종료');
  await q.evaluate(()=>{BPX.go(BP2.UI.practice)});for(const gm of ['memory','tangram','rulefind']){await q.evaluate(()=>{window.__r2run=null});await q.click(`[data-g="${gm}"]`);await q.click('#r2go');await q.waitForTimeout(120);if(gm==='memory')await q.evaluate(()=>__r2run.toAnswer());await q.waitForTimeout(80);
   await shot(q,'mobile-mg-'+gm);check(await q.evaluate(()=>{const b=document.querySelector('.r2-mgbox').getBoundingClientRect();return b.right<=innerWidth+1}),'휴대폰 미니게임 '+gm);await q.evaluate(()=>__r2run.finish('fail'));await q.waitForFunction(()=>!document.querySelector('.r2-mg'))}
  check(!m.errs.length,'휴대폰 오류 없음 '+m.errs.slice(0,3).join(' | '));await m.ctx.close();

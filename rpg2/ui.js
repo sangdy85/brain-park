@@ -109,55 +109,67 @@ function worldMap(){load();if(!G.cls){go(classPick);return}
 function forest(){load();if(!G.skills.length){go(skillPick);return}
  view().innerHTML=`<section class="r2">${top('모험가의 숲','map')}
   <p class="r2-lead">어떻게 사냥할까요? 장착한 스킬: ${G.skills.map(id=>esc(D.SKILL[id].n)).join(', ')}</p>
-  <p class="r2-note">사냥터 구성은 Phase 27에서 바뀔 예정이에요 (지금은 Phase 25 구성).</p>
   <div class="r2-modes">
-   <button class="r2-mode" data-m="basic"><b class="jua">⚔️ 기본형</b><span>정해진 순서로 몬스터를 만나요</span><small>첫 전투 Lv1 1마리 → 중간 Lv1~4 3마리 → 마지막 고블린 킹(Lv5)과 Lv1~2 1마리</small></button>
-   <button class="r2-mode" data-m="explore"><b class="jua">🧭 탐험형</b><span>숲을 직접 돌아다니며 싸울 몬스터를 골라요</span><small>맵 크기·몬스터 수는 임시예요</small></button>
+   <button class="r2-mode" data-m="basic"><b class="jua">⚔️ 기본형</b><span>정해진 순서로 몬스터를 만나요</span><small>5회 전투 · Lv1 → Lv2 → Lv3 → Lv2 두 마리 → 고블린 킹과 Lv1~2 한 마리</small></button>
+   <button class="r2-mode" data-m="explore"><b class="jua">🧭 탐험형</b><span>숲을 직접 돌아다니며 싸울 몬스터를 골라요</span><small>20×20칸 · Lv1~4 몬스터 15마리 · 처치 후 60초에 다시 등장</small></button>
   </div></section>`;
  view().onclick=e=>{if(nav(e))return;const b=e.target.closest('[data-m]');if(!b)return;sfx('tap');startHunt(b.dataset.m)}}
+// #bptest에서만 시간 고정/전진 가능 (실제 플레이에는 벽시계 사용).
+const huntNow=()=>TEST&&Number.isFinite(root.__r2huntNow)?root.__r2huntNow:Date.now();
 function startHunt(mode){load();const r=RNG.sys;
- G.hunt=mode==='basic'?HU.createBasic(r):HU.createExplore(r);
+ G.hunt=mode==='basic'?HU.createBasic(r):HU.createExplore(r,huntNow());
  // Phase 26 19: 왕국에 있으면 HP·MP 가득 (왕국에서 출발), 한 사냥 안에서는 이어지고 승리마다 10% 회복
  ST.restoreAll(G,C());save();go(mode==='basic'?basicHunt:exploreHunt)}
 function resumeHunt(){go(G.hunt.mode==='basic'?basicHunt:exploreHunt)}
 
 /* 기본형 진행 */
 function basicHunt(){load();const h=G.hunt;if(!h||h.mode!=='basic'){go(kingdom);return}
- const names={first:'첫 전투',middle:'중간 구간',final:'마지막 전투'};
- view().innerHTML=`<section class="r2">${top('모험가의 숲 · 기본형','forest')}
+ const names=Object.assign({middle:'중간 구간'},Object.fromEntries(D.BASIC_PLAN.map(s=>[s.id,s.n])));
+ view().innerHTML=`<section class="r2">${top('모험가의 숲 · 기본형','kingdom')}
+  ${h.version!==2?'<p class="r2-note">이전 사냥 기록을 이어서 진행해요. 왕국에 돌아가 새로 출발하면 5회 전투가 적용돼요.</p>':''}
+  <p class="r2-lead">전투 진행 ${h.at} / ${h.encounters.length}</p>
   <div class="r2-hp">HP ${G.hp} / ${ST.maxHp(G)} · MP ${ST.maxMp(G,C())==null?'미정':ST.curMp(G,C())+' / '+ST.maxMp(G,C())}</div>
-  <ol class="r2-steps">${h.encounters.map((e,i)=>`<li class="${i<h.at?'done':i===h.at&&!h.done?'now':''}"><b class="jua">${names[e.stage]}</b><span class="r2-mons">${e.ids.map(id=>`<img src="${monPic(id,56)}" alt="${esc(D.MONSTERS[id].n)}" title="Lv${D.MONSTERS[id].lv} ${esc(D.MONSTERS[id].n)}" width="56" height="56">`).join('')}</span>
+  <ol class="r2-steps">${h.encounters.map((e,i)=>`<li class="${i<h.at?'done':i===h.at&&!h.done?'now':''}"><b class="jua">${i+1}. ${esc(names[e.stage]||'전투')}</b><span class="r2-mons">${e.ids.map(id=>`<img src="${monPic(id,56)}" alt="${esc(D.MONSTERS[id].n)}" title="Lv${D.MONSTERS[id].lv} ${esc(D.MONSTERS[id].n)}" width="56" height="56">`).join('')}</span>
    <small>${e.ids.map(id=>`Lv${D.MONSTERS[id].lv} ${esc(D.MONSTERS[id].n)}`).join(' · ')}</small>${i<h.at?'<span class="r2-ok">처치!</span>':''}</li>`).join('')}</ol>
   <div class="r2-menu">${h.done?`<p class="r2-clear jua">🎉 모험가의 숲 클리어!</p><button class="go" id="r2home">🏰 왕국으로 복귀</button>`:
    `<button class="go" id="r2fight">⚔️ 몬스터 발견! 전투 시작</button><button class="go alt" id="r2home">🏰 왕국으로 돌아가기</button>`}</div></section>`;
- view().onclick=e=>{if(nav(e))return;
-  if(e.target.closest('#r2fight')){const at=h.at,enc=h.encounters[at];
+ view().onclick=e=>{if(e.target.closest('[data-nav="kingdom"]')){endHunt();go(kingdom);return}if(nav(e))return;
+  if(e.target.closest('#r2fight')){const at=h.at,enc=HU.basicNext(h);if(!enc)return;
    battle(enc.ids,`${h.id}:${at}`,res=>{load();if(res==='win'){HU.basicWin(G.hunt,at);save();go(basicHunt)}else{endHunt();go(()=>defeatScreen())}})}
   if(e.target.closest('#r2home')){endHunt();go(kingdom)}}}
 /* 사냥 끝 = 왕국 복귀: HP·MP 100% (명세 19) */
 function endHunt(){load();G.hunt=null;ST.restoreAll(G,C());save()}
 function defeatScreen(){load();view().innerHTML=`<section class="r2">${top('쓰러졌어요')}<div class="r2-defeat"><p class="jua">괜찮아요! 왕국에서 쉬고 다시 도전해요.</p><p>얻은 골드·경험치는 그대로예요. 왕국에 오면 HP·MP가 가득 차요.</p><p class="r2-note">패배 보상·사망 처리는 아직 정해지지 않았어요 (#19).</p><button class="go" data-nav="kingdom">🏰 왕국으로 복귀</button></div></section>`;view().onclick=nav}
 
-/* 탐험형: 맵 이동 → 붙어 있는 몬스터 고르기 → 전투 */
+/* 탐험형: 전체 맵 스크롤·플레이어 따라가기, 방향키/터치, 배회 및 재생성 */
 function exploreHunt(){load();const m=G.hunt;if(!m||m.mode!=='explore'){go(kingdom);return}
- function draw(){const near=new Set(HU.exNear(m).map(x=>x.uid));let cells='';
-  for(let y=0;y<m.H;y++)for(let x=0;x<m.W;x++){const mon=m.mons.find(q=>q.alive&&q.x===x&&q.y===y),me=m.player.x===x&&m.player.y===y;
-   cells+=`<div class="r2-cell${(x*7+y*3)%5===0?' tree':''}">${mon?`<button class="r2-emon${near.has(mon.uid)?' near':''}" data-u="${mon.uid}" aria-label="Lv${D.MONSTERS[mon.id].lv} ${esc(D.MONSTERS[mon.id].n)}"><img src="${monPic(mon.id,48)}" alt="" width="48" height="48"><small>Lv${D.MONSTERS[mon.id].lv}</small></button>`:''}${me?`<img class="r2-me" src="${heroPic(G.cls,52)}" alt="나" width="52" height="52">`:''}</div>`}
-  const left=m.mons.filter(q=>q.alive).length;
-  view().innerHTML=`<section class="r2">${top('모험가의 숲 · 탐험형','forest')}
-   <div class="r2-hp">HP ${G.hp} / ${ST.maxHp(G)} · MP ${ST.maxMp(G,C())==null?'미정':ST.curMp(G,C())+' / '+ST.maxMp(G,C())} · 남은 몬스터 ${left}마리 <small>(맵 크기·몬스터 수·다시 나타나기는 임시)</small></div>
+ if(HU.exTick(m,huntNow(),RNG.sys))save();
+ function draw(center){const prev=view().querySelector('.r2-mapview'),sx=prev?prev.scrollLeft:0,sy=prev?prev.scrollTop:0;
+  const near=new Set(HU.exNear(m).map(x=>x.uid)),byPos=new Map(m.mons.filter(q=>q.alive).map(q=>[q.x+','+q.y,q]));let cells='';
+  for(let y=0;y<m.H;y++)for(let x=0;x<m.W;x++){const mon=byPos.get(x+','+y),me=m.player.x===x&&m.player.y===y;
+   cells+=`<div class="r2-cell${(x*7+y*3)%5===0?' tree':''}">${mon?`<button class="r2-emon${near.has(mon.uid)?' near':''}" data-u="${esc(mon.uid)}" aria-label="Lv${D.MONSTERS[mon.id].lv} ${esc(D.MONSTERS[mon.id].n)}"><img src="${monPic(mon.id,48)}" alt="" width="48" height="48"><small>Lv${D.MONSTERS[mon.id].lv}</small></button>`:''}${me?`<img class="r2-me" src="${heroPic(G.cls,52)}" alt="나" width="52" height="52">`:''}</div>`}
+  const left=m.mons.filter(q=>q.alive).length,legacy=m.version!==2;
+  view().innerHTML=`<section class="r2">${top('모험가의 숲 · 탐험형','kingdom')}
+   <div class="r2-hp">HP ${G.hp} / ${ST.maxHp(G)} · MP ${ST.curMp(G,C())} / ${ST.maxMp(G,C())} · 몬스터 ${left}/${m.mons.length}마리</div>
+   ${legacy?'<p class="r2-note">이전 탐험 기록이에요. 왕국에 돌아가 새로 출발하면 20×20 탐험이 적용돼요.</p>':''}
    <p class="r2-lead">${m.done?'🎉 숲의 몬스터를 모두 물리쳤어요!':near.size?'옆에 있는 몬스터를 눌러 전투를 시작해요!':'화살표로 움직여 몬스터 옆으로 가요.'}</p>
-   <div class="r2-emap" style="--w:${m.W};--h:${m.H}">${cells}</div>
+   <p class="r2-mapinfo">${m.W}×${m.H} · 위치 ${m.player.x+1}, ${m.player.y+1}${legacy?'':' · 처치한 몬스터는 60초 후 다시 등장'}</p>
+   <div class="r2-mapview" aria-label="탐험 지도"><div class="r2-emap" style="--w:${m.W};--h:${m.H};--cell:${D.EXPLORE.cellPx}px">${cells}</div></div>
    <div class="r2-dpad"><button data-d="up" aria-label="위">▲</button><button data-d="left" aria-label="왼쪽">◀</button><button data-d="down" aria-label="아래">▼</button><button data-d="right" aria-label="오른쪽">▶</button></div>
-   <div class="r2-menu"><button class="go alt" id="r2home">🏰 왕국으로 돌아가기</button></div></section>`}
- draw();
- const move=d=>{if(HU.exMove(m,d)){save();draw()}};
+   <div class="r2-menu"><button class="go alt" id="r2home">🏰 왕국으로 돌아가기</button></div></section>`;
+  const box=view().querySelector('.r2-mapview'),me=box.querySelector('.r2-me');
+  if(center&&me){const a=me.getBoundingClientRect(),b=box.getBoundingClientRect();box.scrollLeft+=a.left+a.width/2-b.left-box.clientWidth/2;box.scrollTop+=a.top+a.height/2-b.top-box.clientHeight/2}
+  else{box.scrollLeft=sx;box.scrollTop=sy}}
+ draw(true);
+ const move=d=>{if(HU.exMove(m,d)){save();draw(true)}};
  const key=e=>{const d={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}[e.key];if(d){e.preventDefault();move(d)}};
- document.addEventListener('keydown',key);try{root.BP.onLeave(()=>document.removeEventListener('keydown',key))}catch(e){}
- view().onclick=e=>{if(nav(e))return;const d=e.target.closest('[data-d]');if(d){move(d.dataset.d);return}
+ document.addEventListener('keydown',key);root.BP.onLeave(()=>document.removeEventListener('keydown',key));
+ // BP.every는 화면 전환 시 정리된다. 전투 중에는 배회하지 않고 복귀 시 경과 시간만 반영한다.
+ root.BP.every(()=>{if(HU.exTick(m,huntNow(),RNG.sys)){save();draw(false)}},250);
+ view().onclick=e=>{if(e.target.closest('[data-nav="kingdom"],#r2home')){endHunt();go(kingdom);return}if(nav(e))return;const d=e.target.closest('[data-d]');if(d){move(d.dataset.d);return}
   const b=e.target.closest('[data-u]');if(b){const mon=HU.exSelect(m,b.dataset.u);if(!mon){say('조금 더 가까이 가요!');return}
-   battle([mon.id],`${m.id}:${mon.uid}`,res=>{load();if(res==='win'){HU.exWin(G.hunt,mon.uid);save();go(exploreHunt)}else{endHunt();go(()=>defeatScreen())}},[mon]);return}
-  if(e.target.closest('#r2home')){endHunt();go(kingdom)}}}
+   const uid=mon.uid;
+   battle([mon.id],`${m.id}:${uid}`,res=>{load();if(res==='win'){HU.exWin(G.hunt,uid,huntNow());save();go(exploreHunt)}else{endHunt();go(()=>defeatScreen())}},[mon]);return}}}
 
 /* ---------- 전투 (Phase 26) ----------
    대상 선택 → 스킬 → 분류 미니게임(무작위) → 성공·실패 → 마나 → 적중·크리 → 피해 → 연출 → 처치 → (승리 | 몬스터 동시 공격 → 타이밍 방어 → 피해) */
