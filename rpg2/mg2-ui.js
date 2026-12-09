@@ -22,7 +22,8 @@ function statusHtml(st,skill){if(!st)return '';const P=st.player||{};
 function play(host,o){return new Promise(resolve=>{
  const g=M.get(o.id),cf=o.cfg||M.config(o.id,o.age||6,o.tier||'sub'),R=o.rules||{};o=Object.assign({impl:M.implOf(o.id)||{}},o);
  // 자원 두 묶음: scope(화면 틀·결과 표시, 창을 닫을 때 정리) / game(게임 입력·타이머·애니메이션, 결과가 정해지는 순간 정리)
- const scope=M.createScope(),game=M.createScope();let resolved=false,left=false;
+ const scope=M.createScope(),game=M.createScope();let resolved=false,left=false,settled=false;
+ const settle=v=>{if(settled)return;settled=true;resolve(v)};
  const doc=document.documentElement,prevOverflow=doc.style.overflow,sx=root.scrollX||0,sy=root.scrollY||0;doc.style.overflow='hidden';
  scope.add(()=>{doc.style.overflow=prevOverflow;try{if((root.scrollX||0)!==sx||(root.scrollY||0)!==sy)root.scrollTo(sx,sy)}catch(e){}});
  // 포커스 복원은 inert 해제 뒤에 해야 한다 (inert 안의 요소에는 포커스가 가지 않음). scope 는 등록의 역순으로 정리하므로 포커스 복원을 먼저 등록한다
@@ -77,10 +78,13 @@ function play(host,o){return new Promise(resolve=>{
   // 게임 화면의 입력·타이머를 먼저 멈추고, 결과를 보여 준 뒤 닫는다
   const sum=S.summary();if(ctx.onEnd)try{ctx.onEnd(res)}catch(e){}
   wrap.classList.add('ended');
-  setTimeout(()=>{if(left)return;scope.dispose();resolve({result:res,battle:M.toBattle(res),summary:sum})},o.fast?60:1000)}
+  setTimeout(()=>{if(left)return;scope.dispose();settle({result:res,battle:M.toBattle(res),summary:sum})},o.fast?60:1000)}
  // Phase 27.5-6: 미니게임 도중 화면을 떠나면(휴식 안내 등 go) 게임·화면 자원을 모두 정리하고 결과를 돌려주지 않는다.
  // (페이지 스크롤 잠금 해제·inert 해제 포함. 결과를 돌려주면 떠난 전투가 새 화면을 건드리므로 돌려주지 않는다)
- if(root.BP&&root.BP.onLeave)root.BP.onLeave(()=>{if(left)return;left=true;resolved=true;try{game.dispose()}catch(e){}try{scope.dispose()}catch(e){}if(root.__R2TEST&&root.__m2&&root.__m2.S===S)root.__m2.left=true});
+ // Phase 27.5-7: 약속(Promise)이 끝나지 않은 채 남지 않도록 '취소' 결과로 한 번 끝낸다 (cancelled:true, battle:null). 전투는 이 결과를 실패·MP·보상으로 처리하지 않는다.
+ // 정상 종료(end)와 취소 중 먼저 일어난 하나만 결과를 돌려준다 (settled)
+ if(root.BP&&root.BP.onLeave)root.BP.onLeave(()=>{if(left)return;left=true;resolved=true;try{game.dispose()}catch(e){}try{scope.dispose()}catch(e){}if(root.__R2TEST&&root.__m2&&root.__m2.S===S)root.__m2.left=true;
+  settle({result:'cancel',battle:null,summary:null,cancelled:true})});
  intro();
  if(o.autoStart)begin();else{const b=$('.m2-start');try{b&&b.focus({preventScroll:true})}catch(e){}}
 })}

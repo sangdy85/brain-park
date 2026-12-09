@@ -259,20 +259,21 @@ try{
 
  /* ================= [PWA] 서비스워커 갱신·옛 캐시 정리·오프라인 ================= */
  {const sw=fs.readFileSync(path.join(ROOT,'sw.js'),'utf8'),html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
-  const ver=(sw.match(/VERSION='([^']+)'/)||[])[1]||'';check(/phase27-5-integration/.test(ver),'서비스워커 버전 갱신 '+ver);
+  const ver=(sw.match(/VERSION='([^']+)'/)||[])[1]||'';check(/phase27-5-(integration|final-qa)/.test(ver),'서비스워커 버전 갱신 '+ver);
   const srcs=[...html.matchAll(/(?:src|href)="((?:rpg2|rpg|learn|assets)\/[^"?#]+)"/g)].map(x=>x[1]);check(srcs.every(x=>sw.includes(`'${x}'`)),'index.html 이 쓰는 파일 모두 캐시 목록');
   const ctx=await b.newContext({serviceWorkers:'allow'});const w=await ctx.newPage();
   // 옛 버전 캐시가 남아 있는 기기: 옛 이름 캐시에 옛 ui.js
-  await w.goto(`http://127.0.0.1:${PORT}/manifest.webmanifest`);await w.evaluate(async()=>{const c=await caches.open('v23-rpg2-phase27-5-language-2026-12-10');await c.put('/rpg2/ui.js',new Response('/*old*/'));await c.put('/index.html',new Response('<!DOCTYPE html><p>old'))});
+  await w.goto(`http://127.0.0.1:${PORT}/manifest.webmanifest`);await w.evaluate(async()=>{const c=await caches.open('v23-rpg2-phase27-5-language-2026-12-10');await (await caches.open('v24-rpg2-phase27-5-integration-2026-12-10')).put('/rpg2/ui.js',new Response('/*old24*/'));await c.put('/rpg2/ui.js',new Response('/*old*/'));await c.put('/index.html',new Response('<!DOCTYPE html><p>old'))});
   await w.goto(url('bptest&r2main'));await w.evaluate(()=>localStorage.clear());await w.reload();
-  const r=await w.evaluate(async v=>{await navigator.serviceWorker.ready;for(let i=0;i<60&&!(await caches.has(v)&&(await caches.keys()).length&&!(await caches.has('v23-rpg2-phase27-5-language-2026-12-10')));i++)await new Promise(z=>setTimeout(z,100));
+  const r=await w.evaluate(async v=>{await navigator.serviceWorker.ready;for(let i=0;i<60&&!(await caches.has(v)&&!(await caches.has('v23-rpg2-phase27-5-language-2026-12-10'))&&!(await caches.has('v24-rpg2-phase27-5-integration-2026-12-10')));i++)await new Promise(z=>setTimeout(z,100));
    const c=await caches.open(v);const ui=await c.match('rpg2/ui.js');return {keys:await caches.keys(),ui:ui?(await ui.text()).includes('function main()'):false}},ver);
-  check(r.keys.includes(ver)&&!r.keys.some(k=>/^v2[0-3]-/.test(k)),'새 서비스워커: 옛 버전 캐시 삭제 '+J(r.keys));check(r.ui,'새 캐시에 신규 메인 코드');
+  check(r.keys.includes(ver)&&!r.keys.some(k=>k!==ver&&/^v2\d-/.test(k)),'새 서비스워커: 옛 버전 캐시 삭제 '+J(r.keys));check(r.ui,'새 캐시에 신규 메인 코드');
   await w.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:10000}).catch(()=>{});
   await w.fill('#nm','오프');await w.click('.age[data-a="7"]');await w.click('#start');await w.waitForSelector('.r2-ccard');await w.click('.r2-ccard[data-c="tao"]');await w.click('#r2ok');await w.waitForSelector('.r2-main');
   await ctx.setOffline(true);await w.reload();const off=await w.waitForSelector('.r2-main',{timeout:10000}).then(()=>true).catch(()=>false);
   const mix=await w.evaluate(()=>({main:typeof BP2.UI.main,lang:!!BP2.MG2LV,ver:document.querySelectorAll('script[src]').length}));
   check(off&&mix.main==='function'&&mix.lang,'오프라인 새로고침: 새 버전 파일로 메인 열림 (옛 파일 섞임 없음) '+J(mix));
+  const kept=await w.evaluate(k=>{const d=JSON.parse(localStorage.getItem(k)||'null');return d&&d.cls},KEY);check(kept==='tao','서비스워커 갱신·오프라인 새로고침 뒤에도 진행 데이터 유지 ('+kept+')');
   await ctx.setOffline(false);await ctx.close()}
  if(process.env.P276_STAT)console.log(JSON.stringify(RANDOM));
 }catch(e){check(false,'예외: '+e.stack)}finally{await b.close();srv.kill();done('rpg2-integration-ui')}})();

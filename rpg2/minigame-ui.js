@@ -51,7 +51,7 @@ function play(host,p,opt){opt=opt||{};return new Promise(resolve=>{
  if(root.__R2TEST)root.__r2run=run;
  function close(res){if(closed)return;closed=true;clearInterval(iv);box.remove();resolve(res)}
  // Phase 27.5-6: 미니게임 도중 화면을 떠나면 타이머를 멈추고 결과를 돌려주지 않는다 (stale callback 방지)
- if(root.BP&&root.BP.onLeave)root.BP.onLeave(()=>{if(closed)return;closed=true;clearInterval(iv);box.remove()});
+ if(root.BP&&root.BP.onLeave)root.BP.onLeave(()=>{if(closed)return;closed=true;clearInterval(iv);box.remove();resolve('cancel')});   // 'cancel': 전투가 실패로 처리하지 않는다
  function showResult(res){const t={success:['성공!','#16a463'],fail:['아쉬워요','#e5484d'],timeout:['시간이 다 됐어요','#e5484d']}[res];
   const pen=box.querySelector('.r2-res');if(pen)pen.remove();const d=document.createElement('div');d.className='r2-res';d.style.setProperty('--c',t[1]);d.innerHTML=`<b class="jua">${t[0]}</b>`;box.querySelector('.r2-mgbox').appendChild(d);
   reveal(res);setTimeout(()=>close(res),opt.fast?60:1100)}
