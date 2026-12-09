@@ -1,0 +1,157 @@
+/* 두뇌 RPG (Phase 27.5-1) · 신규 스킬 미니게임 15종 공통 엔진 (화면과 분리된 순수 로직)
+   - 기존 8종(rpg2/minigames.js)은 그대로 두고, 신규 게임은 'mg2:' 네임스페이스 ID로 따로 관리한다.
+     (예: 기존 'pattern' ↔ 신규 'mg2:pattern'. 기존 ID·문제 이력·저장 데이터와 겹치지 않는다)
+   - 이번 단계는 공통 엔진만: 15종 모두 implemented:false → 출제 대상이 없어서 운영 전투는 기존 8종을 그대로 쓴다.
+   - 확정 정책: 15종 공통 목록(모든 스킬 등급), 같은 확률, 직전 게임 제외, 나이 6·7·8·9·10세 이상, 게임·등급별 풀이 시간.
+   - 게임별 문제 수·크기·복잡도·목표(나이·등급별 내용)는 아직 정해지지 않았다 → params:null, pending 표시.
+   - 시간은 now() 를 주입받는다 (테스트에서 시계를 정해 검사). 난수는 rpg2/rng.js. */
+(function(root){
+'use strict';
+const isNode=typeof module!=='undefined'&&module.exports;
+const RNG=isNode?require('./rng.js'):root.BP2.RNG;
+
+const NS='mg2:';
+const AGES=[6,7,8,9,10];                       // 10 = 10세 이상
+const TIERS=['sub','main','power','ult'];      // 보조·주·강화·필살기 (기존 스킬 분류 id와 같다)
+const TIER_N={sub:'보조',main:'주',power:'강화',ult:'필살기'};
+
+/* ---------- 신규 15종 등록 목록 (지시서 4) ----------
+   key: 지시서 제안 ID, id: 실제 사용 ID (네임스페이스), n: 이름
+   time: 풀이 제한 시간(초) [보조, 주, 강화, 필살기], null = 풀이 시간 제한 없음 (지시서 6, 확정)
+   bonusSec: 정답 시 추가 시간(초) — 제한 시간이 있는 등급에서만 (애너그램 3초, 확정) */
+const LIST=[
+ ['01','pattern','패턴 맞추기',[10,20,null,null]],
+ ['02','balance','저울 맞추기',[15,30,null,null]],
+ ['03','longcat','Longcat',[15,30,null,null]],
+ ['04','connect','선 잇기',[15,30,null,null]],
+ ['05','angle','각도 조절 목표물 맞추기',[null,null,null,null]],
+ ['06','cardmatch','카드 짝맞추기',[null,null,null,null]],
+ ['07','stacktower','스택타워',[null,null,null,null]],
+ ['08','stroop','스트룹 테스트',[10,20,30,45]],
+ ['09','instantmemory','순간기억력',[null,null,null,null]],
+ ['10','pong','핑퐁',[null,null,null,null]],
+ ['11','anagram','애너그램',[10,25,null,null],{bonusSec:3}],
+ ['12','wordsearch','단어찾기',[10,30,null,null]],
+ ['13','oddone','다른 그림 찾기',[5,15,null,null]],
+ ['14','colorsequence','색깔 누르기',[null,null,null,null]],
+ ['15','ubongo','우봉고 퍼즐',[15,30,null,null]]];
+
+/* 게임 정의 (등록부). 게임 구현이 추가되면 register() 로 모듈(문제 생성·검증·화면)을 붙이고 implemented 가 된다 */
+const REG=new Map();
+LIST.forEach(([no,key,n,time,extra])=>{const id=NS+key;
+ REG.set(id,Object.freeze({no,key,id,n,time:Object.freeze(time.slice()),bonusSec:(extra&&extra.bonusSec)||0,builtin:true}))});
+const impl=new Map();     // id → 구현 모듈 {how, help, gen, valid, check, rules, view ...}
+const fixtures=new Map(); // 테스트 전용 가짜 게임 (15종 목록·운영 출제에 절대 포함 안 됨)
+
+const ageKey=a=>Math.max(6,Math.min(10,Math.floor(+a||6)));
+const tierKey=t=>TIERS.includes(t)?t:null;
+const ids=()=>[...REG.keys()];
+const get=id=>REG.get(id)||fixtures.get(id)||null;
+const isImplemented=id=>impl.has(id)||fixtures.has(id);
+const implOf=id=>impl.get(id)||(fixtures.get(id)&&fixtures.get(id).impl)||null;
+
+/* 게임 구현 붙이기: 15종 ID만. 같은 게임을 두 번 붙일 수 없다 (덮어쓰기 방지) */
+function register(id,mod){if(!REG.has(id))throw new Error('등록 목록에 없는 게임: '+id);if(impl.has(id))throw new Error('이미 구현이 붙은 게임: '+id);
+ if(!mod||typeof mod!=='object')throw new Error('구현 모듈이 필요해요');impl.set(id,mod);return true}
+/* 테스트 전용 가짜 게임: 'test:' 로 시작해야 하고, 15종·운영 출제와 섞이지 않는다 */
+function registerFixture(id,def,mod){if(!/^test:/.test(id))throw new Error('테스트 게임 ID는 test: 로 시작');if(REG.has(id)||fixtures.has(id))throw new Error('ID 충돌: '+id);
+ fixtures.set(id,Object.freeze(Object.assign({no:'T',key:id,id,n:def.n||id,time:Object.freeze((def.time||[null,null,null,null]).slice()),bonusSec:def.bonusSec||0,builtin:false,fixture:true},{impl:mod||{}})));return true}
+function clearFixtures(){fixtures.clear()}
+
+/* ---------- 설정 조회: 게임 × 나이(5) × 등급(4) = 15 × 20 = 300 조합 ----------
+   timeSec: 확정 풀이 시간 (null = 제한 없음), bonusSec: 정답 시 추가 (제한 있을 때만)
+   params: 게임별 난이도 (문제 수·크기·복잡도·목표). 정해지지 않았으면 null + pending */
+function config(id,age,tier){const g=get(id);if(!g)throw new Error('unknown game '+id);const A=ageKey(age),T=tierKey(tier);if(!T)throw new Error('unknown tier '+tier);
+ const ti=TIERS.indexOf(T),timeSec=g.time[ti],m=implOf(id);
+ const params=m&&typeof m.params==='function'?m.params(A,T):null;
+ return Object.freeze({id,game:g.key,n:g.n,age:A,tier:T,timeSec,limited:timeSec!=null,bonusSec:timeSec!=null?g.bonusSec:0,params,pending:params==null?['params']:[]})}
+function allConfigs(){const out=[];for(const id of ids())for(const a of AGES)for(const t of TIERS)out.push(config(id,a,t));return out}
+
+/* ---------- 출제 (같은 확률, 직전 게임 제외) ----------
+   후보: 15종 중 구현된 게임 (opt.pool 로 테스트용 목록을 줄 수 있다).
+   hist.__mg2.last: 직전에 낸 신규 게임 (기존 출제 이력 hist 에 함께 저장 — 기존 키와 겹치지 않음).
+   후보가 직전 게임 하나뿐이면 낼 수 없다 → null (호출하는 쪽은 기존 8종을 쓴다). */
+function candidates(opt){opt=opt||{};const pool=opt.pool||ids();return pool.filter(id=>get(id)&&isImplemented(id))}
+function histOf(hist){if(!hist)return {last:null};if(!hist.__mg2||typeof hist.__mg2!=='object')hist.__mg2={last:null};return hist.__mg2}
+function pick(opt){opt=opt||{};const r=opt.rng||RNG.sys,h=histOf(opt.hist),c=candidates(opt).filter(id=>id!==h.last);
+ if(!c.length)return null;const id=c[Math.floor(r()*c.length)];h.last=id;return id}
+/* 운영 전투에 신규 게임을 쓰는가: 이번 단계에서는 항상 false (15종 미구현 + 활성화 승인 전) */
+const LIVE=Object.freeze({enabled:false});
+function liveEnabled(){return LIVE.enabled&&candidates().length>=2}
+
+/* ---------- 미니게임 한 판 (생명주기) ----------
+   intro(안내: 시간 안 흐름) → memorize(기억 단계: 있을 때, 풀이 시간과 별도) → play(풀이) → done
+   rules (게임이 쓰는 것만): memorizeMs, lives, attempts, rounds, goal, autoGoal(목표 점수 도달 시 성공), submit:'auto'|'button'
+   결과: 'success' | 'fail' | 'timeout' | 'giveup' — onResult 는 정확히 한 번.
+   재도전(생명·기회 소모)·라운드 진행은 풀이 제한 시간을 되돌리지 않는다. 시간 추가는 addTime() 으로만. */
+function createSession(id,cf,o){o=o||{};const now=o.now||(()=>Date.now());const R=Object.assign({memorizeMs:0,lives:null,attempts:null,rounds:1,goal:null,autoGoal:true,submit:'auto'},o.rules||{});
+ const limitMs=cf&&cf.timeSec!=null?cf.timeSec*1000:null;
+ const S={id,cfg:cf,rules:R,phase:'intro',result:null,reason:null,
+  lives:R.lives,attempts:R.attempts,round:1,rounds:R.rounds,score:0,goal:R.goal,
+  correct:0,wrong:0,added:0,t0:null,memEnd:null,deadline:null,playStart:null,endAt:null,events:[],onResult:o.onResult||null};
+ const log=(t,x)=>{S.events.push(Object.assign({t,at:now()},x||{}))};
+ const live=()=>S.phase!=='done';
+ function enterPlay(){S.phase='play';S.playStart=now();S.deadline=limitMs!=null?S.playStart+limitMs:null;log('play')}
+ S.start=()=>{if(S.phase!=='intro')return false;S.t0=now();if(R.memorizeMs>0){S.phase='memorize';S.memEnd=S.t0+R.memorizeMs;log('memorize')}else enterPlay();return true};
+ /* 기억 단계를 먼저 끝내기 (다 외웠어요) */
+ S.toPlay=()=>{if(S.phase!=='memorize')return false;enterPlay();return true};
+ /* 시간 진행: 화면 타이머가 부른다. 제한 없는 게임은 절대 시간 초과가 없다 */
+ S.tick=()=>{if(S.phase==='memorize'&&now()>=S.memEnd)enterPlay();if(S.phase==='play'&&S.deadline!=null&&now()>=S.deadline)finish('timeout','time');return S.phase};
+ S.left=()=>S.phase==='play'&&S.deadline!=null?Math.max(0,S.deadline-now()):S.phase==='memorize'?Math.max(0,S.memEnd-now()):null;
+ S.limitMs=()=>limitMs==null?null:limitMs+S.added;
+ const playing=()=>{if(S.phase!=='play')return false;S.tick();return S.phase==='play'};
+ /* 시간 추가 (애너그램 정답 +3초 등): 제한 있는 풀이 중에만 */
+ S.addTime=ms=>{if(!playing()||S.deadline==null||!(ms>0))return false;S.deadline+=ms;S.added+=ms;log('addTime',{ms});return true};
+ /* 정답: 점수·목표·라운드 처리, 정답 보너스 시간 */
+ S.answerCorrect=(pts)=>{if(!playing())return null;S.correct++;S.score+=pts==null?1:pts;log('correct');
+  if(cf&&cf.bonusSec&&S.deadline!=null)S.addTime(cf.bonusSec*1000);
+  if(R.autoGoal&&S.goal!=null&&S.score>=S.goal){finish('success','goal');return 'success'}return 'ok'};
+ /* 오답: 생명 → 기회 순서로 줄이고, 0 이 되면 실패. 둘 다 없는 게임은 오답만 기록 */
+ S.answerWrong=()=>{if(!playing())return null;S.wrong++;log('wrong');
+  if(S.lives!=null){S.lives=Math.max(0,S.lives-1);if(S.lives===0){finish('fail','lives');return 'fail'}}
+  return 'ok'};
+ /* 제출 한 번 (정답 확인이 필요한 게임): 기회를 쓰고, 맞으면 성공/진행, 다 쓰면 실패 */
+ S.submit=ok=>{if(!playing())return null;if(S.attempts!=null&&S.attempts<=0)return null;if(S.attempts!=null)S.attempts--;
+  const r=ok?S.answerCorrect():S.answerWrong();if(S.phase==='done')return S.result;
+  if(ok&&S.goal==null&&S.rounds<=1){finish('success','submit');return 'success'}
+  if(!ok&&S.attempts!=null&&S.attempts<=0){finish('fail','attempts');return 'fail'}return r};
+ /* 라운드 클리어: 마지막 라운드면 성공. 시간은 이어진다 */
+ S.roundClear=()=>{if(!playing())return null;log('round',{round:S.round});if(S.round>=S.rounds){finish('success','rounds');return 'success'}S.round++;return 'next'};
+ S.succeed=why=>playing()&&finish('success',why||'game');
+ S.fail=why=>playing()&&finish('fail',why||'game');
+ /* 도전 포기: 안내·기억·풀이 어느 단계에서도 (결과는 한 번만) */
+ S.giveUp=()=>live()&&finish('giveup','giveup');
+ function finish(res,why){if(S.result)return false;S.result=res;S.reason=why;S.phase='done';S.endAt=now();log('done',{res,why});
+  if(S.onResult){const f=S.onResult;S.onResult=null;try{f(res,S)}catch(e){if(typeof console!=='undefined')console.warn(e)}}return true}
+ S.finish=finish;
+ S.summary=()=>({id,result:S.result,reason:S.reason,score:S.score,goal:S.goal,correct:S.correct,wrong:S.wrong,lives:S.lives,attempts:S.attempts,round:S.round,added:S.added,
+  playMs:S.playStart==null?0:(S.endAt||now())-S.playStart});
+ return S}
+
+/* 기존 전투 엔진과의 결과 계약: battle.playerAttack 은 'success'|'fail'|'timeout' 만 받는다.
+   도전 포기는 실패로 넘긴다 (기존 실패 규칙: 불발 75%·약한 공격 25% 그대로) */
+function toBattle(res){return res==='success'?'success':res==='timeout'?'timeout':'fail'}
+
+/* ---------- 정리 도우미: 화면이 쓰는 타이머·이벤트·애니메이션을 한곳에 모아 한 번에 정리 ---------- */
+function createScope(env){env=env||(typeof window!=='undefined'?window:globalThis);const list=[];let dead=false;
+ const S={get disposed(){return dead},get size(){return list.length},
+  on(el,ev,fn,opt){if(dead)return ()=>{};el.addEventListener(ev,fn,opt);const off=()=>el.removeEventListener(ev,fn,opt);list.push(off);return off},
+  timeout(fn,ms){if(dead)return 0;const t=env.setTimeout(()=>{if(!dead)fn()},ms);list.push(()=>env.clearTimeout(t));return t},
+  interval(fn,ms){if(dead)return 0;const t=env.setInterval(()=>{if(!dead)fn()},ms);list.push(()=>env.clearInterval(t));return t},
+  raf(fn){if(dead||!env.requestAnimationFrame)return 0;let id=0;const loop=ts=>{if(dead)return;if(fn(ts)!==false)id=env.requestAnimationFrame(loop)};id=env.requestAnimationFrame(loop);list.push(()=>env.cancelAnimationFrame(id));return ()=>env.cancelAnimationFrame(id)},
+  add(fn){if(dead){fn();return}list.push(fn)},
+  dispose(){if(dead)return false;dead=true;while(list.length){try{list.pop()()}catch(e){}}return true}};
+ return S}
+
+/* 문제 만들기 (구현된 게임): 기존과 같은 방식으로 검증 통과 + 최근 서명 피하기. 이력은 hist[id] (네임스페이스 키) */
+const RECENT=30;
+function makeProblem(id,cf,opt){opt=opt||{};const m=implOf(id);if(!m||typeof m.gen!=='function')throw new Error('구현되지 않은 게임: '+id);
+ const r=opt.rng||RNG.sys,hist=opt.hist||{},recent=Array.isArray(hist[id])?hist[id]:(hist[id]=[]),last=recent[recent.length-1];let best=null;
+ for(let t=0;t<60;t++){let p;try{p=m.gen(cf,r)}catch(e){continue}if(!p)continue;p.game=id;p.cfg=cf;
+  if(typeof m.valid==='function'&&!m.valid(p))continue;if(p.sig!=null&&p.sig===last)continue;if(!best)best=p;if(p.sig!=null&&recent.includes(p.sig))continue;best=p;break}
+ if(!best)throw new Error('문제를 만들지 못했어요: '+id);if(best.sig!=null){recent.push(best.sig);while(recent.length>RECENT)recent.shift()}return best}
+
+const API={NS,AGES,TIERS,TIER_N,LIST,ids,get,implOf,ageKey,tierKey,isImplemented,register,registerFixture,clearFixtures,config,allConfigs,
+ candidates,pick,histOf,LIVE,liveEnabled,createSession,toBattle,createScope,makeProblem,RECENT};
+if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).MG2=API;
+})(typeof window!=='undefined'?window:globalThis);
