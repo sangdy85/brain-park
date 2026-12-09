@@ -164,7 +164,7 @@ PR #20 HEAD `f341677`의 CI 실행 48364144143: **success** (29단계 전부 통
 
 - CI 단계: 기존 29개 유지 + `rpg2-final-qa`, `rpg2-final-qa-ui` 추가 = 31개. 기존 기대값 약화 없음(버전 정규식에 `final-qa`만 추가).
 - 로컬 전체 실행: 31개 모두 통과 (rpg2-integration-ui 101개, rpg2-final-qa 21개, rpg2-final-qa-ui 33개 포함). 데이터 도구 검사 통과.
-- 이 PR의 GitHub CI 결과는 PR에 기록한다.
+- PR #21 GitHub CI: 1차는 30분 작업 제한으로 마지막 단계 중단(실패 없음) → 제한 45분. 2차는 실제 입력 검사에서 무작위 60회 중 14종만 나와 실패 → 빠진 종류 지정 출제로 보강. 3차(bf278ab, 실행 48430303889) **success**, 31단계 전부 통과(약 24분).
 
 ## 14. 미결정 정책과 남은 문제
 
@@ -200,7 +200,8 @@ PR #20 HEAD `f341677`의 CI 실행 48364144143: **success** (29단계 전부 통
 
 ## 17. 커밋과 PR
 
-PR 본문과 최종 보고에 기록한다.
+- 커밋: 57926cf(본 작업), 609d0fd(CI 시간 제한), bf278ab(실제 입력 검사 보강, 최종 HEAD)
+- PR: https://github.com/sangdy85/brain-park/pull/21 (base `claude/phase27-5-integration`, 병합하지 않음)
 
 ## 부록: 추가·변경 파일
 
