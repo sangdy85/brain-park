@@ -80,8 +80,8 @@ const IDS=Object.keys(PLAY);
 let A0=null,AM=null;
 (async()=>{const srv=await serve(PORT);const b=await chromium.launch();try{
  const pcCtx=await b.newContext({viewport:{width:1280,height:900},serviceWorkers:'block'});const {p,errs}=await newApp(b,PORT,{ctx:pcCtx});A0=await DG.attach(pcCtx,p,errs);await setupMage(p);const io=pointer(p);
- // Phase 27.5-4: 퍼즐 5종 + 기억력 3종 + 물리 3종 = 11/15 구현. 운영 활성화는 15종 완성·승인 전 꺼짐
- check(await p.evaluate(()=>BP2.MG2.liveEnabled()===false&&BP2.MG2.readiness().implemented===11),'운영 신규 출제 꺼짐 (11/15 구현)');
+ // Phase 27.5-5: 퍼즐 5종 + 기억력 3종 + 물리 3종 + 언어·관찰 4종 = 15/15 구현. 운영 활성화는 승인 전 꺼짐
+ check(await p.evaluate(()=>BP2.MG2.liveEnabled()===false&&BP2.MG2.readiness().implemented===15),'운영 신규 출제 꺼짐 (15/15 구현)');
  await toBattle(p);await p.click('button.r2-use[data-s="mage_missile"]');await p.waitForSelector('.r2-mg');check(!(await p.$('.m2')),'운영 경로는 기존 미니게임 그대로');await p.evaluate(()=>__r2run.finish('fail'));await settle(p);
 
  /* ===== 1. 패턴 맞추기 (PC 마우스): 첫 오답 → 재도전 → 정답 ===== */

@@ -77,6 +77,8 @@ function viewAngle(ctx){const p=ctx.problem,q=p.q,S=ctx.S,AN=PH.AN,grid=PH.angle
  ctx.scope.on(svg,'pointerdown',e=>{if(flight||S.phase!=='play')return;aiming=true;try{svg.setPointerCapture(e.pointerId)}catch(_){}aimAt(e);e.preventDefault()});
  ctx.scope.on(svg,'pointermove',e=>{if(aiming)aimAt(e)});
  const stopAim=()=>{aiming=false};ctx.scope.on(svg,'pointerup',stopAim);ctx.scope.on(svg,'pointercancel',stopAim);
+ // 앱 전환·포커스 잃음: 조준 끌기 상태를 버린다 (돌아왔을 때 손을 뗀 상태로)
+ ctx.scope.on(root,'blur',stopAim);ctx.scope.on(document,'visibilitychange',()=>{if(document.hidden)stopAim()});
  ctx.scope.on(ctx.area,'click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d)stepAngle(+b.dataset.d);else if(b.dataset.fire)fire()});
  ctx.scope.on(document,'keydown',e=>{if(e.repeat&&(e.key===' '||e.key==='Enter'))return;   // 길게 눌러 연속 발사 방지
   if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();stepAngle(-1)}else if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();stepAngle(1)}
@@ -84,7 +86,7 @@ function viewAngle(ctx){const p=ctx.problem,q=p.q,S=ctx.S,AN=PH.AN,grid=PH.angle
  ctx.onEnd=res=>{ended=true;flight=null;ball.setAttribute('visibility','hidden');draw();fireBtn.disabled=true;testLog(ctx,'end',{res})};
  draw();msg.textContent=q.assist==='full'?'점선이 날아갈 길이에요.':q.assist==='part'?'점선이 처음 날아갈 방향이에요.':q.assist==='dir'?'화살표가 발사 방향이에요.':'각도를 정하고 발사해요.';
  const solver=()=>PH.solveAngle(q);
- ctx.test={get deg(){return deg},get flying(){return !!flight},get done(){return done.slice()},get shots(){return shots.slice()},get grid(){return grid.slice()},
+ ctx.test={get deg(){return deg},get aiming(){return aiming},get flying(){return !!flight},get done(){return done.slice()},get shots(){return shots.slice()},get grid(){return grid.slice()},
   get frames(){return stepper.frames},get simT(){return stepper.simT},get manual(){return loop.manual},
   setAngle,stepAngle,fire,run:loop.run,gap:loop.gap,next:()=>{let m=0;done.forEach(i=>m|=1<<i);return solver().next(m)},miss:minT=>grid.find(a=>{const s=PH.simulate(q,a,done);return s.hit.type!=='target'&&s.t>=(minT||0)}),
   state:()=>({deg,flying:!!flight,flightT:flight?+flight.t.toFixed(4):null,shotT:flight?+flight.shot.t.toFixed(4):null,done:done.slice(),shots:shots.slice(),simT:+stepper.simT.toFixed(4),paused:stepper.paused})}}
@@ -173,10 +175,12 @@ function viewPong(ctx){const p=ctx.problem,q=p.q,S=ctx.S,PG=PH.PG;
  const up=()=>{drag=false};ctx.scope.on(svg,'pointerup',up);ctx.scope.on(svg,'pointercancel',up);
  const keys=new Set();const hold=()=>G.setHold(keys.has('ArrowRight')-keys.has('ArrowLeft'));
  ctx.scope.on(document,'keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();keys.add(e.key);hold()}});
- ctx.scope.on(document,'keyup',e=>{if(keys.delete(e.key))hold()});ctx.scope.on(root,'blur',()=>{keys.clear();hold()});
+ ctx.scope.on(document,'keyup',e=>{if(keys.delete(e.key))hold()});
+ // 앱 전환·포커스 잃음: 누르고 있던 방향키·끌기 상태를 버린다 (keyup 이 오지 않아도 돌아왔을 때 패들이 혼자 움직이지 않게)
+ const release=()=>{keys.clear();drag=false;hold();testLog(ctx,'release',{})};ctx.scope.on(root,'blur',release);ctx.scope.on(document,'visibilitychange',()=>{if(document.hidden)release()});
  ctx.onEnd=res=>{ended=true;big.textContent=res==='success'?'승리!':res==='fail'?'아쉬워요':'';testLog(ctx,'end',{res,me:G.me,ai:G.ai})};
  score();msg.textContent='공이 곧 출발해요. 패들을 좌우로 움직여요!';
- ctx.test={get frames(){return stepper.frames},get manual(){return loop.manual},run:loop.run,gap:loop.gap,to:loop.to,
+ ctx.test={get frames(){return stepper.frames},get manual(){return loop.manual},get held(){return {keys:[...keys],drag,hold:G.hold}},run:loop.run,gap:loop.gap,to:loop.to,
   setTarget:x=>G.setTarget(x),autoplay:o=>{bot=o?PH.pongBot(G,q,o===true?{}:o):null},events:()=>G.events.slice(-60),
   state:()=>({t:+G.t.toFixed(4),phase:G.phase,me:G.me,ai:G.ai,rally:G.rally,hits:G.hits,ball:{x:+G.ball.x.toFixed(2),y:+G.ball.y.toFixed(2),vx:+G.ball.vx.toFixed(2),vy:+G.ball.vy.toFixed(2),v:+G.ball.v.toFixed(2)},
    pad:+G.pad.x.toFixed(2),target:+G.target.toFixed(2),aiPad:+G.aiPad.x.toFixed(2),over:G.over,maxSpeed:+G.maxSpeedSeen.toFixed(2),simT:+stepper.simT.toFixed(4),paused:stepper.paused})}}

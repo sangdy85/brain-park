@@ -46,8 +46,8 @@ async function solveAngle(p,io,how){for(let k=0;k<8;k++){if(await p.evaluate(()=
 (async()=>{const srv=await serve(PORT);const b=await chromium.launch();try{
  const pcCtx=await b.newContext({viewport:{width:1280,height:900},serviceWorkers:'block'});const {p,errs}=await newApp(b,PORT,{ctx:pcCtx});A0=await DG.attach(pcCtx,p,errs);await setupMage(p);const io=input(p);
  const save0=await p.evaluate(()=>localStorage.getItem('brainpark-rpg2-v1'));
- check(await p.evaluate(()=>{const rd=BP2.MG2.readiness();return BP2.MG2.liveEnabled()===false&&BP2.MG2.LIVE.enabled===false&&rd.implemented===11&&rd.invalid.length===0&&!rd.ready}),'11/15 구현·화면까지 준비 (운영 활성화는 꺼짐)');
- const sw=await p.evaluate(async()=>{const t=await (await fetch('sw.js')).text();const files=['rpg2/mg2-physics.js','rpg2/mg2-physics-views.js'];const st=await Promise.all(files.map(async f=>(await fetch(f)).status));return {inList:files.every(f=>t.includes(`'${f}'`)),st,ver:/phase27-5-physics/.test(t),mods:!!(BP2.MG2PH&&BP2.MG2PV)}});
+ check(await p.evaluate(()=>{const rd=BP2.MG2.readiness();return BP2.MG2.liveEnabled()===false&&BP2.MG2.LIVE.enabled===false&&rd.implemented===15&&rd.invalid.length===0&&rd.ready}),'15/15 구현·화면까지 준비 (Phase 27.5-5, 운영 활성화는 꺼짐)');
+ const sw=await p.evaluate(async()=>{const t=await (await fetch('sw.js')).text();const files=['rpg2/mg2-physics.js','rpg2/mg2-physics-views.js'];const st=await Promise.all(files.map(async f=>(await fetch(f)).status));return {inList:files.every(f=>t.includes(`'${f}'`)),st,ver:/phase27-5-(physics|language)/.test(t),mods:!!(BP2.MG2PH&&BP2.MG2PV)}});
  check(sw.inList&&sw.st.every(x=>x===200)&&sw.ver&&sw.mods,'PWA 캐시 목록·버전에 새 스크립트, 실제로 불러와짐');
  await p.evaluate(()=>{window.__r2mg2pool=null});await toBattle(p);await p.click('button.r2-use[data-s="mage_missile"]');await p.waitForSelector('.r2-mg');check(!(await p.$('.m2')),'운영 경로는 기존 미니게임 그대로');await p.evaluate(()=>__r2run.finish('fail'));await settle(p);
 
