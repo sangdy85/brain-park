@@ -253,3 +253,51 @@
 .cs-btn.lit{opacity:1;filter:none;transform:scale(1.08);box-shadow:0 0 0 6px #fff,0 0 24px 8px var(--c)}
 .cs-btn.hit{animation:cshit .25s}
 @keyframes cshit{50%{opacity:1;filter:none;transform:scale(.94)}}
+/* Phase 27.5-4 물리 게임 공통: 게임 좌표는 SVG viewBox 고정, 화면에 맞춰 늘고 줄어든다 */
+.ph{height:100%;grid-template-rows:minmax(0,1fr) auto auto;align-content:stretch}
+.ph-stage{position:relative;width:100%;height:100%;min-height:180px;border:3px solid var(--ink);border-radius:16px;overflow:hidden;background:#eaf7ff}
+.ph-svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.ph-ctl{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
+.ph-btn{min-width:52px;min-height:48px;font-size:22px;border:3px solid var(--ink);border-radius:14px;background:#fff;box-shadow:0 3px 0 var(--ink)}
+.ph-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.ph-deg{min-width:3.2em;font-size:28px;text-align:center;font-variant-numeric:tabular-nums}
+.ph-fire{min-height:52px;font-size:22px;padding:6px 22px}
+.ph-fire:disabled{opacity:.5}
+/* 각도 조절 */
+.ph-guide{fill:none;stroke:#2b2140;stroke-width:4;stroke-dasharray:2 12;stroke-linecap:round;opacity:.7}
+.ph-guide.dir{stroke-dasharray:none;stroke-width:6;opacity:.55}
+.ph-trail{fill:none;stroke:#ff7a2f;stroke-width:4;stroke-dasharray:14 8;opacity:.9}
+.ph-trail.old{stroke:#7a6f8f;opacity:.35}
+.ph-obs{fill:#9b7b5b;stroke:#2b2140;stroke-width:4}.ph-obs.ledge{fill:#8a8fa3}
+.ph-obs.hit{animation:phshake .3s}
+.ph-tgt{transition:opacity .3s}.ph-tgt.done{opacity:.28}
+.ph-barrel{transition:transform .06s}.ph-barrel.recoil>rect{animation:phrecoil .25s}
+.ph-smoke{fill:#d8d2e6;animation:phpuff .7s ease-out forwards}
+.ph-pop{fill:none;stroke:#ffcf4a;stroke-width:8;animation:phpop .7s ease-out forwards}
+.ph-spark{fill:#ff7a2f;animation:phpuff .5s ease-out forwards}
+.ph-dust{fill:#b49a74;animation:phpuff .5s ease-out forwards}
+@keyframes phrecoil{30%{transform:translateX(-12px)}}
+@keyframes phpuff{to{r:34px;opacity:0}}
+@keyframes phpop{to{r:70px;opacity:0}}
+@keyframes phshake{25%{transform:translateX(4px)}75%{transform:translateX(-4px)}}
+.m2-area.locked .ph-svg{cursor:default}
+@media(prefers-reduced-motion:reduce){.ph-smoke,.ph-pop,.ph-spark,.ph-dust,.ph-barrel.recoil>rect,.ph-obs.hit{animation-duration:.01s}}
+/* 스택타워 */
+.st-blk{stroke:#2b2140;stroke-width:3}.st-blk.land{animation:stland .25s ease-out}.st-blk.perfect{stroke:#fff;stroke-width:5}
+.st-mov{stroke:#2b2140;stroke-width:3}.st-mov.wait{opacity:.6}
+.st-cut{stroke:#2b2140;stroke-width:3}
+.st-combo{fill:#ffcf4a;font-size:44px;stroke:#2b2140;stroke-width:2px;paint-order:stroke}
+.st-prog{position:absolute;left:10px;right:10px;bottom:10px;height:10px;border:2px solid var(--ink);border-radius:999px;background:rgba(255,255,255,.6);overflow:hidden}
+.st-prog>i{display:block;height:100%;width:0;background:#16a463;transition:width .2s}
+@keyframes stland{40%{transform:translateY(-6px)}}
+/* 핑퐁 */
+.ph-pong{grid-template-rows:auto minmax(0,1fr) auto}
+.pg-stage{height:100%;width:auto;aspect-ratio:3/4;max-width:100%;justify-self:center}
+.pg-score{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:4px 12px;font-size:22px}.pg-score b{font-size:30px}.pg-score small{font-family:'Gowun Dodum',sans-serif;font-size:14px;color:var(--muted);width:100%}
+.pg-me{fill:#ffcf4a;stroke:#2b2140;stroke-width:3}.pg-ai{fill:#ff7a8a;stroke:#2b2140;stroke-width:3}
+.pg-me.bump,.pg-ai.bump{animation:pgbump .18s}
+.pg-ball{--hot:0;fill:hsl(calc(50 - 50 * var(--hot)) 100% 70%);stroke:#2b2140;stroke-width:3}.pg-ball.fast{filter:drop-shadow(0 0 6px #ffcf4a)}
+.pg-trail circle{fill:#fff7c2}
+.pg-hit{fill:none;stroke:#fff;stroke-width:6;animation:phpop .5s ease-out forwards}
+.pg-big{fill:#fff;font-size:56px;stroke:#2b2140;stroke-width:3px;paint-order:stroke}
+@keyframes pgbump{50%{transform:translateY(4px)}}
