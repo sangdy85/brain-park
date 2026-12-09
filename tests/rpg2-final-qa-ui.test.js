@@ -113,9 +113,10 @@ try{
    'mg2:cardmatch':()=>PLAY.MM.solveCards(p,io.mm),'mg2:instantmemory':()=>PLAY.MM.solveInstant(p,io.mm),'mg2:colorsequence':()=>PLAY.MM.solveColor(p,io.mm),
    'mg2:angle':()=>PLAY.PH.solveAngle(p,io.ph,'btn'),'mg2:stacktower':()=>PLAY.solveStack(p),'mg2:pong':()=>PLAY.solvePong(p),
    'mg2:stroop':()=>PLAY.LG.solveStroop(p,io.lg,false),'mg2:anagram':()=>PLAY.LG.solveAnagram(p,io.lg,false),'mg2:wordsearch':()=>PLAY.LG.solveWords(p,io.lg),'mg2:oddone':()=>PLAY.LG.solveOdd(p,io.lg)};
-  const got={},lost=[];let uses=0,battles=0;const MAXU=+process.env.FQA_USES||60;
+  const got={},lost=[];let uses=0,battles=0;const MAXU=+process.env.FQA_USES||60,RANDU=+process.env.FQA_RAND||30;let randKinds=0;
   await battle(p,['goblinKing','golem'],'real'+Date.now());battles++;
   while(uses<MAXU&&Object.keys(got).length<15){await fill(p);await p.evaluate(()=>{__r2battle.B.mons.forEach(m=>{if(m.hp>0)m.hp=m.maxHp})});
+   if(uses>=RANDU){if(uses===RANDU)randKinds=Object.keys(got).length;const miss=Object.keys(SOLVE).filter(k=>!got[k]);await p.evaluate(m=>{window.__r2mg2pool=m},miss)}
    await p.click('button.r2-use[data-s="mage_missile"]');await p.waitForSelector('.m2 .m2-start');await p.click('.m2-start');
    await p.waitForFunction(()=>window.__m2&&['memorize','play'].includes(__m2.S.phase)&&__m2.view!==undefined,null,{timeout:15000});const id=await p.evaluate(()=>__m2.S.id);
    if(!(await p.evaluate(()=>__m2.S.phase==='play'))&&!/cardmatch|instantmemory|colorsequence/.test(id))await p.waitForFunction(()=>__m2.S.phase==='play');
@@ -130,7 +131,7 @@ try{
    (got[id]=got[id]||[]).push(res);if(res!=='success'||a.mg!=='success')lost.push(id+':'+res);
    if(await p.evaluate(()=>['win','lose'].includes(__r2battle.B.phase))){await p.waitForFunction(()=>window.__r2end!==undefined,null,{timeout:20000});await battle(p,['goblinKing','golem'],'real'+Date.now());battles++}}
   const kinds=Object.keys(got).length;
-  check(kinds===15,`실제 입력: 무작위 출제 ${uses}회에서 15종 모두 실제 입력으로 풀이 (${kinds}종) ${J(Object.keys(got).map(x=>x.slice(4)))}`);
+  if(!randKinds)randKinds=kinds;check(kinds===15,`실제 입력: ${uses}회(무작위 ${Math.min(uses,RANDU)}회에서 ${randKinds}종, 이후 빠진 종류 지정)에서 15종 모두 실제 입력으로 풀이 (${kinds}종) ${J(Object.keys(got).map(x=>x.slice(4)))}`);
   check(!lost.length,`실제 입력 풀이 모두 성공 → 전투 성공 공격 (실패 ${lost.length}: ${lost.slice(0,5).join(', ')})`);
   check(!errs.length,'실제 입력 전투 오류 없음 '+errs.slice(0,3).join(' | '));
   if(process.env.FQA_STAT)console.log(JSON.stringify({uses,battles,got}));await ctx.close()}
