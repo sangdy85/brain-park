@@ -74,10 +74,22 @@ function allConfigs(){const out=[];for(const id of ids())for(const a of AGES)for
 function candidates(opt){opt=opt||{};const pool=opt.pool||ids();return pool.filter(id=>get(id)&&isImplemented(id))}
 function histOf(hist){if(!hist)return {last:null};if(!hist.__mg2||typeof hist.__mg2!=='object')hist.__mg2={last:null};return hist.__mg2}
 function pick(opt){opt=opt||{};const r=opt.rng||RNG.sys,h=histOf(opt.hist),c=candidates(opt).filter(id=>id!==h.last);
- if(!c.length)return null;const id=c[Math.floor(r()*c.length)];h.last=id;return id}
-/* 운영 전투에 신규 게임을 쓰는가: 이번 단계에서는 항상 false (15종 미구현 + 활성화 승인 전) */
+ if(!c.length)return null;const id=c[Math.floor(r()*c.length)];if(opt.commit!==false)h.last=id;return id}
+/* 전투 연결용 (Phase 27.5-2): pick({commit:false}) 로 고르고, 문제를 만든 뒤에만 직전 게임으로 기록한다 (생성 실패는 기록 안 함) */
+function markPicked(hist,id){if(!get(id))return false;histOf(hist).last=id;return true}
+/* 운영 활성화 조건 (Phase 27.5-2 보완): ① 별도 승인(LIVE.enabled) ② 등록 15종 전부 구현 ③ 각 게임의 300조합 중 자기 20조합 난이도(params) 전부 있음
+   ④ 필수 함수(gen·valid·check·rules) 있음. 테스트 게임(test:)은 후보에 들어가지 않는다. 이번 단계: LIVE.enabled=false */
 const LIVE=Object.freeze({enabled:false});
-function liveEnabled(){return LIVE.enabled&&candidates().length>=2}
+const NEED=['gen','valid','check','rules'];
+function readiness(){const missing=[],invalid=[];
+ for(const id of ids()){const m=impl.get(id);if(!m){missing.push(id);continue}
+  const why=[];NEED.forEach(f=>{if(!(typeof m[f]==='function'||(f==='rules'&&m.rules&&typeof m.rules==='object')))why.push(f)});
+  if(typeof m.params!=='function')why.push('params');else for(const a of AGES)for(const t of TIERS){let v=null;try{v=m.params(a,t)}catch(e){}if(v==null){why.push('params '+a+t);break}}
+  if(why.length)invalid.push({id,why})}
+ return {ready:!missing.length&&!invalid.length,implemented:ids().length-missing.length,missing,invalid}}
+function liveEnabled(){return LIVE.enabled===true&&readiness().ready}
+/* 게임별 실행 규칙 (제출 방식·기회·생명·기억 시간 …) */
+function rulesOf(id,cf,p){const m=implOf(id);if(!m||m.rules==null)return {};return Object.assign({},typeof m.rules==='function'?m.rules(cf,p):m.rules)}
 
 /* ---------- 미니게임 한 판 (생명주기) ----------
    intro(안내: 시간 안 흐름) → memorize(기억 단계: 있을 때, 풀이 시간과 별도) → play(풀이) → done
@@ -145,13 +157,15 @@ function createScope(env){env=env||(typeof window!=='undefined'?window:globalThi
 
 /* 문제 만들기 (구현된 게임): 기존과 같은 방식으로 검증 통과 + 최근 서명 피하기. 이력은 hist[id] (네임스페이스 키) */
 const RECENT=30;
+/* 시도는 opt.tries(기본 60)번까지만 — 후보가 부족해도 무한 반복하지 않는다. 실패하면 오류 (이력은 건드리지 않음) */
 function makeProblem(id,cf,opt){opt=opt||{};const m=implOf(id);if(!m||typeof m.gen!=='function')throw new Error('구현되지 않은 게임: '+id);
- const r=opt.rng||RNG.sys,hist=opt.hist||{},recent=Array.isArray(hist[id])?hist[id]:(hist[id]=[]),last=recent[recent.length-1];let best=null;
- for(let t=0;t<60;t++){let p;try{p=m.gen(cf,r)}catch(e){continue}if(!p)continue;p.game=id;p.cfg=cf;
-  if(typeof m.valid==='function'&&!m.valid(p))continue;if(p.sig!=null&&p.sig===last)continue;if(!best)best=p;if(p.sig!=null&&recent.includes(p.sig))continue;best=p;break}
- if(!best)throw new Error('문제를 만들지 못했어요: '+id);if(best.sig!=null){recent.push(best.sig);while(recent.length>RECENT)recent.shift()}return best}
+ const r=opt.rng||RNG.sys,hist=opt.hist||{},recent=Array.isArray(hist[id])?hist[id]:[],last=recent[recent.length-1],tries=opt.tries||60;let best=null;const stats={tries:0,invalid:0,repeat:0};
+ for(let t=0;t<tries;t++){stats.tries++;let p;try{p=m.gen(cf,r)}catch(e){stats.invalid++;continue}if(!p){stats.invalid++;continue}p.game=id;p.cfg=cf;
+  if(typeof m.valid==='function'&&!m.valid(p)){stats.invalid++;continue}if(p.sig!=null&&p.sig===last){stats.repeat++;continue}if(!best)best=p;if(p.sig!=null&&recent.includes(p.sig)){stats.repeat++;continue}best=p;break}
+ if(!best){const e=new Error('문제를 만들지 못했어요: '+id);e.stats=stats;throw e}
+ if(best.sig!=null){if(!Array.isArray(hist[id]))hist[id]=recent;recent.push(best.sig);while(recent.length>RECENT)recent.shift()}best.stats=stats;return best}
 
 const API={NS,AGES,TIERS,TIER_N,LIST,ids,get,implOf,ageKey,tierKey,isImplemented,register,registerFixture,clearFixtures,config,allConfigs,
- candidates,pick,histOf,LIVE,liveEnabled,createSession,toBattle,createScope,makeProblem,RECENT};
+ candidates,pick,markPicked,histOf,LIVE,readiness,liveEnabled,rulesOf,createSession,toBattle,createScope,makeProblem,RECENT};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).MG2=API;
 })(typeof window!=='undefined'?window:globalThis);

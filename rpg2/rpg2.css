@@ -199,3 +199,30 @@
  .m2-hbtn{font-size:14px;padding:0 8px}
  .m2-area{border-width:2px}
 }
+
+/* ---------- Phase 27.5-2 퍼즐 5종 ---------- */
+.pz{display:grid;gap:10px;justify-items:center;text-align:center;width:100%;padding:8px;box-sizing:border-box}
+.pz-ask{margin:0;font-size:20px}.pz-msg{margin:0;min-height:1.3em;color:var(--muted);font-size:15px}.pz-hint{margin:0;color:var(--muted);font-size:14px}
+.pz-seq{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:100%}
+.pz-cell{display:grid;place-items:center;min-width:48px;min-height:48px;padding:2px;border:3px solid var(--ink);border-radius:12px;background:#fff;box-sizing:border-box}
+.pz-cell.blank{background:#fff2c2;border-style:dashed;cursor:pointer}.pz-cell.blank.cur{outline:4px solid #1d8fef;outline-offset:1px}.pz-cell.blank.on{border-style:solid}.pz-cell.ans{background:#d9f7e3}
+.pz-num{font-size:24px;padding:0 4px}
+.pz-opts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.pz-opt{display:grid;place-items:center;min-width:56px;min-height:56px;border:3px solid var(--ink);border-radius:14px;background:#fff;box-shadow:0 4px 0 var(--ink);padding:2px 6px}
+.pz-opt:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.pz-ws{max-width:640px}
+.pz-board{position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+.pz-board.lc{display:grid;grid-template-columns:repeat(var(--n),var(--c,48px));grid-auto-rows:var(--c,48px);gap:3px;padding:6px;background:#5aa246;border:4px solid var(--ink);border-radius:16px}
+.lc-cell{display:grid;place-items:center;border-radius:8px;background:#e9f7d9;font-size:calc(var(--c,48px)*.55)}
+.lc-cell.tree{background:#3f7d36}.lc-cell.body{background:#ffb259}.lc-cell.head{background:#ff8a1f}.lc-cell.start:not(.body){outline:3px dashed #ff8a1f}
+.pz-board.nope{animation:pznope .25s}
+@keyframes pznope{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.pz-dpad button{min-width:52px;min-height:52px}
+.pz-board.cn svg,.pz-board.ub svg{display:block;max-width:100%;height:auto}
+.pz-tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.pz-tools .go{min-height:48px;font-size:18px;padding:6px 16px}
+.pz-tray{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:100%;touch-action:none}
+.pz-piece{display:grid;place-items:center;min-width:52px;min-height:52px;padding:6px;border:3px solid var(--ink);border-radius:14px;background:#fff;touch-action:none}
+.pz-piece.sel{outline:4px solid #1d8fef;outline-offset:2px;background:#e8f3ff}
+.ub-pl{cursor:grab}.ub-pl.sel{stroke:#1d8fef}
+.ub-ghost{position:absolute;pointer-events:none;opacity:.75;z-index:5}.ub-ghost[hidden]{display:none}
+.pz-pat .pz-seq svg,.pz-opt svg{display:block}
