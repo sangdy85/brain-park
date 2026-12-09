@@ -7,7 +7,7 @@
      화면이 숨겨지면 멈추고, 돌아오면 그 순간부터 다시 잰다.
    - 충돌은 연속 판정: 한 STEP 동안 지나간 선분과 원·사각형(투사체 반지름만큼 넓힘)의 교차를 구해 가장 먼저 닿은 것을 고른다 → 빠르게 움직여도 건너뛰지 않음.
    - 물리 상태(이 파일)와 화면 그리기(rpg2/mg2-physics-views.js)는 분리.
-   게임: 각도 조절 목표물 맞추기(mg2:angle) */
+   게임: 각도 조절 목표물 맞추기(mg2:angle) · 스택타워(mg2:stacktower) · 핑퐁(mg2:pong) */
 (function(root){
 'use strict';
 const isNode=typeof module!=='undefined'&&module.exports;
@@ -20,10 +20,12 @@ const TI={sub:0,main:1,power:2,ult:3};
    공통: 고정 간격 실행기 (화면·DOM 없음)
    ===================================================================== */
 const PHYS=Object.freeze({STEP:1/240,MAX_FRAME:0.05,LOG:120});
+const EPS=1e-9;   // 부동소수점 여유 (게임 좌표 단위)
 /* update(dt, simT) 를 고정 간격으로 부른다. frame(ts ms) 은 화면 프레임마다 (rAF 시각). 결과: 이번 프레임에 계산한 STEP 수 */
 function createStepper(o){o=o||{};const step=o.step||PHYS.STEP,maxFrame=o.maxFrame||PHYS.MAX_FRAME;
  let acc=0,last=null,simT=0,paused=false,stopped=false;const frames=[];
- const S={get simT(){return simT},get alpha(){return acc/step},get paused(){return paused},get frames(){return frames.slice()},step,maxFrame,
+ const S={get simT(){return simT},get alpha(){return acc/step},get now(){return simT+acc},   // now: 아직 계산 안 한 몫까지 포함한 시각 (입력 판정용)
+ get paused(){return paused},get frames(){return frames.slice()},step,maxFrame,
   frame(ts){if(stopped)return 0;if(paused||last==null){last=ts;return 0}
    const raw=(ts-last)/1000;if(raw<0)return 0;last=ts;const dt=Math.min(raw,maxFrame);acc+=dt;let n=0;   // 시계가 거꾸로 가면 그 프레임은 무시
    while(acc>=step-1e-9&&!stopped){acc-=step;try{o.update&&o.update(step,simT)}finally{simT+=step;n++}}
@@ -130,14 +132,129 @@ function aimGuide(q,deg,done){if(q.assist==='none')return null;const m=muzzle(de
  const s=simulate(q,deg,done);if(q.assist==='full')return s.pts;
  const lim=Math.min(s.t,AN_PART_S);const out=[];for(let t=0;t<=lim+1e-9;t+=PHYS.STEP*3){const p=posAt(m,t);out.push([+p.x.toFixed(1),+p.y.toFixed(1)])}return out}
 
+/* =====================================================================
+   7. 스택타워 (mg2:stacktower)
+   ===================================================================== */
+/* 게임 좌표: 폭 1000 (게임판 폭 = 1000), 층 높이 40. 속도는 '게임판 폭/초' → 1000 × 비율 */
+const ST=Object.freeze({W:1000,BH:40,SPAWN:0.15});   // SPAWN: 블록을 놓은 뒤 다음 블록이 움직이기까지 0.15초 (연속 입력 방지, 기술 구현값)
+// 나이 (사용자 확정): 기본 이동 속도(게임판 폭/초), 완벽 판정 오차(현재 블록 너비 대비 ±)
+const ST_AGE={6:{v:0.25,tol:0.05},7:{v:0.30,tol:0.04},8:{v:0.35,tol:0.03},9:{v:0.40,tol:0.025},10:{v:0.45,tol:0.02}};
+// 스킬 등급 (사용자 확정): 목표 층수, 초기 블록 너비(게임판 폭 대비), 이동 속도 배율, 층당 속도 증가
+const ST_T={floors:[3,5,8,12],width:[0.50,0.45,0.40,0.35],mult:[1.0,1.1,1.2,1.3],up:[0,0.03,0.04,0.05]};
+// 층당 속도 증가 누적 방식: 확정되지 않음 → 임시 구현값 '선형' (k번째 블록 속도 = 초기 속도 × (1 + 증가율 × k)). 확정 규칙 아님
+const ST_GROWTH='linear';
+function stackParams(A,T){const i=TI[T],a=ST_AGE[A];
+ return {floors:ST_T.floors[i],initW:ST_T.width[i],baseSpeed:a.v,mult:ST_T.mult[i],speed:+(a.v*ST_T.mult[i]).toFixed(4),up:ST_T.up[i],growth:ST_GROWTH,perfectTol:a.tol}}
+const stackSpeed=(q,k)=>q.speed*ST.W*(q.growth==='compound'?Math.pow(1+q.up,k):1+q.up*k);   // 단위/초
+function genStack(cf,r){const P=cf.params;const starts=Array.from({length:P.floors},()=>r()<0.5?0:1);
+ return {q:{floors:P.floors,initW:P.initW*ST.W,speed:P.speed,up:P.up,growth:P.growth,tol:P.perfectTol,starts},a:null,sig:'st|'+starts.join('')}}
+function validStack(p){const P=p.cfg.params,q=p.q;return q.floors===P.floors&&q.starts.length===P.floors&&Math.abs(q.initW-P.initW*ST.W)<EPS&&q.tol===P.perfectTol&&q.speed===P.speed}
+/* 탑 상태 (순수). 시각 t 는 실행기의 게임 시간(초). 판정은 입력 시점의 정확한 위치로 한다 (그려진 위치가 아님) */
+function stackState(q){const base={x:(ST.W-q.initW)/2,w:q.initW};
+ const S={tower:[base],k:0,spawnAt:0,over:null,combo:0,maxCombo:0,perfects:0,log:[]};
+ S.top=()=>S.tower[S.tower.length-1];
+ /* 움직이는 블록: 너비 = 맨 위 블록 너비, 게임판 끝에서 끝까지 왕복. starts[k] 0 = 왼쪽에서, 1 = 오른쪽에서 */
+ S.blockAt=t=>{const w=S.top().w,span=ST.W-w,v=stackSpeed(q,S.k),tt=Math.max(0,t-S.spawnAt-ST.SPAWN);if(span<=EPS)return {x:0,w};
+  const d=(v*tt)%(2*span);let x=d<=span?d:2*span-d;if(q.starts[S.k])x=span-x;return {x,w}};
+ S.ready=t=>!S.over&&t>=S.spawnAt+ST.SPAWN-EPS;
+ /* 왼쪽 끝이 x 가 되는 가장 이른 시각 (after 이후). 테스트·풀이 검사용 */
+ S.timeAt=(x,after)=>{const w=S.top().w,span=ST.W-w,v=stackSpeed(q,S.k),t0=S.spawnAt+ST.SPAWN;if(span<=EPS)return Math.max(after||0,t0);
+  const tri=q.starts[S.k]?span-x:x,P=2*span/v,ds=[tri,2*span-tri].map(d=>d/v);let best=Infinity;
+  for(let n=0;n<1000&&best===Infinity;n++)for(const d of ds){const t=t0+n*P+d;if(t>=(after||0)-EPS&&t<best)best=t}return best};
+ /* 떨어뜨리기: 완벽(왼쪽 끝 차이 ≤ 오차 × 현재 너비)이면 아래 블록에 정렬·너비 유지, 아니면 실제 겹침만 남김. 겹침 0 이면 실패 */
+ S.drop=t=>{if(!S.ready(t))return null;const b=S.blockAt(t),top=S.top(),tol=q.tol*b.w;let res;
+  if(Math.abs(b.x-top.x)<=tol+EPS){res={type:'perfect',x:top.x,w:top.w,cut:null}}
+  else{const l=Math.max(b.x,top.x),r=Math.min(b.x+b.w,top.x+top.w),ov=r-l;
+   if(!(ov>EPS)){S.over='fail';res={type:'miss',x:b.x,w:b.w,cut:{x:b.x,w:b.w}};S.log.push(Object.assign({t,k:S.k,bx:b.x},res));return res}
+   res={type:'cut',x:l,w:ov,cut:b.x<l?{x:b.x,w:l-b.x}:{x:r,w:b.x+b.w-r}}}
+  S.tower.push({x:res.x,w:res.w});S.log.push(Object.assign({t,k:S.k,bx:b.x},res));S.k++;S.spawnAt=t;
+  if(res.type==='perfect'){S.combo++;S.perfects++;S.maxCombo=Math.max(S.maxCombo,S.combo)}else S.combo=0;
+  if(S.tower.length-1>=q.floors)S.over='success';return res};
+ return S}
+function checkStack(p,times){const S=stackState(p.q);for(const t of times){const r=S.drop(t);if(!r)continue;if(S.over)break}return S.over==='success'}
+
+/* =====================================================================
+   10. 핑퐁 (mg2:pong)
+   ===================================================================== */
+/* 게임 좌표: 폭 600 × 높이 800 (3:4 세로판, 휴대폰 게임 영역 비율에 맞춤). 플레이어 패들 아래, AI 패들 위. 속도·너비는 '게임판 폭' 비율 → 600 × 비율.
+   미확정 기술 구현값 (기록·보고): 패들 높이 18, AI 패들 너비 = 폭 30%, 공 반지름 10, 서브 각도 세로에서 15~35°, 반사 최대 각도 60°,
+   득점 후 준비 1초, 키보드 패들 속도 폭 1.4/초, 공은 실점한 쪽으로 서브 */
+const PG=Object.freeze({W:600,H:800,PH:18,PY:60,AY:740,BR:10,AIW:0.30,SERVE:[15,35],MAXANG:60,READY:1.0,KEY:1.4});
+// 나이 (사용자 확정): 공 초기 속도(폭/초), 플레이어 패들 너비(폭 비율), AI 이동 속도(폭/초)
+const PG_AGE={6:{ball:0.35,pad:0.40,ai:0.25},7:{ball:0.40,pad:0.36,ai:0.30},8:{ball:0.45,pad:0.32,ai:0.35},9:{ball:0.50,pad:0.28,ai:0.40},10:{ball:0.55,pad:0.25,ai:0.45}};
+// 스킬 등급 (사용자 확정): 목표 점수, 공 속도 배율, AI 속도 배율, 플레이어 패들 너비 배율, 반사당 공 속도 증가, 최대 속도 = 초기의 2배
+const PG_T={goal:[1,2,3,5],ball:[1.0,1.1,1.2,1.3],ai:[1.0,1.1,1.2,1.3],pad:[1.0,0.95,0.9,0.85],inc:[0.03,0.05,0.07,0.10],max:2};
+// AI 반응 지연(초)·조준 오차(AI 패들 반폭 대비 최대 배율): 미확정 → 임시 구현값 (나이가 많을수록 지연 짧게, 등급이 높을수록 오차 작게)
+const PG_AI={delay:{6:0.30,7:0.27,8:0.24,9:0.21,10:0.18},err:[1.6,1.5,1.4,1.3]};
+function pongParams(A,T){const i=TI[T],a=PG_AGE[A];
+ return {goal:PG_T.goal[i],ballSpeed:+(a.ball*PG_T.ball[i]).toFixed(4),padW:+(a.pad*PG_T.pad[i]).toFixed(4),aiSpeed:+(a.ai*PG_T.ai[i]).toFixed(4),inc:PG_T.inc[i],maxMul:PG_T.max,
+  baseBall:a.ball,basePad:a.pad,baseAi:a.ai,aiDelay:PG_AI.delay[A],aiErr:PG_AI.err[i],aiW:PG.AIW}}
+function genPong(cf,r){const P=cf.params;const serves=Array.from({length:24},()=>+((r()<0.5?-1:1)*(PG.SERVE[0]+r()*(PG.SERVE[1]-PG.SERVE[0]))).toFixed(2));
+ const errs=Array.from({length:64},()=>+(r()*2-1).toFixed(3));
+ return {q:{goal:P.goal,v0:P.ballSpeed*PG.W,padW:P.padW*PG.W,aiW:P.aiW*PG.W,aiV:P.aiSpeed*PG.W,inc:P.inc,maxMul:P.maxMul,aiDelay:P.aiDelay,aiErr:P.aiErr,serves,errs},a:null,sig:'pg|'+serves.slice(0,4).join(',')+'|'+errs.slice(0,4).join(',')}}
+function validPong(p){const P=p.cfg.params,q=p.q;return q.goal===P.goal&&Math.abs(q.v0-P.ballSpeed*PG.W)<EPS&&Math.abs(q.padW-P.padW*PG.W)<EPS&&Math.abs(q.aiV-P.aiSpeed*PG.W)<EPS&&q.serves.every(a=>Math.abs(a)>=PG.SERVE[0]&&Math.abs(a)<=PG.SERVE[1])&&q.errs.every(e=>e>=-1&&e<=1)}
+/* 경기 상태 (순수). step(dt) 를 고정 간격으로 부른다. 플레이어 패들은 setTarget(x) 로 (마우스·터치: 바로, 키보드: hold(-1|0|1)) */
+function pongState(q){const S={t:0,me:0,ai:0,rally:0,hits:0,phase:'ready',readyUntil:PG.READY,serveN:0,serveTo:-1,events:[],
+  ball:{x:PG.W/2,y:PG.H/2,vx:0,vy:0,v:q.v0},pad:{x:PG.W/2},aiPad:{x:PG.W/2},target:PG.W/2,hold:0,hist:[],errN:0,aiAim:null,over:null,maxSpeedSeen:0};
+ const clampPad=(x,w)=>Math.max(w/2,Math.min(PG.W-w/2,x));
+ S.setTarget=x=>{if(isFinite(x))S.target=clampPad(x,q.padW)};S.setHold=d=>{S.hold=d};
+ const ev=(t,x)=>{S.events.push(Object.assign({t,at:+S.t.toFixed(4)},x||{}));if(S.events.length>5000)S.events.splice(0,1000)};
+ function serve(){const a=q.serves[S.serveN%q.serves.length]*Math.PI/180;S.serveN++;const B=S.ball;B.x=PG.W/2;B.y=PG.H/2;B.v=q.v0;   // 득점 후 초기 속도로
+  B.vx=B.v*Math.sin(a);B.vy=S.serveTo*B.v*Math.cos(a);S.rally=0;S.phase='play';S.aiAim=null;S.hist=[];ev('serve',{to:S.serveTo})}
+ /* 패들 반사: 닿은 위치(가운데 0, 끝 ±1, 모서리는 ±1로 고정)에 따라 세로에서 최대 60° → 세로 속도는 늘 속력의 절반 이상 (수평 무한 랠리 없음) */
+ function bounce(px,w,dirY,who){const B=S.ball,off=Math.max(-1,Math.min(1,(B.x-px)/(w/2)));const a=off*PG.MAXANG*Math.PI/180;
+  B.v=Math.min(q.v0*q.maxMul,B.v*(1+q.inc));B.vx=B.v*Math.sin(a);B.vy=dirY*B.v*Math.cos(a);S.rally++;S.hits++;S.maxSpeedSeen=Math.max(S.maxSpeedSeen,B.v);
+  if(who==='me'){S.errN++;S.aiAim=null}ev('hit',{who,off:+off.toFixed(3),v:+B.v.toFixed(2)})}
+ function point(who){if(S.phase!=='play')return;S.phase='ready';S.readyUntil=S.t+PG.READY;if(who==='me')S.me++;else S.ai++;S.serveTo=who==='me'?1:-1;ev('point',{who,me:S.me,ai:S.ai});
+  if(S.me>=q.goal)S.over='success';else if(S.ai>=q.goal)S.over='fail'}
+ /* AI: 지연된 공 위치로 AI 줄에 닿을 곳을 예측(벽 반사 접기) + 랠리마다 조준 오차, 이동 속도 상한. 공이 내려가는 동안은 가운데로 */
+ function aiStep(dt){const A=S.aiPad,B=S.ball;S.hist.push({t:S.t,x:B.x,y:B.y,vx:B.vx,vy:B.vy});while(S.hist.length&&S.hist[0].t<S.t-q.aiDelay-0.05)S.hist.shift();
+  const seen=S.hist.find(h=>h.t>=S.t-q.aiDelay)||S.hist[0];let goal=PG.W/2;
+  if(seen&&seen.vy>0&&S.phase==='play'){const ty=(PG.AY-PG.PH/2-PG.BR-seen.y)/seen.vy;let x=seen.x+seen.vx*ty;const L=PG.BR,Rr=PG.W-PG.BR,span=Rr-L;let d=((x-L)%(2*span)+2*span)%(2*span);x=L+(d<=span?d:2*span-d);
+   if(S.aiAim==null)S.aiAim=q.errs[S.errN%q.errs.length]*q.aiErr*(q.aiW/2);goal=x+S.aiAim}
+  const dx=goal-A.x,m=q.aiV*dt;A.x=clampPad(A.x+Math.max(-m,Math.min(m,dx)),q.aiW)}
+ S.step=dt=>{if(S.over)return;S.t+=dt;
+  // 플레이어 패들: 키보드는 속도 상한, 마우스·터치는 목표 위치로 (게임판 밖 금지)
+  if(S.hold)S.target=clampPad(S.target+S.hold*PG.KEY*PG.W*dt,q.padW);S.pad.x=clampPad(S.target,q.padW);
+  aiStep(dt);
+  if(S.phase==='ready'){if(S.t>=S.readyUntil-EPS)serve();return}
+  const B=S.ball;let x0=B.x,y0=B.y,x1=x0+B.vx*dt,y1=y0+B.vy*dt;
+  // 좌우 벽 반사 (한 간격 이동은 공 반지름보다 훨씬 작다)
+  if(x1<PG.BR){x1=2*PG.BR-x1;B.vx=Math.abs(B.vx);ev('wall',{side:'L'})}else if(x1>PG.W-PG.BR){x1=2*(PG.W-PG.BR)-x1;B.vx=-Math.abs(B.vx);ev('wall',{side:'R'})}
+  // 패들: 공 중심이 패들 면(패들 반높이 + 공 반지름)을 지나는 순간을 연속 판정. 다가오는 방향일 때만 → 같은 충돌로 두 번 반사·중복 가속 없음
+  const meY=PG.PY+PG.PH/2+PG.BR,aiY=PG.AY-PG.PH/2-PG.BR;
+  if(B.vy<0&&y0>=meY-EPS&&y1<meY){const f=(y0-meY)/(y0-y1),xh=x0+(x1-x0)*f;if(Math.abs(xh-S.pad.x)<=q.padW/2+PG.BR){B.x=xh;B.y=meY;bounce(S.pad.x,q.padW,1,'me');return}}
+  if(B.vy>0&&y0<=aiY+EPS&&y1>aiY){const f=(aiY-y0)/(y1-y0),xh=x0+(x1-x0)*f;if(Math.abs(xh-S.aiPad.x)<=q.aiW/2+PG.BR){B.x=xh;B.y=aiY;bounce(S.aiPad.x,q.aiW,-1,'ai');return}}
+  B.x=x1;B.y=y1;
+  if(B.y<-PG.BR)point('ai');else if(B.y>PG.H+PG.BR)point('me')};
+ return S}
+/* 입력 시뮬레이션용 플레이어: 공이 내려오면 떨어질 곳을 예측해 패들 끝으로 받아 AI 반대쪽으로 보낸다 (반응 지연 react 초) */
+function pongBot(S,q,o){o=o||{};const react=o.react||0.12,edge=o.edge==null?0.6:o.edge;let lastSeen=null;
+ return ()=>{const B=S.ball;if(lastSeen==null||S.t-lastSeen>=react){lastSeen=S.t;
+  if(S.phase==='play'&&B.vy<0){const ty=(B.y-(PG.PY+PG.PH/2+PG.BR))/(-B.vy);let x=B.x+B.vx*ty;const L=PG.BR,R=PG.W-PG.BR,span=R-L;let d=((x-L)%(2*span)+2*span)%(2*span);x=L+(d<=span?d:2*span-d);
+   const away=S.aiPad.x>PG.W/2?-1:1;S.setTarget(x-away*edge*q.padW/2)}else S.setTarget(PG.W/2)}}}
+/* 결정적 경기 시뮬레이션: bot 이 매 간격 입력. 결과 {winner, me, ai, t, maxSpeed, hits} */
+function simulatePong(q,o){o=o||{};const S=pongState(q),dt=PHYS.STEP,bot=o.passive?null:pongBot(S,q,o),lim=o.maxT||600;
+ while(!S.over&&S.t<lim){if(bot)bot();S.step(dt)}return {winner:S.over,me:S.me,ai:S.ai,t:+S.t.toFixed(2),maxSpeed:S.maxSpeedSeen,hits:S.hits}}
+function checkPong(p,res){return res&&res.me>=p.q.goal&&res.ai<p.q.goal}
+
 /* ---------- 등록 ---------- */
 const MODS={
  'mg2:angle':{params:angleParams,gen:genAngle,valid:validAngle,check:checkAngle,
   rules:(cf,p)=>({submit:'auto',attempts:cf.params.shots,goal:p.q.targets.length,scoreLabel:'목표물',memIntro:`발사 ${cf.params.shots}번 · 각도 ${cf.params.step}°씩`}),
   how:'대포 각도를 맞춰 목표물을 모두 맞혀요.',
-  help:'각도만 바꿀 수 있고 힘은 늘 같아요. 대포를 끌거나 ◀ ▶ (방향키)로 각도를 정하고 발사(Space·Enter)해요. 날아간 길이 남으니 보고 고쳐요. 장애물에 닿으면 그 발사는 끝나요. 발사 기회 안에 목표물을 모두 맞히면 성공!'}};
+  help:'각도만 바꿀 수 있고 힘은 늘 같아요. 대포를 끌거나 ◀ ▶ (방향키)로 각도를 정하고 발사(Space·Enter)해요. 날아간 길이 남으니 보고 고쳐요. 장애물에 닿으면 그 발사는 끝나요. 발사 기회 안에 목표물을 모두 맞히면 성공!'},
+ 'mg2:stacktower':{params:stackParams,gen:genStack,valid:validStack,check:checkStack,
+  rules:cf=>({submit:'auto',goal:cf.params.floors,scoreLabel:'층',memIntro:`목표 ${cf.params.floors}층`}),
+  how:'움직이는 블록을 알맞을 때 떨어뜨려 탑을 쌓아요.',
+  help:'블록이 좌우로 움직여요. 누르거나(터치·클릭) Space 를 누르면 떨어져요. 아래 블록과 겹친 부분만 남고 나머지는 잘려요. 딱 맞추면 그대로 남아요. 하나도 안 겹치면 실패, 목표 층수를 쌓으면 성공!'},
+ 'mg2:pong':{params:pongParams,gen:genPong,valid:validPong,check:checkPong,
+  rules:cf=>({submit:'auto',goal:cf.params.goal,scoreLabel:'내 점수',memIntro:`${cf.params.goal}점 먼저 내기`}),
+  how:'패들을 움직여 공을 받아 넘겨요. 먼저 목표 점수를 내면 이겨요.',
+  help:'아래 패들이 내 것이에요. 마우스·손가락을 좌우로 움직이거나 ← → 키로 움직여요. 패들 끝에 맞으면 공이 비스듬히 날아가요. 공을 놓치면 상대가 1점, 상대가 놓치면 내가 1점. 목표 점수를 먼저 내면 성공!'}};
+
 Object.entries(MODS).forEach(([id,m])=>{if(!M.isImplemented(id))M.register(id,m)});
 
-const API={PHYS,createStepper,segCircle,segRect,rectHitsCircle,MODS,AN,AN_AGE,AN_T,AN_PART_S,AN_DIR_LEN,angleGrid,muzzle,posAt,simulate,solveAngle,aimGuide};
+const API={PHYS,EPS,ST,ST_AGE,ST_T,ST_GROWTH,stackParams,stackSpeed,stackState,PG,PG_AGE,PG_T,PG_AI,pongParams,pongState,pongBot,simulatePong,createStepper,segCircle,segRect,rectHitsCircle,MODS,AN,AN_AGE,AN_T,AN_PART_S,AN_DIR_LEN,angleGrid,muzzle,posAt,simulate,solveAngle,aimGuide};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).MG2PH=API;
 })(typeof window!=='undefined'?window:globalThis);
