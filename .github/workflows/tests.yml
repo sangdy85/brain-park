@@ -41,3 +41,5 @@ jobs:
       - run: node tests/rpg2.test.js
       - run: node tests/rpg2-phase26-ui.test.js
       - run: node tests/rpg2-phase27-ui.test.js
+      - run: node tests/rpg2-mg2-core.test.js
+      - run: node tests/rpg2-mg2-ui.test.js

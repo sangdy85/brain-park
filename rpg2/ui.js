@@ -4,7 +4,7 @@
    - 저장은 rpg2/store.js (brainpark-rpg2-v1). 기존 brainpark-v2는 나이·이름만 읽는다. */
 (function(root){
 'use strict';
-const BP2=root.BP2,D=BP2.DATA,MG=BP2.MG,BT=BP2.BATTLE,HU=BP2.HUNT,ST=BP2.STORE,RNG=BP2.RNG,RU=BP2.RULES,MANA=BP2.MANA,DEF=BP2.DEF;
+const BP2=root.BP2,D=BP2.DATA,MG=BP2.MG,MG2=BP2.MG2,BT=BP2.BATTLE,HU=BP2.HUNT,ST=BP2.STORE,RNG=BP2.RNG,RU=BP2.RULES,MANA=BP2.MANA,DEF=BP2.DEF;
 const X=()=>root.BPX;
 const TEST=/bptest/.test(location.hash);if(TEST)root.__R2TEST=true;
 /* Phase 26 테스트 화면: 주소에 #rpg2test 가 있을 때만 테스트 전용 값(MP 제안값·게이지 테스트값)과 직업 스킬 전부 보유를 켠다.
@@ -173,6 +173,12 @@ function exploreHunt(){load();const m=G.hunt;if(!m||m.mode!=='explore'){go(kingd
 
 /* ---------- 전투 (Phase 26) ----------
    대상 선택 → 스킬 → 분류 미니게임(무작위) → 성공·실패 → 마나 → 적중·크리 → 피해 → 연출 → 처치 → (승리 | 몬스터 동시 공격 → 타이밍 방어 → 피해) */
+/* 신규 미니게임 출제 (Phase 27.5-1): 운영은 MG2.liveEnabled() 가 false 라서 항상 null → 기존 8종.
+   테스트 화면(#bptest)에서만 root.__r2mg2pool(테스트 게임 목록)로 출제해 본다 */
+function mg2Pick(){if(!MG2)return null;
+ if(TEST&&Array.isArray(root.__r2mg2pool))return MG2.pick({hist:G.hist,pool:root.__r2mg2pool});
+ return MG2.liveEnabled()?MG2.pick({hist:G.hist}):null}
+const battleStatus=B=>({player:{hp:B.player.hp,maxHp:B.player.maxHp,mp:B.player.mp,maxMp:B.player.maxMp},mons:B.mons.map(m=>({n:m.n,lv:m.lv,hp:m.hp,maxHp:m.maxHp,dead:m.dead,target:m.uid===B.target}))});
 function battle(ids,key,onEnd,preset){go(()=>battleScreen(ids,key,onEnd,preset))}
 const bar=(cls,v,m)=>`<div class="r2-bar ${cls}"><i style="width:${m?Math.max(0,Math.min(100,v/m*100)):0}%"></i></div>`;
 function battleScreen(ids,key,onEnd,preset){load();const cfg=C();
@@ -212,9 +218,14 @@ function battleScreen(ids,key,onEnd,preset){load();const cfg=C();
  async function useSkill(id){if(busy||ended||B.phase!=='player')return;const s=D.SKILL[id];
   const st=B.begin(id);if(!st||!st.ok){if(st&&st.why==='mana'){msg(`MP가 부족해요 (${s.n}: MP ${st.cost} 필요)`);say('MP가 부족해요')}return}
   lock(true);sfx('tap');setState('미니게임 중');
-  let p;try{p=MG.makeProblem(st.game,age(),{hist:G.hist})}catch(err){B.cancelBegin();msg('문제를 만들지 못했어요. 다시 골라 주세요.');lock(false);setState('내 차례');return}save();
-  msg(`${s.n}! ${D.GAMES[st.game].n}을(를) 풀어요`);
-  const mg=await BP2.MGUI.play(view().querySelector('.r2-mghost'),p,{skill:s,autoStart:TEST&&root.__r2auto,fast:TEST&&!root.__r2slow});
+  // Phase 27.5-1: 신규 미니게임(mg2)은 운영에서 꺼져 있다 (15종 미구현). 테스트(#bptest)에서만 __r2mg2pool 로 공통 화면 연결을 검사한다
+  const id2=mg2Pick();let mg;
+  if(id2){const cf2=MG2.config(id2,age(),s.cat);save();msg(`${s.n}! ${MG2.get(id2).n}을(를) 풀어요`);
+   const out=await BP2.MG2UI.play(view().querySelector('.r2-mghost'),{id:id2,cfg:cf2,skill:s,rules:(root.__r2mg2rules||{}),status:()=>battleStatus(B),autoStart:TEST&&root.__r2auto,fast:TEST&&!root.__r2slow});
+   mg=out.battle}
+  else{let p;try{p=MG.makeProblem(st.game,age(),{hist:G.hist})}catch(err){B.cancelBegin();msg('문제를 만들지 못했어요. 다시 골라 주세요.');lock(false);setState('내 차례');return}save();
+   msg(`${s.n}! ${D.GAMES[st.game].n}을(를) 풀어요`);
+   mg=await BP2.MGUI.play(view().querySelector('.r2-mghost'),p,{skill:s,autoStart:TEST&&root.__r2auto,fast:TEST&&!root.__r2slow})}
   if(ended)return;
   const res=B.playerAttack(id,mg);if(!res){B.cancelBegin();lock(false);return}notePending(res.pending);setState('공격 중');panel();
   load();G.mp=B.player.mp;save();
