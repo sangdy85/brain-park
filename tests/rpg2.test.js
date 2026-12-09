@@ -90,8 +90,18 @@ const grantAll=p=>p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brain
  await p.click('#r2home');await p.waitForSelector('.r2-king');g=await G(p);check(g.hunt===null&&g.gold===goldNow,'왕국으로 복귀 (골드 유지)');
  /* 탐험형: 이동 → 붙어 있는 몬스터 선택 → 전투 → 맵으로. 테스트 시계 고정으로 배회 경합 방지. */
  await p.evaluate(()=>window.__r2huntNow=100000);
+ // 출발 회복을 실제로 확인하려고 왕국에서 HP·MP를 낮춰 둔다 (테스트 데이터)
+ await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brainpark-rpg2-v1'));d.hp=5;d.mp=0;localStorage.setItem('brainpark-rpg2-v1',JSON.stringify(d))});
  await p.click('[data-nav="map"]');await p.click('[data-p="forest"]');await p.click('[data-m="explore"]');await p.waitForSelector('.r2-emap');await shot(p,'pc-explore');
- g=await G(p);const ex=g.hunt;check(ex.mode==='explore'&&ex.W===20&&ex.H===20&&ex.mons.length===15&&g.hp===45&&(await p.$('.r2-cell')).length===400,'탐험형 20×20·몬스터 15·출발할 때 체력 가득');
+ g=await G(p);const ex=g.hunt;
+ check(ex.mode==='explore'&&ex.version===2,'탐험형 사냥 모드 (신규 구조 version 2)');
+ check(ex.W===20,'탐험 지도 가로 20칸 ('+ex.W+')');check(ex.H===20,'탐험 지도 세로 20칸 ('+ex.H+')');
+ {const cnt={};ex.mons.forEach(m=>cnt[m.id]=(cnt[m.id]||0)+1);check(ex.mons.length===15&&JSON.stringify(cnt)===JSON.stringify({slime:4,goblin:4,skeleton:3,golem:2,orc:2}),'몬스터 15마리 (슬라임4·고블린4·스켈레톤3·골렘2·오크2) '+JSON.stringify(cnt))}
+ {const mx=await p.evaluate(()=>{const d=BP2.STORE.load(localStorage),c=BP2.RULES.cfg();return {hp:BP2.STORE.maxHp(d),mp:BP2.STORE.maxMp(d,c)}});
+  check(g.hp===mx.hp&&g.hp===45,`왕국 출발 시 HP 전체 회복 (${g.hp}/${mx.hp})`);check(mx.mp>0&&g.mp===mx.mp,`왕국 출발 시 MP 전체 회복 (${g.mp}/${mx.mp})`)}
+ check((await p.$$('.r2-cell')).length===400,'화면에 지도 셀 400개 ('+(await p.$$('.r2-cell')).length+')');
+ {const ui=await p.evaluate(()=>({mons:[...document.querySelectorAll('.r2-emon')].map(b=>b.dataset.u).sort(),me:[...document.querySelectorAll('.r2-cell')].findIndex(c=>c.querySelector('.r2-me'))}));
+  check(JSON.stringify(ui.mons)===JSON.stringify(ex.mons.filter(m=>m.alive).map(m=>m.uid).sort())&&ui.me===ex.player.y*ex.W+ex.player.x,'저장 데이터와 화면 일치 (몬스터 15·플레이어 위치)')}
  const t0=ex.mons[0];let me=ex.player;
  for(let i=0;i<40;i++){const d=Math.abs(t0.x-me.x)+Math.abs(t0.y-me.y);if(d<=1)break;const k=t0.x>me.x?'ArrowRight':t0.x<me.x?'ArrowLeft':t0.y<me.y?'ArrowUp':'ArrowDown';await p.keyboard.press(k);me=(await G(p)).hunt.player}
  check(Math.abs(t0.x-me.x)+Math.abs(t0.y-me.y)<=1,'방향키로 이동해서 몬스터 옆까지');
