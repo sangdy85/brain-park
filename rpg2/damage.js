@@ -10,13 +10,18 @@
 const isNode=typeof module!=='undefined'&&module.exports;
 const RNG=isNode?require('./rng.js'):root.BP2.RNG;
 const RU=isNode?require('./rules.js'):root.BP2.RULES;
+const GR=isNode?require('./growth.js'):root.BP2.GROWTH;   // Phase 28.7-2 스킬 공격력 성장 S(L)
 const {int,chance,shuffle}=RNG;
 const roll=(r,[a,b])=>int(r,a,b);
 
 /* 스킬의 무기 공격력 배율: 스킬 개별 배율(연속 활 40%, 화살 비 25%)이 분류 배율보다 먼저 */
 function weaponMult(skill,c){c=c||RU.cfg();return skill.wmult!=null?skill.wmult:c.weaponMult[skill.cat]}
-/* 기본 피해 + 무기 공격력 × 배율 (소수점 유지). 장비·레벨 공격력은 weaponAtk 하나로 들어온다 */
-function withWeapon(base,skill,weaponAtk,c){return base+(weaponAtk||0)*weaponMult(skill,c)}
+/* 기본 피해 + 무기 공격력 × 배율 (소수점 유지). 장비 공격력은 weaponAtk 하나로 들어온다.
+   Phase 28.7-2 (사용자 확정): raw = 스킬 기본 피해(일반·크리 난수) × S(L) + 무기 공격력 × 스킬별 무기 배율. 무기 공격력에는 S(L) 를 곱하지 않는다.
+   mult = S(L) (없으면 1 = 기존). 중간 반올림 없음 */
+function withWeapon(base,skill,weaponAtk,c,mult){return base*(mult==null?1:mult)+(weaponAtk||0)*weaponMult(skill,c)}
+/* 공격 옵션의 성장 배율: o.lv (캐릭터 레벨, 1~50), o.rv===1 (업데이트 전 전투) 이면 1 */
+const multOf=o=>o&&o.rv===1?1:GR.skillMult(o&&o.lv!=null?o.lv:1);
 /* 분할형 광역: 총 피해(정수)를 균등하게 나누고, 나머지는 무작위 대상에게 1씩. 총합 = 원래 총 피해 */
 function splitTotal(total,n,r){const each=Math.floor(total/n),rest=total-each*n,out=Array(n).fill(each);
  shuffle(r,[...Array(n).keys()]).slice(0,rest).forEach(i=>out[i]++);return out}
@@ -29,7 +34,7 @@ const critOf=(skill,r,c)=>!!skill.crit&&chance(r,c.crit);
    반환 {hits:[{uid,dmg,raw,crit,miss,shot}], pending:Set} */
 function normalHits(skill,targets,primary,o){const r=o.r,c=o.cfg||RU.cfg(),w=o.weaponAtk||0,pend=o.pending||new Set(),hits=[];
  const n=Math.min(3,targets.length),crit=()=>o.noCrit?false:o.crit!=null?(!!o.crit&&!!skill.crit):critOf(skill,r,c);
- const W=base=>withWeapon(base,skill,w,c);
+ const S=multOf(o),W=base=>withWeapon(base,skill,w,c,S);
  if(skill.volley){// 연속 활: 몬스터 수에 따라 발 수가 정해져 있다. 타격마다 크리 판정
   const plan=skill.volley.shots[n],dR=n===3?skill.volley.dmg3:skill.dmg,cR=n===3?skill.volley.crit3:skill.crit;let shot=0;
   plan.forEach((cnt,ti)=>{for(let k=0;k<cnt;k++){const cr=crit(),raw=W(roll(r,cr?cR:dR));hits.push({uid:targets[ti].uid,raw,dmg:Math.round(raw),crit:cr,miss:false,shot:shot++})}})}
@@ -72,6 +77,17 @@ function weakHits(skill,targets,primary,o){const c=o.cfg||RU.cfg(),pend=o.pendin
 /* 특수 효과(결빙): 정상 공격에서만, 맞은 대상에게 */
 function rollStatus(skill,hits,r,c){c=c||RU.cfg();const out=[];if(skill.status&&skill.status.freeze){const t=hits.find(h=>!h.miss&&!h.weak);if(t&&chance(r,skill.status.freeze))out.push({uid:t.uid,freeze:c.freeze.turns})}return out}
 
-const API={weaponMult,withWeapon,splitTotal,normalHits,weakHits,rollStatus};
+/* Phase 28.7-2 화면 표시용 피해 범위 (엔진과 같은 withWeapon·multOf 를 쓴다. 정상 공격, 반올림은 엔진과 같은 위치)
+   돌려줌: {mult, single:{dmg,crit}, perShot:{1:{dmg,crit,shots},2:..,3:..}(다단), aoe:{2:{dmg,crit},3:..}(비율 광역), split:{total:{dmg,crit}}(분할 광역)} */
+function preview(skill,o){o=o||{};const c=o.cfg||RU.cfg(),w=o.weaponAtk||0,S=multOf(o),W=b=>withWeapon(b,skill,w,c,S);
+ const rg=(R,k)=>R?[Math.round(W(R[0])*(k==null?1:k)),Math.round(W(R[1])*(k==null?1:k))]:null;
+ const out={mult:S,single:{dmg:rg(skill.dmg),crit:rg(skill.crit)}};
+ if(skill.volley){out.perShot={};for(const n of [1,2,3]){const v=skill.volley;out.perShot[n]={dmg:rg(n===3?v.dmg3:skill.dmg),crit:rg(n===3?v.crit3:skill.crit),shots:v.shots[n]}}}
+ if(skill.rain){out.perShot={};for(const n of [1,2,3])out.perShot[n]={dmg:rg(skill.dmg),crit:rg(skill.crit),arrows:c.rain.arrows[n],hit:c.rain.hit[n]}}
+ if(skill.aoe&&skill.aoe.type==='pct'){out.aoe={};for(const n of [2,3])out.aoe[n]={dmg:rg(skill.dmg,skill.aoe.pct[n]),crit:rg(skill.crit,skill.aoe.pct[n])}}
+ if(skill.aoe&&skill.aoe.type==='split')out.split={total:{dmg:rg(skill.dmg),crit:rg(skill.crit)}};
+ return out}
+
+const API={weaponMult,withWeapon,multOf,preview,splitTotal,normalHits,weakHits,rollStatus};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).DMG=API;
 })(typeof window!=='undefined'?window:globalThis);

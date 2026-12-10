@@ -53,7 +53,11 @@ const LIVE_VALUES=Object.freeze({
  classMp:{mage:50,archer:30,sword:25,tao:40},
  skillMp:{sub:0,main:5,power:10,ult:20},halfRound:'ceil',
  gaugeSpeed:{cps:.7,windowMs:4000,perLevel:.10},
- gaugeZones:{half:{evade:.025,great:.055,good:.11,normal:.21,slight:.33},perLevel:.06,minHalf:.018,minPx:12}});
+ gaugeZones:{half:{evade:.025,great:.055,good:.11,normal:.21,slight:.33},perLevel:.06,minHalf:.018,minPx:12},
+ // Phase 28.7-2 사용자 확정 (2026-12-10): 몬스터 최소 피해는 기존 방어력 계산 유지 — 최소 피해 1·10% 규칙 없음 (7번 확정)
+ minHit1:false,
+ // Phase 28.7-2 사용자 확정: 스킬 드롭 확률·중복 처리 (16번 확정, 표는 data.js SKILL_DROP)
+ skillDrop:'confirmed-28.7-2'});
 
 /* 미정 값이 필요할 때 엔진이 쓰는 동작 (확정 아님, 결과에 pending 번호가 붙는다)
    - Phase 25 에 있던 임시 동작을 확정 규칙과 부딪히지 않는 범위에서만 남겼다 */
@@ -74,7 +78,8 @@ const TEST_VALUES=Object.freeze({
  // 게이지: 1초에 왕복 0.6번, 방어 기회 4초, 몬스터 레벨 1 오를 때마다 속도 +8%
  gaugeSpeed:{cps:.6,windowMs:4000,perLevel:.08},
  // 가운데(0.5)에서의 반폭. 레벨 1 오를 때마다 6%씩 좁아지고, 모바일에서도 누를 수 있게 최소 반폭 0.025
- gaugeZones:{half:{evade:.04,great:.09,good:.15,normal:.23,slight:.33},perLevel:.06,minHalf:.025}});
+ gaugeZones:{half:{evade:.04,great:.09,good:.15,normal:.23,slight:.33},perLevel:.06,minHalf:.025},
+ minHit1:false,skillDrop:'confirmed-28.7-2'});   // Phase 28.7-2 확정 (운영 값과 같음)
 
 let mode='live',allSkills=false;
 /* 'test' 는 테스트 코드와 #rpg2test 테스트 화면에서만. opt.allSkills: 직업 스킬 전부를 보유한 것으로 (저장 안 함) */

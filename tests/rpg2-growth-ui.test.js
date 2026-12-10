@@ -9,6 +9,8 @@ const {serve,check,done}=require('./_util');const fs=require('fs'),path=require(
 const PORT=+process.env.PORT||8812,J=x=>JSON.stringify(x),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const KEY='brainpark-rpg2-v1',BKEY='brainpark-rpg2-battle-v1';const url=h=>`http://127.0.0.1:${PORT}/index.html#${h}`;const HASH='bptest&rpg2test';
 const SHOT=process.env.SHOT_DIR||path.join(require('os').tmpdir(),'rpg2-phase28-7-1');try{fs.mkdirSync(SHOT,{recursive:true})}catch(e){}
+// Phase 28.7-2 확정 몬스터 표: 슬라임 처치 경험치 12 (이전 1). 레벨업 경계(Lv2 = 누적 50)를 그대로 검사하도록 시작 경험치를 50-12 로 맞춘다 (기대값 경험치 50·EXP 0/61 그대로)
+const SLIME_EXP=require('../rpg2/data.js').monStat('slime',2).exp,EXP0=50-SLIME_EXP;
 async function newPage(b,o={}){const ctx=await b.newContext(Object.assign({viewport:o.viewport||{width:1000,height:1000},serviceWorkers:'block'},o.ctx||{}));const p=await ctx.newPage();const errs=[];
  p.on('pageerror',e=>errs.push('PAGEERR '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push('CONSOLE '+m.text())});return {p,ctx,errs}}
 /* 캐릭터 준비: 직업·보유/장착 스킬 전부·경험치 (레벨은 경험치로 정해짐) */
@@ -39,14 +41,14 @@ const SECT=process.env.SECT?new RegExp(process.env.SECT):null,on=k=>!SECT||SECT.
 (async()=>{const srv=await serve(PORT);const b=await chromium.launch();const allErrs=[];
  try{
  /* ---------- C. 4직업 실전: 단일 처치 = 마지막 처치 → 레벨업 + 승리 회복 ---------- */
- if(on('C1'))for(const cls of ['mage','archer','sword','tao']){const {p,ctx,errs}=await open(b,cls,49);
+ if(on('C1'))for(const cls of ['mage','archer','sword','tao']){const {p,ctx,errs}=await open(b,cls,EXP0);
   await hunt(p,['slime']);const s0=await state(p);
   await p.evaluate(()=>{const B=__r2battle.B;B.player.hp=10;__r2battle.refresh()});
   await strike(p,{kill:'all'});
   await p.waitForFunction(()=>window.__r2lvup,null,{timeout:20000});const s1=await state(p);
   await p.waitForFunction(()=>!window.__r2battle||__r2battle.B.phase==='win',null,{timeout:20000});await sleep(900);const s2=await state(p);
   const C=await p.evaluate(cls=>({hp:BP2.GROWTH.baseHp(cls,2),mp:BP2.GROWTH.baseMp(cls,2),hp1:BP2.GROWTH.baseHp(cls,1),mp1:BP2.GROWTH.baseMp(cls,1)}),cls);
-  check(s0.G.lv===1&&s0.B.lv===1&&s0.B.maxHp===C.hp1,`[${cls}] 시작 Lv1 (최대 HP ${C.hp1}), 경험치 49`);
+  check(s0.G.lv===1&&s0.B.lv===1&&s0.B.maxHp===C.hp1,`[${cls}] 시작 Lv1 (최대 HP ${C.hp1}), 경험치 ${EXP0}`);
   check(s1.lvup&&s1.lvup.from===1&&s1.lvup.to===2&&s1.lvup.dHp===C.hp-C.hp1&&s1.lvup.dMp===C.mp-C.mp1,`[${cls}] 마지막 처치 → LEVEL UP 연출 Lv1→2, 최대 HP +${C.hp-C.hp1}·MP +${C.mp-C.mp1} `+J(s1.lvup));
   check(s2.G.lv===2&&s2.G.exp===50&&s2.G.hp===C.hp&&s2.G.mp===C.mp&&s2.G.maxHp===C.hp,`[${cls}] 저장 캐릭터 Lv2·경험치 50·HP ${C.hp}/${C.hp}·MP ${C.mp} (레벨업 완전 회복 + 승리 회복은 최대에서 멈춤) `+J(s2.G));
   check(s1.B.lv===2&&s1.B.maxHp===C.hp&&s1.B.hp===C.hp&&s1.B.maxMp===C.mp&&/Lv 2/.test(s1.hud)&&/EXP 0 \/ 61/.test(s1.exp),`[${cls}] 전투 엔진·HUD 도 Lv2·새 최대 (${s1.hud} · ${s1.exp})`);
@@ -55,7 +57,7 @@ const SECT=process.env.SECT?new RegExp(process.env.SECT):null,on=k=>!SECT||SECT.
   allErrs.push(...errs);await ctx.close()}
 
  /* ---------- C. 일부 처치 → 전투 계속 → 레벨업 직후 몬스터 공격 / 연출 중 강제 종료 ---------- */
- if(on('C2')){const {p,ctx,errs}=await open(b,'mage',49,{viewport:{width:390,height:844}});
+ if(on('C2')){const {p,ctx,errs}=await open(b,'mage',EXP0,{viewport:{width:390,height:844}});
   const bid=await hunt(p,['slime','slime'],{slow:true});await p.evaluate(()=>{const B=__r2battle.B;B.player.hp=12;__r2battle.refresh()});
   await strike(p,{kill:[0],target:0,skill:'mage_missile'});
   await p.waitForSelector('.r2-lvup:not([hidden])',{timeout:20000});await p.screenshot({path:path.join(SHOT,'levelup-390.png')});
@@ -83,10 +85,10 @@ const SECT=process.env.SECT?new RegExp(process.env.SECT):null,on=k=>!SECT||SECT.
   allErrs.push(...R.errs);await R.ctx.close();await ctx.close()}
 
  /* ---------- C. 광역 다중 처치 → 레벨업 한 번 ---------- */
- if(on('C3')){const {p,ctx,errs}=await open(b,'mage',48);await hunt(p,['slime','slime','slime']);
+ if(on('C3')){const {p,ctx,errs}=await open(b,'mage',EXP0-SLIME_EXP);await hunt(p,['slime','slime','slime']);
   const aoe=await p.evaluate(()=>{const D=BP2.DATA;const s=D.SKILLS.find(x=>x.cls==='mage'&&x.aoe&&document.querySelector(`button.r2-use[data-s="${x.id}"]:not([disabled])`));return s&&s.id});
   await strike(p,{kill:[0,1],skill:aoe||'mage_meteor'});await p.waitForFunction(()=>window.__r2lvup,null,{timeout:20000});const s=await state(p);
-  check(s.G.exp===50&&s.G.lv===2&&s.G.paid===2&&s.lvup.from===1&&s.lvup.to===2&&s.B.hp===81&&s.S.mons.filter(h=>h<=0).length===2,`광역(${aoe}) 2마리 처치: 경험치 +2 → Lv2 한 번, 보상 2, 남은 1마리 `+J(s.G));
+  check(s.G.exp===50&&s.G.lv===2&&s.G.paid===2&&s.lvup.from===1&&s.lvup.to===2&&s.B.hp===81&&s.S.mons.filter(h=>h<=0).length===2,`광역(${aoe}) 2마리 처치: 경험치 +${2*SLIME_EXP} → Lv2 한 번, 보상 2, 남은 1마리 `+J(s.G));
   allErrs.push(...errs);await ctx.close()}
 
  /* ---------- F. 진행 중 전투가 있을 때 '새 사냥' ---------- */

@@ -26,6 +26,7 @@ async function winBattle(p,skill){for(let t=0;t<40;t++){const st=await p.evaluat
   await useSkill(p,skill,true);await p.waitForFunction(()=>{const B=window.__r2battle&&window.__r2battle.B;return !document.querySelector('.r2-battle')||(B&&(B.phase==='win'||B.phase==='lose'))||document.querySelector('.r2-use:not([disabled])')},null,{timeout:30000})}
  return false}
 const G=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('brainpark-rpg2-v1')));
+const BP2X_LV=g=>require('../rpg2/growth.js').levelOf(g);   // 28.7-2: 기본형 클리어 경험치 147~155 → Lv3
 /* [P26] 새 캐릭터는 보조 스킬만 가진다. 흐름 검사는 테스트 데이터로 직업 스킬 4개를 지급한 뒤 진행한다 (일반 플레이 지급 아님) */
 const grantAll=p=>p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brainpark-rpg2-v1'));d.owned=BP2.DATA.SKILLS.filter(s=>s.cls===d.cls).map(s=>s.id);localStorage.setItem('brainpark-rpg2-v1',JSON.stringify(d));BPX.go(BP2.UI.skillPick)});
 
@@ -78,12 +79,12 @@ const grantAll=p=>p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brain
  /* 마지막: 고블린 킹 + 1마리 (체력이 모자라면 테스트용으로만 체력 채움) */
  await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brainpark-rpg2-v1'));d.hp=45;localStorage.setItem('brainpark-rpg2-v1',JSON.stringify(d))});
  await p.click('#r2fight');await p.waitForSelector('.r2-use:not([disabled])',{timeout:20000});await p.waitForTimeout(200);await shot(p,'pc-battle-boss');
- const boss=await p.evaluate(()=>__r2battle.B.mons.map(m=>[m.id,m.hp]));check(boss[0][0]==='goblinKing'&&boss[0][1]===50&&boss.length===2,'고블린 킹 체력 50 + 1마리');
+ const boss=await p.evaluate(()=>__r2battle.B.mons.map(m=>[m.id,m.hp]));check(boss[0][0]==='goblinKing'&&boss[0][1]>=22&&boss[0][1]<=26&&boss.length===2,'고블린 킹 체력 22~26 (28.7-2 확정 표, 이전 50) + 1마리 '+JSON.stringify(boss));
  // 고블린 킹이 세서 체력을 계속 채워 준다 (테스트 전용: 흐름만 검사)
  for(let t=0;t<30;t++){const ph=await p.evaluate(()=>{const B=window.__r2battle&&window.__r2battle.B;if(B)B.player.hp=45;return B&&B.phase});if(ph==='win'||!(await p.$('.r2-battle')))break;
   await useSkill(p,'mage_meteor',true);await p.waitForFunction(()=>!document.querySelector('.r2-battle')||document.querySelector('.r2-use:not([disabled])')||__r2battle.B.phase==='win',null,{timeout:30000})}
  await p.waitForSelector('.r2-clear',{timeout:30000});await shot(p,'pc-clear');
- g=await G(p);const kills=Object.values(g.kills).reduce((a,b)=>a+b,0);check(g.hunt.done&&kills===7&&Object.keys(g.paid).length===7&&g.exp>=18&&g.exp<=19&&g.gold>=26&&g.gold<=40,`기본형 클리어: 7마리 처치·보상 7번 (${kills}, ${Object.keys(g.paid).length})`);
+ g=await G(p);const kills=Object.values(g.kills).reduce((a,b)=>a+b,0);check(g.hunt.done&&kills===7&&Object.keys(g.paid).length===7&&g.exp>=147&&g.exp<=155&&BP2X_LV(g)===3&&g.gold>=26&&g.gold<=40,`기본형 클리어: 7마리 처치·보상 7번 (${kills}, ${Object.keys(g.paid).length})`);
  const goldNow=g.gold;
  // 보상 중복 지급 방지: 같은 지급 키로 다시 지급 시도
  const dup=await p.evaluate(k=>{const d=BP2.STORE.load(localStorage);const r=BP2.STORE.pay(d,k,{gold:99,exp:99});return r},Object.keys(g.paid)[0]);check(dup===false,'같은 처치로 보상 두 번 안 받음');
@@ -97,8 +98,8 @@ const grantAll=p=>p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brain
  check(ex.mode==='explore'&&ex.version===2,'탐험형 사냥 모드 (신규 구조 version 2)');
  check(ex.W===20,'탐험 지도 가로 20칸 ('+ex.W+')');check(ex.H===20,'탐험 지도 세로 20칸 ('+ex.H+')');
  {const cnt={};ex.mons.forEach(m=>cnt[m.id]=(cnt[m.id]||0)+1);check(ex.mons.length===15&&JSON.stringify(cnt)===JSON.stringify({slime:4,goblin:4,skeleton:3,golem:2,orc:2}),'몬스터 15마리 (슬라임4·고블린4·스켈레톤3·골렘2·오크2) '+JSON.stringify(cnt))}
- {const mx=await p.evaluate(()=>{const d=BP2.STORE.load(localStorage),c=BP2.RULES.cfg();return {hp:BP2.STORE.maxHp(d),mp:BP2.STORE.maxMp(d,c)}});
-  check(g.hp===mx.hp&&g.hp===45,`왕국 출발 시 HP 전체 회복 (${g.hp}/${mx.hp})`);check(mx.mp>0&&g.mp===mx.mp,`왕국 출발 시 MP 전체 회복 (${g.mp}/${mx.mp})`)}
+ {const mx=await p.evaluate(()=>{const d=BP2.STORE.load(localStorage),c=BP2.RULES.cfg();return {hp:BP2.STORE.maxHp(d),mp:BP2.STORE.maxMp(d,c),base:BP2.GROWTH.baseHp(d.cls,BP2.GROWTH.levelOf(d))}});
+  check(g.hp===mx.hp&&g.hp===mx.base,`왕국 출발 시 HP 전체 회복 (${g.hp}/${mx.hp})`);check(mx.mp>0&&g.mp===mx.mp,`왕국 출발 시 MP 전체 회복 (${g.mp}/${mx.mp})`)}
  check((await p.$$('.r2-cell')).length===400,'화면에 지도 셀 400개 ('+(await p.$$('.r2-cell')).length+')');
  {const ui=await p.evaluate(()=>({mons:[...document.querySelectorAll('.r2-emon')].map(b=>b.dataset.u).sort(),me:[...document.querySelectorAll('.r2-cell')].findIndex(c=>c.querySelector('.r2-me'))}));
   check(JSON.stringify(ui.mons)===JSON.stringify(ex.mons.filter(m=>m.alive).map(m=>m.uid).sort())&&ui.me===ex.player.y*ex.W+ex.player.x,'저장 데이터와 화면 일치 (몬스터 15·플레이어 위치)')}

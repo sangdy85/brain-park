@@ -145,6 +145,8 @@ const after=(p,k,ms)=>p.waitForFunction(k=>window[k],k,{timeout:20000}).then(()=
  la=await q.evaluate(()=>__r2battle.B.log[0]);check(la.hits.length===3&&la.hits.map(h=>h.crit).join()==='true,false,true','연속 활: 화살마다 크리 따로 (크리·일반·크리)');
  await defend(q,center);await ready(q);
  // 회복: 승리 후 MP 10%, 왕국 복귀 전체 회복
+ // 28.7-2: 고블린 킹 처치 경험치 45 (이전 7) → 앞 처치와 합쳐 Lv2 가 되면 레벨업 100% 회복이 승리 10% 회복을 덮는다. 이 검사는 승리 10% 규칙이므로 테스트 준비로 저장 경험치를 0 으로 둬 Lv1 에 머물게 한다 (레벨업 회복은 rpg2-growth(-ui) 검사)
+ await q.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brainpark-rpg2-v1'));d.exp=0;d.lv=1;localStorage.setItem('brainpark-rpg2-v1',JSON.stringify(d))});
  await q.evaluate(()=>{const B=__r2battle.B;B.player.mp=10;B.player.hp=20;B.mons.forEach(m=>{if(!m.dead)m.hp=1})});
  await use(q,'archer_shot',true);await q.waitForFunction(()=>window.__r2end==='win',null,{timeout:30000});g=await G(q);
  check(g.hp===25&&g.mp===10+3,`승리 후 HP 20→${g.hp} (+5), MP 10→${g.mp} (+3)`);
