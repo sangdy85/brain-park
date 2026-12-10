@@ -33,7 +33,7 @@ async function settle(p){await p.waitForFunction(()=>{const B=window.__r2battle.
 async function startBattle(p,ids,key){await p.evaluate(([ids,key])=>{window.__r2end=undefined;BP2.UI.battle(ids,key,res=>{window.__r2end=res;BPX.go(BP2.UI.kingdom)})},[ids,key]);
  await p.waitForSelector('button.r2-use:not([disabled])',{timeout:30000})}
 const fill=p=>p.evaluate(()=>{const B=__r2battle.B;B.player.hp=B.player.maxHp;if(B.player.maxMp!=null)B.player.mp=B.player.maxMp;__r2battle.refresh()});
-const equipAll=(p,cls)=>p.evaluate(cls=>{const D=BP2.DATA,ST=BP2.STORE,ls=localStorage;const d=ST.load(ls);if(d.cls!==cls){ST.chooseClass(d,cls,BP2.RULES.cfg())}
+const equipAll=(p,cls)=>p.evaluate(cls=>{const D=BP2.DATA,ST=BP2.STORE,ls=localStorage;const d=ST.load(ls);if(d.cls!==cls){d.cls=null;ST.chooseClass(d,cls,BP2.RULES.cfg())}   /* 테스트 준비 (사용자 경로로는 직업을 바꿀 수 없음) */
  const ids=D.CAT_ORDER.map(c=>D.SKILLS.find(s=>s.cls===cls&&s.cat===c).id);const r=ST.setSkills(d,ids,BP2.RULES.cfg());ST.save(ls,d);return r.ok?ids:null},cls);
 
 (async()=>{const srv=await serve(PORT);const b=await chromium.launch();

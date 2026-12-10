@@ -76,6 +76,12 @@ function apply(G,bid,entry,cfg){if(!entry||!entry.id)return {applied:false,why:'
 function belongs(G,bs){if(!G||!bs)return 'none';if(bs.cls&&G.cls!==bs.cls)return 'cls';
  if(bs.hunt&&bs.hunt.hid&&(!G.hunt||G.hunt.id!==bs.hunt.hid))return 'hunt';return ''}
 /* 이 전투가 결과(승리·패배)까지 이 캐릭터에 반영됐는가: 마지막 판정이 반영 기록(jd)에 있음 */
+/* Phase 28.7-1 보완: 이 전투의 확정 판정(done·pend)이 모두 캐릭터에 반영됐나. 판정이 없어도 true (전투는 캐릭터 HP·MP 에서 시작).
+   반영됐으면 판정 뒤 HP·MP 의 기준은 캐릭터 저장이다 (레벨업 완전 회복·승리 회복이 들어간 값). 구버전 스냅숏(player.lv 없음)도 이 기준으로 맞춘다 */
+function caughtUp(G,bs){if(!G||!bs)return false;const list=(bs.done||[]).concat(bs.pend?[bs.pend]:[]);if(!list.length)return true;return applied(G,bs.battleId,list[list.length-1].id)}
+/* 전투 이어하기에서 B.restore 다음에 부른다: 확정 판정이 모두 반영됐으면 전투 엔진 HP·MP = 캐릭터 저장 (최대 이내). 바꿨으면 true */
+function syncPlayer(G,bs,B,c){if(!caughtUp(G,bs))return false;const P=B.player;P.hp=Math.max(0,Math.min(P.maxHp,G.hp==null?P.maxHp:G.hp));
+ if(B.manaOn){const m=ST.curMp(G,c);if(m!=null)P.mp=Math.min(P.maxMp,m)}return true}
 function endedHere(G,bs){const last=(bs.done||[]).slice(-1)[0];return !!(last&&applied(G,bs.battleId,last.id))}
 function reconcile(G,bs,cfg){if(!bs)return {changed:false,n:0};const why=belongs(G,bs);if(why)return {changed:false,n:0,skip:why};let n=0;const list=(bs.done||[]).concat(bs.pend?[bs.pend]:[]);
  for(const e of list){const r=apply(G,bs.battleId,e,cfg);if(r.applied)n++}return {changed:n>0,n}}
@@ -91,6 +97,6 @@ function commit(ls,bs,entry,o){if(bs.pend&&bs.pend.id!==entry.id)return {ok:fals
  const ap=apply(G,bs.battleId,entry,o.cfg);if(ap.applied){const sv=o.save(G);if(!sv||!sv.ok)return Object.assign({ok:false},sv,{step:'char'})}
  settle(bs,entry);if(o.before)o.before();const w=write(ls,bs,o.tab);if(!w.ok)return Object.assign(w,{step:'done'});return {ok:true,applied:ap.applied,healed:ap.healed,lvUp:ap.lvUp||null,size:w.size}}
 
-const API={commit,belongs,endedHere,BATTLE_KEY,CORRUPT_KEY,SCHEMA,DONE_KEEP,atkId,monId,endId,seedOf,newId,check,read,write,clear,applied,apply,reconcile,settle};
+const API={commit,belongs,endedHere,caughtUp,syncPlayer,BATTLE_KEY,CORRUPT_KEY,SCHEMA,DONE_KEEP,atkId,monId,endId,seedOf,newId,check,read,write,clear,applied,apply,reconcile,settle};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).REC=API;
 })(typeof window!=='undefined'?window:globalThis);

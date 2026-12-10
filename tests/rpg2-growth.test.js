@@ -128,7 +128,78 @@ const save=o=>JSON.stringify(Object.assign({v:1,cls:'mage',skills:['mage_missile
  check(r.status==='ok'&&r.d.lv===3&&r.d.exp===120&&r.d.hp===20&&r.d.mp===10&&ST.maxHp(r.d)===GR.baseHp('mage',3),'경험치 120 인 기존 Lv1: Lv3 으로 변환, 경험치 보존, 변환 회복 없음 (HP 20 그대로)');
  ST.saveSafe(ls,r.d);const r2=ST.loadSafe(ls);check(r2.d.lv===3&&r2.d.exp===120,'변환 뒤 저장·다시 불러오기 같음 (두 번 변환 없음)');}
 {const r=ST.loadSafe(mkLs({[ST.KEY]:save({lv:5,exp:0})}));check(r.d.lv===5&&r.d.exp===0&&ST.maxHp(r.d)===GR.baseHp('mage',5),'저장 레벨이 경험치 레벨보다 높으면 낮추지 않음 (Lv5, 경험치 0)');}
-{const r=ST.loadSafe(mkLs({[ST.KEY]:save({lv:60,exp:0})}));check(r.status==='ok'&&r.d.lv===60&&ST.maxHp(r.d)===850,'저장 레벨 60 (범위 밖): 낮추지 않고 능력치는 Lv50 기준 (변환 불가 데이터로 보고)');}
+
+/* ---------- 28.7-1 보완 A-1. Lv.51 이상 저장 보정 (원본 보존 뒤 Lv.50, 회복 없음) ---------- */
+const premig=ls=>JSON.parse(ls.getItem(ST.PREMIG_KEY)||'null');
+{const ls=mkLs({[ST.KEY]:save({lv:50,exp:60000,hp:30})});const raw=ls.getItem(ST.KEY);const r=ST.loadSafe(ls);
+ check(r.status==='ok'&&!r.cap&&r.d.lv===50&&r.d.hp===30&&ls.getItem(ST.KEY)===raw&&premig(ls)===null,'Lv.50 정상 데이터: 보정·보존 없음, 저장 그대로');}
+for(const L of [51,60,999999999]){const o={lv:L,exp:1234,gold:777,hp:900,mp:40,kills:{slime:3},paid:{'h:0:m0':1},rec:{'win:h:0':1},skills:['mage_missile'],owned:['mage_missile','mage_fireball'],hunt:{mode:'basic',id:'hK',at:2,encounters:[],done:false},kingdom:{v:0,buildings:[]}};
+ const ls=mkLs({[ST.KEY]:save(o)});const raw=ls.getItem(ST.KEY);const r=ST.loadSafe(ls);const pm=premig(ls);const back=JSON.parse(ls.getItem(ST.KEY));
+ check(r.status==='ok'&&r.cap&&r.cap.ok&&r.cap.from===L&&r.d.lv===50&&back.lv===50,`Lv.${L} → Lv.50 보정, 보정 결과 저장`);
+ check(pm&&pm.items.length===1&&pm.items[0].raw===raw&&pm.items[0].from===L&&pm.items[0].why==='lv-cap','보정 전 원본을 따로 보존 (정상 백업 키와 별개) ');
+ check(r.d.exp===1234&&r.d.gold===777&&J(r.d.kills)===J(o.kills)&&J(r.d.paid)===J(o.paid)&&J(r.d.rec)===J(o.rec)&&J(r.d.owned)===J(o.owned)&&r.d.hunt.id==='hK'&&r.d.hunt.at===2,'누적 경험치·골드·스킬·처치·보상·사냥 그대로');
+ check(r.d.hp===850&&r.d.mp===40,'HP 는 최대(850)를 넘을 때만 최대로, MP 40 그대로 (무료 회복 없음)');
+ const r2=ST.loadSafe(ls);check(!r2.cap&&r2.d.lv===50&&premig(ls).items.length===1,'다시 불러오기: 보정 반복 없음, 보존 1개 그대로');}
+{// 보정 결과 쓰기가 실패해도: 원본 보존 1개, 다음에 같은 보정 (보존 중복 없음)
+ const m={[ST.KEY]:save({lv:70})};const L={getItem:k=>k in m?m[k]:null,setItem(k,v){if(k===ST.KEY)throw new Error('Quota');m[k]=String(v)},removeItem(k){delete m[k]}};
+ const r=ST.loadSafe(L);const r2=ST.loadSafe(L);check(r.d.lv===50&&r.cap.ok&&!r.cap.wrote&&r2.d.lv===50&&JSON.parse(m[ST.PREMIG_KEY]).items.length===1&&JSON.parse(m[ST.KEY]).lv===70,'보정 결과 저장 실패: 화면 값은 Lv.50, 원본 보존 1개, 본 저장은 원본 그대로');}
+{// 원본 보존 실패 → 보정하지 않음
+ const m={[ST.KEY]:save({lv:60,hp:20})};const raw=m[ST.KEY];const L={getItem:k=>k in m?m[k]:null,setItem(k,v){if(k===ST.PREMIG_KEY)throw new Error('Quota');m[k]=String(v)},removeItem(k){delete m[k]}};
+ const r=ST.loadSafe(L);check(r.status==='ok'&&r.cap&&!r.cap.ok&&r.cap.why==='preserve'&&r.d.lv===60&&m[ST.KEY]===raw&&!(ST.PREMIG_KEY in m),'원본 보존 실패: 보정을 강행하지 않음 (저장 그대로, Lv 60 은 능력치만 Lv.50 기준)');
+ check(ST.maxHp(r.d)===850&&GR.levelOf(r.d)===50,'보정 못 한 Lv 60: 표시·능력치 레벨은 50 (levelOf)');}
+{// 보존 키가 읽을 수 없으면 덮지 않고 보정하지 않음
+ const ls=mkLs({[ST.KEY]:save({lv:60}),[ST.PREMIG_KEY]:'{broken'});const r=ST.loadSafe(ls);check(!r.cap.ok&&r.d.lv===60&&ls.getItem(ST.PREMIG_KEY)==='{broken','읽을 수 없는 보존 키: 덮지 않고 보정 보류');}
+{// 모르는 미래 버전·손상 JSON 은 보정하지 않음
+ const f=mkLs({[ST.KEY]:save({v:2,lv:80})});const rf=ST.loadSafe(f);check(rf.status==='broken'&&rf.why==='version'&&JSON.parse(f.getItem(ST.KEY)).lv===80&&premig(f)===null,'미래 버전 저장(v2, Lv 80): 보정·다운그레이드 없음');
+ const c=mkLs({[ST.KEY]:'{"v":1,"lv":80,'});const rc=ST.loadSafe(c);check(rc.status==='broken'&&c.getItem(ST.KEY)==='{"v":1,"lv":80,'&&premig(c)===null,'손상 JSON: 정상 데이터처럼 보정하지 않음');}
+{// 백업 복원 + Lv 60 → 복원 뒤 보정 (원본 보존)
+ const ls=mkLs();const bk=save({lv:60,exp:5});ls.setItem(ST.BACKUP_KEY,JSON.stringify({v:1,at:1,sum:ST.hash(bk),data:bk}));ls.setItem(ST.KEY,'{broken');
+ const r=ST.loadSafe(ls);check(r.status==='restored'&&r.d.lv===50&&r.cap&&r.cap.ok&&premig(ls).items[0].raw===bk&&JSON.parse(ls.getItem(ST.KEY)).lv===50,'백업 복원된 Lv 60: 원본 보존 뒤 Lv.50');}
+{// 진행 중 전투 + 미반영 판정 + Lv 60
+ const ls=mkLs();const bs=scen(ls);const G0=JSON.parse(ls.getItem(ST.KEY));G0.lv=60;G0.exp=60000;ls.setItem(ST.KEY,JSON.stringify(G0));bs.pend=Object.assign({},entry,{_w:true});REC.write(ls,bs,'A');
+ const G=ops(ls).load();const rc=REC.reconcile(G,REC.read(ls).bs,cfg);ST.saveSafe(ls,G);const G2=ops(ls).load();
+ check(G.lv===50&&rc.n===1&&G2.lv===50&&G2.exp===60009&&G2.gold===G0.gold+6&&premig(ls).items.length===1,'Lv 60 + 미반영 판정: 보정 뒤 한 번 반영 (레벨 50 유지, 경험치·골드 누적)');}
+
+/* ---------- 28.7-1 보완 A-2. 기본 직업은 처음 한 번만 ---------- */
+{const d=ST.defaults();check(ST.chooseClass(d,'sword',cfg)&&d.cls==='sword'&&d.hp===50,'처음 기본 직업 고르기 성공');
+ d.hp=7;d.mp=3;d.exp=300;d.lv=5;const snap=J(d);
+ check(!ST.chooseClass(d,'mage',cfg)&&J(d)===snap,'다른 기본 직업으로 변경 차단 (저장 그대로)');
+ check(!ST.chooseClass(d,'sword',cfg)&&J(d)===snap&&d.hp===7,'같은 직업 다시 고르기: 무료 회복·스킬 초기화 없음');
+ check(!ST.chooseClass(d,'nope',cfg)&&!ST.chooseClass(null,'mage',cfg),'잘못된 입력: 변경 없음');}
+{// 진행 중 전투를 직업 변경으로 지우지 못함 (저장소 수준: 직업이 바뀌지 않으므로 전투가 그대로 이 캐릭터의 것)
+ const ls=mkLs();const bs=scen(ls);const G=ops(ls).load();const ok=ST.chooseClass(G,'archer',cfg);ST.saveSafe(ls,G);const r=REC.read(ls);
+ check(!ok&&ops(ls).load().cls==='mage'&&r.bs&&r.bs.battleId==='bD'&&REC.belongs(ops(ls).load(),r.bs)==='','진행 중 전투: 직업 변경 차단, 전투 기록·사냥 그대로');}
+{// 다중 탭: 두 창이 직업 없는 캐릭터를 동시에 열고 서로 다른 직업을 고름 → 뒤 창은 저장 전에 다시 읽어 거부 (ui 와 같은 순서)
+ const ls=mkLs();ST.saveSafe(ls,ST.defaults());const A=ops(ls).load(),Bt=ops(ls).load();ST.chooseClass(A,'tao',cfg);ST.saveSafe(ls,A);
+ const fresh=ops(ls).load();const okB=ST.chooseClass(fresh,'mage',cfg);check(!okB&&ops(ls).load().cls==='tao','다른 창이 먼저 고름: 다시 읽은 뒤 변경 거부 (도사 그대로)');}
+
+/* ---------- 28.7-1 보완 A-3. 구버전 전투 스냅숏 (player.lv 없음) ---------- */
+function oldSnapCase(o){const ls=mkLs();const G=mk('mage');G.hunt=HU.createBasic(RNG.seeded(7));G.hunt.id='hO';G.exp=o.exp;G.hp=o.hp;G.mp=o.mp;ST.saveSafe(ls,G);
+ const mons=[HU.spawn('slime',RNG.seeded(3),'m0'),HU.spawn('slime',RNG.seeded(4),'m1'),HU.spawn('slime',RNG.seeded(5),'m2')];
+ const mkB=G=>BT.createBattle({rng:RNG.seeded(9),cfg,player:{cls:G.cls,lv:G.lv,hp:G.hp,maxHp:ST.maxHp(G),mp:ST.curMp(G,cfg),maxMp:ST.maxMp(G,cfg),weaponAtk:1,def:0},skills:G.skills,owned:ST.owned(G,cfg),monsters:mons.map(m=>Object.assign({},m))});
+ const B0=mkB(G);B0.player.hp=o.snapHp;B0.player.mp=o.snapMp;o.kill.forEach(i=>{B0.mons[i].hp=0;B0.mons[i].dead=true});const snap=B0.snapshot();delete snap.player.lv;delete snap.player.maxHp;delete snap.player.maxMp;   // Phase 27.7 형식
+ const pays=o.kill.map(i=>[`hO:0:m${i}`,{gold:1,exp:o.expEach,mon:'slime'}]);
+ const e={id:'bO:a1',kind:'atk',ch:{hp:o.snapHp,mp:o.snapMp,pays,record:o.win?{res:'win',winKey:'win:hO:0',hunt:{mode:'basic',hid:'hO',at:0}}:null}};
+ const bs={v:1,cls:'mage',battleId:'bO',key:'hO:0',ids:['slime','slime','slime'],hunt:{mode:'basic',hid:'hO',at:0},startedAt:0,seq:0,owner:'A',B:snap,cur:null,next:null,def:null,pend:o.pending?Object.assign({},e,{_w:true}):null,done:o.pending?[]:[e],_replace:true};
+ REC.write(ls,bs,'A');if(!o.pending){const G1=ops(ls).load();REC.apply(G1,'bO',e,cfg);ST.saveSafe(ls,G1)}   // 이미 본 저장에 반영된 경우
+ if(o.backup){const b=ls.getItem(ST.BACKUP_KEY);ls.setItem(ST.KEY,'{broken');}
+ const Gr=ops(ls).load();const rb=REC.read(ls).bs;const rc=REC.reconcile(Gr,rb,cfg);if(rc.changed)ST.saveSafe(ls,Gr);const G2=ops(ls).load();
+ const B=mkB(G2);const restored=B.restore(rb.B);const naive=B.player.hp;REC.syncPlayer(G2,rb,B,cfg);return {G:G2,B,naive,restored,rc}}
+{const r=oldSnapCase({exp:45,hp:12,mp:30,snapHp:12,snapMp:25,kill:[0],expEach:5,pending:true});
+ check(r.restored&&r.G.lv===2&&r.G.hp===81&&r.naive===12,'재현: 구버전 스냅숏을 그대로 복원하면 레벨업 회복(81)이 스냅숏 HP 12 로 덮임');
+ check(r.B.player.hp===81&&r.B.player.mp===r.G.mp&&r.B.player.maxHp===81&&r.B.player.lv===2,'보완: 반영된 판정 기준 → 전투 HP 81·MP 최대 (캐릭터와 같음)');}
+{const r=oldSnapCase({exp:0,hp:30,mp:40,snapHp:30,snapMp:35,kill:[],expEach:0,pending:true});
+ check(r.G.lv===1&&r.B.player.hp===30&&r.B.player.mp===35&&r.G.mp===35,'구버전·미반영 보상 없음 (공격만): HP 30·MP 35 그대로 (무조건 회복하지 않음)');}
+{const r=oldSnapCase({exp:45,hp:12,mp:30,snapHp:12,snapMp:25,kill:[0],expEach:5,pending:false});
+ check(r.rc.n===0&&r.G.lv===2&&r.B.player.hp===81,'레벨업이 이미 본 저장에 반영된 구버전 전투: HP 81 유지');}
+{const r=oldSnapCase({exp:45,hp:12,mp:30,snapHp:12,snapMp:25,kill:[0,1],expEach:3,pending:true});
+ check(r.G.lv===2&&r.G.exp===51&&r.B.player.hp===81&&r.B.mons.filter(m=>m.dead).length===2&&r.B.mons[2].hp>0,'광역 2마리 처치 + 레벨업 (구버전): HP 81, 처치 2·남은 1 그대로');}
+{const r=oldSnapCase({exp:45,hp:12,mp:30,snapHp:12,snapMp:25,kill:[0,1,2],expEach:3,pending:true,win:true});
+ check(r.G.lv===2&&r.G.hp===81&&r.G.rec['win:hO:0']&&r.B.player.hp===81,'레벨업 + 승리 회복 동시 (구버전): HP 81 (최대에서 멈춤)');}
+{const r=oldSnapCase({exp:45,hp:12,mp:30,snapHp:12,snapMp:25,kill:[0],expEach:5,pending:false,backup:true});
+ check(r.G.lv===2&&r.G.hp===81&&r.B.player.hp===81,'본 저장 손상 → 백업 복원 (구버전 전투): HP 81');}
+{// 반영 못 한 판정이 남으면 스냅숏 그대로 (캐릭터 기준으로 덮지 않음)
+ const G=mk('mage');const bs={battleId:'bP',done:[],pend:{id:'bP:a1'}};const B={player:{hp:5,maxHp:45,mp:3,maxMp:50},manaOn:true};check(!REC.syncPlayer(G,bs,B,cfg)&&B.player.hp===5,'미반영 판정이 남은 전투: 전투 HP 를 캐릭터 값으로 바꾸지 않음');}
 {const r=ST.loadSafe(mkLs({[ST.KEY]:save({exp:999999})}));check(r.d.lv===50&&r.d.exp===999999,'경험치 52234 이상: Lv50, 누적 보존');}
 {const r=ST.loadSafe(mkLs({[ST.KEY]:save({cls:null,exp:500,skills:[],owned:[]})}));check(r.status==='ok'&&r.d.lv===1&&r.d.exp===500,'직업 없는 저장: 레벨 변환 안 함 (직업 고른 뒤 적용)');}
 {for(const [o,w] of [[{exp:-3},'exp'],[{exp:'12'},'exp'],[{lv:0},'lv'],[{lv:2.5},'lv']]){const ls=mkLs({[ST.KEY]:save(o)});const raw=ls.getItem(ST.KEY);const r=ST.loadSafe(ls);
@@ -147,6 +218,6 @@ const save=o=>JSON.stringify(Object.assign({v:1,cls:'mage',skills:['mage_missile
  check(!r.applied&&B2.lv===2&&B2.exp===54,'다른 탭이 같은 판정: 이미 반영 → 경험치·레벨업 중복 없음');
  const st=REC.apply(Bt,'bD',entry,cfg);check(st.applied&&Bt.exp===54,'(참고) 탭이 오래된 캐릭터를 들고 있으면 자기 안에서만 계산 — 저장은 전투 잠금·commit 이 막음 (recovery 검사)');}
 {// 다른 직업으로 바뀐 캐릭터: 오래된 전투의 경험치를 받지 않음
- const ls=mkLs();const bs=scen(ls);const G=ops(ls).load();ST.chooseClass(G,'archer',cfg);G.hunt=null;const rc=REC.reconcile(G,REC.read(ls).bs&&Object.assign(REC.read(ls).bs,{pend:entry}),cfg);
+ const ls=mkLs();const bs=scen(ls);const G=ops(ls).load();G.cls=null;ST.chooseClass(G,'archer',cfg);   /* 테스트 준비: 다른 직업 캐릭터 */G.hunt=null;const rc=REC.reconcile(G,REC.read(ls).bs&&Object.assign(REC.read(ls).bs,{pend:entry}),cfg);
  check(!rc.changed&&rc.skip==='cls'&&G.exp===45&&G.lv===1,'새 직업 캐릭터에 오래된 전투 판정 반영 없음 (경험치·레벨업 0)');}
 done('rpg2-growth');

@@ -29,7 +29,7 @@ const PLAN={mg:['success','fail','success','success','timeout','success','succes
 function mkBattle(G,bs,bid,enc){const judge={cur:RNG.seeded(REC.seedOf(bid))},r=()=>judge.cur();
  const mons=bs&&bs.B?bs.B.mons.map(m=>({uid:m.uid,id:m.id,hp:m.hp,maxHp:m.maxHp})):enc.ids.map((id,i)=>HU.spawn(id,r,'m'+i));
  const B=BT.createBattle({rng:r,cfg,player:{cls:G.cls,lv:G.lv,hp:G.hp,maxHp:ST.maxHp(G),mp:ST.curMp(G,cfg),maxMp:ST.maxMp(G,cfg),weaponAtk:ST.weaponAtk(G),def:ST.armorDef(G)},skills:G.skills,owned:ST.owned(G,cfg),monsters:mons});
- if(bs&&bs.B&&!B.restore(bs.B))throw new Error('restore');return {B,reseed:id=>{judge.cur=RNG.seeded(REC.seedOf(id))}}}
+ if(bs&&bs.B){if(!B.restore(bs.B))throw new Error('restore');REC.syncPlayer(G,bs,B,cfg)}   /* ui battleScreen 과 같음 (28.7-1 보완) */return {B,reseed:id=>{judge.cur=RNG.seeded(REC.seedOf(id))}}}
 /* 한 전투를 끝까지 (또는 강제 종료까지). resume 이면 저장된 전투 키에서 이어 간다. 돌려줌: 'win'|'lose' */
 function runBattle(ls,o){o=o||{};const ops=charOps(ls);
  const wr=(bs,B)=>{bs.B=B.snapshot();const w=REC.write(ls,bs,TAB);if(!w.ok)throw Object.assign(new Error('write '+w.why),{w});return w};
@@ -184,7 +184,7 @@ check(base.getItem(REC.BATTLE_KEY)==null,'끝난 전투의 전투 키는 남지 
  const atk={id:'bOLD:a1',ch:{hp:5,mp:1,pays:[['hA:0:m0',{gold:50,exp:9}]],record:null}};
  const G1=mk();G1.hunt.id='hNEW';const r1=REC.reconcile(G1,bsOf(G1,[atk]),cfg);
  check(!r1.changed&&r1.skip==='hunt'&&G1.gold===100&&G1.hp===20&&!G1.paid['hA:0:m0'],'다른 사냥이 된 캐릭터: 오래된 전투의 HP·MP·보상을 반영하지 않음 '+J(r1));
- const G2=mk();ST.chooseClass(G2,'archer',cfg);G2.hunt=null;const hp2=G2.hp;const r2=REC.reconcile(G2,bsOf(G2,[atk]),cfg);
+ const G2=mk();G2.cls=null;ST.chooseClass(G2,'archer',cfg);   /* 테스트 준비: 다른 직업 캐릭터 (28.7-1 보완 뒤 사용자 경로로는 직업을 바꿀 수 없음) */G2.hunt=null;const hp2=G2.hp;const r2=REC.reconcile(G2,bsOf(G2,[atk]),cfg);
  check(!r2.changed&&r2.skip==='cls'&&G2.hp===hp2&&G2.gold===100,'다른 직업이 된 캐릭터: 오래된 전투를 반영하지 않음');
  const G3=mk();const r3=REC.reconcile(G3,bsOf(G3,[atk]),cfg);
  check(r3.changed&&G3.gold===150&&G3.hp===5&&G3.paid['hA:0:m0'],'같은 직업·같은 사냥: 빠진 판정(보상 포함)은 그대로 반영 (누락 없음)');
@@ -195,7 +195,7 @@ check(base.getItem(REC.BATTLE_KEY)==null,'끝난 전투의 전투 키는 남지 
  check(!REC.reconcile(G5,b5,cfg).changed&&!REC.endedHere(G5,b5),'다른 경로로 사냥이 끝난 캐릭터: 패배 판정이 반영 기록에 없으면 오래된 전투로 보고 반영 안 함');
  // 판정 반영 중 다른 창이 직업을 바꿈: commit 이 새 캐릭터에 반영하지 않고 owner 로 멈춤
  const ls=mkLs();const G6=mk();ST.saveSafe(ls,G6);const b6=bsOf(G6,[]);REC.write(ls,Object.assign(b6,{_replace:true}),'T');delete b6._replace;
- const G7=JSON.parse(JSON.stringify(G6));ST.chooseClass(G7,'archer',cfg);G7.hunt=null;ST.saveSafe(ls,G7);
+ const G7=JSON.parse(JSON.stringify(G6));G7.cls=null;ST.chooseClass(G7,'archer',cfg);G7.hunt=null;ST.saveSafe(ls,G7);
  const c6=REC.commit(ls,b6,atk,{tab:'T',cfg,load:()=>ST.loadSafe(ls).d,save:G=>ST.saveSafe(ls,G)});
  check(!c6.ok&&c6.why==='owner'&&ST.loadSafe(ls).d.cls==='archer'&&ST.loadSafe(ls).d.gold===100,'판정 반영 중 다른 창이 직업을 바꿈: 반영하지 않고 멈춤 '+J(c6));
  // 다른 창이 정리한 전투 키를 옛 창이 다시 만들지 않음

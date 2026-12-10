@@ -38,7 +38,9 @@ async function clickMon(p,i){const w=await W(p);const box=await p.evaluate(i=>{c
  await p.mouse.click(box.x+box.mx/w*box.w,box.y+box.h*.6)}
 async function testMode(p){await p.evaluate(()=>{location.hash='#bptest-rpg2test'});await p.reload();await p.waitForSelector('#lrpg2',{timeout:15000});await p.evaluate(()=>{window.__r2auto=true})}
 async function pickClass(p,cls){await p.evaluate(()=>{if(window.LEARN)LEARN.hub()});await p.waitForSelector('#lrpg2');await p.click('#lrpg2');
- await p.waitForSelector('.r2-ccard,.r2-king');if(await p.$('.r2-king'))await p.click('[data-nav="cls"]');await p.click(`.r2-ccard[data-c="${cls}"]`);await p.waitForSelector('.r2-sk')}
+ await p.waitForSelector('.r2-ccard,.r2-king');
+ // Phase 28.7-1 보완: 사용자 경로로는 기본 직업을 바꿀 수 없으므로, 다른 직업 검사를 위해 테스트 준비로만 저장의 직업을 비운 뒤 고르기 화면으로
+ if(await p.$('.r2-king')){await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brainpark-rpg2-v1'));d.cls=null;d.hunt=null;localStorage.setItem('brainpark-rpg2-v1',JSON.stringify(d));localStorage.removeItem('brainpark-rpg2-battle-v1');BPX.go(BP2.UI.classPick)});await p.waitForSelector('button.r2-ccard')}await p.click(`.r2-ccard[data-c="${cls}"]`);await p.waitForSelector('.r2-sk')}
 async function equipAll(p){const ids=await p.$$eval('.r2-sk:not(.locked):not(.on)',a=>a.map(x=>x.dataset.s));for(const s of ids)await p.click(`.r2-sk[data-s="${s}"]`);await p.click('#r2ok');await p.waitForSelector('.r2-king')}
 const after=(p,k,ms)=>p.waitForFunction(k=>window[k],k,{timeout:20000}).then(()=>p.waitForTimeout(ms||0));
 

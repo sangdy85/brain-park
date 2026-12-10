@@ -126,6 +126,36 @@ const SECT=process.env.SECT?new RegExp(process.env.SECT):null,on=k=>!SECT||SECT.
   check(n.redirect===w.redirect&&n.G.hunt!==h0&&!n.S,'전투 결과 뒤 새 사냥: 정상 시작 (새 사냥 ID) '+J({h0,h:n.G.hunt}));
   allErrs.push(...errs);await ctx.close()}
 
+ /* ---------- 28.7-1 보완: 기본 직업 변경 제한·Lv.51 이상 보정 (브라우저) ---------- */
+ if(on('A')){const {p,ctx,errs}=await open(b,'sword',300);await p.evaluate(()=>BPX.go(BP2.UI.kingdom));await p.waitForSelector('.r2-king');
+  const k=await p.evaluate(()=>({chg:/직업 바꾸기/.test(document.querySelector('.r2-king').textContent),me:!!document.querySelector('[data-nav="cls"]')}));
+  check(!k.chg&&k.me,'왕국: 직업 바꾸기 버튼 없음, 나의 직업 보기만');
+  const d0=await p.evaluate(()=>localStorage.getItem('brainpark-rpg2-v1'));await p.click('[data-nav="cls"]');await p.waitForSelector('.r2-clsme');
+  const v=await p.evaluate(()=>({btn:document.querySelectorAll('button.r2-ccard').length,cards:[...document.querySelectorAll('.r2-ccard')].map(e=>e.dataset.c)}));
+  await p.click('.r2-ccard').catch(()=>{});await sleep(200);
+  check(v.btn===0&&J(v.cards)===J(['sword'])&&await p.evaluate(()=>localStorage.getItem('brainpark-rpg2-v1'))===d0,'나의 직업: 지금 직업(검사)만 보기, 눌러도 저장 그대로');
+  const direct=await p.evaluate(()=>{const ST=BP2.STORE,ls=localStorage,d=ST.load(ls);const r=ST.chooseClass(d,'mage',BP2.RULES.cfg());return {r,cls:d.cls}});
+  check(!direct.r&&direct.cls==='sword','직접 호출(chooseClass)로도 변경 차단');
+  // 진행 중 전투 + 직업 고르기 화면 직접 열기 → 전투 그대로
+  const bid=await hunt(p,['slime','slime']);await p.evaluate(()=>BPX.go(BP2.UI.classPick));await p.waitForSelector('.r2-clsme');
+  const st=await p.evaluate(()=>({b:(JSON.parse(localStorage.getItem('brainpark-rpg2-battle-v1')||'null')||{}).battleId,cls:BP2.STORE.load(localStorage).cls,h:!!BP2.STORE.load(localStorage).hunt}));
+  check(st.b===bid&&st.cls==='sword'&&st.h,'진행 중 전투에서 직업 화면: 전투 기록·사냥 그대로 '+J(st));
+  allErrs.push(...errs);await ctx.close()}
+ if(on('A')){// 첫 직업 고르기는 그대로 (다른 창이 먼저 고르면 거부)
+  const r=await newPage(b);const p=r.p;await p.goto(url(HASH));await p.evaluate(()=>localStorage.clear());await p.reload();await p.fill('#nm','첫');await p.click('.age[data-a="8"]');await p.click('#start');
+  await p.waitForSelector('.lhub,.r2-main,.r2-ccard',{timeout:15000});await p.evaluate(()=>BPX.go(BP2.UI.classPick));await p.waitForSelector('button.r2-ccard[data-c="tao"]');
+  const t2=await r.ctx.newPage();await t2.goto(url(HASH));await t2.waitForFunction(()=>window.BP2&&BP2.UI);await t2.evaluate(()=>BPX.go(BP2.UI.classPick));await t2.waitForSelector('button.r2-ccard[data-c="archer"]');
+  await p.click('button.r2-ccard[data-c="tao"]');await p.waitForSelector('.r2-sk');await t2.click('button.r2-ccard[data-c="archer"]');await sleep(500);
+  check(await p.evaluate(()=>BP2.STORE.load(localStorage).cls)==='tao'&&await t2.$('.r2-clsme'),'다른 창에서 먼저 고른 직업(도사) 유지, 뒤 창은 거부하고 나의 직업 화면');
+  allErrs.push(...r.errs);await r.ctx.close()}
+ if(on('A')){// Lv 60 저장 → 원본 보존 뒤 Lv 50, 왕국 칩·카드·전투 HUD·스냅숏 일치
+  const {p,ctx,errs}=await open(b,'mage',0);await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brainpark-rpg2-v1'));d.lv=60;d.exp=1000;d.hp=30;localStorage.setItem('brainpark-rpg2-v1',JSON.stringify(d))});
+  await p.reload();await p.waitForFunction(()=>window.BP2&&BP2.UI);await p.evaluate(()=>BPX.go(BP2.UI.kingdom));await p.waitForSelector('.r2-grow');
+  const k=await p.evaluate(()=>({chip:document.querySelector('.r2-kinfo .chip').textContent,card:document.querySelector('.r2-glv').textContent,pm:JSON.parse(localStorage.getItem('brainpark-rpg2-premig-v1')||'null'),d:JSON.parse(localStorage.getItem('brainpark-rpg2-v1'))}));
+  check(/Lv 50/.test(k.chip)&&/Lv 50/.test(k.card)&&k.d.lv===50&&k.d.exp===1000&&k.d.hp===30&&k.pm&&k.pm.items.length===1&&JSON.parse(k.pm.items[0].raw).lv===60,'Lv 60 저장: 원본 보존 뒤 Lv 50 (칩·카드·저장), HP 30 그대로 '+J({chip:k.chip,card:k.card}));
+  await hunt(p,['slime']);const s=await state(p);check(s.B.lv===50&&/Lv 50/.test(s.hud)&&s.S.lv===50&&/EXP MAX/.test(s.exp),'전투 HUD·전투 엔진·스냅숏 Lv 50');
+  allErrs.push(...errs);await ctx.close()}
+
  /* ---------- UI: 왕국 성장 카드·전투 패널·폭 ---------- */
  if(on('W')){const widths=[['PC',{width:1000,height:900}],['320',{width:320,height:640}],['360',{width:360,height:740}],['390',{width:390,height:844}],['430',{width:430,height:932}]];
   for(const [nm,vp] of widths){const touch=nm!=='PC';const {p,ctx,errs}=await open(b,'archer',120,{viewport:vp,ctx:touch?{hasTouch:true,isMobile:true}:{}});
