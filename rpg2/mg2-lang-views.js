@@ -1,7 +1,9 @@
 /* 두뇌 RPG (Phase 27.5-5) · 언어·인지·관찰 4종 화면 (공통 화면 rpg2/mg2-ui.js 의 게임 영역 안에 그린다)
    - 규칙·판정·문제는 rpg2/mg2-lang.js, 시간·생명·목표·결과는 공통 엔진 세션이 정한다. 네 게임 모두 자동 판정 (제출 버튼 없음).
    - 입력·타이머는 ctx.scope 에 등록 → 결과가 정해지는 순간 모두 정리된다. 결과는 세션이 한 번만 돌려준다.
-   - 연출 시간(정답 공개·흔들림)은 기술 구현값이고, 그동안 풀이 시간은 그대로 흐른다 (멈추지 않음). */
+   - 연출 시간(정답 공개·흔들림)은 기술 구현값이고, 그동안 풀이 시간은 그대로 흐른다 (멈추지 않음).
+   - Phase 27.7 복구: ctx.track 으로 진행(문제 번호·고른 글자·찾은 낱말 …)을 내주고 ctx.restore 로 이어서 시작한다.
+     점수·생명·추가 시간(+3초)은 세션 값이라 복구 때 다시 주지 않는다. 정답 공개 뒤 다음 문제로 넘어가기 같은 예약은 남은 시간째 다시 건다. */
 (function(root){
 'use strict';
 const BP2=root.BP2,M=BP2.MG2,L=BP2.MG2L;
@@ -16,6 +18,8 @@ function pop(sc,el,txt,cls){if(!el)return;const s=document.createElement('span')
 /* =================== 08. 스트룹 테스트 =================== */
 function viewStroop(ctx){const p=ctx.problem,q=p.q,S=ctx.S,P=p.cfg.params,K=q.colors,C=L.SP_COLORS.slice(0,K);
  let idx=0,lockUntil=0,combo=0,maxCombo=0,ended=false;const answered=new Set();
+ const rs=ctx.restore;if(rs&&Number.isInteger(rs.idx)&&rs.idx>=0){idx=rs.idx;combo=rs.combo|0;maxCombo=rs.maxCombo|0}
+ ctx.track(()=>({idx,combo,maxCombo}));
  ctx.area.innerHTML=`<div class="pz pz-sp"><div class="sp-card" aria-live="off"><b class="sp-word jua"></b><span class="sp-combo jua" aria-live="polite"></span></div>
   <p class="pz-ask jua">글자의 <u>색깔</u>을 골라요</p>
   <div class="sp-opts sp-${K}">${C.map((c,i)=>`<button class="sp-opt" data-c="${i}" aria-label="${c.n} (${i+1})"><b class="jua">${c.n}</b><small>${i+1}</small></button>`).join('')}</div>
@@ -35,11 +39,15 @@ function viewStroop(ctx){const p=ctx.problem,q=p.q,S=ctx.S,P=p.cfg.params,K=q.co
  ctx.scope.on(ctx.area,'click',e=>{const b=e.target.closest('.sp-opt');if(b)answer(+b.dataset.c)});
  ctx.scope.on(document,'keydown',e=>{if(e.repeat)return;if(/^[1-6]$/.test(e.key)&&+e.key<=K){e.preventDefault();answer(+e.key-1)}});
  ctx.onEnd=res=>{ended=true;testLog(ctx,'end',{res,score:S.score,maxCombo})};
- draw();msg.textContent='맞히면 +10점, 틀리면 -5점';
+ draw();msg.textContent=rs?`맞힌 문제 ${S.correct} · 틀린 문제 ${S.wrong}`:'맞히면 +10점, 틀리면 -5점';
  ctx.test={get idx(){return idx},get trial(){return L.stroopTrialAt(q,idx)},get combo(){return combo},get maxCombo(){return maxCombo},get lockUntil(){return lockUntil},answer,unlock(){lockUntil=0}}}
 
 /* =================== 11. 애너그램 =================== */
-function viewAnagram(ctx){const p=ctx.problem,q=p.q,S=ctx.S,P=p.cfg.params;let k=0,sel=[],locked=false,combo=0,ended=false;
+function viewAnagram(ctx){const p=ctx.problem,q=p.q,S=ctx.S,P=p.cfg.params;let k=0,sel=[],locked=false,combo=0,ended=false,pendK=null;
+ const rs=ctx.restore;if(rs&&Number.isInteger(rs.k)&&rs.k>=0&&rs.k<q.words.length){k=rs.k;combo=rs.combo|0;const w=q.words[k];sel=(rs.sel||[]).filter(id=>w.tiles.some(t=>t.id===id)).slice(0,w.len);pendK=rs.pend||null;locked=!!pendK}
+ ctx.track(()=>({k,sel:sel.slice(),combo,pend:pendK}));
+ const goNext=()=>{if(ended)return;pendK=null;k++;sel=[];locked=false;slots.classList.remove('win');mean.textContent='';drawHint();draw()};
+ const goRetry=()=>{if(ended)return;pendK=null;slots.classList.remove('nope');sel=[];locked=false;msg.textContent='';draw();msg.textContent=`다시 해 봐요! 낱말 ${k+1} / ${q.words.length}`};
  ctx.area.innerHTML=`<div class="pz pz-ag"><div class="ag-hint"></div><div class="ag-slots" role="group" aria-label="고른 글자"></div><div class="ag-tiles" role="group" aria-label="섞인 글자"></div>
   <p class="ag-mean" aria-live="polite"></p><p class="pz-msg" aria-live="polite"></p></div>`;
  const $=s=>ctx.area.querySelector(s),hintEl=$('.ag-hint'),slots=$('.ag-slots'),tiles=$('.ag-tiles'),mean=$('.ag-mean'),msg=$('.pz-msg');
@@ -67,20 +75,25 @@ function viewAnagram(ctx){const p=ctx.problem,q=p.q,S=ctx.S,P=p.cfg.params;let k
    const plus=S.added-add0;if(plus>0)pop(ctx.scope,slots,`+${plus/1000}초`,'time');testLog(ctx,'correct',{k,plus,added:S.added,r,combo});
    if(combo>=2)pop(ctx.scope,slots,`${combo}연속!`,'good');
    if(r!=='ok')return;                                                     // 마지막 낱말 → 성공 (세션이 결과 전달)
-   ctx.scope.timeout(()=>{if(ended)return;k++;sel=[];locked=false;slots.classList.remove('win');mean.textContent='';drawHint();draw()},P.revealMs);draw();return}
+   pendK='next';ctx.after('next',P.revealMs,goNext);draw();return}
   combo=0;locked=true;const r=S.answerWrong();ctx.hud();ctx.sfx('bad');slots.classList.add('nope');testLog(ctx,'wrong',{k,r,lives:S.lives});
   if(S.phase!=='play')return;                                              // 두 번째 오답 → 실패 (onEnd 가 정답을 보여 준다)
-  ctx.scope.timeout(()=>{if(ended)return;slots.classList.remove('nope');sel=[];locked=false;msg.textContent='';draw();msg.textContent=`다시 해 봐요! 낱말 ${k+1} / ${q.words.length}`},400)}   // 같은 낱말 다시 (완료 낱말·남은 시간 그대로)
+  pendK='retry';ctx.after('retry',400,goRetry)}   // 같은 낱말 다시 (완료 낱말·남은 시간 그대로)
  ctx.scope.on(ctx.area,'click',e=>{const t=e.target.closest('.ag-tile');if(t){tap(t.dataset.id);return}const s=e.target.closest('.ag-slot');if(s)unslot(+s.dataset.slot)});
  ctx.scope.on(document,'keydown',e=>{if(e.repeat)return;const w=W();if(/^[1-9]$/.test(e.key)&&+e.key<=w.tiles.length){e.preventDefault();tap(w.tiles[+e.key-1].id)}else if(e.key==='Backspace'){e.preventDefault();unslot(sel.length-1)}});
  ctx.onEnd=res=>{ended=true;if(res!=='success'){const w=W();mean.innerHTML=`정답: <b class="jua">${esc(w.w)}</b>`}testLog(ctx,'end',{res})};
  drawHint();draw();
+ // 복구: 정답 공개(+3초는 이미 반영됨)·오답 흔들림 중이었으면 남은 시간 뒤 같은 동작만 (판정·시간 추가를 다시 하지 않음)
+ if(pendK==='next'){const w=W();slots.classList.add('win');mean.innerHTML=`<b class="jua">${esc(w.w)}</b> · ${esc(w.hint)}`;const l=ctx.restoreLeft('next');ctx.after('next',l!=null?l:P.revealMs,goNext)}
+ else if(pendK==='retry'){slots.classList.add('nope');const l=ctx.restoreLeft('retry');ctx.after('retry',l!=null?l:400,goRetry)}
  ctx.test={get k(){return k},get sel(){return sel.slice()},get locked(){return locked},get word(){return W()},tap,unslot,
   solution(kk){const w=q.words[kk==null?k:kk],used=new Set();return Array.from(w.w).map(s=>{const t=w.tiles.find(x=>!x.decoy&&x.s===s&&!used.has(x.id));used.add(t.id);return t.id})}}}
 
 /* =================== 12. 단어찾기 =================== */
 const WS_COL=['#ff8a3d','#3aa0ff','#22b573','#b36bff','#ff5c8a','#e0b400'];
 function viewWordsearch(ctx){const p=ctx.problem,q=p.q,S=ctx.S,g=q.grid;const found=new Map();let drag=null,cur=Math.floor(g*g/2),anchor=null,ended=false,flash=null;
+ const rs=ctx.restore;if(rs){(rs.found||[]).forEach(i=>{if(Number.isInteger(i)&&q.words[i])found.set(i,true)});if(Number.isInteger(rs.cur)&&rs.cur>=0&&rs.cur<g*g)cur=rs.cur}
+ ctx.track(()=>({found:[...found.keys()],cur}));
  ctx.area.innerHTML=`<div class="pz pz-wd"><div class="ws-list" role="list">${q.words.map((x,i)=>`<span class="ws-w" role="listitem" data-w="${i}" style="--c:${WS_COL[i%6]}">${esc(x.w)}</span>`).join('')}</div>
   <div class="ws-wrap" style="--g:${g}"><div class="ws-grid" role="grid" aria-label="글자판 ${g}×${g}" tabindex="0">${q.cells.map((c,i)=>`<span class="ws-c" role="gridcell" data-i="${i}">${esc(c)}</span>`).join('')}</div>
   <svg class="ws-lines" viewBox="0 0 ${g} ${g}" aria-hidden="true"></svg></div><p class="pz-msg" aria-live="polite"></p></div>`;
@@ -152,7 +165,9 @@ function itemSvg(it,subj,px){const u='od'+(++odUid),col=OD_COL[it.color],sc=L.OD
  return `<svg viewBox="0 0 100 100" width="${px||64}" height="${px||64}" aria-hidden="true">${body}${dots}${arrow}<g data-part="deco">${deco}</g></svg>`}
 const COL_N={red:'빨강',blue:'파랑',green:'초록',yellow:'노랑',purple:'보라',orange:'주황'};
 const SHAPE_N={circle:'동그라미',square:'네모',triangle:'세모',star:'별',heart:'하트',diamond:'마름모'};
-function viewOddone(ctx){const p=ctx.problem,q=p.q,S=ctx.S,P=p.cfg.params;let k=0,locked=false,ended=false,combo=0;
+function viewOddone(ctx){const p=ctx.problem,q=p.q,S=ctx.S,P=p.cfg.params;let k=0,locked=false,ended=false,combo=0,pendK=null;
+ const rs=ctx.restore;if(rs&&Number.isInteger(rs.k)&&rs.k>=0&&rs.k<q.rounds.length){k=rs.k;combo=rs.combo|0;pendK=rs.pend||null;locked=!!pendK}
+ ctx.track(()=>({k,combo,pend:pendK}));
  ctx.area.innerHTML=`<div class="pz pz-od"><p class="pz-ask jua"></p><div class="od-grid" style="--s:${q.side}"></div><p class="pz-msg" aria-live="polite"></p></div>`;
  const $=s=>ctx.area.querySelector(s),grid=$('.od-grid'),ask=$('.pz-ask'),msg=$('.pz-msg');
  const R=()=>q.rounds[k],subjOf=rd=>L.OD_SUBJ.find(s=>s.k===rd.subj);
@@ -162,15 +177,19 @@ function viewOddone(ctx){const p=ctx.problem,q=p.q,S=ctx.S,P=p.cfg.params;let k=
  function choose(i){if(ended||locked||S.phase!=='play')return;const rd=R(),btn=grid.querySelector(`[data-i="${i}"]`);if(!btn)return;const ok=M.implOf('mg2:oddone').check(p,k,i);testLog(ctx,'pick',{k,i,ok,odd:rd.odd});
   if(ok){locked=true;combo++;btn.classList.add('win');msg.innerHTML=`정답! 다른 점: <b class="jua">${esc(L.odExplain(rd))}</b>${combo>=2?` · ${combo}연속!`:''}`;ctx.sfx('ok');
    const r=S.answerCorrect();ctx.hud();if(r!=='ok')return;                // 마지막 문제 → 성공
-   const t0=Date.now();ctx.scope.timeout(()=>{if(ended)return;k++;locked=false;testLog(ctx,'next',{k,ms:Date.now()-t0});draw()},P.revealMs);return}   // 정답 공개 뒤 다음 문제 (위치는 문제마다 무작위)
+   const t0=Date.now();pendK='next';ctx.after('next',P.revealMs,()=>{if(ended)return;pendK=null;k++;locked=false;testLog(ctx,'next',{k,ms:Date.now()-t0});draw()});return}   // 정답 공개 뒤 다음 문제 (위치는 문제마다 무작위)
   combo=0;const r=S.answerWrong();ctx.hud();ctx.sfx('bad');btn.classList.remove('nope');void btn.offsetWidth;btn.classList.add('nope');testLog(ctx,'wrong',{k,i,r,lives:S.lives});
-  if(S.phase!=='play')return;locked=true;msg.textContent='아니에요! 같은 문제를 다시 봐요';ctx.scope.timeout(()=>{if(ended)return;locked=false;ctx.area.classList.remove('locked')},P.wrongLockMs);ctx.area.classList.add('locked')}   // 같은 문제 유지
+  if(S.phase!=='play')return;locked=true;pendK='unlock';msg.textContent='아니에요! 같은 문제를 다시 봐요';ctx.after('unlock',P.wrongLockMs,unlock);ctx.area.classList.add('locked')}   // 같은 문제 유지
+ function unlock(){if(ended)return;pendK=null;locked=false;ctx.area.classList.remove('locked')}
  ctx.scope.on(ctx.area,'click',e=>{const b=e.target.closest('.od-it');if(b)choose(+b.dataset.i)});
  // 방향키로 그림 사이 이동 (Enter·Space 는 버튼 기본 동작)
  ctx.scope.on(document,'keydown',e=>{const mv={ArrowUp:-q.side,ArrowDown:q.side,ArrowLeft:-1,ArrowRight:1}[e.key];if(!mv)return;e.preventDefault();
   const a=document.activeElement,i=a&&a.classList&&a.classList.contains('od-it')?+a.dataset.i:-1,n=i<0?0:Math.max(0,Math.min(q.n-1,i+mv));const b=grid.querySelector(`[data-i="${n}"]`);if(b)b.focus()});
  ctx.onEnd=res=>{ended=true;if(res!=='success'){const b=grid.querySelector(`[data-i="${R().odd}"]`);if(b)b.classList.add('ans');msg.innerHTML=`정답은 이 그림! 다른 점: <b class="jua">${esc(L.odExplain(R()))}</b>`}testLog(ctx,'end',{res})};
  draw();
+ if(pendK==='next'){const b=grid.querySelector(`[data-i="${R().odd}"]`);if(b)b.classList.add('win');msg.innerHTML=`정답! 다른 점: <b class="jua">${esc(L.odExplain(R()))}</b>`;const l=ctx.restoreLeft('next');
+  ctx.after('next',l!=null?l:P.revealMs,()=>{if(ended)return;pendK=null;k++;locked=false;draw()})}
+ else if(pendK==='unlock'){const l=ctx.restoreLeft('unlock');ctx.after('unlock',l!=null?l:P.wrongLockMs,unlock)}
  ctx.test={get k(){return k},get locked(){return locked},get round(){return R()},choose}}
 
 const VW={'mg2:stroop':viewStroop,'mg2:anagram':viewAnagram,'mg2:wordsearch':viewWordsearch,'mg2:oddone':viewOddone};

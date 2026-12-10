@@ -1,7 +1,8 @@
 /* 두뇌 RPG (Phase 27.5-2) · 퍼즐 5종 화면 (공통 화면 rpg2/mg2-ui.js 의 게임 영역 안에 그린다)
    - 규칙·판정은 rpg2/mg2-puzzles.js. 여기서는 보여 주고 입력만 받는다.
    - 입력·타이머는 모두 ctx.scope(게임 자원)에 등록 → 결과가 정해지는 순간 함께 정리된다.
-   - 그림은 직접 만든 SVG·CSS (외부 그림 없음). */
+   - 그림은 직접 만든 SVG·CSS (외부 그림 없음).
+   - Phase 27.7: 각 화면은 ctx.track 으로 진행 상태(고른 답·놓은 블록·그린 선 …)를 내주고, ctx.restore 가 있으면 그 상태로 시작한다. */
 (function(root){
 'use strict';
 const BP2=root.BP2,M=BP2.MG2,PZ=BP2.MG2P;
@@ -19,6 +20,8 @@ const fit=(ctx,cols,max,min)=>{const w=Math.max(220,ctx.area.clientWidth-24),h=M
 
 /* =================== 패턴 맞추기 =================== */
 function viewPattern(ctx){const p=ctx.problem,q=p.q,S=ctx.S,sel=new Array(q.blanks.length).fill(null);let cur=0,msg='';
+ const rs=ctx.restore;if(rs&&Array.isArray(rs.sel)&&rs.sel.length===sel.length){rs.sel.forEach((v,i)=>{sel[i]=Number.isInteger(v)&&v>=0&&v<q.opts.length?v:null});cur=Math.max(0,Math.min(sel.length-1,rs.cur|0))}
+ ctx.track(()=>({sel:sel.slice(),cur}));
  function draw(){const px=Math.min(56,Math.max(34,Math.floor((ctx.area.clientWidth-30)/Math.min(q.len,6))-8));
   ctx.area.innerHTML=`<div class="pz pz-pat"><p class="pz-ask jua">빈칸에 들어갈 것을 골라요${q.blanks.length>1?` (빈칸 ${q.blanks.length}개)`:''}</p>
    <div class="pz-seq" role="list">${q.seq.map((t,i)=>{const j=q.blanks.indexOf(i);if(j<0)return `<span class="pz-cell" role="listitem">${tokHtml(t,px)}</span>`;
@@ -36,6 +39,8 @@ function viewPattern(ctx){const p=ctx.problem,q=p.q,S=ctx.S,sel=new Array(q.blan
 
 /* =================== 저울 맞추기 =================== */
 function viewBalance(ctx){const p=ctx.problem,q=p.q,S=ctx.S,sel=[];
+ const rs=ctx.restore;if(rs&&Array.isArray(rs.sel))rs.sel.forEach(i=>{if(Number.isInteger(i)&&i>=0&&i<q.weights.length&&!sel.includes(i))sel.push(i)});
+ ctx.track(()=>({sel:sel.slice()}));
  ctx.area.innerHTML=`<div class="pz pz-bal"><div class="r2-scale"><div class="r2-beam"><span class="pan l"><b class="jua">${q.target}</b><small>목표 무게</small></span><span class="pan r"><span class="r2-onpan"></span></span></div><div class="r2-post"></div></div>
   <p class="pz-hint">저울이 똑바로 서면 성공! 올린 무게추를 다시 누르면 내려요.</p>
   <div class="r2-ws pz-ws">${q.weights.map((w,i)=>`<button class="r2-w" data-i="${i}" aria-pressed="false">${w}</button>`).join('')}</div></div>`;
@@ -53,6 +58,10 @@ function viewBalance(ctx){const p=ctx.problem,q=p.q,S=ctx.S,sel=[];
 function viewLongcat(ctx){const p=ctx.problem,q=p.q,S=ctx.S,n=q.n,block=new Set(q.obs.map(c=>PZ.K(...c)));let body,order,head,wait=false,msg='';
  const reset=()=>{body=new Set([PZ.K(...q.start)]);order=[q.start.slice()];head=q.start.slice()};reset();
  const free=n*n-block.size;
+ // Phase 27.7 복구: 지나온 칸 순서 그대로 (막힘 뒤 처음 자리로 돌아가기 예약은 남은 시간째)
+ const rs=ctx.restore;if(rs&&Array.isArray(rs.order)&&rs.order.length){order=rs.order.map(c=>[c[0],c[1]]);body=new Set(order.map(c=>PZ.K(...c)));head=order[order.length-1].slice()}
+ ctx.track(()=>({order:order.map(c=>c.slice()),wait}));
+ const doReset=()=>{wait=false;reset();msg='';draw()};
  ctx.area.dataset.drag='1';
  ctx.area.innerHTML=`<div class="pz pz-lc"><p class="pz-ask jua">모든 빈칸을 채워요</p><div class="pz-board lc" style="--n:${n}"></div>
   <div class="r2-dpad pz-dpad"><button data-d="up" aria-label="위">▲</button><button data-d="left" aria-label="왼쪽">◀</button><button data-d="down" aria-label="아래">▼</button><button data-d="right" aria-label="오른쪽">▶</button></div>
@@ -68,7 +77,7 @@ function viewLongcat(ctx){const p=ctx.problem,q=p.q,S=ctx.S,n=q.n,block=new Set(
   cells.forEach(c=>{body.add(PZ.K(...c));order.push(c)});head=cells[cells.length-1];ctx.sfx('flip');msg='';draw();
   if(body.size===free){ctx.sfx('ok');S.succeed('filled');return}
   if(['up','down','left','right'].every(dd=>!PZ.lcSlide(n,block,body,head,dd).length)){const r=S.submit(false);ctx.hud();ctx.sfx('bad');
-   if(r==='ok'){wait=true;msg=`막혔어요! 처음 자리에서 한 번 더 (기회 ${S.attempts})`;draw();ctx.scope.timeout(()=>{wait=false;reset();msg='';draw()},ctx.fast?30:900)}}}
+   if(r==='ok'){wait=true;msg=`막혔어요! 처음 자리에서 한 번 더 (기회 ${S.attempts})`;draw();ctx.after('reset',ctx.fast?30:900,doReset)}}}
  ctx.scope.on(ctx.area,'click',e=>{const b=e.target.closest('[data-d]');if(b)move(b.dataset.d)});
  ctx.scope.on(document,'keydown',e=>{const d={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}[e.key];if(d){e.preventDefault();move(d)}});
  // 밀기 (터치·마우스): 24px 이상 움직인 쪽으로
@@ -77,10 +86,13 @@ function viewLongcat(ctx){const p=ctx.problem,q=p.q,S=ctx.S,n=q.n,block=new Set(
  ctx.scope.on(board,'pointercancel',()=>{st=null});
  // Phase 27.5-6: 앱 전환·창 이탈 때 누르고 있던 입력 해제
  ctx.scope.on(root,'blur',()=>{st=null});ctx.scope.on(document,'visibilitychange',()=>{if(document.hidden)st=null});
- ctx.onEnd=()=>{};ctx.test={move};draw()}
+ ctx.onEnd=()=>{};ctx.test={move};draw();
+ if(rs&&rs.wait){const l=ctx.restoreLeft('reset');wait=true;msg=`막혔어요! 처음 자리에서 한 번 더 (기회 ${S.attempts})`;draw();ctx.after('reset',l!=null?l:0,doReset)}}
 
 /* =================== 선 잇기 =================== */
 function viewConnect(ctx){const p=ctx.problem,q=p.q,S=ctx.S,n=q.n;let paths=q.pairs.map(()=>[]),drag=null,snap=null;
+ const rs=ctx.restore;if(rs&&Array.isArray(rs.paths)&&rs.paths.length===paths.length)paths=rs.paths.map(pa=>Array.isArray(pa)?pa.map(c=>[c[0],c[1]]):[]);
+ ctx.track(()=>({paths:(drag||(kb&&kb.draw!=null))&&snap?snap.map(pa=>pa.map(c=>c.slice())):paths.map(pa=>pa.map(c=>c.slice()))}));   // 끄는 중이면 끌기 전 선 (손을 뗀 상태로 복구)
  // 키보드 (Phase 27.5-3): 판에 포커스 → 방향키로 칸 이동, Enter/Space 로 점에서 그리기 시작·끝내기, 그리는 중 방향키로 선 늘이기, Esc 취소, 선 위에서 Enter/Delete = 그 선 지우기
  let kb=null;
  const endAt=new Map();q.pairs.forEach((pr,i)=>{endAt.set(PZ.K(...pr.a),i);endAt.set(PZ.K(...pr.b),i)});
@@ -145,6 +157,11 @@ function viewUbongo(ctx){const p=ctx.problem,q=p.q,S=ctx.S;const R=new Set(q.reg
  const W=Math.max(...q.region.map(c=>c[0]))+1,H=Math.max(...q.region.map(c=>c[1]))+1;
  const shape=q.pieces.map(x=>x.cells.map(c=>c.slice()));   // 조각마다 지금 방향
  let placed={},sel=null,drag=null,cs=48;                     // placed[i] = 판 위 칸 목록
+ // Phase 27.7 복구: 조각 방향(회전만 — 뒤집기 없음 규칙 유지)과 판 위 자리
+ const isRot=(i,cells)=>{if(!Array.isArray(cells)||cells.length!==q.pieces[i].cells.length)return false;const key=c=>PZ.nrm(c).map(String).join(';'),want=key(cells);let t=q.pieces[i].cells;for(let k=0;k<4;k++){if(key(t)===want)return true;t=PZ.rot(t)}return false};
+ const rs=ctx.restore;if(rs&&Array.isArray(rs.shape)&&rs.shape.length===shape.length){rs.shape.forEach((cells,i)=>{if(isRot(i,cells))shape[i]=cells.map(c=>[c[0],c[1]])});
+  if(rs.placed&&typeof rs.placed==='object')Object.entries(rs.placed).forEach(([i,cells])=>{if(q.pieces[i]&&isRot(+i,cells)&&cells.every(c=>R.has(PZ.K(c[0],c[1]))))placed[i]=cells.map(c=>[c[0],c[1]])});if(Number.isInteger(rs.sel)&&q.pieces[rs.sel])sel=rs.sel}
+ ctx.track(()=>{const pl={};Object.entries(placed).forEach(([i,c])=>pl[i]=c.map(x=>x.slice()));if(drag&&drag.moved&&drag.from)pl[drag.i]=drag.from.map(x=>x.slice());return {shape:shape.map(c=>c.map(x=>x.slice())),placed:pl,sel}});
  // 키보드 (Phase 27.5-3): 블록에서 Enter → 판으로 포커스, 방향키로 놓을 자리 미리보기, R 돌리기, Enter/Space 놓기, Esc 취소, 판 위 블록을 고른 뒤 Delete = 빼기
  let kbAt=null;
  ctx.area.dataset.drag='1';

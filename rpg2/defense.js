@@ -31,10 +31,17 @@ function widenForPx(g,widthPx,minPx){if(!g||!widthPx)return g;const m=(minPx||28
 function judge(pos,g){const d=Math.abs(pos-.5);for(const id of ['evade','great','good','normal','slight'])if(d<=g.half[id])return id;return 'fail'}
 
 /* 방어 한 번 (입력 1번만, 시간 초과 = 실패). now 는 입력 이벤트의 시각을 그대로 넘긴다 */
-function createSession(g,t0){const s={g,t0,result:null,pos:null,at:null,presses:0,
- press(t){s.presses++;if(s.result)return null;if(t-s.t0>=g.windowMs){s.result='fail';s.timeout=true;return s.result}
+/* Phase 27.7 (사용자 확정: 방어 게이지 일시정지 적용): pause(t)·resume(t) — 멈춘 동안 시간·입력·판정 정지, 재개하면 멈춘 시간만큼 시작 시각(t0)을 뒤로 민다.
+   막대 위치 = pointerPos(t - t0) 라서 같은 자리에서 이어지고, 남은 제한 시간도 그대로 (총 방어 가능 시간이 늘지 않음). 중복 pause·resume 무시, 끝난 뒤 재개 없음.
+   elapsed(t): 지금까지 흐른 게이지 시간 (멈춘 시간 제외). opt.elapsed 로 만들면 그 위치·남은 시간에서 시작 (강제 종료 복구) */
+function createSession(g,t0,opt){opt=opt||{};let hold=null;const s={g,t0:t0-(opt.elapsed>0?Math.min(opt.elapsed,g.windowMs):0),result:null,pos:null,at:null,presses:0,paused:false,pausedMs:0,pauses:0,
+ press(t){if(s.paused)return null;s.presses++;if(s.result)return null;if(t-s.t0>=g.windowMs){s.result='fail';s.timeout=true;return s.result}
   s.at=t;s.pos=pointerPos(t-s.t0,g.cps);s.result=judge(s.pos,g);return s.result},
- tick(t){if(!s.result&&t-s.t0>=g.windowMs){s.result='fail';s.timeout=true}return s.result}};return s}
+ tick(t){if(s.paused)return s.result;if(!s.result&&t-s.t0>=g.windowMs){s.result='fail';s.timeout=true}return s.result},
+ pause(t){if(s.paused||s.result)return false;hold=t;s.paused=true;s.pauses++;return true},
+ resume(t){if(!s.paused)return false;const d=Math.max(0,t-hold);s.paused=false;hold=null;if(s.result)return false;s.t0+=d;s.pausedMs+=d;return true},
+ elapsed(t){return Math.max(0,Math.min(g.windowMs,(s.paused?hold:t)-s.t0))},
+ posAt(t){return pointerPos(s.elapsed(t),g.cps)}};return s}
 
 /* 몬스터 공격 피해 계산
    attacks: 이번 턴에 공격하는 몬스터의 공격력 목록, def: 장비 방어력, tier: 방어 결과

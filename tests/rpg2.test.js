@@ -121,7 +121,8 @@ const grantAll=p=>p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brain
  await useSkill(p,'mage_missile',false);await p.waitForSelector('.r2-defeat',{timeout:30000});g=await G(p);check(g.hunt===null&&g.gold>=goldNow,'패배: 사냥 끝, 골드 유지');await shot(p,'pc-defeat');
  /* 기존 저장 손상 없음 */
  check(await p.evaluate(()=>localStorage.getItem('brainpark-v2'))===OLD,'기존 brainpark-v2 저장 그대로 (바이트 단위)');
- const KEYS1=await p.evaluate(()=>Object.keys(localStorage).sort());check(JSON.stringify(KEYS1.filter(k=>!KEYS0.includes(k)))==='["brainpark-rpg2-v1"]','새 저장 키는 brainpark-rpg2-v1 하나뿐');
+ const KEYS1=await p.evaluate(()=>Object.keys(localStorage).sort());// Phase 27.7 (사용자 확정: 정상 저장 백업 추가): 새 키 = 캐릭터 저장 + 정상 백업. 끝난 전투의 전투 키(brainpark-rpg2-battle-v1)는 남지 않는다
+ check(JSON.stringify(KEYS1.filter(k=>!KEYS0.includes(k)))==='["brainpark-rpg2-backup-v1","brainpark-rpg2-v1"]','새 저장 키는 brainpark-rpg2-v1 과 정상 백업 키 둘뿐 (끝난 전투 키 없음)');
  /* 미니게임 8종: 화면에서 직접 눌러서 풀기 (연습 화면, 7세) */
  await p.click('[data-nav="kingdom"]');await p.waitForSelector('.r2-king');await p.click('[data-nav="practice"]');await p.waitForSelector('.r2-prac');
  const played={};

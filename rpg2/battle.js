@@ -91,6 +91,18 @@ function createBattle(o){const r=o.rng||RNG.sys,c=o.cfg||RU.cfg();
   if(B.player.hp<=0)B.phase='lose';else{B.phase='player';B.turn++}return res};
  /* 몬스터 공격 턴의 가장 높은 레벨 (방어 난이도용) */
  B.attackLevel=()=>Math.max(1,...B.alive().filter(m=>!m.frozen).map(m=>m.lv));
+ /* Phase 27.7 전투 저장: 판정에 필요한 상태만 (몬스터 HP·처치·결빙·보상 계산 여부, 플레이어 HP·MP, 단계·턴·대상·진행 중 스킬) */
+ B.snapshot=()=>({phase:B.phase,turn:B.turn,target:B.target,cur:B.cur?Object.assign({},B.cur):null,pending:[...B.pending],
+  player:{hp:B.player.hp,mp:B.player.mp},mons:B.mons.map(m=>({uid:m.uid,id:m.id,hp:m.hp,maxHp:m.maxHp,frozen:m.frozen,dead:!!m.dead,counted:!!m.counted}))});
+ /* 저장한 상태로 되돌리기: 같은 몬스터(uid·종류)일 때만. 처치된 몬스터는 처치 상태 그대로 (되살아나지 않음) */
+ B.restore=z=>{if(!z||!Array.isArray(z.mons)||z.mons.length!==B.mons.length)return false;
+  for(let i=0;i<z.mons.length;i++){const a=z.mons[i],m=B.mons[i];if(!a||a.uid!==m.uid||a.id!==m.id)return false}
+  if(!['player','minigame','monster','win','lose'].includes(z.phase)||!(Number.isInteger(z.turn)&&z.turn>=1))return false;
+  z.mons.forEach((a,i)=>{const m=B.mons[i];m.hp=Math.max(0,Math.min(a.maxHp||m.maxHp,a.hp));m.maxHp=a.maxHp||m.maxHp;m.frozen=a.frozen|0;m.dead=!!a.dead||m.hp<=0;m.counted=!!a.counted});
+  B.phase=z.phase;B.turn=z.turn;B.cur=z.cur?Object.assign({},z.cur):null;(z.pending||[]).forEach(n=>B.pending.add(n));
+  if(Number.isFinite(z.player&&z.player.hp))B.player.hp=Math.max(0,Math.min(B.player.maxHp,z.player.hp));
+  if(manaOn&&Number.isFinite(z.player&&z.player.mp))B.player.mp=Math.max(0,Math.min(B.player.maxMp,z.player.mp));
+  B.target=z.target;fixTarget();return true};
  return B}
 /* 몬스터 체력 감소 + 결빙. 이미 쓰러진 몬스터에게는 피해를 더 주지 않는다 */
 function applyHits(B,res){res.hits.forEach(h=>{const m=B.mons.find(x=>x.uid===h.uid);if(!m)return;
