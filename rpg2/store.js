@@ -9,7 +9,9 @@ const isNode=typeof module!=='undefined'&&module.exports;
 const D=isNode?require('./data.js'):root.BP2.DATA;
 const RU=isNode?require('./rules.js'):root.BP2.RULES;
 const MANA=isNode?require('./mana.js'):root.BP2.MANA;
+const GR=isNode?require('./growth.js'):root.BP2.GROWTH;   // Phase 28.7-1 성장 엔진 (레벨·경험치·직업별 HP/MP)
 const KEY='brainpark-rpg2-v1',OLD_KEY='brainpark-v2';
+const PREMIG_KEY='brainpark-rpg2-premig-v1';   // Phase 28.7-1 보완: 저장 보정(Lv.51 이상 → 50) 전 원본 보존 (정상 백업과 따로, 덮지 않음)
 function defaults(){return {v:1,cls:null,skills:[],gold:0,exp:0,lv:1,hp:null,
  owned:[],        // Phase 26 보유 스킬 (신규: 직업 보조 스킬 1개, 나머지는 Phase 28 사냥 획득)
  mp:null,         // Phase 26 현재 MP (기본 MP 미정이면 null)
@@ -24,6 +26,8 @@ function defaults(){return {v:1,cls:null,skills:[],gold:0,exp:0,lv:1,hp:null,
  jd:null,         // Phase 27.7 전투 판정 반영 기록 {b: 전투 ID, ids: [판정 ID]} (같은 판정을 두 번 반영하지 않음)
  kingdom:{v:0,buildings:[]}}}   // 왕국 건설 (규칙 미정, 구조만)
 function fill(d){const def=defaults();if(!d||typeof d!=='object')return def;for(const k in def)if(d[k]===undefined)d[k]=def[k];for(const [s] of D.EQUIP_SLOTS)if(d.eq[s]===undefined)d.eq[s]=null;
+ // Phase 28.7-1: 누적 경험치로 도달한 레벨이 저장 레벨보다 높으면 그 레벨로 (기존 캐릭터 호환). 저장 레벨은 낮추지 않고, 이 변환으로는 회복하지 않는다
+ if(d.cls&&D.CLASSES[d.cls]&&Number.isInteger(d.lv)&&d.lv>=1&&typeof d.exp==='number'&&isFinite(d.exp)&&d.exp>=0){const L=GR.levelOf(d);if(L>d.lv)d.lv=L}
  // Phase 25 저장 → Phase 26: 보유 스킬이 없으면 직업 보조 스킬 1개만 보유. 장착은 보유 스킬·분류별 1개로 정리
  if(d.cls&&D.CLASSES[d.cls]){const st=RU.CONFIRMED.starter[d.cls];if(!Array.isArray(d.owned))d.owned=[];if(!d.owned.includes(st))d.owned.unshift(st);
   d.owned=d.owned.filter(id=>D.SKILL[id]&&D.SKILL[id].cls===d.cls);
@@ -75,8 +79,21 @@ function preserveCorrupt(ls,raw,why){try{let c=null;try{c=JSON.parse(ls.getItem(
   if(!isObj(c)||typeof c.raw!=='string'){if(ls.getItem(CORRUPT_KEY)!=null)return false;c=item}   // 보존 키가 읽을 수 없으면 덮지 않는다
   else{if(c.raw===raw||(Array.isArray(c.more)&&c.more.some(x=>x&&x.raw===raw)))return true;c.more=(Array.isArray(c.more)?c.more:[]).concat([item]).slice(-4)}
   const str=JSON.stringify(c);ls.setItem(CORRUPT_KEY,str);return ls.getItem(CORRUPT_KEY)===str}catch(e){return false}}
+/* Phase 28.7-1 보완 (사용자 확정): 정상으로 읽힌 지원 버전 저장의 정수 레벨이 51 이상이면 원본을 PREMIG_KEY 에 보존한 뒤 Lv.50 으로 보정.
+   누적 경험치·골드·스킬·장비·처치·보상·사냥·왕국은 그대로. 회복 없음 (HP·MP 가 최대를 넘을 때만 최대로). 보존에 실패하면 보정하지 않는다.
+   같은 원본은 한 번만 보존 (다시 불러와도 같은 결과). 돌려줌: null(대상 아님) | {from,to,ok,why} */
+function preserveOriginal(ls,raw,why,from){try{let c=null;const cur=ls.getItem(PREMIG_KEY);if(cur!=null){try{c=JSON.parse(cur)}catch(e){return false}}
+  if(c!=null&&(!isObj(c)||!Array.isArray(c.items)))return false;   // 읽을 수 없는 보존 키는 덮지 않는다
+  c=c||{v:1,items:[]};if(c.items.some(x=>x&&x.raw===raw))return true;
+  c.items.push({at:Date.now(),why,from,raw});if(c.items.length>8)c.items.splice(0,c.items.length-8);
+  const str=JSON.stringify(c);ls.setItem(PREMIG_KEY,str);return ls.getItem(PREMIG_KEY)===str}catch(e){return false}}
+function capLevel(ls,d,raw){if(!d||!Number.isInteger(d.lv)||d.lv<=GR.MAX_LEVEL)return null;const from=d.lv;
+ if(raw==null||!preserveOriginal(ls,raw,'lv-cap',from))return {from,to:from,ok:false,why:'preserve'};
+ d.lv=GR.MAX_LEVEL;const mh=maxHp(d),mm=maxMp(d,RU.cfg());if(typeof d.hp==='number'&&d.hp>mh)d.hp=mh;if(mm!=null&&typeof d.mp==='number'&&d.mp>mm)d.mp=mm;
+ const str=JSON.stringify(d);let wrote=false;try{ls.setItem(KEY,str);wrote=ls.getItem(KEY)===str}catch(e){}   // 보정 결과 저장 (실패해도 원본은 보존돼 있고, 다음에 같은 보정을 다시 한다)
+ return {from,to:d.lv,ok:true,wrote}}
 function loadSafe(ls){let raw=null;try{raw=ls.getItem(KEY)}catch(e){}
- const m=parseMain(raw);if(m.d)return {d:m.d,status:'ok'};
+ const m=parseMain(raw);if(m.d){const cap=capLevel(ls,m.d,raw);return cap?{d:m.d,status:'ok',cap}:{d:m.d,status:'ok'}}
  // 모르는 버전(새 앱이 쓴 저장): 백업(예전 형식)으로 되돌리면 새 진행이 사라지므로 되살리지도 쓰지도 않는다
  if(m.why==='version')return {d:defaults(),status:'broken',why:'version',v:m.v,backupWhy:'skip'};
  const b=readBackup(ls);
@@ -84,7 +101,8 @@ function loadSafe(ls){let raw=null;try{raw=ls.getItem(KEY)}catch(e){}
  if(b.d){// 깨진 본 저장은 지우지 않고 보존 키에 남긴 뒤 백업으로 되살린다. 보존에 실패하면 원본을 덮지 않도록 되살리지 않는다 (broken: 저장하지 않음)
   if(raw!=null&&!preserveCorrupt(ls,raw,m.why))return {d:defaults(),status:'broken',why:m.why,backupWhy:'preserve'};
   let wrote=false;try{ls.setItem(KEY,b.raw);wrote=ls.getItem(KEY)===b.raw}catch(e){}
-  return {d:b.d,status:'restored',why:m.why,backupAt:b.at,wrote}}
+  const cap=wrote?capLevel(ls,b.d,b.raw):null;   // 백업에서 되살린 저장도 같은 보정 (되살린 원본을 먼저 본 저장에 쓴 뒤)
+  return Object.assign({d:b.d,status:'restored',why:m.why,backupAt:b.at,wrote},cap?{cap}:{})}
  return {d:defaults(),status:'broken',why:m.why,backupWhy:b.why}}
 /* 저장 + 확인 + 정상 백업. 실패는 숨기지 않고 돌려준다 {ok, why, backup} (기존 저장을 지우거나 덮지 않음: 쓰기 예외면 이전 값이 그대로) */
 function saveSafe(ls,d){const why=validate(d);if(why)return {ok:false,why:'invalid:'+why};let str;try{str=JSON.stringify(d)}catch(e){return {ok:false,why:'json'}}
@@ -96,11 +114,14 @@ function saveSafe(ls,d){const why=validate(d);if(why)return {ok:false,why:'inval
 function readOld(ls){try{const o=JSON.parse(ls.getItem(OLD_KEY)||'null');return o?{name:o.name||'',age:o.age||null}:{name:'',age:null}}catch(e){return {name:'',age:null}}}
 
 /* 직업 고르기: 기본 체력, 직업별 기본 무기(공격력 +1), 직업 보조 스킬 1개만 보유·장착 */
-function chooseClass(d,cls,c){const C=D.CLASSES[cls];if(!C)return false;d.cls=cls;d.hp=C.hp;
- const st=RU.CONFIRMED.starter[cls];d.owned=[st];d.skills=[st];d.mp=MANA.maxMp(cls,c);
+/* Phase 28.7-1 보완 (사용자 확정 2026-12-10): 기본 직업은 처음 한 번만 고른다. 직업이 이미 있으면 같은 직업이든 다른 직업이든 아무것도 바꾸지 않는다
+   (직업 변화는 앞으로 전직만. 같은 직업 다시 고르기로 HP·MP·스킬이 새로 채워지는 무료 회복도 막는다) */
+function chooseClass(d,cls,c){const C=D.CLASSES[cls];if(!C||!d||d.cls)return false;d.cls=cls;d.hp=maxHp(d);
+ const st=RU.CONFIRMED.starter[cls];d.owned=[st];d.skills=[st];d.mp=maxMp(d,c);
  d.eq.weapon={id:D.BASE_WEAPON[cls].id,n:D.BASE_WEAPON[cls].n,atk:D.BASE_WEAPON_ATK,base:true};return true}
-const maxHp=d=>d.cls?D.CLASSES[d.cls].hp:0;
-const maxMp=(d,c)=>d.cls?MANA.maxMp(d.cls,c):null;
+/* Phase 28.7-1: 최대 HP·MP = 성장 엔진의 최종 능력치 (직업·레벨, 장비·전직 보너스 자리). Lv1 은 예전 고정값과 같다 */
+function maxHp(d){return d.cls?GR.finalHp(d):0}
+function maxMp(d,c){return d.cls?GR.finalMp(d,c):null}
 /* 지금 MP: 마나가 꺼져 있으면 null, 켜져 있는데 저장값이 없으면 가득 */
 function curMp(d,c){const m=maxMp(d,c);if(m==null)return null;return d.mp==null?m:Math.min(m,Math.max(0,d.mp))}
 const weaponAtk=d=>d.eq.weapon&&d.eq.weapon.atk||0;
@@ -125,9 +146,11 @@ function recoverWin(d,key,c){c=c||RU.cfg();if(!key||d.rec[key])return false;d.re
 /* 왕국 복귀: HP·MP 100% */
 function restoreAll(d,c){c=c||RU.cfg();const R=c.recover.kingdom;heal(d,R.hp,R.mp,c);return true}
 /* 보상 지급 (한 번만) */
-function pay(d,key,rw){if(!key||d.paid[key])return false;d.paid[key]=Date.now();
- d.gold+=rw.gold|0;d.exp+=rw.exp|0;if(rw.drop)d.drops.push(Object.assign({at:Date.now()},rw.drop));if(rw.mon)d.kills[rw.mon]=(d.kills[rw.mon]||0)+1;return true}
+function pay(d,key,rw,c){if(!key||d.paid[key])return false;d.paid[key]=Date.now();
+ d.gold+=rw.gold|0;if(rw.drop)d.drops.push(Object.assign({at:Date.now()},rw.drop));if(rw.mon)d.kills[rw.mon]=(d.kills[rw.mon]||0)+1;
+ GR.gainExp(d,rw.exp|0,c);   // Phase 28.7-1: 경험치 → 즉시 레벨업 판정 (레벨업이면 새 최대 HP·MP 로 100% 회복, 초과 경험치 이월, Lv50 까지)
+ return true}
 
-const API={KEY,OLD_KEY,BACKUP_KEY,CORRUPT_KEY,hash,validate,shape,parseMain,preserveCorrupt,loadSafe,saveSafe,readBackup,defaults,fill,load,save,readOld,chooseClass,maxHp,maxMp,curMp,weaponAtk,armorDef,owned,setSkills,grantSkill,heal,recoverWin,restoreAll,pay};
+const API={KEY,OLD_KEY,PREMIG_KEY,capLevel,BACKUP_KEY,CORRUPT_KEY,hash,validate,shape,parseMain,preserveCorrupt,loadSafe,saveSafe,readBackup,defaults,fill,load,save,readOld,chooseClass,maxHp,maxMp,curMp,weaponAtk,armorDef,owned,setSkills,grantSkill,heal,recoverWin,restoreAll,pay};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).STORE=API;
 })(typeof window!=='undefined'?window:globalThis);

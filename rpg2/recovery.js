@@ -61,13 +61,14 @@ function applied(G,bid,id){return !!(G.jd&&G.jd.b===bid&&Array.isArray(G.jd.ids)
 function apply(G,bid,entry,cfg){if(!entry||!entry.id)return {applied:false,why:'entry'};if(applied(G,bid,entry.id))return {applied:false,why:'dup'};
  const ch=entry.ch||{};let healed=false;
  if(Number.isFinite(ch.hp))G.hp=Math.max(0,ch.hp);if(ch.mp!==undefined)G.mp=ch.mp;
- (ch.pays||[]).forEach(([k,rw])=>ST.pay(G,k,rw));
+ // Phase 28.7-1: 처치 보상 → 경험치 → 레벨업(새 최대 HP·MP 로 100% 회복)이 이 판정 안에서 함께 정해진다. MP 는 위에서 공격 소모분이 먼저 반영된 값
+ const lv0=G.lv;(ch.pays||[]).forEach(([k,rw])=>ST.pay(G,k,rw,cfg));const lvUp=G.lv>lv0?{from:lv0,to:G.lv}:null;
  const rec=ch.record;
  if(rec&&rec.res==='win'){if(ST.recoverWin(G,rec.winKey,cfg))healed=true;
   const h=rec.hunt;if(h&&G.hunt&&G.hunt.id===h.hid){if(h.mode==='basic')HU.basicWin(G.hunt,h.at);else if(h.mode==='explore')HU.exWin(G.hunt,h.uid,h.now)}}
  else if(rec&&rec.res==='lose'){const h=rec.hunt;if(h&&G.hunt&&G.hunt.id===h.hid){G.hunt=null;ST.restoreAll(G,cfg)}}
  if(!G.jd||G.jd.b!==bid||!Array.isArray(G.jd.ids))G.jd={b:bid,ids:[]};G.jd.ids.push(entry.id);if(G.jd.ids.length>JD_KEEP)G.jd.ids.splice(0,G.jd.ids.length-JD_KEEP);
- return {applied:true,healed}}
+ return {applied:true,healed,lvUp}}
 /* 복구: 전투 키의 done(순서대로)·pend 중 캐릭터에 반영되지 않은 것을 다시 반영. 바뀌었으면 true (호출한 쪽이 저장) */
 /* 이 전투가 지금 캐릭터의 것인가: 직업이 같고, 사냥 전투면 같은 사냥이 진행 중. 아니면 이유 ('cls'|'hunt').
    다른 직업·다른 사냥(새 사냥 시작, 직업 변경, 다른 경로로 끝난 사냥)의 오래된 판정이 지금 캐릭터의 HP·MP·보상·사냥을 덮지 않게 한다.
@@ -75,6 +76,12 @@ function apply(G,bid,entry,cfg){if(!entry||!entry.id)return {applied:false,why:'
 function belongs(G,bs){if(!G||!bs)return 'none';if(bs.cls&&G.cls!==bs.cls)return 'cls';
  if(bs.hunt&&bs.hunt.hid&&(!G.hunt||G.hunt.id!==bs.hunt.hid))return 'hunt';return ''}
 /* 이 전투가 결과(승리·패배)까지 이 캐릭터에 반영됐는가: 마지막 판정이 반영 기록(jd)에 있음 */
+/* Phase 28.7-1 보완: 이 전투의 확정 판정(done·pend)이 모두 캐릭터에 반영됐나. 판정이 없어도 true (전투는 캐릭터 HP·MP 에서 시작).
+   반영됐으면 판정 뒤 HP·MP 의 기준은 캐릭터 저장이다 (레벨업 완전 회복·승리 회복이 들어간 값). 구버전 스냅숏(player.lv 없음)도 이 기준으로 맞춘다 */
+function caughtUp(G,bs){if(!G||!bs)return false;const list=(bs.done||[]).concat(bs.pend?[bs.pend]:[]);if(!list.length)return true;return applied(G,bs.battleId,list[list.length-1].id)}
+/* 전투 이어하기에서 B.restore 다음에 부른다: 확정 판정이 모두 반영됐으면 전투 엔진 HP·MP = 캐릭터 저장 (최대 이내). 바꿨으면 true */
+function syncPlayer(G,bs,B,c){if(!caughtUp(G,bs))return false;const P=B.player;P.hp=Math.max(0,Math.min(P.maxHp,G.hp==null?P.maxHp:G.hp));
+ if(B.manaOn){const m=ST.curMp(G,c);if(m!=null)P.mp=Math.min(P.maxMp,m)}return true}
 function endedHere(G,bs){const last=(bs.done||[]).slice(-1)[0];return !!(last&&applied(G,bs.battleId,last.id))}
 function reconcile(G,bs,cfg){if(!bs)return {changed:false,n:0};const why=belongs(G,bs);if(why)return {changed:false,n:0,skip:why};let n=0;const list=(bs.done||[]).concat(bs.pend?[bs.pend]:[]);
  for(const e of list){const r=apply(G,bs.battleId,e,cfg);if(r.applied)n++}return {changed:n>0,n}}
@@ -88,8 +95,8 @@ function commit(ls,bs,entry,o){if(bs.pend&&bs.pend.id!==entry.id)return {ok:fals
  const G=o.load();if(!G)return {ok:false,why:'broken',step:'char'};
  if(!applied(G,bs.battleId,entry.id)){const why=belongs(G,bs);if(why)return {ok:false,why:'owner',owner:why,step:'char'}}   // 다른 창이 직업·사냥을 바꿈: 이 판정을 새 캐릭터에 반영하지 않는다
  const ap=apply(G,bs.battleId,entry,o.cfg);if(ap.applied){const sv=o.save(G);if(!sv||!sv.ok)return Object.assign({ok:false},sv,{step:'char'})}
- settle(bs,entry);if(o.before)o.before();const w=write(ls,bs,o.tab);if(!w.ok)return Object.assign(w,{step:'done'});return {ok:true,applied:ap.applied,healed:ap.healed,size:w.size}}
+ settle(bs,entry);if(o.before)o.before();const w=write(ls,bs,o.tab);if(!w.ok)return Object.assign(w,{step:'done'});return {ok:true,applied:ap.applied,healed:ap.healed,lvUp:ap.lvUp||null,size:w.size}}
 
-const API={commit,belongs,endedHere,BATTLE_KEY,CORRUPT_KEY,SCHEMA,DONE_KEEP,atkId,monId,endId,seedOf,newId,check,read,write,clear,applied,apply,reconcile,settle};
+const API={commit,belongs,endedHere,caughtUp,syncPlayer,BATTLE_KEY,CORRUPT_KEY,SCHEMA,DONE_KEEP,atkId,monId,endId,seedOf,newId,check,read,write,clear,applied,apply,reconcile,settle};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).REC=API;
 })(typeof window!=='undefined'?window:globalThis);

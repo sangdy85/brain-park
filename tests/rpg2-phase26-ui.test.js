@@ -38,7 +38,9 @@ async function clickMon(p,i){const w=await W(p);const box=await p.evaluate(i=>{c
  await p.mouse.click(box.x+box.mx/w*box.w,box.y+box.h*.6)}
 async function testMode(p){await p.evaluate(()=>{location.hash='#bptest-rpg2test'});await p.reload();await p.waitForSelector('#lrpg2',{timeout:15000});await p.evaluate(()=>{window.__r2auto=true})}
 async function pickClass(p,cls){await p.evaluate(()=>{if(window.LEARN)LEARN.hub()});await p.waitForSelector('#lrpg2');await p.click('#lrpg2');
- await p.waitForSelector('.r2-ccard,.r2-king');if(await p.$('.r2-king'))await p.click('[data-nav="cls"]');await p.click(`.r2-ccard[data-c="${cls}"]`);await p.waitForSelector('.r2-sk')}
+ await p.waitForSelector('.r2-ccard,.r2-king');
+ // Phase 28.7-1 보완: 사용자 경로로는 기본 직업을 바꿀 수 없으므로, 다른 직업 검사를 위해 테스트 준비로만 저장의 직업을 비운 뒤 고르기 화면으로
+ if(await p.$('.r2-king')){await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brainpark-rpg2-v1'));d.cls=null;d.hunt=null;localStorage.setItem('brainpark-rpg2-v1',JSON.stringify(d));localStorage.removeItem('brainpark-rpg2-battle-v1');BPX.go(BP2.UI.classPick)});await p.waitForSelector('button.r2-ccard')}await p.click(`.r2-ccard[data-c="${cls}"]`);await p.waitForSelector('.r2-sk')}
 async function equipAll(p){const ids=await p.$$eval('.r2-sk:not(.locked):not(.on)',a=>a.map(x=>x.dataset.s));for(const s of ids)await p.click(`.r2-sk[data-s="${s}"]`);await p.click('#r2ok');await p.waitForSelector('.r2-king')}
 const after=(p,k,ms)=>p.waitForFunction(k=>window[k],k,{timeout:20000}).then(()=>p.waitForTimeout(ms||0));
 
@@ -87,6 +89,8 @@ const after=(p,k,ms)=>p.waitForFunction(k=>window[k],k,{timeout:20000}).then(()=
   check(atk.mp.spent===(['archer','sword'].includes(cls)?10:5)&&atk.mp.after===want-atk.mp.spent,`${cls}: 정상 공격 MP ${atk.mp.spent} 소모`);
   check(mon&&mon.tier==='evade'&&mon.dmg===0,`${cls}: 가운데에서 방어 → 완전 회피, 피해 0`);
   // 직업별 방어 연출: 적당한 방어 (good 구간 안쪽)
+  // 두 번째 공격으로 몬스터가 모두 쓰러지면(화살 비 등 약 2~3% 확률) 몬스터 턴이 없어 방어 검사를 할 수 없다 → 테스트 준비로만 남은 몬스터 HP 를 넉넉히 (판정·피해 계산은 그대로)
+  await q.evaluate(()=>{__r2battle.B.mons.forEach(m=>{if(!m.dead){m.maxHp=Math.max(m.maxHp,999);m.hp=Math.max(m.hp,999)}});__r2battle.refresh()});
   await use(q,skill,true);
   await q.waitForSelector('.r2-def');const half=await q.evaluate(()=>__r2def.g.half);
   await q.evaluate(pos=>{const S=window.__r2def;S.press(S.t0+pos/(S.g.cps*2)*1000);S.onTest()},.5+(half.great+half.good)/2);

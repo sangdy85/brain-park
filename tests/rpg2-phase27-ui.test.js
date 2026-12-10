@@ -147,7 +147,7 @@ async function startExplore(p){await p.click('[data-nav="map"]');await p.click('
 
  /* 11. 서비스워커: 새 버전 캐시에 Phase 27 파일 */
  {const sw=fs.readFileSync(path.join(ROOT,'sw.js'),'utf8'),html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
-  const ver=(sw.match(/VERSION='([^']+)'/)||[])[1]||'';check(/phase27/.test(ver),'서비스워커 버전 갱신 ('+ver+')');
+  const ver=(sw.match(/VERSION='([^']+)'/)||[])[1]||'';check(/phase27|phase28-7-1/.test(ver),'서비스워커 버전 갱신 ('+ver+')');
   const srcs=[...html.matchAll(/(?:src|href)="((?:rpg2|rpg|learn|assets)\/[^"?#]+)"/g)].map(x=>x[1]);check(srcs.length>40&&srcs.every(x=>sw.includes(`'${x}'`)),'index.html이 쓰는 파일 모두 캐시 목록에 있음');
   const ctx=await b.newContext({serviceWorkers:'allow'});const w=await ctx.newPage();await w.goto(`http://127.0.0.1:${PORT}/index.html`);
   const r=await w.evaluate(async v=>{await navigator.serviceWorker.ready;for(let i=0;i<50&&!(await caches.has(v));i++)await new Promise(z=>setTimeout(z,100));const c=await caches.open(v);const res=await c.match('rpg2/hunt.js');return {has:await caches.has(v),hunt:res?(await res.text()).includes('exTick'):false,keys:await caches.keys()}},ver);

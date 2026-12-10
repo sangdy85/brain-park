@@ -57,7 +57,7 @@ const IDS=Object.keys(SOLVE);
  // Phase 27.5-5: 언어·관찰 4종이 더해져 15/15 (기억력 3종 포함 모두 화면까지 준비, 운영 활성화는 계속 꺼짐)
  check(await p.evaluate(()=>BP2.MG2.liveEnabled()===false&&BP2.MG2.readiness().implemented===15&&BP2.MG2.readiness().invalid.length===0),'15/15 구현·화면까지 준비 (운영 활성화는 꺼짐)');
  /* PWA: 캐시 목록에 새 스크립트, 모두 불러와짐 */
- const sw=await p.evaluate(async()=>{const t=await (await fetch('sw.js')).text();const files=['rpg2/mg2-memory.js','rpg2/mg2-memory-views.js'];const st=await Promise.all(files.map(async f=>(await fetch(f)).status));return {inList:files.every(f=>t.includes(`'${f}'`)),st,ver:/phase27-5-(memory|physics|language|integration|final-qa)|phase27-6-operation-policy|phase27-7-battle-recovery/.test(t),mods:!!(BP2.MG2M&&BP2.MG2.implOf('mg2:cardmatch').view)}});
+ const sw=await p.evaluate(async()=>{const t=await (await fetch('sw.js')).text();const files=['rpg2/mg2-memory.js','rpg2/mg2-memory-views.js'];const st=await Promise.all(files.map(async f=>(await fetch(f)).status));return {inList:files.every(f=>t.includes(`'${f}'`)),st,ver:/phase27-5-(memory|physics|language|integration|final-qa)|phase27-6-operation-policy|phase27-7-battle-recovery|phase28-7-1-character-growth/.test(t),mods:!!(BP2.MG2M&&BP2.MG2.implOf('mg2:cardmatch').view)}});
  check(sw.inList&&sw.st.every(x=>x===200)&&sw.ver&&sw.mods,'PWA 캐시 목록·버전에 새 스크립트, 실제로 불러와짐');
  /* 기존 8종 운영 경로 그대로 */
  await p.evaluate(()=>{window.__r2mg2pool=null});await toBattle(p);await p.click('button.r2-use[data-s="mage_missile"]');await p.waitForSelector('.r2-mg');check(!(await p.$('.m2')),'운영 경로는 기존 미니게임 그대로');await p.evaluate(()=>__r2run.finish('fail'));await settle(p);
