@@ -179,7 +179,7 @@ try{
      const io=ioOf(p);const run=solver(p,io)[id]().catch(()=>{});
      // 첫 실제 입력이 저장된 직후 (빠른 풀이도 끝나기 전에). 물리 게임은 움직이는 중 (공·블록·포탄)
      const waitMs={'mg2:pong':2600,'mg2:stacktower':1500,'mg2:angle':250}[id]||0;
-     await p.waitForFunction(()=>{const S=__m2.S;return S.phase!=='play'||window.__snapIn||(__m2.cp&&__m2.cp.why==='input'&&__m2.cp.count>(window.__cpBase||0))},null,{timeout:8000,polling:'raf'}).catch(()=>{});if(waitMs)await sleep(waitMs)}
+     await p.waitForFunction(phys=>{const S=__m2.S;if(!phys)return !!window.__snapIn||S.phase==='done'||!!S.result;return S.phase!=='play'||(__m2.cp&&__m2.cp.why==='input'&&__m2.cp.count>(window.__cpBase||0))},/pong|stacktower|angle/.test(id),{timeout:15000,polling:'raf'}).catch(()=>{});   /* 움직이지 않는 게임: 첫 실제 입력 저장 순간의 복사가 생길 때까지 (잠깐 다른 단계로 바뀌어도 기다림) */if(waitMs)await sleep(waitMs)}
     const PHYS=/pong|stacktower|angle/.test(id),snap=at==='play'&&!PHYS?await p.evaluate(()=>window.__snapIn||null):null;
     const live=snap?snap.live:await p.evaluate(()=>({left:__m2.S.left(),phase:__m2.S.phase,res:__m2.S.result,cp:__m2.cp}));const store=snap?snap.store:await dump(p);
     MEAS.cp[id]=live.cp;await ctx.close();
