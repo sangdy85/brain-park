@@ -89,6 +89,8 @@ const after=(p,k,ms)=>p.waitForFunction(k=>window[k],k,{timeout:20000}).then(()=
   check(atk.mp.spent===(['archer','sword'].includes(cls)?10:5)&&atk.mp.after===want-atk.mp.spent,`${cls}: 정상 공격 MP ${atk.mp.spent} 소모`);
   check(mon&&mon.tier==='evade'&&mon.dmg===0,`${cls}: 가운데에서 방어 → 완전 회피, 피해 0`);
   // 직업별 방어 연출: 적당한 방어 (good 구간 안쪽)
+  // 두 번째 공격으로 몬스터가 모두 쓰러지면(화살 비 등 약 2~3% 확률) 몬스터 턴이 없어 방어 검사를 할 수 없다 → 테스트 준비로만 남은 몬스터 HP 를 넉넉히 (판정·피해 계산은 그대로)
+  await q.evaluate(()=>{__r2battle.B.mons.forEach(m=>{if(!m.dead){m.maxHp=Math.max(m.maxHp,999);m.hp=Math.max(m.hp,999)}});__r2battle.refresh()});
   await use(q,skill,true);
   await q.waitForSelector('.r2-def');const half=await q.evaluate(()=>__r2def.g.half);
   await q.evaluate(pos=>{const S=window.__r2def;S.press(S.t0+pos/(S.g.cps*2)*1000);S.onTest()},.5+(half.great+half.good)/2);
