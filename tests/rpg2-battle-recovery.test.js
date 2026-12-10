@@ -21,10 +21,10 @@ function mkLs(init){const m=new Map(Object.entries(init||{}));let n=0;const L={p
 
 /* 전투 진행기: rpg2/ui.js battleScreen 과 같은 순서로 저장한다 (시작 → 스킬·문제 준비 → 미니게임 결과 → 공격 판정 저널 → 방어 결과 → 몬스터 판정 저널 → 끝)
    결과·방어 단계는 정해 둔 목록을 차례로 쓴다 (사람 입력 대신). 판정 난수는 전투 ID·판정 ID 씨앗 (ui 와 같음) */
-const TAB='tabA';
+const TAB='tabA';const LVUPS=[];const START_EXP=48;   /* Phase 28.7-1: 첫 레벨업(50) 직전에서 시작해 사냥 중 레벨업이 일어나게 함 */   // Phase 28.7-1: 기준 사냥 중 레벨업 기록
 function charOps(ls){return {load:()=>{const r=ST.loadSafe(ls);return r.status==='broken'?null:r.d},save:G=>ST.saveSafe(ls,G)}}
 function newChar(ls){const G=ST.defaults();ST.chooseClass(G,'mage',cfg);G.owned=D.SKILLS.filter(s=>s.cls==='mage').map(s=>s.id);ST.setSkills(G,D.CAT_ORDER.map(c=>D.SKILLS.find(s=>s.cls==='mage'&&s.cat===c).id),cfg);
- G.hunt=HU.createBasic(RNG.seeded(7));G.hunt.id='bFIX';ST.restoreAll(G,cfg);const r=ST.saveSafe(ls,G);if(!r.ok)throw new Error('init');return G}
+ G.exp=START_EXP;G.hunt=HU.createBasic(RNG.seeded(7));G.hunt.id='bFIX';ST.restoreAll(G,cfg);const r=ST.saveSafe(ls,G);if(!r.ok)throw new Error('init');return G}
 const PLAN={mg:['success','fail','success','success','timeout','success','success','success','success','success','success','success'],def:['normal','fail','great','slight','evade','good','normal','normal','normal','normal','normal','normal'],skill:['mage_missile']};
 function mkBattle(G,bs,bid,enc){const judge={cur:RNG.seeded(REC.seedOf(bid))},r=()=>judge.cur();
  const mons=bs&&bs.B?bs.B.mons.map(m=>({uid:m.uid,id:m.id,hp:m.hp,maxHp:m.maxHp})):enc.ids.map((id,i)=>HU.spawn(id,r,'m'+i));
@@ -52,6 +52,7 @@ function runBattle(ls,o){o=o||{};const ops=charOps(ls);
    const pays=res.killed.map(uid=>{const m=B.mons.find(x=>x.uid===uid);const rw=HU.rollReward(m.id,RNG.seeded(REC.seedOf(`${key}:${uid}`)));rw.mon=m.id;return [`${key}:${uid}`,rw]});
    const win=B.phase==='win';bs.cur=null;bs.next=null;
    commit(bs,B,{id:jid,kind:'atk',ch:{hp:B.player.hp,mp:B.player.mp,pays,record:win?{res:'win',winKey:'win:'+key,hunt:Object.assign({},bs.hunt)}:null}});
+   {const G2=ops.load(),lv0=B.player.lv;B.player.lv=G2.lv;B.player.maxHp=ST.maxHp(G2);B.player.maxMp=ST.maxMp(G2,cfg);B.player.hp=G2.hp;B.player.mp=G2.mp;if(G2.lv!==lv0){LVUPS.push([bid,turn,lv0,G2.lv]);wr(bs,B)}}   // Phase 28.7-1: ui syncFromChar 와 같음
    if(win){G=ops.load();if(G.rec['win:'+key]){B.player.hp=G.hp;B.player.mp=G.mp;wr(bs,B)}REC.clear(ls,bid);return 'win'}continue}
   if(B.phase==='monster'){if(!bs.def){bs.def={turn:B.turn,state:{elapsed:0},tier:null,done:false};wr(bs,B)}
    if(!bs.def.done){bs.def.tier=PLAN.def[(B.turn-1)%PLAN.def.length];bs.def.done=true;wr(bs,B)}
@@ -67,11 +68,11 @@ function runHunt(ls,o){o=o||{};const out=[];let crashes=0,g=0;
   if(ls.crashed){crashes++;ls.plan=null;ls.crashed=false;continue}   // 정리 단계(전투 키 지우기)에서 꺼진 경우: 결과는 다시 열어서 확인
   out.push(res);if(res==='lose')break}
  return {out,crashes}}
-const charView=G=>({gold:G.gold,exp:G.exp,hp:G.hp,mp:G.mp,kills:G.kills,paid:Object.keys(G.paid).sort(),rec:Object.keys(G.rec).sort(),drops:G.drops.length,hunt:G.hunt&&{at:G.hunt.at,done:G.hunt.done,id:G.hunt.id}});
+const charView=G=>({lv:G.lv,gold:G.gold,exp:G.exp,hp:G.hp,mp:G.mp,kills:G.kills,paid:Object.keys(G.paid).sort(),rec:Object.keys(G.rec).sort(),drops:G.drops.length,hunt:G.hunt&&{at:G.hunt.at,done:G.hunt.done,id:G.hunt.id}});
 /* 기준 (끊김 없음) */
 const base=mkLs();newChar(base);const bw0=base.writes;const ref=runHunt(base,{bid:'R'});const refG=charView(charOps(base).load());const totalWrites=base.writes-bw0;
-check(ref.out.length>=2&&ref.crashes===0,'기준 사냥: 끊김 없이 전투 진행 '+J(ref.out)+' 쓰기 '+totalWrites+'번');
-check(base.getItem(REC.BATTLE_KEY)==null,'끝난 전투의 전투 키는 남지 않음');
+check(ref.out.length>=2&&ref.crashes===0,'기준 사냥: 끊김 없이 전투 진행 '+J(ref.out)+' 쓰기 '+totalWrites+'번, 레벨업 '+J(LVUPS)+' 최종 Lv '+refG.lv);
+check(base.getItem(REC.BATTLE_KEY)==null,'끝난 전투의 전투 키는 남지 않음');check(LVUPS.length>=1&&refG.lv===2,'기준 사냥 중 레벨업 발생 (Lv1→2) — 아래 강제 종료 검사가 레벨업 구간을 포함');console.log('  · 기준 사냥 레벨업 '+J(LVUPS)+' 최종 Lv '+refG.lv+' 경험치 '+refG.exp);
 
 /* ---------- 쓰기마다 강제 종료 → 다시 열어 이어 가기 ---------- */
 {const bad=[];let n=0;const t0=Date.now();

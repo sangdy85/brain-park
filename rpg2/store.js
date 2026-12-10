@@ -9,6 +9,7 @@ const isNode=typeof module!=='undefined'&&module.exports;
 const D=isNode?require('./data.js'):root.BP2.DATA;
 const RU=isNode?require('./rules.js'):root.BP2.RULES;
 const MANA=isNode?require('./mana.js'):root.BP2.MANA;
+const GR=isNode?require('./growth.js'):root.BP2.GROWTH;   // Phase 28.7-1 성장 엔진 (레벨·경험치·직업별 HP/MP)
 const KEY='brainpark-rpg2-v1',OLD_KEY='brainpark-v2';
 function defaults(){return {v:1,cls:null,skills:[],gold:0,exp:0,lv:1,hp:null,
  owned:[],        // Phase 26 보유 스킬 (신규: 직업 보조 스킬 1개, 나머지는 Phase 28 사냥 획득)
@@ -24,6 +25,8 @@ function defaults(){return {v:1,cls:null,skills:[],gold:0,exp:0,lv:1,hp:null,
  jd:null,         // Phase 27.7 전투 판정 반영 기록 {b: 전투 ID, ids: [판정 ID]} (같은 판정을 두 번 반영하지 않음)
  kingdom:{v:0,buildings:[]}}}   // 왕국 건설 (규칙 미정, 구조만)
 function fill(d){const def=defaults();if(!d||typeof d!=='object')return def;for(const k in def)if(d[k]===undefined)d[k]=def[k];for(const [s] of D.EQUIP_SLOTS)if(d.eq[s]===undefined)d.eq[s]=null;
+ // Phase 28.7-1: 누적 경험치로 도달한 레벨이 저장 레벨보다 높으면 그 레벨로 (기존 캐릭터 호환). 저장 레벨은 낮추지 않고, 이 변환으로는 회복하지 않는다
+ if(d.cls&&D.CLASSES[d.cls]&&Number.isInteger(d.lv)&&d.lv>=1&&typeof d.exp==='number'&&isFinite(d.exp)&&d.exp>=0){const L=GR.levelOf(d);if(L>d.lv)d.lv=L}
  // Phase 25 저장 → Phase 26: 보유 스킬이 없으면 직업 보조 스킬 1개만 보유. 장착은 보유 스킬·분류별 1개로 정리
  if(d.cls&&D.CLASSES[d.cls]){const st=RU.CONFIRMED.starter[d.cls];if(!Array.isArray(d.owned))d.owned=[];if(!d.owned.includes(st))d.owned.unshift(st);
   d.owned=d.owned.filter(id=>D.SKILL[id]&&D.SKILL[id].cls===d.cls);
@@ -96,11 +99,12 @@ function saveSafe(ls,d){const why=validate(d);if(why)return {ok:false,why:'inval
 function readOld(ls){try{const o=JSON.parse(ls.getItem(OLD_KEY)||'null');return o?{name:o.name||'',age:o.age||null}:{name:'',age:null}}catch(e){return {name:'',age:null}}}
 
 /* 직업 고르기: 기본 체력, 직업별 기본 무기(공격력 +1), 직업 보조 스킬 1개만 보유·장착 */
-function chooseClass(d,cls,c){const C=D.CLASSES[cls];if(!C)return false;d.cls=cls;d.hp=C.hp;
- const st=RU.CONFIRMED.starter[cls];d.owned=[st];d.skills=[st];d.mp=MANA.maxMp(cls,c);
+function chooseClass(d,cls,c){const C=D.CLASSES[cls];if(!C)return false;d.cls=cls;d.hp=maxHp(d);
+ const st=RU.CONFIRMED.starter[cls];d.owned=[st];d.skills=[st];d.mp=maxMp(d,c);
  d.eq.weapon={id:D.BASE_WEAPON[cls].id,n:D.BASE_WEAPON[cls].n,atk:D.BASE_WEAPON_ATK,base:true};return true}
-const maxHp=d=>d.cls?D.CLASSES[d.cls].hp:0;
-const maxMp=(d,c)=>d.cls?MANA.maxMp(d.cls,c):null;
+/* Phase 28.7-1: 최대 HP·MP = 성장 엔진의 최종 능력치 (직업·레벨, 장비·전직 보너스 자리). Lv1 은 예전 고정값과 같다 */
+function maxHp(d){return d.cls?GR.finalHp(d):0}
+function maxMp(d,c){return d.cls?GR.finalMp(d,c):null}
 /* 지금 MP: 마나가 꺼져 있으면 null, 켜져 있는데 저장값이 없으면 가득 */
 function curMp(d,c){const m=maxMp(d,c);if(m==null)return null;return d.mp==null?m:Math.min(m,Math.max(0,d.mp))}
 const weaponAtk=d=>d.eq.weapon&&d.eq.weapon.atk||0;
@@ -125,8 +129,10 @@ function recoverWin(d,key,c){c=c||RU.cfg();if(!key||d.rec[key])return false;d.re
 /* 왕국 복귀: HP·MP 100% */
 function restoreAll(d,c){c=c||RU.cfg();const R=c.recover.kingdom;heal(d,R.hp,R.mp,c);return true}
 /* 보상 지급 (한 번만) */
-function pay(d,key,rw){if(!key||d.paid[key])return false;d.paid[key]=Date.now();
- d.gold+=rw.gold|0;d.exp+=rw.exp|0;if(rw.drop)d.drops.push(Object.assign({at:Date.now()},rw.drop));if(rw.mon)d.kills[rw.mon]=(d.kills[rw.mon]||0)+1;return true}
+function pay(d,key,rw,c){if(!key||d.paid[key])return false;d.paid[key]=Date.now();
+ d.gold+=rw.gold|0;if(rw.drop)d.drops.push(Object.assign({at:Date.now()},rw.drop));if(rw.mon)d.kills[rw.mon]=(d.kills[rw.mon]||0)+1;
+ GR.gainExp(d,rw.exp|0,c);   // Phase 28.7-1: 경험치 → 즉시 레벨업 판정 (레벨업이면 새 최대 HP·MP 로 100% 회복, 초과 경험치 이월, Lv50 까지)
+ return true}
 
 const API={KEY,OLD_KEY,BACKUP_KEY,CORRUPT_KEY,hash,validate,shape,parseMain,preserveCorrupt,loadSafe,saveSafe,readBackup,defaults,fill,load,save,readOld,chooseClass,maxHp,maxMp,curMp,weaponAtk,armorDef,owned,setSkills,grantSkill,heal,recoverWin,restoreAll,pay};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).STORE=API;

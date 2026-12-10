@@ -70,6 +70,9 @@ jobs:
       # Phase 27.7: 전투 복구·저장 안정화 (판정 저널·백업·멀티탭, 15종 강제 종료 복구, 장애 주입)
       - run: node tests/rpg2-battle-recovery.test.js
       - run: node tests/rpg2-battle-recovery-ui.test.js
+      # Phase 28.7-1: 캐릭터 성장 엔진 (경험치·레벨업·직업별 HP/MP, 레벨업 저장 결함 주입, 진행 중 전투 이어하기 우선)
+      - run: node tests/rpg2-growth.test.js
+      - run: node tests/rpg2-growth-ui.test.js
       # 미니게임 브라우저 검사가 실패하면 진단(씨앗·서명·세션·물리 상태·프레임 시간·입력·콘솔·스크린샷·Playwright trace)을 올린다
       - if: failure()
         uses: actions/upload-artifact@v4

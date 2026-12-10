@@ -403,3 +403,11 @@
 .r2-restored{background:#e6f7ff;border-radius:12px;padding:8px 12px}
 .r2-backfail{background:#fff4e0;border-radius:12px;padding:8px 12px}
 .r2-broken{border:3px solid #e5484d}
+/* Phase 28.7-1 캐릭터 성장 */
+.r2-grow{display:grid;gap:4px;background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:8px 12px;margin:8px 0}
+.r2-glv{font-size:20px}.r2-gmax{background:#ffcf4a;border:2px solid var(--ink);border-radius:8px;padding:0 6px;font-size:14px}
+.r2-gst{font-size:14px;overflow-wrap:anywhere}
+.r2-gexp{height:12px;border:2px solid var(--ink);border-radius:8px;background:#efe6d6;overflow:hidden}.r2-gexp i{display:block;height:100%;background:#7bd0ff}
+.r2-pexp{font-size:12px;color:#3b6f8f;font-family:'Jua'}
+.r2-lvup{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);margin:0 auto;width:max-content;max-width:92%;box-sizing:border-box;z-index:5;display:grid;gap:2px;justify-items:center;text-align:center;background:#fffbe8;border:4px solid var(--ink);border-radius:18px;padding:8px 16px;pointer-events:none;box-shadow:0 6px 0 rgba(0,0,0,.2);font-size:clamp(12px,3.6vw,15px);line-height:1.35}
+.r2-lvup[hidden]{display:none}.r2-lvt{font-size:clamp(20px,6.5vw,28px);color:#e0a100;letter-spacing:1px;white-space:nowrap}.r2-lvn{font-size:clamp(16px,5vw,20px);white-space:nowrap}

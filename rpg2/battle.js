@@ -93,15 +93,18 @@ function createBattle(o){const r=o.rng||RNG.sys,c=o.cfg||RU.cfg();
  B.attackLevel=()=>Math.max(1,...B.alive().filter(m=>!m.frozen).map(m=>m.lv));
  /* Phase 27.7 전투 저장: 판정에 필요한 상태만 (몬스터 HP·처치·결빙·보상 계산 여부, 플레이어 HP·MP, 단계·턴·대상·진행 중 스킬) */
  B.snapshot=()=>({phase:B.phase,turn:B.turn,target:B.target,cur:B.cur?Object.assign({},B.cur):null,pending:[...B.pending],
-  player:{hp:B.player.hp,mp:B.player.mp},mons:B.mons.map(m=>({uid:m.uid,id:m.id,hp:m.hp,maxHp:m.maxHp,frozen:m.frozen,dead:!!m.dead,counted:!!m.counted}))});
+  player:{hp:B.player.hp,mp:B.player.mp,lv:B.player.lv,maxHp:B.player.maxHp,maxMp:B.player.maxMp},mons:B.mons.map(m=>({uid:m.uid,id:m.id,hp:m.hp,maxHp:m.maxHp,frozen:m.frozen,dead:!!m.dead,counted:!!m.counted}))});
  /* 저장한 상태로 되돌리기: 같은 몬스터(uid·종류)일 때만. 처치된 몬스터는 처치 상태 그대로 (되살아나지 않음) */
  B.restore=z=>{if(!z||!Array.isArray(z.mons)||z.mons.length!==B.mons.length)return false;
   for(let i=0;i<z.mons.length;i++){const a=z.mons[i],m=B.mons[i];if(!a||a.uid!==m.uid||a.id!==m.id)return false}
   if(!['player','minigame','monster','win','lose'].includes(z.phase)||!(Number.isInteger(z.turn)&&z.turn>=1))return false;
   z.mons.forEach((a,i)=>{const m=B.mons[i];m.hp=Math.max(0,Math.min(a.maxHp||m.maxHp,a.hp));m.maxHp=a.maxHp||m.maxHp;m.frozen=a.frozen|0;m.dead=!!a.dead||m.hp<=0;m.counted=!!a.counted});
   B.phase=z.phase;B.turn=z.turn;B.cur=z.cur?Object.assign({},z.cur):null;(z.pending||[]).forEach(n=>B.pending.add(n));
-  if(Number.isFinite(z.player&&z.player.hp))B.player.hp=Math.max(0,Math.min(B.player.maxHp,z.player.hp));
-  if(manaOn&&Number.isFinite(z.player&&z.player.mp))B.player.mp=Math.max(0,Math.min(B.player.maxMp,z.player.mp));
+  /* Phase 28.7-1: 캐릭터가 이 스냅숏보다 높은 레벨이면(스냅숏이 레벨업 반영 전에 저장됨) 플레이어 HP·MP 는 캐릭터 값(레벨업 완전 회복 포함)을 그대로 쓴다.
+     같은 레벨이면 스냅숏 값 (미니게임 중 차감한 MP 등). 최대치는 언제나 지금 레벨 기준 (이전 레벨 최대값으로 돌아가지 않음) */
+  const older=z.player&&Number.isInteger(z.player.lv)&&Number.isInteger(B.player.lv)&&z.player.lv<B.player.lv;
+  if(!older&&Number.isFinite(z.player&&z.player.hp))B.player.hp=Math.max(0,Math.min(B.player.maxHp,z.player.hp));
+  if(!older&&manaOn&&Number.isFinite(z.player&&z.player.mp))B.player.mp=Math.max(0,Math.min(B.player.maxMp,z.player.mp));
   B.target=z.target;fixTarget();return true};
  return B}
 /* 몬스터 체력 감소 + 결빙. 이미 쓰러진 몬스터에게는 피해를 더 주지 않는다 */
