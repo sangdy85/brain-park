@@ -471,7 +471,7 @@ function battleScreen(ids,key,onEnd,preset,onRecord,hunt,resume){load();if(BROKE
   return new Promise(ok=>setTimeout(()=>{if(!gone)box.hidden=true;ok()},TEST&&!root.__r2slow?250:1600))}
  /* Phase 28.7-2 새 스킬 획득 연출 (저장된 뒤 보여 주기만. 장착은 왕국에서, 이 전투의 스킬 구성은 그대로) */
  function showSkillGet(list){const box=view().querySelector('.r2-lvup');if(!box)return Promise.resolve();sfx('ok');
-  box.innerHTML=`<b class="jua r2-lvt">새 스킬!</b>${list.map(x=>`<span class="jua r2-lvn">${esc(D.CATS[D.SKILL[x.id].cat].n)} · ${esc(D.SKILL[x.id].n)}</span>`).join('')}<span>${list.some(x=>x.first)?'첫 스켈레톤을 물리쳐서 얻었어요! ':''}왕국의 스킬 장착에서 쓸 수 있어요</span>`;
+  box.innerHTML=`<b class="jua r2-lvt">새 스킬!</b>${list.map(x=>`<span class="jua r2-lvn">${esc(D.CATS[D.SKILL[x.id].cat].n)} · ${esc(D.SKILL[x.id].n)}</span>`).join('')}<span>${list.some(x=>x.first)?'스켈레톤을 물리쳐서 얻었어요! ':''}왕국의 스킬 장착에서 쓸 수 있어요</span>`;
   box.hidden=false;if(TEST)root.__r2skillGet=list.map(x=>Object.assign({at:Date.now()},x));msg(`새 스킬 획득: ${list.map(x=>D.SKILL[x.id].n).join(', ')}`);
   return new Promise(ok=>setTimeout(()=>{if(!gone)box.hidden=true;ok()},TEST&&!root.__r2slow?250:1800))}
  async function attack(id,mgRes){const s=D.SKILL[id],turn=B.turn,jid=REC.atkId(bid,turn);reseed(jid);

@@ -96,7 +96,7 @@ function skillOf(id,rv){const s=SKILL[id];if(!s)return null;if(rv===1&&R1.skillD
 
 /* ---------- Phase 28.7-2 스킬 획득 (사용자 확정 2026-12-10) ----------
    몬스터별 드롭 분류·확률. 대상 스킬 = 지금 직업의 그 분류 스킬 (다른 직업 스킬 없음, 장비 80:20 규칙 적용 안 함).
-   스켈레톤: 이 캐릭터의 첫 스켈레톤 처치(처치 기록 0)는 메인 스킬 확정, 이후 30%. 이미 가진 스킬은 다시 주지 않고 다른 보상으로 바꾸지 않는다 */
+   스켈레톤: 지금 직업의 메인 스킬이 없으면 처치 기록과 관계없이 확정 (2026-12-10 확정), 있으면 30% 판정(이미 가짐). 이미 가진 스킬은 다시 주지 않고 다른 보상으로 바꾸지 않는다 */
 const SKILL_DROP=Object.freeze({slime:null,goblin:null,skeleton:Object.freeze({cat:'main',p:.3,first:true}),golem:Object.freeze({cat:'power',p:.15}),orc:Object.freeze({cat:'power',p:.2}),goblinKing:Object.freeze({cat:'ult',p:.25})});
 const dropSkillOf=(cls,cat)=>SKILLS.find(s=>s.cls===cls&&s.cat===cat)||null;
 
