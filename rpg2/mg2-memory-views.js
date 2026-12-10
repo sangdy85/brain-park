@@ -2,7 +2,9 @@
    - 규칙·판정·외울 대상은 rpg2/mg2-memory.js, 단계(기억 → 입력 → 다음 기억 …)는 공통 엔진 세션이 정한다.
    - 기억 단계마다 stage 번호가 바뀐다. 단계별 타이머(점등·뒤집기)는 단계 묶음(stageScope)에 넣고 새 단계가 시작되면 모두 지운다
      → 이전 라운드의 예약 타이머가 다음 라운드에 영향을 주지 않는다. 결과가 정해지면 게임 자원(ctx.scope)과 함께 모두 정리된다.
-   - 기억(공개·점등) 중에는 입력을 받지 않는다 (세션도 play 단계에서만 답을 받는다). 순간기억력의 숫자 1 은 예외(기억 단계 조기 종료). */
+   - 기억(공개·점등) 중에는 입력을 받지 않는다 (세션도 play 단계에서만 답을 받는다). 순간기억력의 숫자 1 은 예외(기억 단계 조기 종료).
+   - Phase 27.7 복구: ctx.track 으로 진행 상태를 내준다. 기억 단계 복구는 남은 기억 시간만 (이미 지난 점등을 다시 보여 주지 않음),
+     풀이 단계 복구는 숨긴 숫자·카드를 다시 보여 주지 않는다 (세션 단계가 정한다). */
 (function(root){
 'use strict';
 const BP2=root.BP2,M=BP2.MG2,MM=BP2.MG2M,V=BP2.MG2V;
@@ -19,6 +21,8 @@ const testLog=(ctx,t,x)=>{if(root.__R2TEST&&root.__m2){(root.__m2.vlog=root.__m2
 /* =================== 카드 짝맞추기 =================== */
 function viewCardmatch(ctx){const p=ctx.problem,q=p.q,S=ctx.S,P=p.cfg.params,st=stager(ctx);
  const matched=new Set();let open=[],busy=false,scale=1,flipMs=P.flipBackMs;
+ const rs=ctx.restore;if(rs&&S.phase==='play'){(rs.matched||[]).forEach(i=>{if(Number.isInteger(i)&&i>=0&&i<q.deck.length)matched.add(i)});open=(rs.open||[]).filter(i=>Number.isInteger(i)&&i>=0&&i<q.deck.length&&!matched.has(i)).slice(0,2);busy=!!rs.busy&&open.length===2}
+ ctx.track(()=>({matched:[...matched],open:open.slice(),busy}));
  const face=k=>k.e!=null?`<span class="cm-emo" aria-hidden="true">${k.e}</span>`:V.shapeSvg(k.s,k.c,3,k.r||0,48);
  const label=k=>k.e!=null?'그림 '+k.e:`${COL_N[k.c]||''} ${SHAPE_N[k.s]||''}${k.r!=null?' '+['위','오른쪽','아래','왼쪽'][k.r]:''}`;
  ctx.area.innerHTML=`<div class="pz pz-cm"><p class="pz-ask jua"></p><div class="cm-grid" style="--cols:${q.cols};--rows:${q.rows}">${q.deck.map((ki,i)=>`<button class="cm-card" data-i="${i}" aria-label="카드 ${i+1}"><span class="cm-in"><span class="cm-back" aria-hidden="true">?</span><span class="cm-face">${face(q.kinds[ki])}</span></span></button>`).join('')}</div><p class="pz-msg" aria-live="polite"></p></div>`;
@@ -36,10 +40,12 @@ function viewCardmatch(ctx){const p=ctx.problem,q=p.q,S=ctx.S,P=p.cfg.params,st=
   if(same){open=[];ctx.sfx('ok');draw();return}
   if(S.phase!=='play')return;                     // 기회를 다 써서 실패: onEnd 가 모든 카드를 보여 준다 (다시 그리지 않음)
   busy=true;ctx.sfx('bad');draw();cards[x].classList.add('nope');cards[y].classList.add('nope');
-  st.now.timeout(()=>{busy=false;open=[];cards[x].classList.remove('nope');cards[y].classList.remove('nope');draw()},Math.round(flipMs*scale))}   // 1초 뒤 다시 뒤집기
+  ctx.after('flip',Math.round(flipMs*scale),()=>{busy=false;open=[];cards[x].classList.remove('nope');cards[y].classList.remove('nope');draw()},st.now)}   // 1초 뒤 다시 뒤집기
  ctx.scope.on(ctx.area,'click',e=>{const b=e.target.closest('.cm-card');if(b)pickCard(+b.dataset.i)});
  ctx.onEnd=res=>{if(res!=='success')cards.forEach(b=>b.classList.add('up'))};
  st.next();scale=scaleOf(S);draw();
+ // 복구: 틀린 두 장이 뒤집혀 있던 중이면 남은 시간 뒤에 다시 덮는다
+ if(rs&&busy){const [x,y]=open,l=ctx.restoreLeft('flip');cards[x].classList.add('nope');cards[y].classList.add('nope');ctx.after('flip',l!=null?l:Math.round(flipMs*scale),()=>{busy=false;open=[];cards[x].classList.remove('nope');cards[y].classList.remove('nope');draw()},st.now)}
  ctx.test={get open(){return open.slice()},get matched(){return [...matched]},get busy(){return busy},pick:pickCard}}
 
 /* =================== 순간기억력 =================== */
@@ -64,7 +70,10 @@ function viewInstant(ctx){const p=ctx.problem,q=p.q,S=ctx.S,g=q.grid,st=stager(c
   testLog(ctx,'wrong',{c,want:layout[next]});ctx.sfx('bad');flash={c,k:'nope'};draw();S.answerWrong();ctx.hud()}   // 재도전이면 onPhase 가 새 판을, 실패면 onEnd 가 정답을 그린다
  ctx.scope.on(ctx.area,'click',e=>{const b=e.target.closest('.im-cell.num');if(b)tap(+b.dataset.c)});
  ctx.onEnd=res=>{if(res==='success')return;const pos=new Map(layout.map((c,k)=>[c,k+1]));grid.querySelectorAll('.im-cell.num').forEach(b=>{const n=pos.get(+b.dataset.c);if(n&&!b.querySelector('b'))b.innerHTML=`<b class="jua ans">${n}</b>`})};
- st.next();load();draw();
+ st.next();load();
+ const rs=ctx.restore;if(rs&&S.phase==='play'&&Number.isInteger(rs.next)){next=Math.max(0,Math.min(layout.length,rs.next));done=new Set(layout.slice(0,next))}   // 맞힌 숫자까지 (숨긴 숫자는 다시 보여 주지 않음)
+ ctx.track(()=>({next,round:S.round,retry:S.retry}));
+ draw();
  ctx.test={get layout(){return layout.slice()},get next(){return next},tap}}
 
 /* =================== 색깔 누르기 =================== */
@@ -76,9 +85,11 @@ function viewColorseq(ctx){const p=ctx.problem,q=p.q,S=ctx.S,st=stager(ctx),K=q.
   btns.forEach((b,i)=>{b.classList.toggle('lit',lit===i);b.setAttribute('aria-disabled',String(mem))});ctx.area.classList.toggle('locked',mem);
   msg.textContent=`라운드 ${S.round} / ${S.rounds} · ${mem?seq.length+'개':pos+' / '+seq.length}`}
  // 점등: 단계 묶음 타이머. 같은 색이 연달아 나와도 소등 간격 동안 꺼져 있다
- function play(stg){const sc=scaleOf(S),sch=MM.csSchedule(q,seq.length);
-  sch.forEach((x,i)=>{st.now.timeout(()=>{if(S.stage!==stg||S.phase!=='memorize')return;lit=seq[i];draw();ctx.sfx('note'+seq[i]);testLog(ctx,'on',{i,k:seq[i]})},Math.round(x.at*sc));
-   st.now.timeout(()=>{if(S.stage!==stg)return;lit=-1;draw();testLog(ctx,'off',{i})},Math.round((x.at+x.on)*sc))})}
+ function play(stg,from){const sc=scaleOf(S),sch=MM.csSchedule(q,seq.length);from=from>0?from:0;   // from: 이미 지난 시간(ms, 복구) — 지난 점등은 다시 보여 주지 않는다
+  sch.forEach((x,i)=>{const on=Math.round(x.at*sc),off=Math.round((x.at+x.on)*sc);if(off<=from)return;
+   if(on>=from)st.now.timeout(()=>{if(S.stage!==stg||S.phase!=='memorize')return;lit=seq[i];draw();ctx.sfx('note'+seq[i]);testLog(ctx,'on',{i,k:seq[i]});if(ctx.checkpoint)ctx.checkpoint('light')},on-from);   // 켜는 순간 저장 → 복구 때 이미 켠 단계를 다시 보여 주지 않음
+   else{lit=seq[i];draw();testLog(ctx,'on',{i,k:seq[i],resumed:true})}
+   st.now.timeout(()=>{if(S.stage!==stg)return;lit=-1;draw();testLog(ctx,'off',{i})},off-from)})}
  ctx.onPhase=ph=>{st.next();lit=-1;if(ph==='memorize'){if(S.retry>0)retryRound=S.round-1;seq=MM.csSeqFor(q,S.round-1,retryRound);pos=0;draw();testLog(ctx,'phase',{ph,round:S.round,retry:S.retry,seq:seq.slice()});play(S.stage)}else{draw();testLog(ctx,'phase',{ph})}};
  let flashT=null;
  function press(k){if(S.phase!=='play')return;                 // 점등 중 입력 무효
@@ -89,7 +100,11 @@ function viewColorseq(ctx){const p=ctx.problem,q=p.q,S=ctx.S,st=stager(ctx),K=q.
  ctx.scope.on(document,'keydown',e=>{if(/^[1-6]$/.test(e.key)&&+e.key<=K){e.preventDefault();press(+e.key-1)}});
  ctx.onEnd=()=>{lit=-1;btns.forEach(b=>b.classList.remove('lit'))};
  st.next();
- if(S.phase==='memorize'){seq=MM.csSeqFor(q,0,-1);draw();play(S.stage)}else{seq=MM.csSeqFor(q,S.round-1,retryRound);draw()}
+ const rs=ctx.restore;
+ if(rs){retryRound=Number.isInteger(rs.retryRound)?rs.retryRound:-1;seq=MM.csSeqFor(q,S.round-1,retryRound);
+  if(S.phase==='memorize'){pos=0;draw();play(S.stage,Math.max(0,S.memMs-(S.left()||0)))}else{pos=Math.max(0,Math.min(seq.length,rs.pos|0));draw()}}
+ else if(S.phase==='memorize'){seq=MM.csSeqFor(q,0,-1);draw();play(S.stage)}else{seq=MM.csSeqFor(q,S.round-1,retryRound);draw()}
+ ctx.track(()=>({pos,retryRound,round:S.round,seqLen:seq.length}));
  ctx.test={get seq(){return seq.slice()},get pos(){return pos},get lit(){return lit},press}}
 
 const VW={'mg2:cardmatch':viewCardmatch,'mg2:instantmemory':viewInstant,'mg2:colorsequence':viewColorseq};

@@ -5,7 +5,7 @@ const fs=require('fs'),path=require('path');
 function load(file,names){const src=fs.readFileSync(path.join(__dirname,file),'utf8');const cut=src.indexOf('\n(async()=>{');if(cut<0)throw new Error('본문 시작을 못 찾음: '+file);
  const head=src.slice(0,cut);const fn=new Function('require','__dirname','process','module',head+'\n;return {'+names.join(',')+'};');
  return fn(p=>require(p.startsWith('.')?path.join(__dirname,p):p),__dirname,process,{})}
-const PZ=load('rpg2-mg2-puzzles-ui.test.js',['pointer','playPattern','playBalance','playLongcat','playConnect','playUbongo']);
+const PZ=load('rpg2-mg2-puzzles-ui.test.js',['pointer','playPattern','playBalance','playLongcat','playConnect','playUbongo','ubPlace']);
 const MM=load('rpg2-mg2-memory-ui.test.js',['input','solveCards','solveInstant','solveColor']);
 const PH=load('rpg2-mg2-physics-ui.test.js',['input','solveAngle']);
 const LG=load('rpg2-mg2-lang-ui.test.js',['input','solveStroop','solveAnagram','solveWords','solveOdd']);

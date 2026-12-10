@@ -20,23 +20,43 @@ function play(host,g,opt){opt=opt||{};return new Promise(resolve=>{
  // 판정 영역 최소 폭은 설정에서 관리한다. 방어 버튼 자체의 터치 영역은 변경하지 않는다.
  const G=DEF.widenForPx(g,gauge.getBoundingClientRect().width||300,g.minPx||28);
  zones.innerHTML=['slight','normal','good','great','evade'].map(id=>`<span class="z-${id}" style="left:${(.5-G.half[id])*100}%;width:${G.half[id]*200}%;background:${ZONE_COL[id]}"></span>`).join('');
- const S=DEF.createSession(G,now());if(root.__R2TEST)root.__r2def=S;
- let raf=0,iv=0,closed=false;
- function frame(){if(S.result)return;const t=now();ptr.style.left=(DEF.pointerPos(t-S.t0,G.cps)*100)+'%';tbar.style.width=Math.max(0,100-(t-S.t0)/G.windowMs*100)+'%';raf=root.requestAnimationFrame(frame)}
+ /* Phase 27.7: opt.elapsed(강제 종료 복구: 그 위치·남은 시간부터), opt.gate(복구 때 '이어서 하기'를 누르기 전에는 움직이지 않음),
+    opt.onCheckpoint(st) 게이지 상태 저장 (시작·숨김·주기·결과) */
+ const S=DEF.createSession(G,now(),{elapsed:opt.elapsed});if(root.__R2TEST)root.__r2def=S;
+ let raf=0,iv=0,cp=0,closed=false,gate=!!opt.gate;
+ const veil=document.createElement('div');veil.className='r2-defpause';veil.hidden=true;veil.setAttribute('role','status');
+ veil.innerHTML=`<b class="jua">잠깐 멈췄어요</b><p>막대가 있던 자리에서 남은 시간 그대로 이어서 해요.</p><button class="go r2-defgo" type="button" hidden>🛡️ 이어서 방어하기</button>`;
+ box.querySelector('.r2-defbox').appendChild(veil);const goBtn=veil.querySelector('.r2-defgo');
+ const state=()=>({elapsed:Math.round(S.elapsed(now())),windowMs:G.windowMs,cps:G.cps,half:G.half,pos:+S.posAt(now()).toFixed(4),result:S.result,timeout:!!S.timeout,paused:S.paused,at:Date.now()});
+ const checkpoint=why=>{if(opt.onCheckpoint&&!closed)try{opt.onCheckpoint(Object.assign(state(),{why}))}catch(e){console.warn(e)}};
+ function draw(){const t=now(),e=S.elapsed(t);ptr.style.left=(DEF.pointerPos(e,G.cps)*100)+'%';tbar.style.width=Math.max(0,100-e/G.windowMs*100)+'%'}
+ function frame(){if(S.result)return;if(!S.paused)draw();raf=root.requestAnimationFrame(frame)}
  raf=root.requestAnimationFrame(frame);
  iv=setInterval(()=>{if(S.tick(now()))finish()},50);
- // 입력: 이벤트 시각 기준 (e.timeStamp 는 performance.now 와 같은 기준)
- const press=e=>{if(S.result)return;const t=e&&e.timeStamp>0&&Math.abs(e.timeStamp-now())<1000?e.timeStamp:now();S.press(t);finish()};
- const key=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();press(e)}};
+ cp=setInterval(()=>{if(!S.paused&&!S.result)checkpoint('tick')},opt.checkpointMs||250);
+ /* 일시정지: 화면 숨김(visibilitychange)만 앱 전환으로 본다 (포커스 이동 blur 는 아님). 멈추면 게이지를 가리고 입력을 막는다 */
+ function pauseG(why){if(closed||S.result||!S.pause(now()))return false;box.classList.add('paused');veil.hidden=false;goBtn.hidden=!gate;draw();checkpoint(why||'hidden');return true}
+ function resumeG(){if(closed||gate||document.hidden||!S.paused)return false;S.resume(now());box.classList.remove('paused');veil.hidden=true;goBtn.hidden=true;draw();checkpoint('resume');return true}
+ const vis=()=>{if(document.hidden)pauseG('hidden');else resumeG()};document.addEventListener('visibilitychange',vis);
+ goBtn.addEventListener('click',e=>{e.stopPropagation();gate=false;resumeG()});
+ if(gate)pauseG('restore');else if(document.hidden)pauseG('hidden');
+ checkpoint('start');
+ // 입력: 이벤트 시각 기준 (e.timeStamp 는 performance.now 와 같은 기준). 멈춘 동안 입력 무시
+ const press=e=>{if(S.result||S.paused)return;const t=e&&e.timeStamp>0&&Math.abs(e.timeStamp-now())<1000?e.timeStamp:now();S.press(t);finish()};
+ const key=e=>{if(e.key===' '||e.key==='Enter'){if(S.paused&&e.target!==goBtn){e.preventDefault();return}if(e.target===goBtn)return;e.preventDefault();press(e)}};
  btn.addEventListener('pointerdown',e=>{e.preventDefault();press(e)});btn.addEventListener('click',e=>{if(!S.result)press(e)});
  gauge.addEventListener('pointerdown',press);document.addEventListener('keydown',key);
  S.onTest=()=>finish();
+ if(root.__R2TEST)root.__r2defui={pause:pauseG,resume:resumeG,state,get gate(){return gate},go:()=>goBtn.click()};
+ const stop=()=>{closed=true;root.cancelAnimationFrame(raf);clearInterval(iv);clearInterval(cp);document.removeEventListener('keydown',key);document.removeEventListener('visibilitychange',vis)};
  // Phase 27.5-6: 게이지 도중 화면을 떠나면 애니메이션·타이머·키 입력을 정리하고 결과를 돌려주지 않는다 (stale callback 방지)
- let left=false;if(root.BP&&root.BP.onLeave)root.BP.onLeave(()=>{if(left)return;left=true;closed=true;root.cancelAnimationFrame(raf);clearInterval(iv);document.removeEventListener('keydown',key);box.remove();resolve({tier:null,cancelled:true})});   // 테스트에서 S.press(t)로 직접 입력한 뒤 화면을 닫을 때
- function finish(){if(closed||!S.result)return;closed=true;root.cancelAnimationFrame(raf);clearInterval(iv);document.removeEventListener('keydown',key);btn.disabled=true;
+ let left=false;if(root.BP&&root.BP.onLeave)root.BP.onLeave(()=>{if(left)return;if(!closed)checkpoint('leave');left=true;stop();box.remove();resolve({tier:null,cancelled:true})});   // 테스트에서 S.press(t)로 직접 입력한 뒤 화면을 닫을 때
+ function finish(){if(closed||!S.result)return;checkpoint('result');stop();btn.disabled=true;veil.hidden=true;
   if(S.pos!=null)ptr.style.left=(S.pos*100)+'%';
   const r=document.createElement('div');r.className='r2-defres t-'+S.result;r.innerHTML=`<b class="jua">${S.timeout?'시간 초과! ':''}${DEF.tierName(S.result)}</b><small>받는 피해 ${Math.round(DEF.ratio(S.result)*100)}%</small>`;
   box.querySelector('.r2-defbox').appendChild(r);
+  // 결과는 화면 연출을 기다리지 않고 바로 알린다 (opt.onResult: 전투가 결과를 즉시 저장) — 그 뒤 연출이 끝나면 resolve
+  if(opt.onResult)try{opt.onResult({tier:S.result,timeout:!!S.timeout,pos:S.pos})}catch(e){console.warn(e)}
   setTimeout(()=>{if(left)return;box.remove();resolve({tier:S.result,timeout:!!S.timeout,pos:S.pos,presses:S.presses})},opt.fast?80:650)}
 })}
 BP2.DEFUI={play};

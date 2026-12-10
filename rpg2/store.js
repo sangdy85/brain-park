@@ -21,6 +21,7 @@ function defaults(){return {v:1,cls:null,skills:[],gold:0,exp:0,lv:1,hp:null,
  hist:{},         // 미니게임 출제 이력 (게임별 최근 서명)
  kills:{},        // 몬스터별 처치 수
  hunt:null,       // 진행 중인 사냥
+ jd:null,         // Phase 27.7 전투 판정 반영 기록 {b: 전투 ID, ids: [판정 ID]} (같은 판정을 두 번 반영하지 않음)
  kingdom:{v:0,buildings:[]}}}   // 왕국 건설 (규칙 미정, 구조만)
 function fill(d){const def=defaults();if(!d||typeof d!=='object')return def;for(const k in def)if(d[k]===undefined)d[k]=def[k];for(const [s] of D.EQUIP_SLOTS)if(d.eq[s]===undefined)d.eq[s]=null;
  // Phase 25 저장 → Phase 26: 보유 스킬이 없으면 직업 보조 스킬 1개만 보유. 장착은 보유 스킬·분류별 1개로 정리
@@ -33,6 +34,64 @@ function fill(d){const def=defaults();if(!d||typeof d!=='object')return def;for(
 function load(ls){let d=null;try{d=JSON.parse(ls.getItem(KEY)||'null')}catch(e){d=null}return fill(d)}
 function save(ls,d){ls.setItem(KEY,JSON.stringify(d));// 저장 확인: 다시 읽어서 같은지
  try{return ls.getItem(KEY)===JSON.stringify(d)}catch(e){return false}}
+/* ---------- Phase 27.7 정상 저장 백업·손상 보호 (사용자 확정: 정상 저장 백업 추가) ----------
+   - 백업 키 brainpark-rpg2-backup-v1 = {v, at, sum, data}. data 는 본 저장 문자열 그대로, sum 은 그 해시.
+   - 검증(validate)을 통과하고 본 저장에 실제로 써진 것(다시 읽어 같음)만 백업한다 → 깨진 데이터가 정상 백업을 덮지 않는다.
+   - 불러오기(loadSafe): 본 저장이 정상 → 그대로. 깨졌으면 백업 검증 → 정상이면 깨진 원본을 보존 키에 남기고 백업으로 되살림.
+     둘 다 깨졌으면 'broken' (자동 초기화 금지: 호출하는 쪽은 저장하지 않고 안내만). 본 저장이 없고 백업도 없으면 새 사용자.
+   - 기존 save()·load() 동작은 그대로 둔다 (다른 화면·테스트 호환) */
+const BACKUP_KEY='brainpark-rpg2-backup-v1',CORRUPT_KEY='brainpark-rpg2-corrupt-v1';
+function hash(str){let h=0x811c9dc5;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return ('0000000'+h.toString(16)).slice(-8)}
+const isObj=x=>x!=null&&typeof x==='object'&&!Array.isArray(x),nn=x=>typeof x==='number'&&isFinite(x)&&x>=0;
+/* 저장 데이터 검증: 캐릭터로 쓸 수 있는 모양인지 (빈 문자열 = 정상) */
+/* 판정 반영 기록 jd 모양: null 또는 {b: 전투 ID 문자열, ids: [판정 ID 문자열]} */
+const jdOk=j=>j==null||(isObj(j)&&typeof j.b==='string'&&Array.isArray(j.ids)&&j.ids.every(x=>typeof x==='string'));
+/* 자료형 검사 (fill 전에 원본에 대해): 있는 필드가 잘못된 자료형이면 손상. 없는 필드(구버전 저장)는 fill 이 채운다.
+   fill 이 잘못된 자료형을 고치려다 예외를 내거나(eq:null 등), 조용히 덮어써 손상을 숨기는 것(skills:"문자열" 등)을 막는다 */
+function shape(d){const A=['skills','owned','bag','drops'],O=['paid','hist','kills','rec','eq','kingdom'];
+ for(const k of A)if(d[k]!==undefined&&!Array.isArray(d[k]))return k;
+ for(const k of O)if(d[k]!==undefined&&!isObj(d[k]))return k;
+ if(isObj(d.eq))for(const k in d.eq)if(d.eq[k]!=null&&!isObj(d.eq[k]))return 'eq';
+ if(d.skills!==undefined&&!d.skills.every(x=>typeof x==='string'))return 'skills';if(d.owned!==undefined&&!d.owned.every(x=>typeof x==='string'))return 'owned';
+ if(d.hunt!=null&&!isObj(d.hunt))return 'hunt';if(d.jd!==undefined&&!jdOk(d.jd))return 'jd';return ''}
+function validate(d){if(!isObj(d))return 'type';if(d.v!==1)return 'version';if(d.cls!=null&&!D.CLASSES[d.cls])return 'cls';
+ if(!(Number.isInteger(d.lv)&&d.lv>=1))return 'lv';if(!nn(d.exp))return 'exp';if(!nn(d.gold))return 'gold';
+ if(d.hp!=null&&!nn(d.hp))return 'hp';if(d.mp!=null&&!nn(d.mp))return 'mp';
+ for(const k of ['skills','owned','bag','drops'])if(!Array.isArray(d[k]))return k;
+ for(const k of ['paid','hist','kills','rec','eq'])if(!isObj(d[k]))return k;
+ const sh=shape(d);if(sh)return sh;return ''}
+/* 본 저장 해석: JSON → 객체 → 버전 → 자료형 → 채우기(fill, 예외도 손상으로) → 검증. 모르는 버전은 따로 알린다 (백업으로 되돌리지 않음) */
+function parseMain(raw){if(raw==null)return {d:null,why:'missing'};let d;try{d=JSON.parse(raw)}catch(e){return {d:null,why:'json'}}if(!isObj(d))return {d:null,why:'type'};
+ if(d.v!==1)return {d:null,why:'version',v:d.v};
+ const sh=shape(d);if(sh)return {d:null,why:sh};
+ let f;try{f=fill(d)}catch(e){return {d:null,why:'fill'}}
+ const why=validate(f);return why?{d:null,why}:{d:f,why:''}}
+function readBackup(ls){let raw=null;try{raw=ls.getItem(BACKUP_KEY)}catch(e){}if(raw==null)return {d:null,why:'missing'};let b;try{b=JSON.parse(raw)}catch(e){return {d:null,why:'json'}}
+ if(!isObj(b)||b.v!==1||typeof b.data!=='string')return {d:null,why:'format'};if(hash(b.data)!==b.sum)return {d:null,why:'sum'};
+ const r=parseMain(b.data);return r.d?{d:r.d,why:'',raw:b.data,at:b.at}:{d:null,why:r.why}}
+/* 손상 원본 보존: 처음 것은 맨 위({at,why,raw}), 그 뒤 것은 more 에 (최근 4개). 같은 원본은 한 번만. 실패하면 false */
+function preserveCorrupt(ls,raw,why){try{let c=null;try{c=JSON.parse(ls.getItem(CORRUPT_KEY)||'null')}catch(e){c=null}
+  const item={at:Date.now(),why,raw};
+  if(!isObj(c)||typeof c.raw!=='string'){if(ls.getItem(CORRUPT_KEY)!=null)return false;c=item}   // 보존 키가 읽을 수 없으면 덮지 않는다
+  else{if(c.raw===raw||(Array.isArray(c.more)&&c.more.some(x=>x&&x.raw===raw)))return true;c.more=(Array.isArray(c.more)?c.more:[]).concat([item]).slice(-4)}
+  const str=JSON.stringify(c);ls.setItem(CORRUPT_KEY,str);return ls.getItem(CORRUPT_KEY)===str}catch(e){return false}}
+function loadSafe(ls){let raw=null;try{raw=ls.getItem(KEY)}catch(e){}
+ const m=parseMain(raw);if(m.d)return {d:m.d,status:'ok'};
+ // 모르는 버전(새 앱이 쓴 저장): 백업(예전 형식)으로 되돌리면 새 진행이 사라지므로 되살리지도 쓰지도 않는다
+ if(m.why==='version')return {d:defaults(),status:'broken',why:'version',v:m.v,backupWhy:'skip'};
+ const b=readBackup(ls);
+ if(m.why==='missing'&&b.why==='missing')return {d:defaults(),status:'new'};
+ if(b.d){// 깨진 본 저장은 지우지 않고 보존 키에 남긴 뒤 백업으로 되살린다. 보존에 실패하면 원본을 덮지 않도록 되살리지 않는다 (broken: 저장하지 않음)
+  if(raw!=null&&!preserveCorrupt(ls,raw,m.why))return {d:defaults(),status:'broken',why:m.why,backupWhy:'preserve'};
+  let wrote=false;try{ls.setItem(KEY,b.raw);wrote=ls.getItem(KEY)===b.raw}catch(e){}
+  return {d:b.d,status:'restored',why:m.why,backupAt:b.at,wrote}}
+ return {d:defaults(),status:'broken',why:m.why,backupWhy:b.why}}
+/* 저장 + 확인 + 정상 백업. 실패는 숨기지 않고 돌려준다 {ok, why, backup} (기존 저장을 지우거나 덮지 않음: 쓰기 예외면 이전 값이 그대로) */
+function saveSafe(ls,d){const why=validate(d);if(why)return {ok:false,why:'invalid:'+why};let str;try{str=JSON.stringify(d)}catch(e){return {ok:false,why:'json'}}
+ try{ls.setItem(KEY,str)}catch(e){return {ok:false,why:'quota',error:String(e&&e.name||e)}}
+ let back=null;try{back=ls.getItem(KEY)}catch(e){}if(back!==str)return {ok:false,why:'verify'};
+ let backup=false;try{ls.setItem(BACKUP_KEY,JSON.stringify({v:1,at:Date.now(),sum:hash(str),data:str}));backup=true}catch(e){}
+ return {ok:true,backup}}
 /* 기존 앱 저장에서 나이·이름만 읽는다 (쓰기 없음) */
 function readOld(ls){try{const o=JSON.parse(ls.getItem(OLD_KEY)||'null');return o?{name:o.name||'',age:o.age||null}:{name:'',age:null}}catch(e){return {name:'',age:null}}}
 
@@ -69,6 +128,6 @@ function restoreAll(d,c){c=c||RU.cfg();const R=c.recover.kingdom;heal(d,R.hp,R.m
 function pay(d,key,rw){if(!key||d.paid[key])return false;d.paid[key]=Date.now();
  d.gold+=rw.gold|0;d.exp+=rw.exp|0;if(rw.drop)d.drops.push(Object.assign({at:Date.now()},rw.drop));if(rw.mon)d.kills[rw.mon]=(d.kills[rw.mon]||0)+1;return true}
 
-const API={KEY,OLD_KEY,defaults,fill,load,save,readOld,chooseClass,maxHp,maxMp,curMp,weaponAtk,armorDef,owned,setSkills,grantSkill,heal,recoverWin,restoreAll,pay};
+const API={KEY,OLD_KEY,BACKUP_KEY,CORRUPT_KEY,hash,validate,shape,parseMain,preserveCorrupt,loadSafe,saveSafe,readBackup,defaults,fill,load,save,readOld,chooseClass,maxHp,maxMp,curMp,weaponAtk,armorDef,owned,setSkills,grantSkill,heal,recoverWin,restoreAll,pay};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).STORE=API;
 })(typeof window!=='undefined'?window:globalThis);

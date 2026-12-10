@@ -116,7 +116,7 @@ try{
  check(/15종/.test(tx.lead)&&/복잡/.test(tx.lead)&&/나이/.test(tx.lead),'스킬 장착 안내: 15종 무작위·등급=복잡도·나이=내용');
  check(tx.cards.length>=4&&tx.cards.every(c=>/15종 미니게임 중 무작위/.test(c.mg)&&/단계 복잡도/.test(c.mg)&&/나이/.test(c.mg)&&/MP/.test(c.mg)),'모든 스킬 카드: 15종 무작위·단계·나이·MP 표시');
  check(tx.cards.every(c=>/피해/.test(c.dm)&&/크리/.test(c.dm)),'스킬 이름·피해·크리 문구 유지');
- const seq=[],RES={};let usedOld=false,mpBad=[],dupPay=0,aoeSeen=false,singleSeen=false,critSeen=false,statusSeen=false,defSeen=0;
+ const seq=[],RES={};let usedOld=false,mpBad=[],dupPay=0,aoeSeen=false,singleSeen=false,critSeen=false,statusSeen=false,defSeen=0,luckyRow=null;
  for(const cls of ['mage','archer','sword','tao']){const ids=await equipAll(p,cls);check(!!ids,cls+' 4등급 스킬 장착 (테스트 전체 보유)');
   const tiers=['sub','main','power','ult'];
   for(const [ti,tier] of tiers.entries())for(const kind of ['success','fail','timeout','giveup']){
@@ -126,6 +126,8 @@ try{
     // 시간 초과는 제한 시간이 있는 게임에서만 난다. 무작위 20번 안에 못 만나면 그 등급의 제한 시간 게임 목록으로 좁혀서 확인 (무작위에만 기대지 않음)
     if(kind==='timeout'&&tries===21)await p.evaluate(t=>{window.__r2mg2pool=BP2.MG2.ids().filter(id=>BP2.MG2.config(id,8,t).timeSec!=null)},tier);
     if(kind==='timeout'&&tries>20)await p.evaluate(()=>{const d=BP2.UI.data();if(d.hist&&d.hist.__mg2){d.hist.__mg2.last=null;BP2.STORE.save(localStorage,d)}});
+    // Phase 27.7: 판정 난수가 전투 ID 씨앗이 되어도 크리·상태 효과 경로를 우연에 맡기지 않는다 — 궁수 최고 등급 성공 1번은 테스트 난수(0.01)로 크리·얼음을 반드시 낸다
+    const forceLucky=cls==='archer'&&tier==='ult'&&kind==='success';if(forceLucky)await p.evaluate(()=>{window.__r2rng=()=>0.01});
     const mp0=await p.evaluate(()=>__r2battle.B.player.mp);
     await p.click(`button.r2-use[data-s="${sid}"]`);await p.waitForFunction(()=>window.__m2&&document.querySelector('.m2')&&['memorize','play'].includes(__m2.S.phase),null,{timeout:15000});
     const id=await p.evaluate(()=>__m2.S.id);seq.push(id);if(await p.$('.r2-mg'))usedOld=true;
@@ -136,6 +138,7 @@ try{
     const exp=await p.evaluate(([sid,out])=>BP2.MANA.spend(BP2.DATA.SKILL[sid],out,BP2.RULES.cfg(),new Set()),[sid,a.outcome]);
     if(a.mp.spent!==exp||a.mp.before!==mp0||a.mp.after!==mp0-exp)mpBad.push([cls,tier,kind,a.mp,exp,mp0]);
     if(a.hits.length>1)aoeSeen=true;if(a.hits.length===1)singleSeen=true;if(a.crit)critSeen=true;if(a.status&&a.status.length)statusSeen=true;
+    if(forceLucky){await p.evaluate(()=>{delete window.__r2rng});luckyRow={crit:!!a.crit,status:(a.status||[]).length,outcome:a.outcome}}
     got={id,mg:a.mg,outcome:a.outcome,hits:a.hits.length};break}
    RES[`${cls}:${tier}:${kind}`]=got;await p.evaluate(()=>{delete window.__r2mg2pool;BPX.go(BP2.UI.kingdom)});await p.waitForSelector('.r2-king')}}
  const keys=Object.keys(RES),miss=keys.filter(k=>!RES[k]);
@@ -146,6 +149,7 @@ try{
  check(!mpBad.length,'MP: 스킬 1번에 1번만, 결과별 규칙대로 (성공 100%·약한/불발 50%·보조 0) '+J(mpBad.slice(0,2)));
  check(singleSeen&&aoeSeen,`단일·다중 대상 공격 모두 확인 (단일 ${singleSeen}, 다중 ${aoeSeen})`);
  check(critSeen||statusSeen,`크리티컬·상태 효과 확인 (크리 ${critSeen}, 효과 ${statusSeen})`);
+ check(luckyRow&&luckyRow.outcome==='success'&&luckyRow.crit&&luckyRow.status>0,'크리티컬·얼음(상태 효과) 실제 발생: 궁수 최고 등급 성공 + 테스트 난수 '+J(luckyRow));
  check(defSeen>0,'몬스터 공격 → 방어 게이지 '+defSeen+'회');
  check(!usedOld&&await p.evaluate(()=>window.__r2run===undefined),'신규 전투에서 기존 8종 화면(.r2-mg) 한 번도 안 씀');
  const all15=await p.evaluate(()=>BP2.MG2.ids());const seen=new Set(seq);let rep=0;for(let i=1;i<seq.length;i++)if(seq[i]===seq[i-1])rep++;
@@ -264,7 +268,7 @@ try{
 
  /* ================= [PWA] 서비스워커 갱신·옛 캐시 정리·오프라인 ================= */
  {const sw=fs.readFileSync(path.join(ROOT,'sw.js'),'utf8'),html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
-  const ver=(sw.match(/VERSION='([^']+)'/)||[])[1]||'';check(/phase27-5-(integration|final-qa)|phase27-6-operation-policy/.test(ver),'서비스워커 버전 갱신 '+ver);
+  const ver=(sw.match(/VERSION='([^']+)'/)||[])[1]||'';check(/phase27-5-(integration|final-qa)|phase27-6-operation-policy|phase27-7-battle-recovery/.test(ver),'서비스워커 버전 갱신 '+ver);
   const srcs=[...html.matchAll(/(?:src|href)="((?:rpg2|rpg|learn|assets)\/[^"?#]+)"/g)].map(x=>x[1]);check(srcs.every(x=>sw.includes(`'${x}'`)),'index.html 이 쓰는 파일 모두 캐시 목록');
   const ctx=await b.newContext({serviceWorkers:'allow'});const w=await ctx.newPage();
   // 옛 버전 캐시가 남아 있는 기기: 옛 이름 캐시에 옛 ui.js

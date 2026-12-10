@@ -97,7 +97,9 @@ function rulesOf(id,cf,p){const m=implOf(id);if(!m||m.rules==null)return {};retu
    intro(안내: 시간 안 흐름) → memorize(기억 단계: 있을 때, 풀이 시간과 별도) → play(풀이) → done
    rules (게임이 쓰는 것만): memorizeMs, lives, attempts, rounds, goal, autoGoal(목표 점수 도달 시 성공), submit:'auto'|'button'
    결과: 'success' | 'fail' | 'timeout' | 'giveup' — onResult 는 정확히 한 번.
-   재도전(생명·기회 소모)·라운드 진행은 풀이 제한 시간을 되돌리지 않는다. 시간 추가는 addTime() 으로만. */
+   재도전(생명·기회 소모)·라운드 진행은 풀이 제한 시간을 되돌리지 않는다. 시간 추가는 addTime() 으로만.
+   Phase 27.7: snapshot() 으로 진행 상태(단계·생명·기회·점수·라운드·남은 시간 …)를 저장하고, o.restore 로 같은 상태에서 다시 만든다.
+   시각은 '남은 ms'로 저장한다 (강제 종료로 꺼져 있던 동안은 시간이 흐르지 않음 — 앱 전환 일시정지 정책과 같다) */
 function createSession(id,cf,o){o=o||{};const now=o.now||(()=>Date.now());const R=Object.assign({memorizeMs:0,memorizeEach:false,retryMemorize:false,lives:null,attempts:null,rounds:1,goal:null,autoGoal:true,submit:'auto'},o.rules||{});
  const limitMs=cf&&cf.timeSec!=null?cf.timeSec*1000:null;
  /* 테스트 전용 시간 배율 (o.timeScale, 화면 테스트에서만). 난이도 값(memMsConfig)은 그대로 두고, 실제 기다리는 시간(memMs)만 줄인다 */
@@ -161,6 +163,17 @@ function createSession(id,cf,o){o=o||{};const now=o.now||(()=>Date.now());const 
  function finish(res,why){if(S.result)return false;if(S.paused){const d=Math.max(0,now()-hold);S.pausedMs+=d;if(S.phase==='play')playPaused+=d;S.paused=false;hold=null}S.result=res;S.reason=why;S.phase='done';S.endAt=now();log('done',{res,why});emit();
   if(S.onResult){const f=S.onResult;S.onResult=null;try{f(res,S)}catch(e){if(typeof console!=='undefined')console.warn(e)}}return true}
  S.finish=finish;
+ /* Phase 27.7 복구 저장: 화면(DOM)이 아니라 세션 값. 끝난 판(done)은 결과가 이미 정해진 것이라 복구하지 않는다 (호출하는 쪽이 결과를 따로 저장) */
+ S.snapshot=()=>{const t=clock();return {v:1,id,phase:S.phase,result:S.result,reason:S.reason,lives:S.lives,attempts:S.attempts,round:S.round,rounds:S.rounds,score:S.score,goal:S.goal,
+  correct:S.correct,wrong:S.wrong,added:S.added,stage:S.stage,retry:S.retry,retries:S.retries,memMs:S.memMs,memMsConfig:S.memMsConfig,
+  memLeft:S.phase==='memorize'&&S.memEnd!=null?Math.max(0,S.memEnd-t):null,deadLeft:S.deadline!=null?Math.max(0,S.deadline-t):null,heldLeft:paused,limitStarted:!!S._limitStarted,
+  playMs:S.playStart==null?null:Math.max(0,t-S.playStart-playPaused),pausedMs:S.pausedMs,pauses:S.pauses}};
+ if(o.restore){const z=o.restore,t=now();if(!z||z.v!==1||z.id!==id||!['intro','memorize','play'].includes(z.phase))throw new Error('복구할 수 없는 미니게임 상태');
+  ['lives','attempts','round','rounds','score','goal','correct','wrong','added','stage','retry','retries','memMs','memMsConfig','pausedMs','pauses'].forEach(k=>{if(z[k]!==undefined)S[k]=z[k]});
+  S.phase=z.phase;S._limitStarted=!!z.limitStarted;paused=z.heldLeft!=null?z.heldLeft:null;
+  if(z.phase!=='intro')S.t0=t;
+  S.memEnd=z.phase==='memorize'?t+(z.memLeft||0):null;S.deadline=z.deadLeft!=null?t+z.deadLeft:null;
+  if(z.playMs!=null)S.playStart=t-z.playMs;log('restore',{phase:z.phase,memLeft:z.memLeft,deadLeft:z.deadLeft})}
  S.summary=()=>({id,result:S.result,reason:S.reason,score:S.score,goal:S.goal,correct:S.correct,wrong:S.wrong,lives:S.lives,attempts:S.attempts,round:S.round,retries:S.retries,added:S.added,
   pausedMs:S.pausedMs,pauses:S.pauses,playMs:S.playStart==null?0:Math.max(0,(S.endAt||now())-S.playStart-playPaused)});
  return S}
@@ -176,8 +189,10 @@ function createScope(env){env=env||(typeof window!=='undefined'?window:globalThi
  const S={get disposed(){return dead},get size(){return list.length},get paused(){return paused},
   on(el,ev,fn,opt){if(dead)return ()=>{};el.addEventListener(ev,fn,opt);const off=()=>el.removeEventListener(ev,fn,opt);list.push(off);return off},
   timeout(fn,ms){if(dead)return 0;const r={remain:Math.max(0,+ms||0),due:0,h:0};
-   r.arm=()=>{r.due=tnow()+r.remain;r.h=env.setTimeout(()=>{r.h=0;timers.delete(r);if(!dead)fn()},r.remain)};
-   timers.add(r);if(!paused)r.arm();list.push(()=>{if(r.h)env.clearTimeout(r.h);r.h=0;timers.delete(r)});return r},
+   r.arm=()=>{r.due=tnow()+r.remain;r.h=env.setTimeout(()=>{r.h=0;r.fired=true;timers.delete(r);if(!dead)fn()},r.remain)};
+   /* Phase 27.7: 남은 시간 조회 (복구 저장용). 끝났거나 정리된 예약은 null */
+   r.left=()=>r.fired||r.dead?null:r.h?Math.max(0,r.due-tnow()):r.remain;
+   timers.add(r);if(!paused)r.arm();list.push(()=>{if(r.h)env.clearTimeout(r.h);r.h=0;r.dead=true;timers.delete(r)});return r},
   interval(fn,ms){if(dead)return 0;const t=env.setInterval(()=>{if(!dead&&!paused)fn()},ms);list.push(()=>env.clearInterval(t));return t},
   raf(fn){if(dead||!env.requestAnimationFrame)return 0;let id=0;const loop=ts=>{if(dead)return;if(paused||fn(ts)!==false)id=env.requestAnimationFrame(loop)};id=env.requestAnimationFrame(loop);list.push(()=>env.cancelAnimationFrame(id));return ()=>env.cancelAnimationFrame(id)},
   add(fn){if(dead){fn();return}list.push(fn)},

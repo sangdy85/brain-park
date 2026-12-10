@@ -6,7 +6,12 @@
      제한 없는 게임은 카운트다운을 그리지 않고, 자동 제출 게임은 제출 버튼이 없다.
    - 규칙·시간·결과는 rpg2/mg2-core.js 세션이 정한다. 결과는 한 번만 돌려준다.
    BP2.MG2UI.play(host, {id, cfg, rules, problem, skill, status, view, fast, autoStart}) → Promise<{result, battle, summary}>
-     view(ctx): 게임별 화면. ctx = {area, S, scope, cfg, problem, hud, setSubmit(enabled), onSubmit(fn), fast} */
+     view(ctx): 게임별 화면. ctx = {area, S, scope, cfg, problem, hud, setSubmit(enabled), onSubmit(fn), fast}
+   Phase 27.7 전투 복구:
+     o.onCheckpoint(snap): 진행 상태 저장 (시작·단계·입력 직후·주기(o.checkpointMs, 기본 500ms)·숨김·pagehide). snap = {v, id, age, tier, sig, session, view, timers, why, at}
+     o.onResult(res, summary): 결과가 정해지는 순간 바로 (연출 전에) 한 번 — 호출한 쪽이 결과를 먼저 저장한다
+     o.restore: 저장한 snap. 안내 화면 없이 같은 문제·진행·남은 시간으로 다시 열고, '이어서 하기'를 누르기 전까지 멈춰 있다 (시간·물리·입력 정지)
+     게임 화면은 ctx.track(fn) 으로 자기 진행 상태를, ctx.restore 로 저장된 상태를 받는다. 예약 동작은 ctx.after(kind, ms, fn) — 남은 시간째 저장·복구 */
 (function(root){
 'use strict';
 const BP2=root.BP2,M=BP2.MG2;
@@ -40,11 +45,12 @@ function play(host,o){return new Promise(resolve=>{
   <div class="m2-area"></div>
   ${R.submit==='button'?'<div class="m2-foot"><button class="go m2-submit" data-a="submit" disabled>제출</button></div>':''}
   <div class="m2-help" hidden><b class="jua">도움말</b><p>${esc(help)}</p><button class="go alt" data-a="help">닫기</button></div>
-  <div class="m2-pause" hidden role="status"><b class="jua">잠깐 멈췄어요</b><p>다시 돌아오면 같은 문제를 남은 시간 그대로 이어서 해요.</p></div></div>`;
+  <div class="m2-pause" hidden role="status"><b class="jua">잠깐 멈췄어요</b><p>다시 돌아오면 같은 문제를 남은 시간 그대로 이어서 해요.</p><button class="go m2-resume" data-a="resume" hidden>▶ 이어서 하기</button></div></div>`;
  host.appendChild(wrap);scope.add(()=>wrap.remove());
  const $=s=>wrap.querySelector(s),area=$('.m2-area'),hudEl=$('.m2-hud');
  let submitFn=null;
- const S=M.createSession(o.id,cf,{now:o.now,rules:R,onResult:res=>end(res),timeScale:o.timeScale,onPhase:ph=>{if(ph==='done')return;hud();helpSync();if(ctx.onPhase)try{ctx.onPhase(ph,S.stage)}catch(e){if(typeof console!=='undefined')console.warn(e)}}});
+ const RS=o.restore&&o.restore.session&&o.restore.session.phase!=='intro'?o.restore:null;   // Phase 27.7: 기억·풀이 단계 복구 (안내 단계면 처음 안내부터 — 같은 문제)
+ const S=M.createSession(o.id,cf,{now:o.now,rules:R,onResult:res=>end(res),timeScale:o.timeScale,restore:RS?RS.session:null,onPhase:ph=>{if(ph==='done')return;hud();helpSync();if(ctx.onPhase)try{ctx.onPhase(ph,S.stage)}catch(e){if(typeof console!=='undefined')console.warn(e)}if(begun)cp('phase')}});
  if(root.__R2TEST)root.__m2={S,scope,game,wrap,problem:o.problem||null,ui:{refresh:()=>hud()}};
  /* HUD: 게임이 쓰는 것만 */
  function hud(){const parts=[];
@@ -57,30 +63,57 @@ function play(host,o){return new Promise(resolve=>{
   hudEl.innerHTML=parts.join('');hudEl.hidden=!parts.length}
  const ctx={area,S,scope:game,cfg:cf,problem:o.problem||null,hud,fast:!!o.fast,sfx:k=>{try{o.sfx&&o.sfx(k)}catch(e){}},rules:R,
   setSubmit:on=>{const b=$('.m2-submit');if(b)b.disabled=!on},onSubmit:fn=>{submitFn=fn},
-  pauseHooks:[]};   // Phase 27.6: 게임 화면이 일시정지·재개를 따로 받을 때 (물리 실행기 등) fn(paused)
+  pauseHooks:[],   // Phase 27.6: 게임 화면이 일시정지·재개를 따로 받을 때 (물리 실행기 등) fn(paused)
+  restore:RS?RS.view||null:null,track:fn=>{tracker=fn},checkpoint:why=>cp(why||'view'),   // 입력이 아닌 중요한 변화(점등 등)도 바로 저장
+  /* 예약 동작: 종류(kind)별 하나. 저장할 때 남은 시간을 함께 남기고, 복구하면 restoreLeft(kind) 로 남은 시간을 받아 다시 건다 */
+  after:(kind,ms,fn,sc)=>{const r=(sc||game).timeout(()=>{if(pend.get(kind)===r)pend.delete(kind);fn()},ms);if(r)pend.set(kind,r);return r},
+  restoreLeft:kind=>{const t=RS&&RS.timers&&RS.timers.find(x=>x.kind===kind);return t?t.left:null}};
+ let tracker=null,begun=false,gated=false;const pend=new Map();
+ /* Phase 27.7 저장 스냅숏: 세션 값 + 게임 화면 진행 + 예약 동작 남은 시간. 문제 자체는 호출한 쪽이 처음 한 번 저장한다 (sig 로 같은 문제인지 확인) */
+ function snapshot(why){let view=null;try{view=tracker?tracker():null}catch(e){view=null}
+  const timers=[];pend.forEach((r,kind)=>{const l=r&&r.left?r.left():null;if(l!=null)timers.push({kind,left:Math.round(l)})});
+  return {v:1,id:o.id,age:cf.age,tier:cf.tier,sig:o.problem&&o.problem.sig!=null?o.problem.sig:null,session:S.snapshot(),view,timers,why,at:Date.now()}}
+ let cpCount=0,cpMs=0,cpMax=0;
+ function cp(why){if(!o.onCheckpoint||resolved||!begun)return;const t0=root.performance?performance.now():Date.now();try{o.onCheckpoint(snapshot(why))}catch(e){if(typeof console!=='undefined')console.warn(e)}
+  const d=(root.performance?performance.now():Date.now())-t0;cpCount++;cpMs+=d;cpMax=Math.max(cpMax,d);if(root.__R2TEST&&root.__m2){root.__m2.cp={count:cpCount,ms:+cpMs.toFixed(3),max:+cpMax.toFixed(3),why};if(typeof root.__m2cpHook==='function')try{root.__m2cpHook(root.__m2.cp)}catch(e){}}}   // 테스트: 체크포인트 저장 직후 (강제 종료 시점 맞추기)
  /* Phase 27.6 도움말 (사용자 확정 B안): 시작 전·풀이 중 열람 가능, 기억 단계에서는 버튼을 끄고 열려 있던 도움말도 닫는다.
     풀이 중 도움말을 열어도 시간은 계속 흐른다 (도움말은 시간·문제·생명·점수를 건드리지 않음) */
  function setHelp(open){const h=$('.m2-help');h.hidden=!open;$('.m2-hbtn[data-a="help"]').setAttribute('aria-expanded',String(open))}
  function helpSync(){const b=$('.m2-hbtn[data-a="help"]');if(!b)return;const lock=S.phase==='memorize';b.disabled=lock;b.setAttribute('aria-disabled',String(lock));b.title=lock?'외우는 동안에는 도움말을 볼 수 없어요':'';if(lock&&!$('.m2-help').hidden)setHelp(false)}
  /* Phase 27.6 앱 전환 일시정지 (사용자 확정 B안): 화면이 숨겨지면(visibilitychange) 기억·풀이를 멈추고 문제를 가린다.
     다시 보이는 순간 가림을 걷고 같은 순간에 시간을 다시 흐르게 한다. 입력창 포커스 이동(blur)은 앱 전환으로 보지 않는다 */
- function pauseAll(){if(resolved||!S.pause('hidden'))return false;game.pause();wrap.classList.add('paused');$('.m2-pause').hidden=false;ctx.pauseHooks.forEach(f=>{try{f(true)}catch(e){}});hud();return true}
- function resumeAll(){if(resolved||!S.paused)return false;$('.m2-pause').hidden=true;wrap.classList.remove('paused');game.resume();S.resume('hidden');ctx.pauseHooks.forEach(f=>{try{f(false)}catch(e){}});hud();return true}
+ function pauseAll(why){if(resolved||!S.pause(why||'hidden'))return false;game.pause();wrap.classList.add('paused');$('.m2-pause').hidden=false;ctx.pauseHooks.forEach(f=>{try{f(true)}catch(e){}});hud();cp(why||'hidden');return true}
+ function resumeAll(){if(resolved||!S.paused||gated)return false;$('.m2-resume').hidden=true;$('.m2-pause').hidden=true;wrap.classList.remove('paused');game.resume();S.resume('hidden');ctx.pauseHooks.forEach(f=>{try{f(false)}catch(e){}});hud();return true}
  scope.on(document,'visibilitychange',()=>{if(document.hidden)pauseAll();else resumeAll()});
+ // Phase 27.7: 페이지를 떠나는 순간(pagehide)에도 한 번 저장 (운영체제가 강제 종료 직전 저장을 보장하지는 않는다)
+ scope.on(root,'pagehide',()=>{if(!S.paused)pauseAll('pagehide');else cp('pagehide')});
+ // 입력 직후 저장: 게임 화면의 처리(같은 이벤트)가 끝난 뒤 한 번
+ let cpQ=0;const cpSoon=()=>{if(cpQ||resolved)return;cpQ=setTimeout(()=>{cpQ=0;if(!S.paused)cp('input')},0)};scope.add(()=>{if(cpQ)clearTimeout(cpQ)});
+ ['pointerup','click','keydown'].forEach(ev=>scope.on(wrap,ev,cpSoon));scope.on(document,'keydown',cpSoon);
  // 멈춘 동안 게임 입력 차단 (키·포인터·터치를 맨 앞 단계에서 막는다 — 게임 화면이 상태를 바꾸지 못하게)
- const block=e=>{if(S.paused&&!resolved){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()}};
+ const block=e=>{if(S.paused&&!resolved){if(e.target&&e.target.closest&&e.target.closest('[data-a="resume"]')&&gated)return;e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()}};
  ['keydown','keyup','pointerdown','pointermove','pointerup','mousedown','click','touchstart','touchmove','wheel'].forEach(ev=>scope.on(root,ev,block,{capture:true,passive:false}));
- if(root.__R2TEST)root.__m2.pause={pauseAll,resumeAll};
+ if(root.__R2TEST){root.__m2.pause={pauseAll,resumeAll};root.__m2.snapshot=()=>snapshot('test');root.__m2.gate={get on(){return gated},go:()=>goOn()}}
+ /* 복구 문: 저장된 진행으로 화면을 다 그린 뒤에도 '이어서 하기'를 누르기 전에는 시간·물리·입력이 멈춰 있다 */
+ function goOn(){if(!gated||resolved)return false;gated=false;if(document.hidden)return false;return resumeAll()}
  /* 안내: 시작 전에는 풀이 시간이 흐르지 않는다 */
  function intro(){const lim=cf.timeSec==null?'풀이 시간 제한 없음':`풀이 시간 ${cf.timeSec}초${cf.bonusSec?` · 맞히면 +${cf.bonusSec}초`:''}`;
   const mem=R.memIntro||(typeof R.memorizeMs==='number'&&R.memorizeMs?`외우기 ${R.memorizeMs/1000}초`:'');
   area.innerHTML=`<div class="m2-intro"><p class="m2-lead">${esc(how)}</p><p class="m2-lim">${mem?esc(mem)+' · ':''}${esc(lim)}</p><button class="go m2-start" data-a="start">시작!</button></div>`;hud()}
- function begin(){if(!S.start())return;hud();area.innerHTML='';try{(o.view||(o.impl&&o.impl.view)||noView)(ctx)}catch(e){if(typeof console!=='undefined')console.warn(e);S.fail('view')}
-  game.interval(()=>{S.tick();if(S.phase!=='done')hud()},100);helpSync();if(document.hidden)pauseAll()}
+ function begin(){if(!RS&&!S.start())return;hud();area.innerHTML='';
+  if(RS){// 복구: 그리기 전에 멈춘다 → 화면이 준비되기 전 시간·물리가 흐르지 않는다
+   S.pause('restore');gated=true;game.pause();wrap.classList.add('paused','restored');$('.m2-pause').hidden=false;$('.m2-pause b').textContent='진행 중이던 미니게임이에요';
+   $('.m2-pause p').textContent='같은 문제를 진행·남은 시간·생명·기회 그대로 이어서 해요.';$('.m2-resume').hidden=false}
+  try{(o.view||(o.impl&&o.impl.view)||noView)(ctx)}catch(e){if(typeof console!=='undefined')console.warn(e);S.fail('view')}
+  if(RS)ctx.pauseHooks.forEach(f=>{try{f(true)}catch(e){}});
+  game.interval(()=>{S.tick();if(S.phase!=='done')hud()},100);
+  game.interval(()=>{if(!S.paused)cp('tick')},o.checkpointMs||500);
+  begun=true;helpSync();hud();cp(RS?'restored':'start');if(RS){try{$('.m2-resume').focus({preventScroll:true})}catch(e){}}else if(document.hidden)pauseAll()}
  function noView(c){c.area.innerHTML='<p class="m2-lead">이 게임 화면은 아직 준비 중이에요.</p>'}
  let quitArm=0;
  scope.on(wrap,'click',e=>{const b=e.target.closest('[data-a]');if(!b||resolved)return;const a=b.dataset.a;
   if(a==='start')begin();
+  else if(a==='resume')goOn();
   else if(a==='help'){const open=$('.m2-help').hidden;if(open&&(S.phase==='memorize'||S.paused))return;setHelp(open)}
   else if(a==='quit'){// 실수 방지: 두 번 눌러야 포기
    if(quitArm&&Date.now()-quitArm<3000){S.giveUp();return}quitArm=Date.now();b.textContent='한 번 더 누르면 포기';scope.timeout(()=>{if(!resolved){quitArm=0;b.textContent='🏳️ 포기'}},3000)}
@@ -91,7 +124,10 @@ function play(host,o){return new Promise(resolve=>{
  function end(res){if(resolved)return;resolved=true;game.dispose();/* 결과가 정해지는 순간 게임 입력·타이머·애니메이션 정지 */const t={success:['성공!','#16a463'],fail:['아쉬워요','#e5484d'],timeout:['시간이 다 됐어요','#e5484d'],giveup:['도전을 포기했어요','#7a6f8f']}[res];
   const d=document.createElement('div');d.className='m2-res';d.style.setProperty('--c',t[1]);d.innerHTML=`<b class="jua">${t[0]}</b>`;$('.m2-box').appendChild(d);
   // 게임 화면의 입력·타이머를 먼저 멈추고, 결과를 보여 준 뒤 닫는다
-  const sum=S.summary();if(ctx.onEnd)try{ctx.onEnd(res)}catch(e){}
+  const sum=S.summary();
+  // Phase 27.7: 결과는 연출을 기다리지 않고 바로 알린다 (호출한 쪽이 즉시 저장 → 연출 중 강제 종료돼도 결과를 다시 계산하지 않음)
+  if(o.onResult)try{o.onResult(res,sum)}catch(e){if(typeof console!=='undefined')console.warn(e)}
+  if(ctx.onEnd)try{ctx.onEnd(res)}catch(e){}
   wrap.classList.add('ended');
   setTimeout(()=>{if(left)return;scope.dispose();settle({result:res,battle:M.toBattle(res),summary:sum})},o.fast?60:1000)}
  // Phase 27.5-6: 미니게임 도중 화면을 떠나면(휴식 안내 등 go) 게임·화면 자원을 모두 정리하고 결과를 돌려주지 않는다.
@@ -100,8 +136,8 @@ function play(host,o){return new Promise(resolve=>{
  // 정상 종료(end)와 취소 중 먼저 일어난 하나만 결과를 돌려준다 (settled)
  if(root.BP&&root.BP.onLeave)root.BP.onLeave(()=>{if(left)return;left=true;resolved=true;try{game.dispose()}catch(e){}try{scope.dispose()}catch(e){}if(root.__R2TEST&&root.__m2&&root.__m2.S===S)root.__m2.left=true;
   settle({result:'cancel',battle:null,summary:null,cancelled:true})});
- intro();
- if(o.autoStart)begin();else{const b=$('.m2-start');try{b&&b.focus({preventScroll:true})}catch(e){}}
+ if(RS)begin();else{intro();
+ if(o.autoStart)begin();else{const b=$('.m2-start');try{b&&b.focus({preventScroll:true})}catch(e){}}}
 })}
 BP2.MG2UI={play,statusHtml};
 })(window);

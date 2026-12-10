@@ -4,7 +4,9 @@
      한 프레임 최대 0.05초 반영, 화면이 숨겨지면 멈추고 돌아오면 다시 잰다 (백그라운드 복귀 시 순간 이동·건너뛴 충돌·중복 결과 없음).
    - 게임 좌표는 SVG viewBox 고정 좌표. 기기 픽셀·화면 크기가 바뀌어도 상태는 그대로이고 그림만 늘어나고 줄어든다.
    - 결과가 정해지면 게임 묶음(ctx.scope)이 루프·입력·타이머를 모두 정리한다.
-   - 테스트(#bptest)에서만: window.__r2physManual = true 이면 rAF 대신 테스트가 프레임을 직접 넣는다 (ctx.test.run(ms, fps), gap(ms)). */
+   - 테스트(#bptest)에서만: window.__r2physManual = true 이면 rAF 대신 테스트가 프레임을 직접 넣는다 (ctx.test.run(ms, fps), gap(ms)).
+   - Phase 27.7 복구: 물리 상태(공 위치·속도·점수, 블록 탑·움직이는 블록 시각, 날아가는 포탄 시각)를 ctx.track 으로 저장하고,
+     ctx.restore 로 같은 게임 시각부터 이어 간다 (이미 쏜 발사를 다시 차감하지 않음, 다음 블록 너비·공 속도 초기화 없음). */
 (function(root){
 'use strict';
 const BP2=root.BP2,M=BP2.MG2,PH=BP2.MG2PH;
@@ -70,6 +72,14 @@ function viewAngle(ctx){const p=ctx.problem,q=p.q,S=ctx.S,AN=PH.AN,grid=PH.angle
   draw()}
  const stepper=PH.createStepper({update:dt=>{if(!flight||ended)return;flight.t+=dt;if(flight.t>=flight.shot.t-1e-9)land()}});
  function render(){if(flight){const p=PH.posAt(flight.m,Math.min(flight.t,flight.shot.t));ball.setAttribute('cx',p.x.toFixed(1));ball.setAttribute('cy',p.y.toFixed(1))}}
+ /* 복구: 지난 발사를 같은 물리로 다시 계산해 궤적·맞힌 목표물을 되살린다 (기회는 세션 값 그대로). 날던 포탄은 같은 비행 시각부터 */
+ const rs=ctx.restore;
+ if(rs&&Array.isArray(rs.shots)){const g0=grid;if(g0.includes(rs.deg))deg=rs.deg;const acc=[];const fly=rs.flight&&rs.flight.n===rs.shots.length-1?rs.flight:null;
+  rs.shots.forEach((sh,n)=>{const s2=PH.simulate(q,sh.deg,acc);shots.push({deg:sh.deg,hit:s2.hit,t:+s2.t.toFixed(3)});
+   if(fly&&n===rs.shots.length-1){flight={shot:s2,m:PH.muzzle(sh.deg),t:Math.max(0,Math.min(s2.t,+fly.t||0)),n};ball.setAttribute('visibility','visible');return}
+   gTrail.querySelectorAll('polyline').forEach(x=>x.classList.add('old'));el('polyline',{class:'ph-trail',points:ptsAttr(s2.pts)},gTrail);if(s2.hit.type==='target')acc.push(s2.hit.i)});
+  done=acc;if(Number.isFinite(rs.simT))stepper.setTime(rs.simT);render()}
+ ctx.track(()=>({deg,done:done.slice(),shots:shots.map(x=>({deg:x.deg})),flight:flight?{n:flight.n,t:+flight.t.toFixed(4)}:null,simT:+stepper.simT.toFixed(4)}));
  const loop=bindLoop(ctx,stepper,render);
  /* 마우스·터치 조준: 누른 채 움직이면 대포가 따라온다 (실제 조절 단위로 맞춤). 끌기만으로는 발사하지 않음 */
  let aiming=false;
@@ -86,7 +96,7 @@ function viewAngle(ctx){const p=ctx.problem,q=p.q,S=ctx.S,AN=PH.AN,grid=PH.angle
   if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();stepAngle(-1)}else if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();stepAngle(1)}
   else if((e.key===' '||e.key==='Enter')&&!(e.target&&e.target.closest&&e.target.closest('button'))){e.preventDefault();fire()}});
  ctx.onEnd=res=>{ended=true;flight=null;ball.setAttribute('visibility','hidden');draw();fireBtn.disabled=true;testLog(ctx,'end',{res})};
- draw();msg.textContent=q.assist==='full'?'점선이 날아갈 길이에요.':q.assist==='part'?'점선이 처음 날아갈 방향이에요.':q.assist==='dir'?'화살표가 발사 방향이에요.':'각도를 정하고 발사해요.';
+ draw();if(rs)msg.textContent='';else msg.textContent=q.assist==='full'?'점선이 날아갈 길이에요.':q.assist==='part'?'점선이 처음 날아갈 방향이에요.':q.assist==='dir'?'화살표가 발사 방향이에요.':'각도를 정하고 발사해요.';
  const solver=()=>PH.solveAngle(q);
  ctx.test={get deg(){return deg},get aiming(){return aiming},get flying(){return !!flight},get done(){return done.slice()},get shots(){return shots.slice()},get grid(){return grid.slice()},
   get frames(){return stepper.frames},get simT(){return stepper.simT},get manual(){return loop.manual},
@@ -108,7 +118,10 @@ function viewStack(ctx){const p=ctx.problem,q=p.q,S=ctx.S,ST=PH.ST,VW=ST.W,VH=70
  const gTower=el('g',{},C),gFall=el('g',{},C),mov=el('rect',{class:'st-mov',height:ST.BH,rx:4},C);
  const yOf=i=>GY+i*ST.BH;   // i 층 블록 아래 (바닥 블록 i = 0)
  function addFloor(i){const b=T.tower[i];const r=el('rect',{class:'st-blk','data-i':i,x:b.x,y:yOf(i),width:b.w,height:ST.BH,rx:4,fill:hue(i)},gTower);return r}
- addFloor(0);
+ /* 복구: 쌓은 탑·지금 블록 번호·나온 시각·콤보 그대로 (다음 블록 너비 = 맨 위 블록 너비) */
+ const rs=ctx.restore;
+ if(rs&&Array.isArray(rs.tower)&&rs.tower.length>=1){T.tower=rs.tower.map(b=>({x:+b.x,w:+b.w}));T.k=rs.k|0;T.spawnAt=+rs.spawnAt||0;T.over=rs.over||null;T.combo=rs.combo|0;T.maxCombo=rs.maxCombo|0;T.perfects=rs.perfects|0;if(Array.isArray(rs.log))T.log=rs.log.slice(-40)}
+ T.tower.forEach((_,i)=>addFloor(i));
  function draw(){const n=T.tower.length-1;prog.style.width=Math.min(100,n/q.floors*100)+'%';btn.disabled=ended||!!T.over||S.phase!=='play';
   combo.textContent=T.combo>1?`완벽 ${T.combo}연속!`:'';msg.textContent=ended?'':`${n} / ${q.floors}층 · 블록 너비 ${Math.round(T.top().w/VW*100)}%`}
  /* 떨어뜨리기: 입력 시점의 게임 시각(실행기 now)의 블록 위치로 판정. 실제 입력이면 먼저 실행기를 입력 시각까지 진행한다 (그려진 위치가 아님) */
@@ -123,6 +136,8 @@ function viewStack(ctx){const p=ctx.problem,q=p.q,S=ctx.S,ST=PH.ST,VW=ST.W,VH=70
   const blk=addFloor(k);blk.classList.add('land');if(r.type==='perfect'){blk.classList.add('perfect');ctx.sfx('ok');flash=t}else ctx.sfx('tap');
   S.answerCorrect();ctx.hud();draw();return r}
  const stepper=PH.createStepper({update:()=>{}});
+ if(rs&&Number.isFinite(rs.now))stepper.setTime(rs.now);cam=rs&&Number.isFinite(rs.cam)?rs.cam:cam;
+ ctx.track(()=>({tower:T.tower.map(b=>({x:+b.x.toFixed(4),w:+b.w.toFixed(4)})),k:T.k,spawnAt:T.spawnAt,over:T.over,combo:T.combo,maxCombo:T.maxCombo,perfects:T.perfects,log:T.log.slice(-40),now:+stepper.now.toFixed(5),cam:+cam.toFixed(1)}));
  function render(){const t=stepper.now;const n=T.tower.length;
   if(!T.over&&!ended){const b=T.blockAt(t);mov.setAttribute('x',b.x.toFixed(2));mov.setAttribute('y',yOf(n));mov.setAttribute('width',b.w.toFixed(2));mov.setAttribute('fill',hue(n));mov.classList.toggle('wait',!T.ready(t))}
   // 잘린 조각: 떨어지며 사라짐 (그림만)
@@ -134,7 +149,7 @@ function viewStack(ctx){const p=ctx.problem,q=p.q,S=ctx.S,ST=PH.ST,VW=ST.W,VH=70
  ctx.scope.on(ctx.area,'click',e=>{const b=e.target.closest('[data-drop]');if(b)drop(e.timeStamp)});
  ctx.scope.on(document,'keydown',e=>{if(e.key!==' '&&e.key!=='Enter')return;if(e.target&&e.target.closest&&e.target.closest('button'))return;e.preventDefault();if(e.repeat)return;drop(e.timeStamp)});
  ctx.onEnd=res=>{ended=true;mov.setAttribute('visibility','hidden');draw();testLog(ctx,'end',{res})};
- draw();msg.textContent=`블록을 ${q.floors}층 쌓아요. 누르거나 Space!`;
+ draw();if(!rs)msg.textContent=`블록을 ${q.floors}층 쌓아요. 누르거나 Space!`;
  ctx.test={get tower(){return T.tower.map(b=>({x:b.x,w:b.w}))},get combo(){return T.combo},get maxCombo(){return T.maxCombo},get cam(){return cam},get frames(){return stepper.frames},get manual(){return loop.manual},get now(){return stepper.now},
   blockAt:t=>T.blockAt(t==null?stepper.now:t),timeAt:(x,after)=>T.timeAt(x,after==null?stepper.now:after),ready:()=>T.ready(stepper.now),drop:()=>drop(null),run:loop.run,gap:loop.gap,to:loop.to,log:()=>T.log.slice(),
   state:()=>({now:+stepper.now.toFixed(4),floors:T.tower.length-1,top:T.top(),cur:T.over?null:T.blockAt(stepper.now),combo:T.combo,over:T.over,cam:+cam.toFixed(1),paused:stepper.paused})}}
@@ -142,6 +157,11 @@ function viewStack(ctx){const p=ctx.problem,q=p.q,S=ctx.S,ST=PH.ST,VW=ST.W,VH=70
 /* =================== 핑퐁 =================== */
 function viewPong(ctx){const p=ctx.problem,q=p.q,S=ctx.S,PG=PH.PG;
  const G=PH.pongState(q);let ended=false,seen={me:0,ai:0},bot=null,lastHit=0,trail=[],lastEv=0;
+ /* 복구: 공 위치·속도(가속 포함)·점수·랠리·서브 순서·AI 상태 그대로. 점수는 이미 세션에 반영됐으므로 seen 도 같은 값 (다시 득점 처리 안 함) */
+ const PK=['t','me','ai','rally','hits','phase','readyUntil','serveN','serveTo','target','errN','aiAim','over','maxSpeedSeen'];
+ const rs=ctx.restore;
+ if(rs&&rs.G){const z=rs.G;PK.forEach(k=>{if(z[k]!==undefined)G[k]=z[k]});['ball','pad','aiPad'].forEach(k=>{if(z[k])Object.assign(G[k],z[k])});G.hist=Array.isArray(z.hist)?z.hist.map(h=>Object.assign({},h)):[];G.hold=0;seen={me:G.me,ai:G.ai}}
+ ctx.track(()=>{const z={};PK.forEach(k=>z[k]=G[k]);z.ball=Object.assign({},G.ball);z.pad=Object.assign({},G.pad);z.aiPad=Object.assign({},G.aiPad);z.hist=G.hist.map(h=>Object.assign({},h));z.simT=+stepper.simT.toFixed(4);return {G:z}});
  ctx.area.innerHTML=`<div class="pz ph ph-pong"><div class="pg-score jua" aria-live="polite"></div><div class="ph-stage pg-stage"><svg class="ph-svg" viewBox="0 0 ${PG.W} ${PG.H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="핑퐁 경기장">
   <rect width="${PG.W}" height="${PG.H}" fill="#1e6b5a"/><rect x="6" y="6" width="${PG.W-12}" height="${PG.H-12}" fill="none" stroke="#e8fff6" stroke-width="4" opacity=".6"/>
   <line x1="0" y1="${PG.H/2}" x2="${PG.W}" y2="${PG.H/2}" stroke="#e8fff6" stroke-width="4" stroke-dasharray="18 14" opacity=".5"/>
@@ -163,6 +183,7 @@ function viewPong(ctx){const p=ctx.problem,q=p.q,S=ctx.S,PG=PH.PG;
   if(G.ai>seen.ai){seen.ai=G.ai;big.textContent='실점…';ctx.sfx('bad');testLog(ctx,'point',{who:'ai',me:G.me,ai:G.ai,gt:G.t});if(G.ai>=q.goal)S.fail('ai')}
   if(G.events.length>200){G.events.splice(0,G.events.length-100);lastEv=G.events.length}}   // 처리한 기록은 정리 (모두 처리한 뒤라 위치를 끝으로)
  const stepper=PH.createStepper({update:dt=>{if(ended||S.phase!=='play')return;if(bot)bot();G.step(dt);onEvents()}});
+ if(rs&&rs.G&&Number.isFinite(rs.G.simT))stepper.setTime(rs.G.simT);
  function render(){const B=G.ball;me.setAttribute('x',(G.pad.x-q.padW/2).toFixed(1));me.setAttribute('y',PG.PY-PG.PH/2);ai.setAttribute('x',(G.aiPad.x-q.aiW/2).toFixed(1));ai.setAttribute('y',PG.AY-PG.PH/2);
   trail.unshift([B.x,B.y]);trail.length=Math.min(trail.length,9);trs.forEach((c,i)=>{const t=trail[i+1]||trail[trail.length-1];c.setAttribute('cx',t[0].toFixed(1));c.setAttribute('cy',t[1].toFixed(1))});
   ball.setAttribute('cx',B.x.toFixed(1));ball.setAttribute('cy',B.y.toFixed(1));const sp=B.v/q.v0;ball.classList.toggle('fast',sp>=1.5);ball.setAttribute('visibility',G.phase==='play'?'visible':'hidden');gTr.setAttribute('visibility',G.phase==='play'?'visible':'hidden');

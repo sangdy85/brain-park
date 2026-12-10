@@ -30,7 +30,9 @@ function createStepper(o){o=o||{};const step=o.step||PHYS.STEP,maxFrame=o.maxFra
    const raw=(ts-last)/1000;if(raw<0)return 0;last=ts;const dt=Math.min(raw,maxFrame);acc+=dt;let n=0;   // 시계가 거꾸로 가면 그 프레임은 무시
    while(acc>=step-1e-9&&!stopped){acc-=step;try{o.update&&o.update(step,simT)}finally{simT+=step;n++}}
    if(acc<0)acc=0;frames.push({ts,raw:+raw.toFixed(4),dt:+dt.toFixed(4),n,clamped:raw>maxFrame});if(frames.length>PHYS.LOG)frames.shift();return n},
-  pause(){paused=true},resume(){paused=false;last=null},stop(){stopped=true}};
+  pause(){paused=true},resume(){paused=false;last=null},stop(){stopped=true},
+  /* Phase 27.7 복구: 저장한 게임 시각에서 다시 시작 (다음 프레임부터 그 시각 기준으로 잰다) */
+  setTime(t){if(!(t>=0))return false;simT=t;acc=0;last=null;return true}};
  return S}
 /* 연속 충돌: 선분 A→B 가 원(중심 c, 반지름 r)에 처음 닿는 비율 t(0~1), 없으면 null. 시작점이 이미 안이면 0 */
 function segCircle(ax,ay,bx,by,cx,cy,r){const dx=bx-ax,dy=by-ay,fx=ax-cx,fy=ay-cy;const c=fx*fx+fy*fy-r*r;if(c<=0)return 0;
