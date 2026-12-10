@@ -30,6 +30,19 @@
 
 Lv1 값은 기존 직업 기본 HP(`data.js`)·확정 MP(`rules.js classMp`)와 같다. 그래서 Lv1 캐릭터의 능력치는 바뀌지 않는다.
 
+### rules.js 미정 12~15번 확정 (2026-12-10)
+
+`rpg2/rules.js` 의 미정 목록 19개 가운데 12~15번은 이제 확정 항목이다. 번호는 기존 보고서와 맞추려고 그대로 둔다. `LIVE_VALUES`·`TEST_VALUES` 에는 값 대신 `GROWTH_REF` (출처 `growth.js` 와 함수 이름)만 넣고, 숫자와 계산식은 `growth.js` 에만 있다 (rules.js 에 같은 식을 다시 쓰지 않음).
+
+| 번호 | 항목 | 확정 정책 | growth.js 기준 |
+|---|---|---|---|
+| 12 | 최대 레벨 | 50 | `MAX_LEVEL` |
+| 13 | 레벨업 필요 경험치 | EXP(L) = 50 + 10(L−1) + (L−1)² | `expToNext` |
+| 14 | 직업별 기본 HP·MP 성장 | g(L) = ((L−1)/49)^0.8, 능력치 = round(초기값 + (Lv50 − 초기값) × g(L)) | `baseHp`·`baseMp` |
+| 15 | 레벨업 회복 | 최대 HP·MP 100% 회복 | `syncLevel` |
+
+남은 미정 번호: 6·8·9·10·11·17·18·19 (8개). 검사: `tests/rpg2-growth.test.js` (출처 확인, rules.js 코드에 성장 식 없음, 4직업 Lv1~50 식 대조), `rpg2-phase26`·`rpg2-logic` (미정 null 12개 → 8개, 변경 근거 주석).
+
 ## 2. API (`BP2.GROWTH`)
 
 | 함수 | 설명 |

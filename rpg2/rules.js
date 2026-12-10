@@ -1,6 +1,7 @@
 /* 두뇌 RPG (Phase 26) · 전투 규칙 설정
    - CONFIRMED : 사용자가 확정한 규칙 (Phase 26 지시서 4~20). 운영(실제 플레이)에 그대로 쓴다.
    - UNDECIDED : 지시서 23의 원래 19개 미정 항목. LIVE_VALUES에서 활성화한 값 외에는 null 이다.
+                 확정된 번호: 7·16 (28.7-2), 12~15 (2026-12-10, 성장 규칙은 growth.js 단일 기준). 번호는 기존 보고서와 맞추려고 그대로 둔다.
                  null 인 값이 필요한 기능은 아래 FALLBACK 동작만 하고, 결과에 미정 번호(pending)를 남긴다.
    - TEST_VALUES : 테스트 전용 값 (지시서 8.3의 제안값 + 테스트용 게이지 값). 운영 기본값이 아니다.
                  테스트 코드나 #rpg2test 주소로 들어온 테스트 화면에서만 켠다.
@@ -47,6 +48,12 @@ const PENDING=[
  [16,'스킬 드롭 확률·중복 획득 처리','skillDrop'],[17,'장비별 명칭·능력치','equipDefs'],[18,'왕국 건설 비용·자원 종류','kingdomCost'],
  [19,'전투 패배 시 보상·사망 처리','defeat']];
 const UNDECIDED=Object.freeze(Object.fromEntries(PENDING.map(([,,k])=>[k,null])));
+/* 12~15번 확정 항목이 가리키는 growth.js 기준 (값이 아니라 출처. 숫자·식은 growth.js 에서만 읽는다) */
+const GROWTH_REF=Object.freeze({
+ maxLevel:Object.freeze({src:'growth.js',key:'MAX_LEVEL',confirmed:'2026-12-10'}),
+ expCurve:Object.freeze({src:'growth.js',key:'expToNext',confirmed:'2026-12-10'}),
+ levelStats:Object.freeze({src:'growth.js',key:'baseHp/baseMp',confirmed:'2026-12-10'}),
+ levelHeal:Object.freeze({src:'growth.js',key:'syncLevel',confirmed:'2026-12-10'})});
 // Phase 26.1 초기 플레이 밸런스. MP는 제안값, 게이지는 난이도 상향 조정값.
 // 나머지 미확정 규칙은 null 유지. 번호는 기존 보고서와 호환되도록 보존.
 const LIVE_VALUES=Object.freeze({
@@ -57,7 +64,10 @@ const LIVE_VALUES=Object.freeze({
  // Phase 28.7-2 사용자 확정 (2026-12-10): 몬스터 최소 피해는 기존 방어력 계산 유지 — 최소 피해 1·10% 규칙 없음 (7번 확정)
  minHit1:false,
  // Phase 28.7-2 사용자 확정: 스킬 드롭 확률·중복 처리 (16번 확정, 표는 data.js SKILL_DROP)
- skillDrop:'confirmed-28.7-2'});
+ skillDrop:'confirmed-28.7-2',
+ // 2026-12-10 사용자 확정 12~15번: 실제 값과 계산식은 growth.js 가 단일 기준 (여기서 같은 식을 다시 구현하지 않는다)
+ //  12 최대 레벨 50 · 13 EXP(L)=50+10(L-1)+(L-1)^2 · 14 g(L)=((L-1)/49)^0.8, 능력치=round(초기+(Lv50-초기)×g(L)) · 15 레벨업 시 최대 HP·MP 100% 회복
+ maxLevel:GROWTH_REF.maxLevel,expCurve:GROWTH_REF.expCurve,levelStats:GROWTH_REF.levelStats,levelHeal:GROWTH_REF.levelHeal});
 
 /* 미정 값이 필요할 때 엔진이 쓰는 동작 (확정 아님, 결과에 pending 번호가 붙는다)
    - Phase 25 에 있던 임시 동작을 확정 규칙과 부딪히지 않는 범위에서만 남겼다 */
@@ -79,7 +89,8 @@ const TEST_VALUES=Object.freeze({
  gaugeSpeed:{cps:.6,windowMs:4000,perLevel:.08},
  // 가운데(0.5)에서의 반폭. 레벨 1 오를 때마다 6%씩 좁아지고, 모바일에서도 누를 수 있게 최소 반폭 0.025
  gaugeZones:{half:{evade:.04,great:.09,good:.15,normal:.23,slight:.33},perLevel:.06,minHalf:.025},
- minHit1:false,skillDrop:'confirmed-28.7-2'});   // Phase 28.7-2 확정 (운영 값과 같음)
+ minHit1:false,skillDrop:'confirmed-28.7-2',   // Phase 28.7-2 확정 (운영 값과 같음)
+ maxLevel:GROWTH_REF.maxLevel,expCurve:GROWTH_REF.expCurve,levelStats:GROWTH_REF.levelStats,levelHeal:GROWTH_REF.levelHeal});   // 12~15 확정 (운영 값과 같음)
 
 let mode='live',allSkills=false;
 /* 'test' 는 테스트 코드와 #rpg2test 테스트 화면에서만. opt.allSkills: 직업 스킬 전부를 보유한 것으로 (저장 안 함) */
@@ -94,6 +105,6 @@ const tierOf=id=>CONFIRMED.defense.find(t=>t[0]===id);
 /* Phase 27.5-7: 신규 미니게임 15종 운영 출제 '활성화 의도'. 준비 상태(MG2.readiness)와 따로 둔다.
    MG2 모듈이 없어도 화면(ui.js)이 의도를 읽을 수 있게 규칙 모듈에 둔다 (MG2.LIVE 는 이 객체를 그대로 가리킨다). 승인 전까지 false */
 const LIVE_MG2=Object.freeze({enabled:false});
-const API={LIVE_MG2,CONFIRMED,UNDECIDED,LIVE_VALUES,FALLBACK,TEST_VALUES,PENDING,NO,cfg,setMode,mode:()=>mode,undecided,tierOf};
+const API={LIVE_MG2,GROWTH_REF,CONFIRMED,UNDECIDED,LIVE_VALUES,FALLBACK,TEST_VALUES,PENDING,NO,cfg,setMode,mode:()=>mode,undecided,tierOf};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else (root.BP2=root.BP2||{}).RULES=API;
 })(typeof window!=='undefined'?window:globalThis);

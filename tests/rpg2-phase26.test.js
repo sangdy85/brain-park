@@ -15,7 +15,8 @@ const battle=(o)=>BT.createBattle(Object.assign({rng:RNG.seeded(1),cfg:TESTC,pla
 const freq=(N,f)=>{let k=0;for(let i=0;i<N;i++)if(f())k++;return k/N};
 
 /* ================= 설정: 확정 / 미정 구분 ================= */
-check(RU.PENDING.length===19&&Object.values(LIVE.u).filter(v=>v===null).length===12,'기존 번호 유지, 운영 5개 활성화 + 28.7-2 확정 2개(7·16)·나머지 12개 미정');
+// 기대값 변경 근거: 2026-12-10 사용자 확정으로 12~15(최대 레벨·경험치·레벨업 능력치·레벨업 회복)가 확정 → 미정 12개 → 8개
+check(RU.PENDING.length===19&&Object.values(LIVE.u).filter(v=>v===null).length===8,'기존 번호 유지, 운영 5개 활성화 + 28.7-2 확정 2개(7·16) + 12~15 확정 · 나머지 8개 미정');
 check(LIVE.mode==='live'&&MANA.enabled(LIVE)&&DEF.gaugeReady(LIVE)&&LIVE.u.halfRound==='ceil','기본 운영 설정에서 MP·방어 활성화');
 check(TESTC.mode==='test'&&eq(TESTC.u.classMp,{mage:50,archer:30,sword:25,tao:40})&&eq(TESTC.u.skillMp,{sub:0,main:5,power:10,ult:20}),'테스트 설정 = 8.3 제안값');
 check(RU.cfg().mode==='live','테스트 설정을 켰다 꺼도 운영 설정으로 돌아옴');

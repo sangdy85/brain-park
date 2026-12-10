@@ -220,4 +220,15 @@ function oldSnapCase(o){const ls=mkLs();const G=mk('mage');G.hunt=HU.createBasic
 {// 다른 직업으로 바뀐 캐릭터: 오래된 전투의 경험치를 받지 않음
  const ls=mkLs();const bs=scen(ls);const G=ops(ls).load();G.cls=null;ST.chooseClass(G,'archer',cfg);   /* 테스트 준비: 다른 직업 캐릭터 */G.hunt=null;const rc=REC.reconcile(G,REC.read(ls).bs&&Object.assign(REC.read(ls).bs,{pend:entry}),cfg);
  check(!rc.changed&&rc.skip==='cls'&&G.exp===45&&G.lv===1,'새 직업 캐릭터에 오래된 전투 판정 반영 없음 (경험치·레벨업 0)');}
+/* 2026-12-10 rules.js 12~15 확정: rules.js 는 growth.js 를 가리키기만 하고, 실제 값·식은 growth.js 단일 기준 */
+{const RUx=require('../rpg2/rules.js'),fs=require('fs');const src=fs.readFileSync(require.resolve('../rpg2/rules.js'),'utf8').replace(/\/\*[\s\S]*?\*\//g,'').replace(/\/\/.*$/gm,'');   /* 주석 제외한 코드만 */
+ const keys={maxLevel:12,expCurve:13,levelStats:14,levelHeal:15};const bad=[];
+ for(const m of ['live','test']){RUx.setMode(m);const c=RUx.cfg();for(const [k,n] of Object.entries(keys)){const v=c.u[k];if(!v||v.src!=='growth.js'||RUx.NO[k]!==n)bad.push([m,k,v])}}RUx.setMode('live');
+ const fnOk=k=>k.split('/').every(f=>f in GR);
+ check(!bad.length&&Object.values(RUx.GROWTH_REF).every(r=>fnOk(r.key)),'rules.js 12~15 확정 (운영·테스트 같음), 출처 growth.js 의 '+Object.values(RUx.GROWTH_REF).map(r=>r.key).join(', ')+' '+JSON.stringify(bad));
+ check(!/Math\.pow|\*\*\s*0?\.8|49\)|expToNext\s*\(/.test(src),'rules.js 에 성장 계산식 중복 구현 없음');
+ let ok=GR.MAX_LEVEL===50;for(let L=1;L<50;L++)ok=ok&&GR.expToNext(L)===50+10*(L-1)+(L-1)**2;
+ for(const cls of Object.keys(GR.STATS))for(let L=1;L<=50;L++)for(const k of ['hp','mp']){const [a,b]=GR.STATS[cls][k],g=((L-1)/49)**.8;ok=ok&&(k==='hp'?GR.baseHp(cls,L):GR.baseMp(cls,L))===Math.round(a+(b-a)*g)}
+ const d={cls:'tao',lv:3,exp:GR.totalExpForLevel(5),hp:1,mp:0};const up=GR.syncLevel(d);
+ check(ok&&up&&up.to===5&&d.hp===GR.baseHp('tao',5)&&d.mp===GR.baseMp('tao',5),'확정 식 대조: 최대 50, EXP(L), g(L) 4직업 HP·MP Lv1~50, 레벨업 100% 회복');}
 done('rpg2-growth');

@@ -250,6 +250,7 @@ const wrong=p=>({memory:()=>(p.a+1)%p.q.cards.length,numseq:()=>p.a.map((d,i)=>i
  mem['brainpark-rpg2-v1']='{깨진';check(ST.load(ls).v===1&&mem['brainpark-v2']===old,'깨진 새 저장은 기본값, 기존 저장 그대로')}
 
 /* ---------- 미확정 19개 목록 ---------- */
-check(D.PENDING.length===19&&D.PENDING.every(([n,,k],i)=>n===i+1&&k in RU.cfg().u)&&Object.values(RU.cfg().u).filter(v=>v===null).length===12,'[P26.1] 미정 번호 유지, 활성화 5개 + 28.7-2 확정 2개(7 최소 피해·16 스킬 드롭)·나머지 12개 null');
+// 기대값 변경 근거: 2026-12-10 사용자 확정 12~15 → null 12개 → 8개
+check(D.PENDING.length===19&&D.PENDING.every(([n,,k],i)=>n===i+1&&k in RU.cfg().u)&&Object.values(RU.cfg().u).filter(v=>v===null).length===8,'[P26.1] 미정 번호 유지, 활성화 5개 + 28.7-2 확정 2개(7 최소 피해·16 스킬 드롭) + 12~15 확정 · 나머지 8개 null');
 
 done('rpg2-logic');
