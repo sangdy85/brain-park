@@ -177,11 +177,15 @@ function main(){load();if(BROKEN){brokenScreen();return}if(!G.cls){classPick();r
 function huntMenu(){worldMap()}
 // #bptest에서만 시간 고정/전진 가능 (실제 플레이에는 벽시계 사용).
 const huntNow=()=>TEST&&Number.isFinite(root.__r2huntNow)?root.__r2huntNow:Date.now();
-function startHunt(mode){load();if(BROKEN){brokenScreen();return}const r=RNG.sys;
+function startHunt(mode){load();if(BROKEN){brokenScreen();return}
  /* Phase 27.7: 새 사냥은 진행 중인 사냥을 끝낸다 (기존 규칙). 남아 있던 전투는 캐릭터에 반영 안 된 판정을 먼저 반영하고 정리한다.
-    다른 창이 지금 그 전투를 하고 있으면(최근 저장 10초 이내) 시작하지 않는다 */
- const ob=REC.read(ls);if(ob.bs){if(ob.bs.owner&&ob.bs.owner!==TAB&&Date.now()-(ob.bs.beat||ob.bs.savedAt||0)<10000){say('다른 창에서 전투 중이에요');return}
-  REC.reconcile(G,ob.bs,C());if(!save().ok){say('저장하지 못했어요');return}REC.clear(ls,ob.bs.battleId)}
+    다른 창이 지금 그 전투를 하고 있으면(전투 잠금을 얻지 못하면) 시작하지 않는다.
+    새로고침·강제 종료로 사라진 이전 화면이 주인이면 잠금이 비어 있으므로 시작할 수 있다 */
+ const ob=REC.read(ls);
+ if(ob.bs&&ob.bs.owner&&ob.bs.owner!==TAB){battleLock().then(l=>{if(!l){say('다른 창에서 전투 중이에요');return}l.release();load();if(BROKEN){brokenScreen();return}startHuntGo(mode)});return}
+ startHuntGo(mode)}
+function startHuntGo(mode){const r=RNG.sys;const ob=REC.read(ls);
+ if(ob.bs){REC.reconcile(G,ob.bs,C());if(!save().ok){say('저장하지 못했어요');return}REC.clear(ls,ob.bs.battleId)}
  G.hunt=mode==='basic'?HU.createBasic(r):HU.createExplore(r,huntNow());
  // Phase 26 19: 왕국에 있으면 HP·MP 가득 (왕국에서 출발), 한 사냥 안에서는 이어지고 승리마다 10% 회복
  ST.restoreAll(G,C());save();go(mode==='basic'?basicHunt:exploreHunt)}
