@@ -39,11 +39,12 @@ function play(host,o){return new Promise(resolve=>{
   <div class="m2-hud" aria-live="off"></div>
   <div class="m2-area"></div>
   ${R.submit==='button'?'<div class="m2-foot"><button class="go m2-submit" data-a="submit" disabled>제출</button></div>':''}
-  <div class="m2-help" hidden><b class="jua">도움말</b><p>${esc(help)}</p><button class="go alt" data-a="help">닫기</button></div></div>`;
+  <div class="m2-help" hidden><b class="jua">도움말</b><p>${esc(help)}</p><button class="go alt" data-a="help">닫기</button></div>
+  <div class="m2-pause" hidden role="status"><b class="jua">잠깐 멈췄어요</b><p>다시 돌아오면 같은 문제를 남은 시간 그대로 이어서 해요.</p></div></div>`;
  host.appendChild(wrap);scope.add(()=>wrap.remove());
  const $=s=>wrap.querySelector(s),area=$('.m2-area'),hudEl=$('.m2-hud');
  let submitFn=null;
- const S=M.createSession(o.id,cf,{now:o.now,rules:R,onResult:res=>end(res),timeScale:o.timeScale,onPhase:ph=>{if(ph==='done')return;hud();if(ctx.onPhase)try{ctx.onPhase(ph,S.stage)}catch(e){if(typeof console!=='undefined')console.warn(e)}}});
+ const S=M.createSession(o.id,cf,{now:o.now,rules:R,onResult:res=>end(res),timeScale:o.timeScale,onPhase:ph=>{if(ph==='done')return;hud();helpSync();if(ctx.onPhase)try{ctx.onPhase(ph,S.stage)}catch(e){if(typeof console!=='undefined')console.warn(e)}}});
  if(root.__R2TEST)root.__m2={S,scope,game,wrap,problem:o.problem||null,ui:{refresh:()=>hud()}};
  /* HUD: 게임이 쓰는 것만 */
  function hud(){const parts=[];
@@ -55,18 +56,32 @@ function play(host,o){return new Promise(resolve=>{
   if(S.rounds>1)parts.push(`<span class="m2-chip" data-k="round">라운드 ${S.round} / ${S.rounds}</span>`);
   hudEl.innerHTML=parts.join('');hudEl.hidden=!parts.length}
  const ctx={area,S,scope:game,cfg:cf,problem:o.problem||null,hud,fast:!!o.fast,sfx:k=>{try{o.sfx&&o.sfx(k)}catch(e){}},rules:R,
-  setSubmit:on=>{const b=$('.m2-submit');if(b)b.disabled=!on},onSubmit:fn=>{submitFn=fn}};
+  setSubmit:on=>{const b=$('.m2-submit');if(b)b.disabled=!on},onSubmit:fn=>{submitFn=fn},
+  pauseHooks:[]};   // Phase 27.6: 게임 화면이 일시정지·재개를 따로 받을 때 (물리 실행기 등) fn(paused)
+ /* Phase 27.6 도움말 (사용자 확정 B안): 시작 전·풀이 중 열람 가능, 기억 단계에서는 버튼을 끄고 열려 있던 도움말도 닫는다.
+    풀이 중 도움말을 열어도 시간은 계속 흐른다 (도움말은 시간·문제·생명·점수를 건드리지 않음) */
+ function setHelp(open){const h=$('.m2-help');h.hidden=!open;$('.m2-hbtn[data-a="help"]').setAttribute('aria-expanded',String(open))}
+ function helpSync(){const b=$('.m2-hbtn[data-a="help"]');if(!b)return;const lock=S.phase==='memorize';b.disabled=lock;b.setAttribute('aria-disabled',String(lock));b.title=lock?'외우는 동안에는 도움말을 볼 수 없어요':'';if(lock&&!$('.m2-help').hidden)setHelp(false)}
+ /* Phase 27.6 앱 전환 일시정지 (사용자 확정 B안): 화면이 숨겨지면(visibilitychange) 기억·풀이를 멈추고 문제를 가린다.
+    다시 보이는 순간 가림을 걷고 같은 순간에 시간을 다시 흐르게 한다. 입력창 포커스 이동(blur)은 앱 전환으로 보지 않는다 */
+ function pauseAll(){if(resolved||!S.pause('hidden'))return false;game.pause();wrap.classList.add('paused');$('.m2-pause').hidden=false;ctx.pauseHooks.forEach(f=>{try{f(true)}catch(e){}});hud();return true}
+ function resumeAll(){if(resolved||!S.paused)return false;$('.m2-pause').hidden=true;wrap.classList.remove('paused');game.resume();S.resume('hidden');ctx.pauseHooks.forEach(f=>{try{f(false)}catch(e){}});hud();return true}
+ scope.on(document,'visibilitychange',()=>{if(document.hidden)pauseAll();else resumeAll()});
+ // 멈춘 동안 게임 입력 차단 (키·포인터·터치를 맨 앞 단계에서 막는다 — 게임 화면이 상태를 바꾸지 못하게)
+ const block=e=>{if(S.paused&&!resolved){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()}};
+ ['keydown','keyup','pointerdown','pointermove','pointerup','mousedown','click','touchstart','touchmove','wheel'].forEach(ev=>scope.on(root,ev,block,{capture:true,passive:false}));
+ if(root.__R2TEST)root.__m2.pause={pauseAll,resumeAll};
  /* 안내: 시작 전에는 풀이 시간이 흐르지 않는다 */
  function intro(){const lim=cf.timeSec==null?'풀이 시간 제한 없음':`풀이 시간 ${cf.timeSec}초${cf.bonusSec?` · 맞히면 +${cf.bonusSec}초`:''}`;
   const mem=R.memIntro||(typeof R.memorizeMs==='number'&&R.memorizeMs?`외우기 ${R.memorizeMs/1000}초`:'');
   area.innerHTML=`<div class="m2-intro"><p class="m2-lead">${esc(how)}</p><p class="m2-lim">${mem?esc(mem)+' · ':''}${esc(lim)}</p><button class="go m2-start" data-a="start">시작!</button></div>`;hud()}
  function begin(){if(!S.start())return;hud();area.innerHTML='';try{(o.view||(o.impl&&o.impl.view)||noView)(ctx)}catch(e){if(typeof console!=='undefined')console.warn(e);S.fail('view')}
-  game.interval(()=>{S.tick();if(S.phase!=='done')hud()},100)}
+  game.interval(()=>{S.tick();if(S.phase!=='done')hud()},100);helpSync();if(document.hidden)pauseAll()}
  function noView(c){c.area.innerHTML='<p class="m2-lead">이 게임 화면은 아직 준비 중이에요.</p>'}
  let quitArm=0;
  scope.on(wrap,'click',e=>{const b=e.target.closest('[data-a]');if(!b||resolved)return;const a=b.dataset.a;
   if(a==='start')begin();
-  else if(a==='help'){const h=$('.m2-help'),open=h.hidden;h.hidden=!open;$('[data-a="help"]').setAttribute('aria-expanded',String(open))}
+  else if(a==='help'){const open=$('.m2-help').hidden;if(open&&(S.phase==='memorize'||S.paused))return;setHelp(open)}
   else if(a==='quit'){// 실수 방지: 두 번 눌러야 포기
    if(quitArm&&Date.now()-quitArm<3000){S.giveUp();return}quitArm=Date.now();b.textContent='한 번 더 누르면 포기';scope.timeout(()=>{if(!resolved){quitArm=0;b.textContent='🏳️ 포기'}},3000)}
   else if(a==='submit'&&submitFn&&S.phase==='play'){b.disabled=true;submitFn()}});

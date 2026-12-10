@@ -377,3 +377,10 @@
 .r2-big small{font-size:.95rem;max-width:28ch}
 .r2-mode.armed{outline:4px solid #e5484d;outline-offset:2px}
 @media (max-width:420px){.r2-big{min-height:140px}.r2-big .r2-bigic{font-size:2.6rem}.r2-big b{font-size:1.35rem}}
+
+/* Phase 27.6 앱 전환 일시정지: 문제를 가리고 안내만 */
+.m2.paused .m2-area,.m2.paused .m2-foot{visibility:hidden}
+.m2-pause{position:absolute;inset:0;z-index:6;display:grid;place-content:center;gap:8px;text-align:center;background:var(--paper);padding:20px}
+.m2-pause[hidden]{display:none}
+.m2-pause b{font-size:1.6rem}
+.m2-hbtn:disabled{opacity:.45;cursor:not-allowed}

@@ -74,7 +74,8 @@ try{
   check(/Lv/.test(k.chips)&&/HP/.test(k.chips)&&/경험치/.test(k.chips),'왕국: 상태·경험치 표시');await shot(p,'i-kingdom');
   await p.click('[data-nav="skills"]');await p.waitForSelector('#r2ok');check(/왕국/.test(await p.textContent('#r2ok')),'왕국에서 스킬 장착 → 왕국으로');await p.click('#r2ok');await p.waitForSelector('.r2-king');
   await p.click('.r2-back');await p.waitForSelector('.r2-main');
-  await p.click('[data-nav="hunt"]');await p.waitForSelector('[data-m="basic"]');check(/메인/.test(await p.textContent('.r2-back')),'몬스터 사냥 → 사냥 방식 고르기 (뒤로: 메인)');await shot(p,'i-hunt');
+  await p.click('[data-nav="hunt"]');await p.waitForSelector('.r2-world');check(/메인/.test(await p.textContent('.r2-back'))&&!!(await p.$('[data-p="forest"]')),'몬스터 사냥 → 월드맵 (모험가의 숲 표시, 뒤로: 메인) — Phase 27.6 월드맵 유지');
+  await p.click('[data-p="forest"]');await p.waitForSelector('[data-m="basic"]');check(/월드맵/.test(await p.textContent('.r2-back')),'월드맵 → 모험가의 숲 → 사냥 방식 고르기 (뒤로: 월드맵)');await shot(p,'i-hunt');
   check(!o.errs.length,'신규 사용자 흐름 오류 없음 '+o.errs.slice(0,3).join(' | '));
   // 3) 탐색만으로 회복·사냥 초기화·보상 없음 (저장이 바이트 단위로 같음)
   await p.click('[data-m="basic"]');await p.waitForSelector('#r2fight');
@@ -85,7 +86,7 @@ try{
   await p.evaluate(()=>BPX.go(BP2.UI.main));await p.waitForSelector('.r2-main');
   check(await p.evaluate(k=>localStorage.getItem(k),KEY)===before,'메인·왕국·사냥·스킬 화면 오가기: 저장 변화 없음 (회복·사냥 초기화·보상 없음)');
   // 사냥 메뉴: 진행 중이면 이어하기, 새로 시작은 두 번 눌러야
-  await p.click('[data-nav="hunt"]');await p.waitForSelector('#r2resume');await p.click('[data-m="explore"]');await sleep(80);
+  await p.click('[data-nav="hunt"]');await p.waitForSelector('.r2-world');check(/사냥 진행 중/.test(await p.textContent('[data-p="forest"]')),'월드맵: 모험가의 숲에 사냥 진행 중 표시');await p.click('[data-p="forest"]');await p.waitForSelector('#r2resume');await p.click('[data-m="explore"]');await sleep(80);
   check(await p.evaluate(k=>localStorage.getItem(k),KEY)===before&&await p.$('.r2-mode.armed'),'진행 중 사냥: 새로 시작 첫 번째 누름은 확인만 (초기화 안 함)');
   await p.click('#r2resume');await p.waitForSelector('#r2fight');check((await save(p)).hp===3,'이어서 사냥: 회복 없이 그대로 (HP 3)');
   // 새로고침해도 이어하기
@@ -121,7 +122,11 @@ try{
   for(const [ti,tier] of tiers.entries())for(const kind of ['success','fail','timeout','giveup']){
    await startBattle(p,['goblinKing','golem'],`int:${cls}:${tier}:${kind}:${Date.now()}`);await fill(p);
    let got=null,tries=0;
-   while(tries++<(kind==='timeout'?60:12)){const sid=ids[ti];const mp0=await p.evaluate(()=>__r2battle.B.player.mp);
+   while(tries++<(kind==='timeout'?60:12)){const sid=ids[ti];
+    // 시간 초과는 제한 시간이 있는 게임에서만 난다. 무작위 20번 안에 못 만나면 그 등급의 제한 시간 게임 목록으로 좁혀서 확인 (무작위에만 기대지 않음)
+    if(kind==='timeout'&&tries===21)await p.evaluate(t=>{window.__r2mg2pool=BP2.MG2.ids().filter(id=>BP2.MG2.config(id,8,t).timeSec!=null)},tier);
+    if(kind==='timeout'&&tries>20)await p.evaluate(()=>{const d=BP2.UI.data();if(d.hist&&d.hist.__mg2){d.hist.__mg2.last=null;BP2.STORE.save(localStorage,d)}});
+    const mp0=await p.evaluate(()=>__r2battle.B.player.mp);
     await p.click(`button.r2-use[data-s="${sid}"]`);await p.waitForFunction(()=>window.__m2&&document.querySelector('.m2')&&['memorize','play'].includes(__m2.S.phase),null,{timeout:15000});
     const id=await p.evaluate(()=>__m2.S.id);seq.push(id);if(await p.$('.r2-mg'))usedOld=true;
     const fr=await force(p,kind);
@@ -132,7 +137,7 @@ try{
     if(a.mp.spent!==exp||a.mp.before!==mp0||a.mp.after!==mp0-exp)mpBad.push([cls,tier,kind,a.mp,exp,mp0]);
     if(a.hits.length>1)aoeSeen=true;if(a.hits.length===1)singleSeen=true;if(a.crit)critSeen=true;if(a.status&&a.status.length)statusSeen=true;
     got={id,mg:a.mg,outcome:a.outcome,hits:a.hits.length};break}
-   RES[`${cls}:${tier}:${kind}`]=got;await p.evaluate(()=>BPX.go(BP2.UI.kingdom));await p.waitForSelector('.r2-king')}}
+   RES[`${cls}:${tier}:${kind}`]=got;await p.evaluate(()=>{delete window.__r2mg2pool;BPX.go(BP2.UI.kingdom)});await p.waitForSelector('.r2-king')}}
  const keys=Object.keys(RES),miss=keys.filter(k=>!RES[k]);
  check(keys.length===64&&!miss.length,`4직업 × 4등급 × 4결과 = 64 경우 모두 실행 (못한 경우 ${miss.length}: ${miss.slice(0,4).join(',')})`);
  const want={success:'success',fail:'fail',timeout:'timeout',giveup:'fail'};
@@ -244,14 +249,14 @@ try{
   const big=await q.evaluate(()=>[...document.querySelectorAll('.r2-big,#r2more')].map(x=>Math.round(x.getBoundingClientRect().height)));
   const ovm=await overflowX(q);await shot(q,`i-main-${w}`);
   await q.click('[data-nav="kingdom"]');await q.waitForSelector('.r2-king');const ovk=await overflowX(q);
-  await q.click('.r2-back');await q.click('[data-nav="hunt"]');await q.waitForSelector('[data-m]');const ovh=await overflowX(q);
+  await q.click('.r2-back');await q.click('[data-nav="hunt"]');await q.waitForSelector('.r2-world');const ovw=await overflowX(q);await q.click('[data-p="forest"]');await q.waitForSelector('[data-m]');const ovh=await overflowX(q);
   // 미니게임 C안: 전투에서 실제 출제 (테스트 경로 r2full)
   await q.click('[data-m="basic"]');await q.click('#r2fight');await q.waitForSelector('button.r2-use:not([disabled])',{timeout:30000});
   await q.evaluate(()=>{window.__r2auto=false});const sel='button.r2-use:not([disabled])';w<1000?await q.tap(sel):await q.click(sel);await q.waitForSelector('.m2 .m2-start');
   w<1000?await q.tap('.m2-start'):await q.click('.m2-start');await q.waitForFunction(()=>window.__m2&&['memorize','play'].includes(__m2.S.phase));await sleep(300);
   const mg=await q.evaluate(()=>{const bx=document.querySelector('.m2-box').getBoundingClientRect(),d=document.documentElement;return {id:__m2.S.id,ov:d.scrollWidth-d.clientWidth,lock:d.style.overflow,fit:bx.left>=-1&&bx.right<=innerWidth+1,top:bx.top}});
   await shot(q,`i-mg-${w}`);
-  check([ov,ovc,ovm,ovk,ovh].every(x=>x<=0)&&big.every(h=>h>=44),`${w}px: 처음 설정·직업·메인·왕국·사냥 가로 넘침 없음, 버튼 44px 이상 ${J(big)}`);
+  check([ov,ovc,ovm,ovk,ovw,ovh].every(x=>x<=0)&&big.every(h=>h>=44),`${w}px: 처음 설정·직업·메인·왕국·월드맵·사냥 가로 넘침 없음, 버튼 44px 이상 ${J(big)}`);
   check(mg.ov<=0&&mg.lock==='hidden'&&mg.fit,`${w}px: 미니게임 C안 (${mg.id}) 창이 화면 안, 페이지 스크롤 잠금 (이중 스크롤 없음)`);
   await force(q,'giveup');await q.waitForFunction(()=>!document.querySelector('.m2'));
   check(await q.evaluate(()=>document.documentElement.style.overflow)==='','미니게임 뒤 스크롤 잠금 해제 '+w);
@@ -259,13 +264,13 @@ try{
 
  /* ================= [PWA] 서비스워커 갱신·옛 캐시 정리·오프라인 ================= */
  {const sw=fs.readFileSync(path.join(ROOT,'sw.js'),'utf8'),html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
-  const ver=(sw.match(/VERSION='([^']+)'/)||[])[1]||'';check(/phase27-5-(integration|final-qa)/.test(ver),'서비스워커 버전 갱신 '+ver);
+  const ver=(sw.match(/VERSION='([^']+)'/)||[])[1]||'';check(/phase27-5-(integration|final-qa)|phase27-6-operation-policy/.test(ver),'서비스워커 버전 갱신 '+ver);
   const srcs=[...html.matchAll(/(?:src|href)="((?:rpg2|rpg|learn|assets)\/[^"?#]+)"/g)].map(x=>x[1]);check(srcs.every(x=>sw.includes(`'${x}'`)),'index.html 이 쓰는 파일 모두 캐시 목록');
   const ctx=await b.newContext({serviceWorkers:'allow'});const w=await ctx.newPage();
   // 옛 버전 캐시가 남아 있는 기기: 옛 이름 캐시에 옛 ui.js
-  await w.goto(`http://127.0.0.1:${PORT}/manifest.webmanifest`);await w.evaluate(async()=>{const c=await caches.open('v23-rpg2-phase27-5-language-2026-12-10');await (await caches.open('v24-rpg2-phase27-5-integration-2026-12-10')).put('/rpg2/ui.js',new Response('/*old24*/'));await c.put('/rpg2/ui.js',new Response('/*old*/'));await c.put('/index.html',new Response('<!DOCTYPE html><p>old'))});
+  await w.goto(`http://127.0.0.1:${PORT}/manifest.webmanifest`);await w.evaluate(async()=>{const c=await caches.open('v23-rpg2-phase27-5-language-2026-12-10');await (await caches.open('v24-rpg2-phase27-5-integration-2026-12-10')).put('/rpg2/ui.js',new Response('/*old24*/'));await (await caches.open('v25-rpg2-phase27-5-final-qa-2026-12-10')).put('/rpg2/ui.js',new Response('/*old25*/'));await c.put('/rpg2/ui.js',new Response('/*old*/'));await c.put('/index.html',new Response('<!DOCTYPE html><p>old'))});
   await w.goto(url('bptest&r2main'));await w.evaluate(()=>localStorage.clear());await w.reload();
-  const r=await w.evaluate(async v=>{await navigator.serviceWorker.ready;for(let i=0;i<60&&!(await caches.has(v)&&!(await caches.has('v23-rpg2-phase27-5-language-2026-12-10'))&&!(await caches.has('v24-rpg2-phase27-5-integration-2026-12-10')));i++)await new Promise(z=>setTimeout(z,100));
+  const r=await w.evaluate(async v=>{await navigator.serviceWorker.ready;for(let i=0;i<60&&!(await caches.has(v)&&!(await caches.has('v23-rpg2-phase27-5-language-2026-12-10'))&&!(await caches.has('v24-rpg2-phase27-5-integration-2026-12-10'))&&!(await caches.has('v25-rpg2-phase27-5-final-qa-2026-12-10')));i++)await new Promise(z=>setTimeout(z,100));
    const c=await caches.open(v);const ui=await c.match('rpg2/ui.js');return {keys:await caches.keys(),ui:ui?(await ui.text()).includes('function main()'):false}},ver);
   check(r.keys.includes(ver)&&!r.keys.some(k=>k!==ver&&/^v2\d-/.test(k)),'새 서비스워커: 옛 버전 캐시 삭제 '+J(r.keys));check(r.ui,'새 캐시에 신규 메인 코드');
   await w.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:10000}).catch(()=>{});

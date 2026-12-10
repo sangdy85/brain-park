@@ -3,7 +3,7 @@
 //        의도 꺼짐 → 기존 8종 / 의도 켜짐+준비 완료 → 15종 / 의도 켜짐+준비 실패(view·params·생성·MG2 모듈 없음) → 기존 8종 대체 없음, MP·이력 그대로
 // [이탈] 전투 12시점에서 화면 이탈 → 떠난 화면 콜백 없음, MP·보상·HP·사냥 진행이 한 번만·일관되게 저장. 3시점은 새로고침으로도
 // [실제 입력] 통합 경로(15종 무작위)에서 출제된 게임을 각 게임 UI 검사의 실제 입력 풀이로 풀어 전투 진행 (세션 함수 직접 호출 아님)
-// [앱 전환] 기억 단계 중 숨김/복귀 반복으로 기억 시간이 늘지 않음
+// [앱 전환] 기억 단계 중 숨김/복귀 반복으로 기억 시간이 늘지 않음 (Phase 27.6부터 멈춘 시간만큼만 끝 시각 이동)
 const {chromium}=require('playwright');
 const U=require('./_util'),{serve,check,done}=U;const PLAY=require('./_mg2play');
 const PORT=+process.env.PORT||8808,J=x=>JSON.stringify(x),sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -103,8 +103,9 @@ try{
   await p.click('button.r2-use[data-s="mage_fireball"]');await p.waitForSelector('.m2-start');await p.click('.m2-start');await p.waitForFunction(()=>__m2.S.phase==='memorize');
   const e0=await p.evaluate(()=>__m2.S.memEnd);
   for(let i=0;i<6;i++){await p.evaluate(h=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>h});Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>h?'hidden':'visible'});document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new Event(h?'blur':'focus'))},i%2===0);await sleep(60)}
-  const e1=await p.evaluate(()=>__m2.S.memEnd);check(e1===e0,'카드 공개(기억) 단계: 앱 전환 6번 반복해도 기억 끝 시각 그대로 (늘릴 수 없음)');
-  await p.waitForFunction(()=>__m2.S.phase==='play',null,{timeout:20000});check(true,'기억 시간이 지나면 풀이로 (전환 중에도 시간 흐름 — 현재 정책)');await ctx.close()}
+  // Phase 27.6 (사용자 확정 B안: 일시정지 후 재개): 끝 시각은 멈춘 시간만큼만 뒤로 → 기억에 쓸 수 있는 시간(멈추지 않은 시간)은 늘지 않는다
+  const e1=await p.evaluate(()=>({end:__m2.S.memEnd,paused:__m2.S.pausedMs,ms:__m2.S.memMs}));check(e1.end-e0===e1.paused&&!(await p.evaluate(()=>__m2.S.paused)),'카드 공개(기억) 단계: 앱 전환 6번 반복 → 끝 시각은 멈춘 시간만큼만 이동 (기억 시간 증가 없음) '+JSON.stringify([e1.end-e0,e1.paused]));
+  const t0=Date.now();await p.waitForFunction(()=>__m2.S.phase==='play',null,{timeout:20000});check(true,'남은 기억 시간이 지나면 풀이로');await ctx.close()}
 
  /* ================= [실제 입력] 15종 무작위 전투를 실제 입력으로 ================= */
  {const {p,ctx,errs}=await open(b,'bptest&rpg2test');await p.evaluate(()=>{window.__r2mg2full=true;window.__r2auto=false;window.__r2slow=false});

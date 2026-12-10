@@ -63,7 +63,7 @@ const disposedAfter=async(p,key)=>{await closed(p);const n0=await p.evaluate(()=
  check(rd.live===false&&rd.flag===false,'LIVE.enabled=false·liveEnabled()=false (모두 구현돼도 운영 출제 꺼짐)');check(rd.real===300&&rd.nul===0,'실제 설정 300/300·params:null 0');
  /* PWA: 캐시 목록·버전에 새 스크립트, 모두 불러와짐 */
  const sw=await p.evaluate(async()=>{const t=await (await fetch('sw.js')).text();const files=['rpg2/mg2-words.js','rpg2/mg2-lang.js','rpg2/mg2-lang-views.js'];const st=await Promise.all(files.map(async f=>(await fetch(f)).status));
-  return {inList:files.every(f=>t.includes(`'${f}'`)),st,ver:/phase27-5-(language|integration|final-qa)/.test(t),mods:!!(BP2.MG2W&&BP2.MG2L&&BP2.MG2LV)}});
+  return {inList:files.every(f=>t.includes(`'${f}'`)),st,ver:/phase27-5-(language|integration|final-qa)|phase27-6-operation-policy/.test(t),mods:!!(BP2.MG2W&&BP2.MG2L&&BP2.MG2LV)}});
  check(sw.inList&&sw.st.every(x=>x===200)&&sw.ver&&sw.mods,'PWA 캐시 목록·버전에 새 스크립트 3개, 실제로 불러와짐');
  /* 운영 경로 (테스트 목록 없음): 기존 미니게임 그대로 */
  await p.evaluate(()=>{window.__r2mg2pool=null});await toBattle(p);await p.click('button.r2-use[data-s="mage_missile"]');await p.waitForSelector('.r2-mg');check(!(await p.$('.m2')),'운영 경로는 기존 미니게임 그대로 (15종 구현 후에도)');await p.evaluate(()=>__r2run.finish('fail'));await settle(p);
