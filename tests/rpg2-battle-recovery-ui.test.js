@@ -13,7 +13,7 @@
 // [폭] PC 1000·320·360·390·430 (터치 에뮬레이션)에서 이어하기 화면·'이어서 하기' 버튼
 const {chromium,devices}=require('playwright');
 const {serve,check,done}=require('./_util');const PLAY=require('./_mg2play');const fs=require('fs');
-const PORT=+process.env.PORT||8811,J=x=>JSON.stringify(x),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hashS=require('../rpg2/store.js').hash;const PORT=+process.env.PORT||8811,J=x=>JSON.stringify(x),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const KEY='brainpark-rpg2-v1',BKEY='brainpark-rpg2-battle-v1',BACK='brainpark-rpg2-backup-v1';const url=h=>`http://127.0.0.1:${PORT}/index.html#${h}`;
 const HASH='bptest&rpg2test';const MEAS={size:{},cp:{},restoreMs:[],leftErr:[],frames:{}};
 async function newPage(b,o={}){const ctx=await b.newContext(Object.assign({viewport:o.viewport||{width:1000,height:1000},serviceWorkers:'block'},o.ctx||{}));const p=await ctx.newPage();if(+process.env.THROTTLE>1){const c=await ctx.newCDPSession(p);await c.send("Emulation.setCPUThrottlingRate",{rate:+process.env.THROTTLE})}   // 개발용: 느린 CI 흉내
@@ -223,6 +223,33 @@ try{
   check(rows.filter(r=>r.at==='play'&&!/pong|stacktower|angle/.test(r.id)).every(r=>r.snap),'움직이지 않는 게임: 풀이 시작 뒤 첫 실제 입력이 저장된 순간을 강제 종료 시점으로 사용 '+J(rows.filter(r=>r.at==='play'&&!/pong|stacktower|angle/.test(r.id)&&!r.snap).map(r=>r.id)));
   check(rows.every(r=>!r.errs||!r.errs.length),'15종 복구 페이지 오류 없음 '+J(rows.filter(r=>r.errs&&r.errs.length).map(r=>[r.id,r.errs])))}
 
+ /* ================= [색깔 누르기 점등 시간] 기억 단계 강제 종료 → 켜져 있던 불의 남은 시간·다음 불까지 시간 ================= */
+ if(on('colorlight')){const rows=[];
+  for(const killAt of [350,900,1500]){const {p,ctx}=await open(b);const row={killAt};
+   try{await hunt(p,{pool:['mg2:colorsequence']});await fillP(p);await p.evaluate(()=>{__r2battle.B.mons.forEach(m=>{m.hp=m.maxHp=999})});
+    await p.click('button.r2-use[data-s="mage_fireball"]');await p.waitForSelector('.m2-start');await p.click('.m2-start');
+    await p.waitForFunction(()=>__m2.S.phase==='memorize',null,{timeout:15000});await sleep(killAt);
+    const store=await dump(p);await ctx.close();const r2=await reopen(b,store);const p2=r2.p;await resume(p2);
+    await p2.waitForSelector('.m2-pause:not([hidden]) .m2-resume:not([hidden])',{timeout:15000});
+    // 멈춘 채(이어서 하기 전) 남은 시간 = 저장값. 누르는 순간을 기준으로 소등·점등 예정 시각을 계산
+    const exp=await p2.evaluate(()=>{const S=__m2.S,q=__m2.problem.q,sc=S.memMsConfig>0?S.memMs/S.memMsConfig:1,left=S.left(),from=S.memMs-left,seq=__m2.view.seq;
+     const sch=BP2.MG2M.csSchedule(q,seq.length).map((x,i)=>({i,on:Math.round(x.at*sc)-from,off:Math.round((x.at+x.on)*sc)-from}));
+     __m2.vlog=[];window.__t0=Date.now();document.querySelector('.m2-resume').click();return {left,from,memMs:S.memMs,sch:sch.filter(x=>x.off>0),lit0:__m2.view.lit}});
+    await p2.waitForFunction(()=>__m2.S.phase!=='memorize',null,{timeout:20000});
+    const log=await p2.evaluate(()=>(__m2.vlog||[]).filter(x=>x.t==='on'||x.t==='off'||x.t==='phase').map(x=>({t:x.t,i:x.i,resumed:!!x.resumed,d:x.at-window.__t0})));
+    // 켜져 있던 불(on<=0<off): 이어서 하기 직후 켜진 상태, 남은 시간 뒤 소등. 그 뒤 불: 예정 시각에 점등·소등
+    const errs=[];for(const x of exp.sch){const on=log.find(l=>l.t==='on'&&l.i===x.i),off=log.find(l=>l.t==='off'&&l.i===x.i);
+     if(x.on>0){if(!on||on.resumed)errs.push(['on-missing',x.i]);else errs.push(['on',x.i,on.d-x.on])}
+     if(!off)errs.push(['off-missing',x.i]);else errs.push(['off',x.i,off.d-x.off])}
+    const gone=log.filter(l=>l.t==='on'&&!exp.sch.some(x=>x.i===l.i));   // 이미 지난 불을 다시 켬
+    row.partial=exp.sch.some(x=>x.on<=0);row.diffs=errs.filter(e=>typeof e[2]==='number').map(e=>e[2]);row.missing=errs.filter(e=>typeof e[2]!=='number');row.replayed=gone.length;
+    row.phaseEnd=(log.find(l=>l.t==='phase')||{}).d;row.memLeft=exp.left;
+    row.ok=!row.missing.length&&!row.replayed&&row.diffs.every(d=>d>=-5&&d<=60)&&row.phaseEnd-exp.left>=-5&&row.phaseEnd-exp.left<=115;/* 기억→풀이 전환은 세션 확인 주기(100ms)마다 — 복구와 무관한 기존 주기 */await r2.ctx.close()}
+   catch(e){row.err=e.message.slice(0,200);try{await ctx.close()}catch(_){}}
+   rows.push(row);console.log('  · 색깔 점등 '+killAt+'ms '+(row.ok?'OK':'FAIL')+' '+J(row).slice(0,400))}
+  check(rows.every(r=>r.ok),'색깔 누르기 기억 단계 복구: 켜져 있던 불은 남은 시간만큼 더 켜진 뒤 꺼지고, 다음 불은 저장된 시각표대로 켜지고 꺼짐 (오차 −5~+60ms), 지난 불 다시 켜지 않음, 기억 단계 끝 = 저장된 남은 시간 (+확인 주기 100ms) '+J(rows.map(r=>[r.killAt,r.partial,r.diffs&&Math.max(...r.diffs.map(Math.abs)),r.err||''])));
+  MEAS.colorLight=rows.map(r=>({killAt:r.killAt,maxDiff:r.diffs&&r.diffs.length?Math.max(...r.diffs.map(Math.abs)):null,partial:r.partial}))}
+
  /* ================= [장애 주입] 저장 예외 ================= */
  if(on('fault')){const {p,ctx,errs}=await open(b);const bid=await hunt(p,{pool:['mg2:balance']});await fillP(p);
   const g0=await p.evaluate(k=>localStorage.getItem(k),KEY);
@@ -253,9 +280,16 @@ try{
  if(on('tabs')){const {p,ctx,errs}=await open(b);const bid=await hunt(p,{pool:['mg2:balance']});const p2=await ctx.newPage();await p2.goto(url(HASH));await p2.waitForFunction(()=>window.BP2&&BP2.UI&&window.BPX);
   await p2.evaluate(()=>BPX.go(BP2.UI.kingdom));await p2.waitForSelector('#r2bres');check(true,'두 번째 창: 진행 중인 전투 안내');
   const seq0=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).seq,BKEY);
-  await p2.click('#r2bres');await p2.waitForSelector('#r2bgo');await p2.click('#r2bgo');await p2.waitForFunction(()=>window.__r2lockFail===true,null,{timeout:15000});
-  const s1=await p2.evaluate(k=>({seq:JSON.parse(localStorage.getItem(k)).seq,msg:document.querySelector('.r2-savefail b').textContent}),BKEY);
-  check(s1.seq===seq0&&/다른 창/.test(s1.msg),'같은 전투를 두 번째 창에서: 잠금 거부 → 안내, 전투 키에 쓰지 않음 '+J(s1));
+  // Phase 27.7 보완: 이어하기 안내 화면부터 잠금을 확인한다 (잠금 없이 다른 창의 전투를 반영·정리하지 않음) — 전에는 전투 화면에서 거부했음
+  const g0=await p.evaluate(k=>localStorage.getItem(k),KEY);
+  await p2.click('#r2bres');await p2.waitForFunction(()=>window.__r2resume&&__r2resume.why==='locked',null,{timeout:15000});
+  const s1=await p2.evaluate(([k,gk])=>({seq:JSON.parse(localStorage.getItem(k)).seq,msg:document.querySelector('.r2-bres p').textContent,go:!!document.querySelector('#r2bgo'),g:localStorage.getItem(gk)}),[BKEY,KEY]);
+  check(s1.seq===seq0&&/다른 창/.test(s1.msg)&&!s1.go&&s1.g===g0,'같은 전투를 두 번째 창에서: 이어하기 안내에서 잠금 거부 → 안내만, 전투 키·캐릭터 저장 그대로 (반영·정리 없음) '+J({seq:s1.seq,seq0,msg:s1.msg,go:s1.go}));
+  // 진행 중 전투가 있는데 두 번째 창에서 새 사냥·직업 변경: 잠금 거부 → 사냥·직업·전투 키 그대로
+  const h0=await p.evaluate(k=>{const d=JSON.parse(localStorage.getItem(k));return {hid:d.hunt.id,cls:d.cls}},KEY);
+  await p2.evaluate(()=>{window.__r2lockDenied=0;BP2.UI.startHunt('basic')});await p2.waitForFunction(()=>window.__r2lockDenied>=1,null,{timeout:10000});
+  const h1=await p2.evaluate(([k,bk])=>{const d=JSON.parse(localStorage.getItem(k));return {hid:d.hunt&&d.hunt.id,cls:d.cls,seq:JSON.parse(localStorage.getItem(bk)).seq}},[KEY,BKEY]);
+  check(h1.hid===h0.hid&&h1.cls===h0.cls&&h1.seq===seq0,'두 번째 창의 새 사냥: 잠금 거부 → 사냥·직업·전투 키 그대로 '+J({h0,h1}));
   // 주인이 바뀐 경우 (예: 잠금이 없는 브라우저에서 다른 창이 가져감): 옛 창은 storage 이벤트로 멈추고 더 쓰지 않음
   await p2.evaluate(k=>{const REC=BP2.REC,r=REC.read(localStorage);r.bs._takeover=true;REC.write(localStorage,r.bs,'tabOTHER')},BKEY);
   await p.waitForFunction(()=>__r2battle.stale===true,null,{timeout:10000});const seq1=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).seq,BKEY);
@@ -267,6 +301,52 @@ try{
   await p2.evaluate(()=>{window.__r2lockFail=false;BPX.go(BP2.UI.basicHunt)});await p2.waitForSelector('#r2bgo');await p2.click('#r2bgo');
   await p2.waitForSelector('button.r2-use:not([disabled])',{timeout:20000});check(await p2.evaluate(k=>JSON.parse(localStorage.getItem(k)).owner!=='tabOTHER',BKEY),'옛 창을 닫으면 다른 창에서 이어하기 (주인 넘겨받기)');
   await ctx.close()}
+
+ /* ================= [다중 탭 2] 두 창이 동시에 '전투 이어하기' ================= */
+ if(on('tabs2')){const {p,ctx}=await open(b);await hunt(p,{pool:['mg2:balance']});const store=await dump(p);await ctx.close();
+  // 앱이 꺼진 뒤 같은 브라우저(같은 잠금 범위)의 두 창에서 동시에 이어 하기
+  const r=await reopen(b,store);const pA=r.p,pB=await r.ctx.newPage();await pB.goto(url(HASH));await pB.waitForFunction(()=>window.BP2&&BP2.UI&&window.BPX);
+  await pB.evaluate(()=>{window.__r2auto=false;window.__r2mg2pool=['mg2:balance']});
+  for(const q of [pA,pB]){await q.evaluate(()=>BPX.go(BP2.UI.basicHunt));await q.waitForSelector('#r2bgo',{timeout:15000})}
+  const seq0=await pA.evaluate(k=>JSON.parse(localStorage.getItem(k)).seq,BKEY);
+  await Promise.all([pA.evaluate(()=>document.querySelector('#r2bgo').click()),pB.evaluate(()=>document.querySelector('#r2bgo').click())]);
+  const st=q=>q.evaluate(()=>({use:!!document.querySelector('button.r2-use:not([disabled])'),fail:window.__r2lockFail===true,stale:!!(window.__r2battle&&__r2battle.stale)}));
+  await sleep(2500);const sA=await st(pA),sB=await st(pB);const playing=[sA,sB].filter(x=>x.use&&!x.stale).length,stopped=[sA,sB].filter(x=>x.fail||x.stale).length;
+  const k1=await pA.evaluate(k=>JSON.parse(localStorage.getItem(k)),BKEY);
+  check(playing===1&&stopped===1&&k1.seq===seq0+1,'두 창이 동시에 이어하기: 한 창만 전투(잠금), 다른 창은 다른 창에서 전투 중 안내, 전투 키 쓰기 1번 '+J({sA,sB,seq0,seq:k1.seq}));
+  // 이긴 창에서 끝까지: 판정 중복 없음
+  const win=sA.use&&!sA.stale?pA:pB;const res=await finishBattle(win,'win');const a=await audit(win,k1.battleId,{key:k1.key});
+  check(res!=='savefail'&&!a.dup,'동시에 이어하기 뒤 끝까지: 판정 ID 중복 없음 '+J({res,dup:a.dup}));
+  await r.ctx.close()}
+
+ /* ================= [등급 바꾸기] 안내에서 꺼짐 → 다른 등급 스킬 → 다시 원래 등급: 같은 문제 ================= */
+ if(on('tier')){const {p,ctx}=await open(b);await hunt(p,{pool:['mg2:balance','mg2:pattern','mg2:stroop']});
+  const sigOf=q=>q.evaluate(()=>({game:__m2.S.id,sig:__m2.problem.sig}));
+  const pick=async(q,sid)=>{await q.click(`button.r2-use[data-s="${sid}"]`);await q.waitForSelector('.m2-start',{timeout:15000});return sigOf(q)};
+  const cycle=async(q,sid)=>{const s1=await pick(q,sid);const st=await dump(q);return {s1,st}};
+  let cur=p,cx=ctx;const seen=[];
+  for(const sid of ['mage_fireball','mage_missile','mage_fireball','mage_missile','mage_fireball']){
+   const {s1,st}=await cycle(cur,sid);seen.push([sid,s1.game,s1.sig]);await cx.close();const r=await reopen(b,st);cur=r.p;cx=r.ctx;
+   await cur.evaluate(()=>{window.__r2mg2pool=['mg2:balance','mg2:pattern','mg2:stroop']});const rt=await resume(cur);if(rt<0)break}
+  const mp=await cur.evaluate(()=>__r2battle.B.player.mp);await cx.close();
+  const A=seen.filter(x=>x[0]==='mage_fireball'),Bm=seen.filter(x=>x[0]==='mage_missile');
+  check(seen.length===5&&A.every(x=>x[1]===A[0][1]&&x[2]===A[0][2])&&Bm.every(x=>x[1]===Bm[0][1]&&x[2]===Bm[0][2])&&A[0][1]===Bm[0][1],
+   '안내에서 꺼짐을 반복하며 스킬 등급을 오가도: 같은 게임, 등급마다 처음 받은 문제 그대로 (다시 굴리기 불가) '+J(seen.map(x=>[x[0].slice(5),x[1].slice(4),String(x[2]).slice(0,16)])))}
+
+ /* ================= [오래된 전투] 직업·사냥이 바뀐 뒤 남은 전투 기록 ================= */
+ if(on('stale')){const rows=[];
+  for(const kind of ['hunt','cls']){const {p,ctx}=await open(b);await hunt(p,{pool:['mg2:balance']});
+   // 공격 판정 1번까지 진행 (pend 가 남게 저장 직후 강제 종료) — 판정에는 MP 차감·피해가 있다
+   await p.click('button.r2-use[data-s="mage_missile"]');await p.waitForSelector('.m2-start');await force(p,'success');await p.waitForFunction(()=>__r2battle.bs.done.length>=1||__r2battle.bs.pend,null,{timeout:15000});
+   const store=await dump(p);await ctx.close();const bs=bsOf(store);
+   // 판정이 캐릭터에 반영되기 전 상태로 되돌리고(백업이 늦은 경우 흉내), 그 사이 다른 경로로 사냥·직업이 바뀐 캐릭터를 만든다
+   const G=chOf(store);G.jd=null;if(kind==='hunt'){G.hunt=Object.assign({},G.hunt,{id:'hOTHER',at:0})}else{G.cls='archer';G.hunt=null;G.owned=['archer_shot'];G.skills=['archer_shot']}
+   store[KEY]=JSON.stringify(G);store[BACK]=JSON.stringify({v:1,at:Date.now(),sum:hashS(store[KEY]),data:store[KEY]});
+   const r2=await reopen(b,store);const p2=r2.p;await p2.evaluate(()=>BPX.go(BP2.UI.battleResume));await p2.waitForFunction(()=>window.__r2resume&&__r2resume.why!=='locked',null,{timeout:15000});await sleep(300);
+   const out=await p2.evaluate(([k,bk])=>({g:localStorage.getItem(k),bk:localStorage.getItem(bk),res:window.__r2resume,go:!!document.querySelector('#r2bgo')}),[KEY,BKEY]);
+   const g2=JSON.parse(out.g),same=['hp','mp','gold','exp','cls'].every(f=>J(g2[f])===J(G[f]))&&J(g2.paid)===J(G.paid)&&J(g2.hunt)===J(G.hunt);
+   rows.push({kind,same,cleared:out.bk==null,skip:out.res&&out.res.skip,go:out.go,reconciled:out.res&&out.res.reconciled,entries:bs.done.length+(bs.pend?1:0)});await r2.ctx.close()}
+  check(rows.every(r=>r.entries>=1&&r.same&&r.skip&&!r.reconciled&&r.cleared&&!r.go),'다른 사냥·다른 직업이 된 뒤 남은 전투: 판정을 반영하지 않음 (HP·MP·골드·경험치·지급 키·사냥 그대로), 이어하기 없이 정리 '+J(rows))}
 
  /* ================= [측정] 최고 난이도 프레임·체크포인트 비용 ================= */
  if(on('frames')){for(const id of ['mg2:pong','mg2:stacktower']){const {p,ctx}=await open(b);await hunt(p,{pool:[id]});await fillP(p);await p.evaluate(()=>{__r2battle.B.mons.forEach(m=>{m.hp=m.maxHp=999})});

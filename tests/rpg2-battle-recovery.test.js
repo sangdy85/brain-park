@@ -175,4 +175,64 @@ check(base.getItem(REC.BATTLE_KEY)==null,'끝난 전투의 전투 키는 남지 
  check(Math.abs(S2.now-(t+0.016))<0.02,'물리 실행기: 저장한 게임 시각에서 이어서 (첫 프레임은 기준만)');
  const q=PH.stackState({floors:5,initW:300,speed:300,up:0,growth:0,tol:0.05,starts:[0,1,0,1,0]});q.drop(1.3);const zt=J({tower:q.tower,k:q.k,spawnAt:q.spawnAt});const q2=PH.stackState({floors:5,initW:300,speed:300,up:0,growth:0,tol:0.05,starts:[0,1,0,1,0]});Object.assign(q2,JSON.parse(zt));
  check(Math.abs(q2.top().w-q.top().w)<1e-9&&J(q2.blockAt(2.2))===J(q.blockAt(2.2)),'스택 복구: 다음 블록 너비·위치가 저장 전과 같음 (너비 초기화 없음)')}
+
+/* ---------- Phase 27.7 보완 (최종 검토) ---------- */
+// [1] 오래된 전투: 직업·사냥이 바뀐 캐릭터에는 판정을 반영하지 않음. 이 전투의 패배로 사냥이 끝난 경우는 정상 종료
+{const mk=()=>{const G=ST.defaults();ST.chooseClass(G,'mage',cfg);G.hunt=HU.createBasic(RNG.seeded(3));G.hunt.id='hA';G.gold=100;G.hp=20;return G};
+ const bsOf=(G,entries)=>({v:1,battleId:'bOLD',key:'hA:0',ids:['goblin'],hunt:{mode:'basic',hid:'hA',at:0},cls:'mage',B:{mons:[]},pend:null,done:entries});
+ const atk={id:'bOLD:a1',ch:{hp:5,mp:1,pays:[['hA:0:m0',{gold:50,exp:9}]],record:null}};
+ const G1=mk();G1.hunt.id='hNEW';const r1=REC.reconcile(G1,bsOf(G1,[atk]),cfg);
+ check(!r1.changed&&r1.skip==='hunt'&&G1.gold===100&&G1.hp===20&&!G1.paid['hA:0:m0'],'다른 사냥이 된 캐릭터: 오래된 전투의 HP·MP·보상을 반영하지 않음 '+J(r1));
+ const G2=mk();ST.chooseClass(G2,'archer',cfg);G2.hunt=null;const hp2=G2.hp;const r2=REC.reconcile(G2,bsOf(G2,[atk]),cfg);
+ check(!r2.changed&&r2.skip==='cls'&&G2.hp===hp2&&G2.gold===100,'다른 직업이 된 캐릭터: 오래된 전투를 반영하지 않음');
+ const G3=mk();const r3=REC.reconcile(G3,bsOf(G3,[atk]),cfg);
+ check(r3.changed&&G3.gold===150&&G3.hp===5&&G3.paid['hA:0:m0'],'같은 직업·같은 사냥: 빠진 판정(보상 포함)은 그대로 반영 (누락 없음)');
+ const lose={id:'bOLD:m1',ch:{hp:0,record:{res:'lose',hunt:{mode:'basic',hid:'hA'}}}};
+ const G4=mk();const b4=bsOf(G4,[atk,lose]);const r4=REC.reconcile(G4,b4,cfg);
+ check(r4.n===2&&G4.hunt===null&&REC.belongs(G4,b4)==='hunt'&&REC.endedHere(G4,b4),'이 전투의 패배 판정으로 사냥이 끝남: 반영 후 정상 종료로 구분 (오래된 전투와 다름)');
+ const G5=mk();G5.hunt=null;const b5=bsOf(G5,[atk,lose]);
+ check(!REC.reconcile(G5,b5,cfg).changed&&!REC.endedHere(G5,b5),'다른 경로로 사냥이 끝난 캐릭터: 패배 판정이 반영 기록에 없으면 오래된 전투로 보고 반영 안 함');
+ // 판정 반영 중 다른 창이 직업을 바꿈: commit 이 새 캐릭터에 반영하지 않고 owner 로 멈춤
+ const ls=mkLs();const G6=mk();ST.saveSafe(ls,G6);const b6=bsOf(G6,[]);REC.write(ls,Object.assign(b6,{_replace:true}),'T');delete b6._replace;
+ const G7=JSON.parse(JSON.stringify(G6));ST.chooseClass(G7,'archer',cfg);G7.hunt=null;ST.saveSafe(ls,G7);
+ const c6=REC.commit(ls,b6,atk,{tab:'T',cfg,load:()=>ST.loadSafe(ls).d,save:G=>ST.saveSafe(ls,G)});
+ check(!c6.ok&&c6.why==='owner'&&ST.loadSafe(ls).d.cls==='archer'&&ST.loadSafe(ls).d.gold===100,'판정 반영 중 다른 창이 직업을 바꿈: 반영하지 않고 멈춤 '+J(c6));
+ // 다른 창이 정리한 전투 키를 옛 창이 다시 만들지 않음
+ const ls2=mkLs();const b8=bsOf(G6,[]);REC.write(ls2,Object.assign(b8,{_replace:true}),'T');delete b8._replace;REC.clear(ls2,'bOLD');
+ const w8=REC.write(ls2,b8,'T');const w9=REC.write(ls2,Object.assign({},b8,{_takeover:true}),'T');
+ check(!w8.ok&&w8.why==='gone'&&w9.ok,'다른 창이 정리한 전투: 옛 창 쓰기 거부(gone), 이어 하기 첫 쓰기는 허용')}
+
+// [3] 유효한 JSON 이지만 잘못된 저장: 예외 없이 손상으로 판단 → 백업 복원. 모르는 버전은 되돌리지 않음. 구버전 정상 저장은 호환
+{const good=ST.defaults();ST.chooseClass(good,'mage',cfg);good.gold=77;
+ const cases={'eq:null':{eq:null},'eq:문자열':{eq:'x'},'eq:배열':{eq:[]},'eq 칸:숫자':{eq:{weapon:5}},'skills:문자열':{skills:'abc'},'skills:숫자':{skills:5},'skills:[숫자]':{skills:[1]},
+  'owned:객체':{owned:{}},'bag:문자열':{bag:'x'},'drops:숫자':{drops:1},'paid:배열':{paid:[]},'hunt:숫자':{hunt:3},'jd:문자열':{jd:'x'},'jd.b:숫자':{jd:{b:1,ids:[]}},'jd.ids:문자열':{jd:{b:'b',ids:'x'}},'jd.ids:[숫자]':{jd:{b:'b',ids:[1]}}};
+ const bad=[];for(const [name,patch] of Object.entries(cases)){const ls=mkLs();ST.saveSafe(ls,good);const raw=JSON.stringify(Object.assign(JSON.parse(JSON.stringify(good)),patch));ls.setItem(ST.KEY,raw);
+  let r;try{r=ST.loadSafe(ls)}catch(e){bad.push([name,'예외 '+e.message]);continue}
+  const c=JSON.parse(ls.getItem(ST.CORRUPT_KEY)||'null');if(!(r.status==='restored'&&r.d.gold===77&&c&&c.raw===raw))bad.push([name,r.status,r.why])}
+ check(!bad.length,'잘못된 자료형 '+Object.keys(cases).length+'가지 (eq:null·skills·owned·bag·drops·jd 등): 예외 없이 손상 판단 → 원본 보존 + 백업 복원 '+J(bad));
+ // 백업이 없을 때: 예외 없이 broken (자동 초기화 없음)
+ {const ls=mkLs();ls.setItem(ST.KEY,JSON.stringify(Object.assign({},good,{eq:null})));let r;try{r=ST.loadSafe(ls)}catch(e){r={status:'예외'}}
+  check(r.status==='broken'&&ls.getItem(ST.KEY).includes('"eq":null'),'잘못된 자료형 + 백업 없음: 예외 없이 broken, 원본 그대로')}
+ // 모르는 버전: 백업(예전 형식)으로 되돌리지 않고, 쓰지도 않음
+ {const ls=mkLs();ST.saveSafe(ls,good);const raw=JSON.stringify(Object.assign({},good,{v:2,gold:999}));ls.setItem(ST.KEY,raw);const r=ST.loadSafe(ls);
+  check(r.status==='broken'&&r.why==='version'&&ls.getItem(ST.KEY)===raw&&ls.getItem(ST.CORRUPT_KEY)==null,'모르는 저장 버전(v2): 백업으로 되돌리지 않음, 본 저장·보존 키 그대로')}
+ // 구버전 정상 저장 (Phase 25: owned·mp·rec·jd·kingdom 없음) 호환
+ {const old={v:1,cls:'mage',skills:['mage_missile'],gold:5,exp:3,lv:1,hp:20,eq:{weapon:null},bag:[],drops:[],paid:{},hist:{},kills:{},hunt:null};const ls=mkLs({[ST.KEY]:JSON.stringify(old)});const r=ST.loadSafe(ls);
+  check(r.status==='ok'&&r.d.gold===5&&Array.isArray(r.d.owned)&&r.d.jd===null,'구버전 정상 저장(필드 없음): 그대로 불러옴 '+J({s:r.status,why:r.why}))}
+ // 손상 원본 보존 실패(저장 공간): 원본을 덮지 않도록 백업으로 되살리지 않음
+ {const ls=mkLs();ST.saveSafe(ls,good);ls.setItem(ST.KEY,'{"v":1,"cls":');const real=ls.setItem;ls.setItem=(k,v)=>{if(k===ST.CORRUPT_KEY){const e=new Error('q');e.name='QuotaExceededError';throw e}return real(k,v)};
+  const r=ST.loadSafe(ls);ls.setItem=real;check(r.status==='broken'&&r.backupWhy==='preserve'&&ls.getItem(ST.KEY)==='{"v":1,"cls":','손상 원본 보존 실패: 원본 덮지 않음, broken(preserve)으로 알림')}
+ // 두 번째 손상: 처음 보존본 유지 + 새 원본도 보존(more)
+ {const ls=mkLs();ST.saveSafe(ls,good);ls.setItem(ST.KEY,'A{');ST.loadSafe(ls);ls.setItem(ST.KEY,'B{');ST.loadSafe(ls);const c=JSON.parse(ls.getItem(ST.CORRUPT_KEY));
+  check(c.raw==='A{'&&c.more&&c.more.length===1&&c.more[0].raw==='B{','두 번째 손상: 처음 보존본 유지, 새 손상 원본도 보존')}
+ // 백업 저장 실패: 본 저장은 성공, 백업 실패를 돌려줌
+ {const ls=mkLs();const real=ls.setItem;ls.setItem=(k,v)=>{if(k===ST.BACKUP_KEY){const e=new Error('q');e.name='QuotaExceededError';throw e}return real(k,v)};const r=ST.saveSafe(ls,good);
+  check(r.ok&&r.backup===false&&ls.getItem(ST.KEY)===JSON.stringify(good),'백업 저장 실패: 본 저장은 됨, backup:false 로 알림')}}
+
+// [4] 방어 게이지 판정 구간: 화면 폭에 따른 차이 (기존 규칙: 구간이 28px 보다 좁으면 넓힘). 복구는 이 규칙을 그 기기 폭으로 다시 적용한다
+//     = 그 기기에서 새로 시작한 전투와 같은 구간. 게이지 폭 600px 이상이면 모든 구간이 같고, 좁은 화면에서는 좁은 구간(회피·대성공)만 넓어진다 (측정값 기록)
+{const rows=[];let wide=0;for(let lv=1;lv<=10;lv++){const g=DEF.gaugeFor(lv,cfg);if(!g)continue;const h0=DEF.widenForPx(g,900,g.minPx).half;
+  for(const w of [600,430,390,360,300,260]){const h=DEF.widenForPx(g,w,g.minPx).half;for(const k of Object.keys(h0)){const d=(h[k]-h0[k])*200;if(w>=600&&Math.abs(d)>1e-9)wide++;if(d>1e-9)rows.push([lv,w,k,+d.toFixed(2)])}}}
+ const mx=rows.reduce((a,r)=>r[3]>a[3]?r:a,[0,0,'',0]);
+ check(wide===0&&rows.every(r=>['evade','great'].includes(r[2])&&r[3]>0),'방어 게이지 폭: 600px 이상은 구간 같음, 좁은 화면은 회피·대성공 구간만 넓어짐 (최소 28px 기존 규칙). 최대 차이 '+J(mx)+' (레벨, 게이지 폭, 구간, %p)')}
 done('rpg2-battle-recovery');

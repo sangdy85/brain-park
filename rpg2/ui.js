@@ -41,7 +41,9 @@ let G=null;                          // 지금 저장 데이터
    저장은 검증 → 쓰기 → 다시 읽어 확인 → 정상 백업. 실패는 {ok:false} 로 돌려준다 (성공으로 치지 않음) */
 let BROKEN=null,RESTORED=null;
 const load=()=>{const r=ST.loadSafe(ls);G=r.d;BROKEN=r.status==='broken'?r:null;if(r.status==='restored'){RESTORED=r;if(TEST)root.__r2restored=r}return G};
-const save=()=>{if(BROKEN){console.warn('[rpg2] 손상된 저장 보호 중: 저장하지 않음');return {ok:false,why:'broken'}}const r=ST.saveSafe(ls,G);if(!r.ok)console.warn('[rpg2] 저장 실패',r.why);return r};
+let BACKUPFAIL=0;   // 본 저장은 됐지만 정상 백업을 쓰지 못한 횟수 (저장 공간). 안내만 하고 진행은 막지 않는다
+const save=()=>{if(BROKEN){console.warn('[rpg2] 손상된 저장 보호 중: 저장하지 않음');return {ok:false,why:'broken'}}const r=ST.saveSafe(ls,G);if(!r.ok)console.warn('[rpg2] 저장 실패',r.why);
+ else if(r.backup===false){BACKUPFAIL++;console.warn('[rpg2] 정상 백업 저장 실패 (본 저장은 됨)');if(TEST)root.__r2backupFail=BACKUPFAIL}else BACKUPFAIL=0;return r};
 const age=()=>{const a=(X().S&&X().S.age)||ST.readOld(ls).age||7;return MG.ageKey(a)};
 const view=()=>X().view;
 const go=fn=>X().go(fn);
@@ -61,7 +63,7 @@ function heroPic(cls,size){const k='h'+cls+size;if(cache[k])return cache[k];try{
 function monPic(id,size){const k='m'+id+size;if(cache[k])return cache[k];try{const a=D.MONSTERS[id].art,cv=document.createElement('canvas');cv.width=cv.height=size*2;const c=cv.getContext('2d');c.scale(2,2);c.translate(size*.5,size*.94);const s=size/(a.box*1.25);c.scale(s,s);X().drawMon(c,Object.assign({sz:1},a),{t:.4,mode:'idle',k:0});return cache[k]=cv.toDataURL()}catch(e){return ''}}
 // 뒤로 가기: 신규 메인(mainOn)에서는 '학습 왕국' 대신 메인 화면으로. back==='none' 이면 버튼 없음 (처음 시작하는 사용자)
 /* Phase 27.7: 진행 중인 전투가 있으면 모든 화면 위에 '전투 이어하기', 백업으로 되살렸으면 한 번 알림 */
-const notes=()=>{let h='';if(RESTORED){h+=`<p class="r2-note r2-restored jua" role="status">💾 저장 데이터가 손상돼 마지막 정상 저장으로 되살렸어요. 손상된 원본은 따로 보관했어요.</p>`;RESTORED=null}
+const notes=()=>{let h='';if(BACKUPFAIL)h+=`<p class="r2-note r2-backfail" role="status">⚠️ 저장 공간이 부족해 백업을 만들지 못했어요. 캐릭터 저장은 됐어요.</p>`;if(RESTORED){h+=`<p class="r2-note r2-restored jua" role="status">💾 저장 데이터가 손상돼 마지막 정상 저장으로 되살렸어요. 손상된 원본은 따로 보관했어요.</p>`;RESTORED=null}
  if(battleInfo())h+=`<div class="r2-bresbar"><b class="jua">⚔️ 진행 중인 전투가 있어요</b><button class="go" id="r2bres">전투 이어하기</button></div>`;return h};
 const top=(title,back)=>{if(back==='hub'&&mainOn())back='main';return testBanner()+notes()+`<div class="r2-top">${back==='none'?'<span></span>':`<button class="go alt r2-back" data-nav="${back||'kingdom'}">← ${back==='hub'?'학습 왕국':back==='main'?'메인':back==='map'?'월드맵':back==='forest'?'모험가의 숲':'왕국'}</button>`}<b class="jua">${esc(title)}</b><span class="r2-gold jua">💰 ${G.gold} 골드</span></div>`};
 function nav(e){if(e.target.closest('#r2bres')){sfx('tap');go(battleResume);return true}const b=e.target.closest('[data-nav]');if(!b)return false;const n=b.dataset.nav;sfx('tap');
@@ -110,8 +112,11 @@ function classPick(){load();if(BROKEN){brokenScreen();return}
  view().onclick=e=>{if(nav(e))return;const b=e.target.closest('.r2-ccard');if(!b)return;sfx('tap');
   const id=b.dataset.c;const first=!G.cls;if(G.cls!==id){
    // Phase 27.7: 직업을 바꾸면 사냥이 끝난다 (기존 규칙). 남은 전투의 반영 안 된 판정을 먼저 반영하고 전투 기록을 정리한다
-   const ob=REC.read(ls);if(ob.bs)REC.reconcile(G,ob.bs,C());
-   ST.chooseClass(G,id,C());G.hunt=null;if(save().ok&&ob.bs)REC.clear(ls,ob.bs.battleId)}skillBack=first&&mainOn()?'main':'kingdom';go(skillPick)}}
+   //            남은 전투가 있으면 전투 잠금을 얻은 채로 (다른 창이 그 전투를 하고 있으면 바꾸지 않음)
+   const change=()=>{load();if(BROKEN){brokenScreen();return}const ob=REC.read(ls);if(ob.bs)REC.reconcile(G,ob.bs,C());
+    ST.chooseClass(G,id,C());G.hunt=null;if(save().ok&&ob.bs)REC.clear(ls,ob.bs.battleId);skillBack=first&&mainOn()?'main':'kingdom';go(skillPick)};
+   if(REC.read(ls).why==='missing')change();else withBattleLock(change);return}
+  skillBack=first&&mainOn()?'main':'kingdom';go(skillPick)}}
 
 /* ---------- 스킬 장착 (Phase 26): 분류별 1개씩 최대 4개, 가진 스킬만 ---------- */
 function skillPick(){load();if(BROKEN){brokenScreen();return}if(!G.cls){go(classPick);return}
@@ -182,8 +187,9 @@ function startHunt(mode){load();if(BROKEN){brokenScreen();return}
     다른 창이 지금 그 전투를 하고 있으면(전투 잠금을 얻지 못하면) 시작하지 않는다.
     새로고침·강제 종료로 사라진 이전 화면이 주인이면 잠금이 비어 있으므로 시작할 수 있다 */
  const ob=REC.read(ls);
- if(ob.bs&&ob.bs.owner&&ob.bs.owner!==TAB){battleLock().then(l=>{if(!l){say('다른 창에서 전투 중이에요');return}l.release();load();if(BROKEN){brokenScreen();return}startHuntGo(mode)});return}
- startHuntGo(mode)}
+ if(ob.why==='missing'){startHuntGo(mode);return}
+ // 남은 전투가 있으면 전투 잠금을 얻은 채로 반영·저장·정리까지 한다 (잠금 없이 다른 창의 진행 중 전투를 바꾸지 않게)
+ withBattleLock(()=>{load();if(BROKEN){brokenScreen();return}startHuntGo(mode)})}
 function startHuntGo(mode){const r=RNG.sys;const ob=REC.read(ls);
  if(ob.bs){REC.reconcile(G,ob.bs,C());if(!save().ok){say('저장하지 못했어요');return}REC.clear(ls,ob.bs.battleId)}
  G.hunt=mode==='basic'?HU.createBasic(r):HU.createExplore(r,huntNow());
@@ -258,6 +264,7 @@ function battle(ids,key,onEnd,preset,onRecord,hunt){go(()=>battleScreen(ids,key,
 const bar=(cls,v,m)=>`<div class="r2-bar ${cls}"><i style="width:${m?Math.max(0,Math.min(100,v/m*100)):0}%"></i></div>`;
 /* ---------- Phase 27.7 전투 복구 ----------
    탭 ID: 페이지를 열 때마다 새로 (복제한 탭도 다른 ID). 다른 탭이 같은 전투를 가져가면 이 탭은 멈춘다 (stale) */
+const STALEW=/^(stale|gone|owner)$/;   // 이 창이 더 이상 이 전투의 주인이 아님 (다른 창이 가져감·정리함·직업/사냥을 바꿈)
 const TAB='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const battleInfo=()=>{const r=REC.read(ls);return r.why==='missing'?null:r};
 /* 전투 잠금: 브라우저 잠금(navigator.locks)이 있으면 그것으로, 없으면 전투 키의 owner·beat(최근 저장 시각)로 판단 */
@@ -266,6 +273,8 @@ function lockOnce(){return new Promise(res=>{let done=false;
 /* 같은 탭에서 앞 전투의 잠금이 풀리는 중일 수 있어 잠깐(최대 약 1.5초) 다시 시도한다 */
 async function battleLock(){if(root.navigator&&navigator.locks&&navigator.locks.request){for(let i=0;i<8;i++){const l=await lockOnce();if(l)return l;await new Promise(ok=>setTimeout(ok,200))}return null}
  const r=REC.read(ls);if(r.bs&&r.bs.owner&&r.bs.owner!==TAB&&Date.now()-(r.bs.beat||r.bs.savedAt||0)<6000)return Promise.resolve(null);return Promise.resolve({release:()=>{},kind:'beat'})}
+/* 잠금을 얻은 채로 fn 실행 (반영·저장·정리가 끝날 때까지). 못 얻으면 안내만 */
+function withBattleLock(fn){battleLock().then(l=>{if(!l){say('다른 창에서 전투 중이에요');if(TEST)root.__r2lockDenied=(root.__r2lockDenied||0)+1;return}try{fn()}finally{try{l.release()}catch(e){}}})}
 const huntDone=(h,res)=>h?(res==='win'?(h.mode==='explore'?exploreHunt:basicHunt):()=>defeatScreen()):kingdom;
 /* 진행 중인 전투 안내: 저장된 판정 중 캐릭터에 반영 안 된 것을 먼저 반영하고, 이어 할 수 있으면 '전투 이어하기' */
 function battleResume(){load();if(BROKEN){brokenScreen();return}const r=REC.read(ls);
@@ -276,18 +285,24 @@ function battleResume(){load();if(BROKEN){brokenScreen();return}const r=REC.read
   box(r.why==='version'?'새 버전에서 진행 중이던 전투가 있어요':'전투 기록을 읽을 수 없어요',
    [r.why==='version'?'이 화면은 예전 버전이라 그 전투를 이어 할 수 없어요. 앱을 새로 고쳐 최신 버전에서 이어 해요.':'저장된 전투 기록이 손상돼 이어 할 수 없어요. 원래 기록은 지우지 않고 그대로 두었어요.',
     '캐릭터 저장(레벨·골드·경험치·스킬)은 그대로예요.']);return}
- const bs=r.bs;
- // 캐릭터에 반영되지 않은 판정 (꺼진 시점에 따라 남은 것) 먼저 반영 — 같은 판정 ID 는 다시 반영하지 않음
+ /* 반영·정리는 전투 잠금을 얻은 채로 한다: 다른 창이 그 전투를 하고 있으면 그 창의 진행을 바꾸지 않고 안내만.
+    잠금은 안내 화면을 띄우면 놓고, '전투 이어하기'를 누르면 전투 화면이 다시 얻는다 (그 사이 다른 창이 가져가면 그 화면이 잠금 실패로 멈춤) */
+ battleLock().then(l=>{if(!l){if(TEST)root.__r2resume={why:'locked'};box('다른 창에서 전투 중이에요',['같은 캐릭터의 전투는 한 창에서만 해요. 다른 창의 전투를 마치거나 닫은 뒤 다시 열어 주세요.']);return}
+  try{resumeLocked()}finally{try{l.release()}catch(e){}}});
+ function resumeLocked(){load();if(BROKEN){brokenScreen();return}const r2=REC.read(ls);if(!r2.bs){go(r2.why==='missing'?kingdom:battleResume);return}
+ const bs=r2.bs;r.bs=bs;
+ /* 순서: ① 지금 캐릭터의 전투인지(직업·사냥) 확인한 뒤에만 반영 (REC.reconcile 안에서 belongs 검사) ② 반영 뒤 결과·불일치 판단.
+    - 이 전투의 승리·패배 판정이 반영돼 사냥이 바뀐 경우(패배로 사냥 끝 등)는 마지막 판정이 반영 기록에 있으므로 정상 종료로 본다
+    - 다른 경로로 직업·사냥이 바뀐 오래된 전투는 아무것도 반영하지 않고 정리한다 (새 캐릭터·새 사냥의 HP·MP·보상을 덮지 않음) */
  const rc=REC.reconcile(G,bs,C());if(rc.changed){const sv=save();if(!sv.ok){box('저장하지 못했어요',['전투 결과를 캐릭터에 저장하지 못했어요. 저장 공간을 확인하고 다시 열어 주세요.']);return}}
- if(TEST)root.__r2resume={why:'',reconciled:rc.n,phase:bs.B.phase,battleId:bs.battleId};
- // 끝난 사냥의 전투 (다른 창에서 새 사냥을 시작한 경우 등): 반영할 판정은 위에서 반영했고, 더 이어 할 수 없다
- if(bs.B.phase==='win'||bs.B.phase==='lose'){REC.clear(ls,bs.battleId);go(huntDone(bs.hunt,bs.B.phase));return}   // 결과까지 반영된 전투: 결과 화면으로 (패배면 사냥이 이미 끝남)
- // 끝난 사냥·바뀐 직업의 전투: 반영할 판정은 위에서 반영했고 더 이어 할 수 없다 (직업을 바꾸면 사냥도 끝난다)
- if((bs.hunt&&(!G.hunt||G.hunt.id!==bs.hunt.hid))||(bs.cls&&bs.cls!==G.cls)){REC.clear(ls,bs.battleId);go(kingdom);return}
+ const why=REC.belongs(G,bs),mine=!why||REC.endedHere(G,bs);
+ if(TEST)root.__r2resume={why:'',reconciled:rc.n,skip:rc.skip||null,belongs:why,phase:bs.B.phase,battleId:bs.battleId};
+ if((bs.B.phase==='win'||bs.B.phase==='lose')&&mine){REC.clear(ls,bs.battleId);go(huntDone(bs.hunt,bs.B.phase));return}   // 결과까지 반영된 전투: 결과 화면으로 (패배면 사냥이 이미 끝남)
+ if(why||bs.B.phase==='win'||bs.B.phase==='lose'){REC.clear(ls,bs.battleId);go(kingdom);return}   // 오래된 전투 (다른 직업·다른 사냥): 반영 없이 정리
  if(!bs.ids.every(id=>D.MONSTERS[id])||!bs.B.mons.every(m=>D.MONSTERS[m.id])){box('전투를 이어 할 수 없어요',['저장된 전투에 이 버전에 없는 몬스터가 있어요. 전투 기록은 지우지 않고 그대로 두었어요.']);return}
  const P=bs.B.player,mons=bs.B.mons;
  box('⚔️ 진행 중인 전투가 있어요',[`HP ${P.hp} / ${ST.maxHp(G)}${P.mp!=null?` · MP ${P.mp} / ${ST.maxMp(G,C())}`:''} · 몬스터 ${mons.filter(m=>!m.dead).map(m=>`${esc(D.MONSTERS[m.id].n)} ${m.hp}/${m.maxHp}`).join(', ')}`,
-  bs.cur&&bs.cur.state?'풀던 미니게임을 같은 문제·남은 시간 그대로 이어서 해요.':bs.def?'몬스터 공격 막기를 막대 위치·남은 시간 그대로 이어서 해요.':'전투를 그대로 이어서 해요.'],'<button class="go" id="r2bgo">⚔️ 전투 이어하기</button>')}
+  bs.cur&&bs.cur.state?'풀던 미니게임을 같은 문제·남은 시간 그대로 이어서 해요.':bs.def?'몬스터 공격 막기를 막대 위치·남은 시간 그대로 이어서 해요.':'전투를 그대로 이어서 해요.'],'<button class="go" id="r2bgo">⚔️ 전투 이어하기</button>')}}
 
 function battleScreen(ids,key,onEnd,preset,onRecord,hunt,resume){load();if(BROKEN){brokenScreen();return}const cfg=C();const rewards={};
  if(resume){ids=resume.ids;key=resume.key;hunt=resume.hunt||null;preset=resume.B.mons.map(m=>({uid:m.uid,id:m.id,hp:m.hp,maxHp:m.maxHp}))}
@@ -324,11 +339,11 @@ function battleScreen(ids,key,onEnd,preset,onRecord,hunt,resume){load();if(BROKE
  /* 전투 키 쓰기. 실패(저장 공간·확인 실패·다른 탭)는 성공으로 치지 않는다 */
  function wb(why){if(stale)return {ok:false,why:'stale'};bs.B=B.snapshot();bs.beat=Date.now();const t0=performance.now();const w=REC.write(ls,bs,TAB);const d=performance.now()-t0;
   stats.writes++;stats.ms+=d;stats.maxMs=Math.max(stats.maxMs,d);if(w.ok)stats.maxSize=Math.max(stats.maxSize,w.size);else stats.fails++;stats.last={why,ok:w.ok,fail:w.ok?null:w.why};
-  if(!w.ok&&w.why==='stale')goStale();return w}
+  if(!w.ok&&STALEW.test(w.why))goStale();return w}
  /* 이 탭이 더 이상 전투 주인이 아님 (다른 탭·창에서 같은 전투를 이어감): 이 탭은 멈추고 아무것도 저장하지 않는다 */
  function goStale(){if(stale)return;stale=true;ended=true;busy=true;refresh();const el=view().querySelector('.r2-savefail');if(el){el.hidden=false;el.querySelector('b').textContent='다른 창에서 이 전투를 하고 있어요';
   el.querySelector('.r2-sfwhy').textContent='같은 캐릭터의 전투는 한 창에서만 진행해요. 이 창은 멈췄어요. 다른 창을 닫았다면 왕국으로 가서 다시 이어 해요.';const b=el.querySelector('#r2retry');b.textContent='🏰 왕국으로';b.onclick=()=>go(kingdom)}}
- function onStorage(e){if(e.key!==REC.BATTLE_KEY||stale||gone)return;const r2=REC.read(ls);if(r2.bs&&r2.bs.battleId===bid&&r2.bs.owner&&r2.bs.owner!==TAB)goStale()}
+ function onStorage(e){if(e.key!==REC.BATTLE_KEY||stale||gone||ended)return;const r2=REC.read(ls);if((r2.bs&&r2.bs.battleId===bid&&r2.bs.owner&&r2.bs.owner!==TAB)||(r2.why==='missing'&&(bs.seq|0)>0))goStale()}
  root.addEventListener('storage',onStorage);
  /* 꼭 저장해야 하는 순간: 실패하면 '다시 시도'를 누를 때까지 다음으로 넘어가지 않는다 (기존 저장은 그대로 — 덮지 않음) */
  function ensure(fn,label){return new Promise(ok=>{const el=view().querySelector('.r2-savefail');
@@ -341,7 +356,7 @@ function battleScreen(ids,key,onEnd,preset,onRecord,hunt,resume){load();if(BROKE
  function commitOnce(entry){if(stale)return {ok:false,why:'stale'};const t0=performance.now();
   const w=REC.commit(ls,bs,entry,{tab:TAB,cfg,load:()=>{load();return BROKEN?null:G},save:()=>save(),before:()=>{bs.B=B.snapshot();bs.beat=Date.now()}});
   const d=performance.now()-t0;stats.commits=(stats.commits||0)+1;stats.commitMs=Math.max(stats.commitMs||0,d);stats.last={why:'commit:'+entry.id,ok:w.ok,fail:w.ok?null:w.why,step:w.step||null};
-  if(w.ok){lastApply=w;if(w.size)stats.maxSize=Math.max(stats.maxSize,w.size)}else{stats.fails++;if(w.why==='stale')goStale()}return w}
+  if(w.ok){lastApply=w;if(w.size)stats.maxSize=Math.max(stats.maxSize,w.size)}else{stats.fails++;if(STALEW.test(w.why))goStale()}return w}
  const commit=(entry,label)=>ensure(()=>commitOnce(entry),label||entry.id);
  /* 체크포인트 (미니게임·방어 진행 중): 실패해도 게임은 막지 않고 표시만 (결과·판정은 commit 이 다시 저장) */
  let cpFail=0;function cpw(why){if(gone||stale)return;const w=wb(why);if(!w.ok){cpFail++;msg('⚠️ 진행 상황을 저장하지 못하고 있어요 (저장 공간 확인)')}else if(cpFail){cpFail=0}}
@@ -361,9 +376,14 @@ function battleScreen(ids,key,onEnd,preset,onRecord,hunt,resume){load();if(BROKE
  if(!B.manaOn)notePending([1,2]);if(!DEF.gaugeReady(cfg))notePending([4,5]);if(B.pending.size)notePending([...B.pending]);
  const ready=()=>{msg(B.alive().length>1?'스킬을 고르세요. 몬스터를 누르면 공격 대상을 바꿀 수 있어요.':'스킬을 고르세요!');setState('내 차례');lock(false)};
  const failPrep=(err)=>{B.cancelBegin();msg('문제를 만들지 못했어요. 다시 골라 주세요.');lock(false);setState('내 차례');if(TEST)root.__r2mg2err=err};
+ const nkey=s=>(mg2Mode()?'mg2:':'mg1:')+s.cat;
  /* 문제 준비 (다시 굴리기 방지): 준비해 두고 아직 시작하지 않은 문제(bs.next)가 있으면 그대로 쓴다.
     같은 스킬 단계면 같은 게임·같은 문제, 다른 단계면 같은 게임에서 그 단계의 문제 (새로고침으로 게임·문제를 바꿀 수 없음) */
  function prepare(s,st){const mode=mg2Mode(),nx=bs.next;
+  /* 등급(분류)별로 준비한 문제를 이번 턴 동안 모두 기억한다 (bs.nexts). 안내에서 취소하고 다른 등급 스킬로 바꿨다가 돌아와도
+     처음 받은 그 등급의 문제가 그대로 나온다 → 스킬 등급을 오가며 다시 굴리기 불가. 다른 등급의 문제는 난이도가 달라 새로 만든다 (기존 규칙) */
+  const kept=bs.nexts&&bs.nexts[nkey(s)];
+  if(kept&&((kept.kind==='mg2'&&mode&&MG2.get(kept.game))||(kept.kind==='mg1'&&!mode&&D.GAMES[kept.game])))return {ok:true,p:kept,reused:true};
   if(nx&&nx.kind==='mg2'&&mode&&MG2.get(nx.game)){if(nx.tier===s.cat)return {ok:true,p:nx,reused:true};
    try{const o2=MG2.prepare(nx.game,age(),s.cat,{hist:G.hist});return {ok:true,p:{kind:'mg2',game:nx.game,tier:s.cat,age:age(),problem:o2.problem}}}catch(err){return {ok:false,err:{stage:err.stage||null,message:err.message}}}}
   if(nx&&nx.kind==='mg1'&&!mode){if(nx.cat===s.cat&&D.GAMES[nx.game])return {ok:true,p:nx,reused:true}}
@@ -395,7 +415,7 @@ function battleScreen(ids,key,onEnd,preset,onRecord,hunt,resume){load();if(BROKE
   load();const pr=prepare(s,st);if(!pr.ok){failPrep(pr.err);return}
   // 준비한 문제를 시작 전에 저장 (기록한 출제 이력 + 전투 키의 next) — 안내 화면에서 꺼져도 다시 같은 문제
   if(!pr.reused){const sv=save();if(!sv.ok){B.cancelBegin();lock(false);setState('내 차례');msg('저장하지 못했어요. 다시 골라 주세요.');return}}
-  bs.next=pr.p;bs.cur={skill:id,prep:pr.p,target:B.target,state:null,result:null};
+  bs.next=pr.p;(bs.nexts=bs.nexts||{})[nkey(s)]=pr.p;bs.cur={skill:id,prep:pr.p,target:B.target,state:null,result:null};
   const w=await ensure(()=>wb('ready'),'ready');if(gone)return;
   await afterReady(id)}
  async function afterReady(id,restoreSnap){const c=bs.cur;
@@ -413,7 +433,7 @@ function battleScreen(ids,key,onEnd,preset,onRecord,hunt,resume){load();if(BROKE
   const pays=[];for(const uid of res.killed){const m=B.mons.find(x=>x.uid===uid);const rw=HU.rollReward(m.id,RNG.seeded(REC.seedOf(`${key}:${uid}`)));rw.mon=m.id;pays.push([`${key}:${uid}`,rw]);rewards[uid]=rw}
   const win=B.phase==='win';
   const entry={id:jid,kind:'atk',ch:{hp:B.player.hp,mp:B.player.mp,pays,record:win?{res:'win',winKey:'win:'+key,hunt:huntRec()}:null}};
-  bs.cur=null;bs.next=null;bs.last={t:'atk',turn,outcome:res.outcome};
+  bs.cur=null;bs.next=null;bs.nexts=null;bs.last={t:'atk',turn,outcome:res.outcome};
   await commit(entry);if(gone||stale)return;
   let healed=false;if(win){recorded=true;load();healed=!!(G.rec&&G.rec['win:'+key]);if(healed){B.player.hp=G.hp;if(B.manaOn)B.player.mp=G.mp;cpw('healed')}if(typeof onRecord==='function'){try{onRecord('win')}catch(err){console.warn('[rpg2] 전투 기록 실패',err)}}}
   const paid=res.killed.map(String);
@@ -489,7 +509,7 @@ function enter(){load();if(BROKEN){go(brokenScreen);return}go(G.cls?kingdom:clas
 /* Phase 27.7 손상 안내: 본 저장과 백업이 모두 깨졌을 때. 자동으로 지우거나 새로 만들지 않는다 (원본 그대로 보존) */
 function brokenScreen(){view().innerHTML=`<section class="r2">${testBanner()}<div class="r2-top"><button class="go alt r2-back" data-nav="hub">← ${mainOn()?'메인':'학습 왕국'}</button><b class="jua">저장 데이터 확인</b><span></span></div>
   <div class="r2-defeat r2-broken" role="alert"><p class="jua">두뇌 RPG 저장 데이터를 읽을 수 없어요</p>
-  <p>캐릭터 저장과 백업이 모두 손상됐어요. 데이터를 지우거나 새로 만들지 않고 그대로 두었어요.</p>
+  <p>${BROKEN&&BROKEN.why==='version'?'새 버전 앱에서 만든 저장이에요. 이 화면은 예전 버전이라 읽지 않았어요. 앱을 새로 고쳐 최신 버전으로 열어 주세요.':BROKEN&&BROKEN.backupWhy==='preserve'?'캐릭터 저장이 손상됐고, 저장 공간이 부족해 손상된 원본을 따로 보관하지 못했어요. 원본을 덮지 않으려고 백업으로 되살리지 않았어요. 저장 공간을 비운 뒤 다시 읽기를 눌러 주세요.':'캐릭터 저장과 백업이 모두 손상됐어요.'} 데이터를 지우거나 새로 만들지 않고 그대로 두었어요.</p>
   <p class="r2-note">이유: ${esc(BROKEN&&BROKEN.why||'?')} / 백업: ${esc(BROKEN&&BROKEN.backupWhy||'?')}</p>
   <button class="go" id="r2reload">🔄 다시 읽기</button></div></section>`;
  if(TEST)root.__r2broken=BROKEN;

@@ -43,6 +43,8 @@ function write(ls,bs,tab){const cur=read(ls);
  // 주인 확인: 저장된 주인이 다른 탭이면 거부. 다시 열어 이어 할 때(잠금을 얻은 뒤 첫 쓰기)만 _takeover 로 주인을 넘겨받는다
  if(cur.bs&&cur.bs.battleId===bs.battleId&&cur.bs.owner&&tab&&cur.bs.owner!==tab&&!bs._takeover)return {ok:false,why:'stale',owner:cur.bs.owner};
  if(cur.bs&&cur.bs.battleId!==bs.battleId&&!bs._replace)return {ok:false,why:'other',other:cur.bs.battleId};
+ // 이미 한 번 쓴 전투(seq>0)인데 키가 없어졌다 = 다른 창이 정리함 (새 사냥·직업 변경·끝난 전투). 다시 만들지 않는다 (새 전투·이어 하기 첫 쓰기는 예외)
+ if(cur.why==='missing'&&(bs.seq|0)>0&&!bs._replace&&!bs._takeover)return {ok:false,why:'gone'};
  const prevSeq=cur.bs&&cur.bs.battleId===bs.battleId?cur.bs.seq|0:0;
  const nx=Object.assign({},bs,{seq:Math.max(prevSeq,bs.seq|0)+1,savedAt:Date.now(),owner:tab||bs.owner||null});delete nx._replace;delete nx._takeover;delete nx.sum;
  let str;try{nx.sum=ST.hash(body(nx));str=JSON.stringify(nx)}catch(e){return {ok:false,why:'json'}}
@@ -67,7 +69,14 @@ function apply(G,bid,entry,cfg){if(!entry||!entry.id)return {applied:false,why:'
  if(!G.jd||G.jd.b!==bid||!Array.isArray(G.jd.ids))G.jd={b:bid,ids:[]};G.jd.ids.push(entry.id);if(G.jd.ids.length>JD_KEEP)G.jd.ids.splice(0,G.jd.ids.length-JD_KEEP);
  return {applied:true,healed}}
 /* 복구: 전투 키의 done(순서대로)·pend 중 캐릭터에 반영되지 않은 것을 다시 반영. 바뀌었으면 true (호출한 쪽이 저장) */
-function reconcile(G,bs,cfg){if(!bs)return {changed:false,n:0};let n=0;const list=(bs.done||[]).concat(bs.pend?[bs.pend]:[]);
+/* 이 전투가 지금 캐릭터의 것인가: 직업이 같고, 사냥 전투면 같은 사냥이 진행 중. 아니면 이유 ('cls'|'hunt').
+   다른 직업·다른 사냥(새 사냥 시작, 직업 변경, 다른 경로로 끝난 사냥)의 오래된 판정이 지금 캐릭터의 HP·MP·보상·사냥을 덮지 않게 한다.
+   이 전투의 패배 판정으로 사냥이 끝난 경우(판정이 이미 반영됨)는 반영할 것이 없으므로 같은 결과다 */
+function belongs(G,bs){if(!G||!bs)return 'none';if(bs.cls&&G.cls!==bs.cls)return 'cls';
+ if(bs.hunt&&bs.hunt.hid&&(!G.hunt||G.hunt.id!==bs.hunt.hid))return 'hunt';return ''}
+/* 이 전투가 결과(승리·패배)까지 이 캐릭터에 반영됐는가: 마지막 판정이 반영 기록(jd)에 있음 */
+function endedHere(G,bs){const last=(bs.done||[]).slice(-1)[0];return !!(last&&applied(G,bs.battleId,last.id))}
+function reconcile(G,bs,cfg){if(!bs)return {changed:false,n:0};const why=belongs(G,bs);if(why)return {changed:false,n:0,skip:why};let n=0;const list=(bs.done||[]).concat(bs.pend?[bs.pend]:[]);
  for(const e of list){const r=apply(G,bs.battleId,e,cfg);if(r.applied)n++}return {changed:n>0,n}}
 /* 판정 기록을 전투 키에 넣기 (pend → done) */
 function settle(bs,entry){bs.pend=null;bs.done=(bs.done||[]).filter(e=>e.id!==entry.id);bs.done.push(entry);if(bs.done.length>DONE_KEEP)bs.done.splice(0,bs.done.length-DONE_KEEP)}
@@ -77,9 +86,10 @@ function settle(bs,entry){bs.pend=null;bs.done=(bs.done||[]).filter(e=>e.id!==en
 function commit(ls,bs,entry,o){if(bs.pend&&bs.pend.id!==entry.id)return {ok:false,why:'pend',step:'pend'};
  if(!bs.pend||!bs.pend._w){bs.pend=entry;if(o.before)o.before();const w=write(ls,bs,o.tab);if(!w.ok)return Object.assign(w,{step:'pend'});bs.pend._w=true}
  const G=o.load();if(!G)return {ok:false,why:'broken',step:'char'};
+ if(!applied(G,bs.battleId,entry.id)){const why=belongs(G,bs);if(why)return {ok:false,why:'owner',owner:why,step:'char'}}   // 다른 창이 직업·사냥을 바꿈: 이 판정을 새 캐릭터에 반영하지 않는다
  const ap=apply(G,bs.battleId,entry,o.cfg);if(ap.applied){const sv=o.save(G);if(!sv||!sv.ok)return Object.assign({ok:false},sv,{step:'char'})}
  settle(bs,entry);if(o.before)o.before();const w=write(ls,bs,o.tab);if(!w.ok)return Object.assign(w,{step:'done'});return {ok:true,applied:ap.applied,healed:ap.healed,size:w.size}}
 
-const API={commit,BATTLE_KEY,CORRUPT_KEY,SCHEMA,DONE_KEEP,atkId,monId,endId,seedOf,newId,check,read,write,clear,applied,apply,reconcile,settle};
+const API={commit,belongs,endedHere,BATTLE_KEY,CORRUPT_KEY,SCHEMA,DONE_KEEP,atkId,monId,endId,seedOf,newId,check,read,write,clear,applied,apply,reconcile,settle};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).REC=API;
 })(typeof window!=='undefined'?window:globalThis);
