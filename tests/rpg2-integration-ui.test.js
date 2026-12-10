@@ -7,7 +7,7 @@
 // [사냥] 기본형 5회 전투·탐험형(이동·전투·60초 재등장) 처음부터 끝까지
 // [화면] 320/360/390/430 + PC: 메인·처음 설정·왕국·사냥·미니게임 C안 넘침·이중 스크롤 / 새로고침 / 서비스워커 갱신·옛 캐시 삭제·오프라인
 // 미니게임 결과는 세션 함수(S.succeed·fail·giveUp·deadline)로 정한다: 게임별 실제 풀이는 각 게임 UI 검사(puzzles·memory·physics·lang)가 맡는다.
-const {chromium}=require('playwright');
+let window_expSkill=[];const {chromium}=require('playwright');
 const fs=require('fs'),path=require('path');
 const U=require('./_util'),{serve,check,done,ROOT}=U;
 const PORT=+process.env.PORT||8806,SHOTS=process.env.SHOTS||'';
@@ -215,14 +215,20 @@ try{
   const n=await p.evaluate(()=>({ov:document.documentElement.style.overflow,inert:document.querySelectorAll('[inert]').length,game:__m2.game.disposed,scope:__m2.scope.disposed}));check(n.ov===''&&n.inert===0&&n.game&&n.scope,'정상 종료: 스크롤·inert·자원 정리 '+J(n));
   // Phase 28.7-1 (바뀐 기대값): 진행 중 전투가 있으면 새 사냥이 이어하기로 가므로, 아래 사냥 검사 전에 이 전투를 끝까지 (승리) 마친다
   await p.waitForSelector('button.r2-use:not([disabled])',{timeout:30000});await fill(p);await p.evaluate(()=>{__r2battle.B.mons.forEach(m=>{if(!m.dead)m.hp=1})});
+  /* Phase 28.7-2: 이 처치는 실제 보상(고블린 킹 필살기 25% 스킬 드롭)을 받는다. 전투 키·처치 uid 로 정해지는 그 결과를 엔진과 같은 함수로 미리 계산해 둔다 (아래 보유 스킬 검사 기대값) */
+  const killKey=await p.evaluate(()=>__r2battle.bs.key);
+  window_expSkill=await p.evaluate(k=>{const B=__r2battle.B,d=BP2.STORE.load(localStorage);const ks=B.mons.filter(m=>!m.dead).map(m=>({uid:m.uid,id:m.id}));
+   return BP2.HUNT.rollKills(ks,d,{key:k,seedOf:BP2.REC.seedOf,rv:B.rv}).map(([,rw])=>rw.skill).filter(x=>x&&!x.dup).map(x=>x.id)},killKey);
   await p.click('button.r2-use[data-s="mage_fireball"]');await p.waitForFunction(()=>window.__m2&&document.querySelector('.m2'));await force(p,'success');
   await p.waitForFunction(()=>window.__r2end!==undefined,null,{timeout:30000});check(await p.evaluate(()=>window.__r2end==='win'&&!localStorage.getItem('brainpark-rpg2-battle-v1')),'[28.7-1] 검사 전투 승리로 마침 (남은 전투 없음)');
   await p.evaluate(()=>BPX.go(BP2.UI.kingdom))}
  // 테스트 전체 스킬 모드: 보유 스킬을 저장하지 않음
  {const d=await save(p);const st=await p.evaluate(c=>BP2.RULES.CONFIRMED.starter[c],d.cls);
-  check(J(d.owned)===J([st])&&d.skills.length===4,'테스트 전체 스킬 모드: 4개 장착해도 저장의 보유 스킬은 기본 1개만 '+J(d.owned));
+  // 기대값 변경 근거 (28.7-2 스킬 드롭): 위 실제 처치에서 정해진 드롭 스킬(있으면)은 정상 보유다. 테스트 전체 스킬 모드의 나머지 스킬은 저장되지 않아야 한다
+  const realOwn=[st].concat(window_expSkill);
+  check(J(d.owned)===J(realOwn)&&d.skills.length===4,'테스트 전체 스킬 모드: 4개 장착해도 저장의 보유 스킬은 기본 1개 + 실제 처치 드롭만 '+J({owned:d.owned,drop:window_expSkill}));
   const clean=await p.evaluate(k=>{const raw=JSON.parse(localStorage.getItem(k));BP2.RULES.setMode('live');const d=BP2.STORE.load(localStorage);BP2.RULES.setMode('test',{allSkills:true});return {skills:d.skills,owned:d.owned}},KEY);
-  check(J(clean.skills)===J([st])&&J(clean.owned)===J([st]),'일반 모드로 읽으면 테스트 장착은 사라지고 보유 스킬만 '+J(clean))}
+  check(J(clean.owned)===J(realOwn)&&J(clean.skills)===J(d.skills.filter(id=>realOwn.includes(id))),'일반 모드로 읽으면 테스트 장착은 사라지고 보유 스킬만 '+J(clean))}
  check(!o.errs.length,'통합 전투 오류 없음 '+o.errs.slice(0,3).join(' | '));
 
  /* ================= [사냥] 기본형·탐험형 처음부터 끝까지 (15종 출제) ================= */
