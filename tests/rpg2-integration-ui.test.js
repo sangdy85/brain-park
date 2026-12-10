@@ -213,6 +213,10 @@ try{
  {await startBattle(p,['goblinKing'],'norm:'+Date.now());await fill(p);await p.click('button.r2-use[data-s="mage_fireball"]');await p.waitForFunction(()=>window.__m2&&document.querySelector('.m2'));await force(p,'success');
   await p.waitForFunction(()=>!document.querySelector('.m2'));await settle(p);
   const n=await p.evaluate(()=>({ov:document.documentElement.style.overflow,inert:document.querySelectorAll('[inert]').length,game:__m2.game.disposed,scope:__m2.scope.disposed}));check(n.ov===''&&n.inert===0&&n.game&&n.scope,'정상 종료: 스크롤·inert·자원 정리 '+J(n));
+  // Phase 28.7-1 (바뀐 기대값): 진행 중 전투가 있으면 새 사냥이 이어하기로 가므로, 아래 사냥 검사 전에 이 전투를 끝까지 (승리) 마친다
+  await p.waitForSelector('button.r2-use:not([disabled])',{timeout:30000});await fill(p);await p.evaluate(()=>{__r2battle.B.mons.forEach(m=>{if(!m.dead)m.hp=1})});
+  await p.click('button.r2-use[data-s="mage_fireball"]');await p.waitForFunction(()=>window.__m2&&document.querySelector('.m2'));await force(p,'success');
+  await p.waitForFunction(()=>window.__r2end!==undefined,null,{timeout:30000});check(await p.evaluate(()=>window.__r2end==='win'&&!localStorage.getItem('brainpark-rpg2-battle-v1')),'[28.7-1] 검사 전투 승리로 마침 (남은 전투 없음)');
   await p.evaluate(()=>BPX.go(BP2.UI.kingdom))}
  // 테스트 전체 스킬 모드: 보유 스킬을 저장하지 않음
  {const d=await save(p);const st=await p.evaluate(c=>BP2.RULES.CONFIRMED.starter[c],d.cls);

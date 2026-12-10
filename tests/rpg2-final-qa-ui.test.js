@@ -46,9 +46,13 @@ try{
   await p.evaluate(()=>{window.__r2liveIntent=false});await p.click('button.r2-use[data-s="mage_fireball"]');await sleep(300);check((await state(p)).old,'의도 꺼짐 + MG2 모듈 없음: 기존 8종 (운영 현재와 같음)');await ctx.close()}
 
  /* ================= [이탈] 12시점 ================= */
- {const {p,ctx,errs}=await open(b,'bptest&rpg2test');
+ {const {p,ctx,errs}=await open(b,'bptest&rpg2test');const REDIR=[];
   // 기본형 사냥을 시작해서 실제 사냥 전투로 (onRecord 포함)
-  const startBasic=async()=>{await p.evaluate(()=>{window.__r2slow=true;window.__r2auto=false;window.__r2mg2pool=null;window.__r2mg2full=true;BPX.go(BP2.UI.forest)});await p.waitForSelector('[data-m="basic"]');await p.click('[data-m="basic"]');await p.waitForSelector('#r2fight');
+  const startBasic=async()=>{await p.evaluate(()=>{window.__r2slow=true;window.__r2auto=false;window.__r2mg2pool=null;window.__r2mg2full=true;BPX.go(BP2.UI.forest)});await p.waitForSelector('[data-m="basic"]');await p.click('[data-m="basic"]');await p.waitForSelector('#r2fight,#r2bgo');
+   // Phase 28.7-1 (바뀐 기대값): 앞 시점에서 떠난 전투가 남아 있으면 새 사냥 대신 이어하기로 간다 → 확인한 뒤, 다음 시점 검사를 위해 테스트 준비로만 전투 키·사냥을 비우고 새로 시작
+   if(await p.$('#r2bgo')){REDIR.push(await p.evaluate(()=>({n:window.__r2huntRedirect||0,b:!!localStorage.getItem('brainpark-rpg2-battle-v1')})));
+    await p.evaluate(()=>{localStorage.removeItem('brainpark-rpg2-battle-v1');const d=JSON.parse(localStorage.getItem('brainpark-rpg2-v1'));d.hunt=null;localStorage.setItem('brainpark-rpg2-v1',JSON.stringify(d));BPX.go(BP2.UI.forest)});
+    await p.waitForSelector('[data-m="basic"]');await p.click('[data-m="basic"]');await p.waitForSelector('#r2fight')}
    await p.click('#r2fight');await p.waitForSelector('button.r2-use:not([disabled])',{timeout:30000});await fill(p)};
   const leave=async how=>{if(how==='reload'){await p.reload();await p.waitForSelector('.lhub',{timeout:15000})}else{await p.evaluate(()=>{window.__left=Date.now();BPX.go(BP2.UI.kingdom)});await p.waitForSelector('.r2-king')}};
   const after=async(how)=>{if(how!=='reload'){await sleep(2600);return p.evaluate(()=>({king:!!document.querySelector('.r2-king'),m2:!!document.querySelector('.m2,.r2-mg,.r2-def'),ov:document.documentElement.style.overflow,inert:document.querySelectorAll('[inert]').length,end:window.__r2end}))}return {king:true,m2:false,ov:'',inert:0}};
@@ -80,6 +84,7 @@ try{
   await run('12-finish','go',()=>kill('finish'));
   for(const [k,v] of Object.entries(R))if(v.err)check(false,`이탈 ${k}: 시점 맞추기 실패 ${v.err}`);
   const ok=k=>R[k]&&!R[k].err;
+  check(REDIR.length>0&&REDIR.every(r=>r.n>=1&&r.b),'[28.7-1] 떠난 전투가 남은 채 새 사냥 → 매번 이어하기로 (새 사냥 없음, 전투 키 그대로) '+REDIR.length+'번 '+J(REDIR));
   // 공통: 떠난 화면 콜백 없음·자원 정리
   check(Object.keys(R).filter(ok).every(k=>R[k].a.king&&!R[k].a.m2&&R[k].a.ov===''&&R[k].a.inert===0&&R[k].a.end===undefined),'12시점 모두: 이탈 뒤 왕국 화면 유지, 미니게임·게이지 창 없음, 스크롤·inert 해제, 떠난 전투의 화면 이동 없음 '+J(Object.fromEntries(Object.entries(R).filter(([k])=>ok(k)).map(([k,v])=>[k,v.a]))));
   // 결과가 정해지기 전(1~4): MP·HP·보상·사냥 진행 변화 없음
