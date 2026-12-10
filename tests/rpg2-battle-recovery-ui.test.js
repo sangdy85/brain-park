@@ -16,7 +16,8 @@ const {serve,check,done}=require('./_util');const PLAY=require('./_mg2play');con
 const PORT=+process.env.PORT||8811,J=x=>JSON.stringify(x),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const KEY='brainpark-rpg2-v1',BKEY='brainpark-rpg2-battle-v1',BACK='brainpark-rpg2-backup-v1';const url=h=>`http://127.0.0.1:${PORT}/index.html#${h}`;
 const HASH='bptest&rpg2test';const MEAS={size:{},cp:{},restoreMs:[],leftErr:[],frames:{}};
-async function newPage(b,o={}){const ctx=await b.newContext(Object.assign({viewport:o.viewport||{width:1000,height:1000},serviceWorkers:'block'},o.ctx||{}));const p=await ctx.newPage();const errs=[];
+async function newPage(b,o={}){const ctx=await b.newContext(Object.assign({viewport:o.viewport||{width:1000,height:1000},serviceWorkers:'block'},o.ctx||{}));const p=await ctx.newPage();if(+process.env.THROTTLE>1){const c=await ctx.newCDPSession(p);await c.send("Emulation.setCPUThrottlingRate",{rate:+process.env.THROTTLE})}   // 개발용: 느린 CI 흉내
+const errs=[];
  p.on('pageerror',e=>{errs.push('PAGEERR '+e.message);if(process.env.DBG)console.log('PAGEERR',e.stack)});p.on('console',m=>{if(m.type()==='error')errs.push('CONSOLE '+m.text())});return {p,ctx,errs}}
 async function open(b,o={}){const r=await newPage(b,o);const {p}=r;await p.goto(url(HASH));await p.evaluate(()=>localStorage.clear());await p.reload();await p.fill('#nm','복구');await p.click('.age[data-a="8"]');await p.click('#start');await p.waitForSelector('.lhub,.r2-main,.r2-ccard',{timeout:15000});
  await p.evaluate(()=>{const ST=BP2.STORE,D=BP2.DATA,ls=localStorage;const d=ST.load(ls);ST.chooseClass(d,'mage',BP2.RULES.cfg());d.owned=D.SKILLS.filter(s=>s.cls==='mage').map(s=>s.id);ST.setSkills(d,D.CAT_ORDER.map(c=>D.SKILLS.find(s=>s.cls==='mage'&&s.cat===c).id),BP2.RULES.cfg());ST.saveSafe(ls,d)});return r}
@@ -64,6 +65,14 @@ const SECT=process.env.SECT?new RegExp(process.env.SECT):null,on=k=>!SECT||SECT.
 async function solveBalanceResume(p,io){const {idx,on}=await p.evaluate(()=>({idx:BP2.MG2P.balanceSolutionIdx(__m2.problem.q.target,__m2.problem.q.weights),on:[...document.querySelectorAll('.r2-w.on')].map(b=>+b.dataset.i)}));
  const taps=on.filter(i=>!idx.includes(i)).concat(idx.filter(i=>!on.includes(i)));
  for(const i of taps){if(await p.evaluate(()=>__m2.S.phase!=='play'))break;const r=await p.evaluate(i=>{const b=document.querySelector(`.r2-w[data-i="${i}"]`);b.scrollIntoView({block:'nearest'});const x=b.getBoundingClientRect();return [x.left+x.width/2,x.top+x.height/2]},i);await io.tap(...r)}}
+// 순간 기억: 지금 라운드·다음 숫자(next)부터 이어서 누른다 (원래 풀이 함수는 1라운드 기억 단계부터 시작한다고 가정)
+async function solveInstantResume(p,io){for(let g=0;g<40;g++){const s=await p.evaluate(()=>({ph:__m2.S.phase,st:__m2.S.stage}));if(s.ph==='done'||s.ph==='result')return;
+  if(s.ph!=='play'){await p.waitForFunction(st=>__m2.S.phase==='done'||(__m2.S.phase==='play'&&__m2.S.stage===st),s.st,{timeout:20000});continue}
+  const {lay,next,st}=await p.evaluate(()=>({lay:__m2.view.layout,next:__m2.view.next|0,st:__m2.S.stage}));for(const c of lay.slice(next))await io.tap(`.im-cell.num[data-c="${c}"]`);
+  await p.waitForFunction(st=>__m2.S.phase==='done'||__m2.S.stage!==st,st,{timeout:20000})}}
+// 블록 맞추기: 복원된 판 위 조각(placed)은 건드리지 않고 남은 조각만 놓는다 (원래 풀이 함수는 모든 조각이 받침에 있다고 가정)
+async function solveUbongoResume(p,io){const n=await p.evaluate(()=>__m2.problem.q.pieces.length);for(let i=0;i<n;i++){if(await p.evaluate(()=>__m2.S.phase!=='play'))break;
+  if(await p.evaluate(i=>!!__m2.view.placed[i],i))continue;await PLAY.PZ.ubPlace(p,io,i)}}
 // 복원된 색깔 누르기: 현재 라운드·위치(pos)에서 이어서 누른다 (원래 풀이 함수는 1라운드 기억 단계부터 시작한다고 가정)
 async function solveColorResume(p,io){for(let g=0;g<40;g++){const s=await p.evaluate(()=>({ph:__m2.S.phase,st:__m2.S.stage}));if(s.ph==='done'||s.ph==='result')return;
   if(s.ph!=='play'){await p.waitForFunction(st=>__m2.S.phase==='done'||(__m2.S.phase==='play'&&__m2.S.stage===st),s.st,{timeout:20000});continue}
@@ -147,8 +156,8 @@ try{
    ['mg2:cardmatch','mage_fireball'],['mg2:instantmemory','mage_fireball'],['mg2:colorsequence','mage_fireball'],['mg2:angle','mage_fireball'],['mg2:stacktower','mage_fireball'],['mg2:pong','mage_missile'],
    ['mg2:stroop','mage_fireball'],['mg2:anagram','mage_fireball'],['mg2:wordsearch','mage_fireball'],['mg2:oddone','mage_fireball']];
   const rows=[];
-  const solver=(p,io)=>({'mg2:pattern':()=>PLAY.PZ.playPattern(p,io.pz),'mg2:balance':()=>solveBalanceResume(p,io.pz),'mg2:longcat':()=>PLAY.PZ.playLongcat(p,io.pz,'key'),'mg2:connect':()=>PLAY.PZ.playConnect(p,io.pz),'mg2:ubongo':()=>PLAY.PZ.playUbongo(p,io.pz),
-   'mg2:cardmatch':()=>PLAY.MM.solveCards(p,io.mm),'mg2:instantmemory':()=>PLAY.MM.solveInstant(p,io.mm),'mg2:colorsequence':()=>solveColorResume(p,io.mm),
+  const solver=(p,io)=>({'mg2:pattern':()=>PLAY.PZ.playPattern(p,io.pz),'mg2:balance':()=>solveBalanceResume(p,io.pz),'mg2:longcat':()=>PLAY.PZ.playLongcat(p,io.pz,'key'),'mg2:connect':()=>PLAY.PZ.playConnect(p,io.pz),'mg2:ubongo':()=>solveUbongoResume(p,io.pz),
+   'mg2:cardmatch':()=>PLAY.MM.solveCards(p,io.mm),'mg2:instantmemory':()=>solveInstantResume(p,io.mm),'mg2:colorsequence':()=>solveColorResume(p,io.mm),
    'mg2:angle':()=>PLAY.PH.solveAngle(p,io.ph,'btn'),'mg2:stacktower':()=>PLAY.solveStack(p),'mg2:pong':()=>PLAY.solvePong(p),
    'mg2:stroop':()=>PLAY.LG.solveStroop(p,io.lg,false),'mg2:anagram':()=>PLAY.LG.solveAnagram(p,io.lg,false),'mg2:wordsearch':()=>PLAY.LG.solveWords(p,io.lg),'mg2:oddone':()=>PLAY.LG.solveOdd(p,io.lg)});
   const ioOf=p=>({pz:PLAY.PZ.pointer(p,null),mm:PLAY.MM.input(p,null),ph:PLAY.PH.input(p,null),lg:PLAY.LG.input(p,null)});
@@ -164,13 +173,18 @@ try{
     if(at==='mem'){await p.waitForFunction(()=>__m2.S.phase==='memorize');await sleep(600)}
     else{if(memGames.test(id))await p.waitForFunction(()=>__m2.S.phase==='play',null,{timeout:30000});
      // 실제 입력 풀이를 시작해 두고 도중에 강제 종료 (풀이는 옛 창에서 계속돼도 저장소 복사본과 상관없음)
+     // 움직이지 않는 게임은 첫 실제 입력의 체크포인트가 저장된 바로 그 순간 저장소를 페이지 안에서 복사해 둔다 (느린 CI 에서도 풀이가 먼저 끝나 버리지 않게: 그 순간이 강제 종료 시점)
+     await p.evaluate(()=>{window.__cpBase=__m2.cp?__m2.cp.count:0;const real=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){const r=real.call(this,k,v);
+      if(!window.__snapIn&&k==='brainpark-rpg2-battle-v1')queueMicrotask(()=>{if(!window.__snapIn&&window.__m2&&__m2.cp&&__m2.cp.why==='input'&&__m2.cp.count>window.__cpBase&&__m2.S.phase==='play'){const o={};for(let i=0;i<localStorage.length;i++){const kk=localStorage.key(i);o[kk]=localStorage.getItem(kk)}
+       window.__snapIn={store:o,live:{left:__m2.S.left(),phase:__m2.S.phase,res:__m2.S.result,cp:__m2.cp}}}});return r}});
      const io=ioOf(p);const run=solver(p,io)[id]().catch(()=>{});
      // 첫 실제 입력이 저장된 직후 (빠른 풀이도 끝나기 전에). 물리 게임은 움직이는 중 (공·블록·포탄)
      const waitMs={'mg2:pong':2600,'mg2:stacktower':1500,'mg2:angle':250}[id]||0;
-     await p.waitForFunction(()=>{const S=__m2.S;return S.phase!=='play'||(__m2.cp&&__m2.cp.why==='input')},null,{timeout:8000,polling:'raf'}).catch(()=>{});if(waitMs)await sleep(waitMs)}
-    const live=await p.evaluate(()=>({left:__m2.S.left(),phase:__m2.S.phase,res:__m2.S.result,cp:__m2.cp}));const store=await dump(p);
+     await p.waitForFunction(()=>{const S=__m2.S;return S.phase!=='play'||window.__snapIn||(__m2.cp&&__m2.cp.why==='input'&&__m2.cp.count>(window.__cpBase||0))},null,{timeout:8000,polling:'raf'}).catch(()=>{});if(waitMs)await sleep(waitMs)}
+    const PHYS=/pong|stacktower|angle/.test(id),snap=at==='play'&&!PHYS?await p.evaluate(()=>window.__snapIn||null):null;
+    const live=snap?snap.live:await p.evaluate(()=>({left:__m2.S.left(),phase:__m2.S.phase,res:__m2.S.result,cp:__m2.cp}));const store=snap?snap.store:await dump(p);
     MEAS.cp[id]=live.cp;await ctx.close();
-    const bs=bsOf(store);row.storedPhase=bs&&bs.B.phase;row.liveRes=live.res;
+    const bs=bsOf(store);row.storedPhase=bs&&bs.B.phase;row.liveRes=live.res;row.snap=!!snap;
     if(!bs||!bs.cur||!bs.cur.state){row.skip='저장 시점에 이미 결과: '+(bs&&bs.cur&&bs.cur.result);}
     const r2=await reopen(b,store);const p2=r2.p;row.rt=await resume(p2);MEAS.restoreMs.push(row.rt);
     if(bs&&bs.cur&&bs.cur.state){const z=bs.cur.state,zs=z.session;
@@ -206,6 +220,7 @@ try{
   check(rows.every(r=>r.resumed&&r.res==='success'),'이어서 하기(실제 클릭) → 실제 입력으로 끝까지 풀이 성공 '+J(rows.filter(r=>r.res!=='success').map(r=>[r.id,r.at,r.res,r.solveErr])));
   check(rows.every(r=>r.once),'결과 1번 전달: 공격 판정 1번·판정 ID 1번·MP 1번 차감 '+J(rows.filter(r=>!r.once).map(r=>[r.id,r.at,r.mp])));
   const cs=rows.find(r=>r.id==='mg2:colorsequence'&&r.at==='mem');if(!GONLY||GONLY.test('mg2:colorsequence'))check(cs&&cs.lights&&cs.lights.after<cs.lights.total,'색깔 누르기 기억 단계 복구: 이미 켠 단계는 다시 보여 주지 않음 '+J(cs&&cs.lights));
+  check(rows.filter(r=>r.at==='play'&&!/pong|stacktower|angle/.test(r.id)).every(r=>r.snap),'움직이지 않는 게임: 풀이 시작 뒤 첫 실제 입력이 저장된 순간을 강제 종료 시점으로 사용 '+J(rows.filter(r=>r.at==='play'&&!/pong|stacktower|angle/.test(r.id)&&!r.snap).map(r=>r.id)));
   check(rows.every(r=>!r.errs||!r.errs.length),'15종 복구 페이지 오류 없음 '+J(rows.filter(r=>r.errs&&r.errs.length).map(r=>[r.id,r.errs])))}
 
  /* ================= [장애 주입] 저장 예외 ================= */
