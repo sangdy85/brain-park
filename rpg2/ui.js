@@ -53,10 +53,10 @@ const say=t=>{try{X().say(t)}catch(e){}};
 /* Phase 28.7-2: 지금 레벨·무기 공격력 기준 실제 피해 범위 (엔진과 같은 DMG.preview). o = {lv, weaponAtk, rv} */
 const skillDmgText=(s,o)=>{o=o||{};const r=a=>!a?'없음':a[0]===a[1]?`${a[0]}`:`${a[0]}~${a[1]}`,P=BP2.DMG.preview(s,{lv:o.lv,weaponAtk:o.weaponAtk,rv:o.rv,cfg:C()});
  const one=x=>`${r(x.dmg)}${x.crit?` (크리 ${r(x.crit)})`:''}`;let t;
- if(s.volley)t=`1마리 ${P.perShot[1].shots[0]}발 각 ${one(P.perShot[1])} · 2마리 각 2발 ${one(P.perShot[2])} · 3마리 각 1발 ${one(P.perShot[3])}`;
- else if(s.rain)t=`화살 1발 ${one(P.perShot[1])} · 몬스터 1·2·3마리: ${c3(P.perShot,'arrows')}발, 적중 ${[1,2,3].map(n=>Math.round(P.perShot[n].hit*100)).join('·')}%`;
- else if(P.aoe)t=`1마리 ${one(P.single)} · 2마리 각 ${one(P.aoe[2])} · 3마리 각 ${one(P.aoe[3])}`;
- else if(P.split)t=`1마리 ${one(P.single)} · 여러 마리: 총 ${one(P.split.total)} 를 나눔`;
+ if(s.volley)t=`피해 1마리 ${P.perShot[1].shots[0]}발 각 ${one(P.perShot[1])} · 2마리 각 2발 ${one(P.perShot[2])} · 3마리 각 1발 ${one(P.perShot[3])}`;
+ else if(s.rain)t=`피해 화살 1발 ${one(P.perShot[1])} · 몬스터 1·2·3마리: ${c3(P.perShot,'arrows')}발, 적중 ${[1,2,3].map(n=>Math.round(P.perShot[n].hit*100)).join('·')}%`;
+ else if(P.aoe)t=`피해 1마리 ${one(P.single)} · 2마리 각 ${one(P.aoe[2])} · 3마리 각 ${one(P.aoe[3])}`;
+ else if(P.split)t=`피해 1마리 ${one(P.single)} · 여러 마리: 총 ${one(P.split.total)} 를 나눔`;
  else t=`피해 ${one(P.single)}${s.crit?'':' · 크리 없음'}`;
  t+=` · Lv ${GR.clampLevel(o.lv)}${o.rv===1?'(이전 규칙)':''} 기준 · 무기 공격력 ×${Math.round(BP2.DMG.weaponMult(s)*100)}%`;if(s.status&&s.status.freeze)t+=' · 50% 결빙';return t};
 const c3=(ps,k)=>[1,2,3].map(n=>{const a=ps[n][k];return Array.isArray(a)?(a[0]===a[1]?a[0]:a[0]+'~'+a[1]):a}).join('·');
