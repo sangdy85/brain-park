@@ -125,7 +125,7 @@ function worldMap(){load();if(!G.cls){go(classPick);return}
  const P=D.WORLD.places;
  view().innerHTML=`<section class="r2">${top('월드맵',mainOn()?'main':'kingdom')}
   <div class="r2-world" style="--rows:${Math.max(...P.map(p=>p.y))+1}">
-   ${P.map(p=>`<button class="r2-place" data-p="${p.id}" style="--x:${p.x};--y:${p.y}"><span class="r2-pic">🌲🌳🌲</span><b class="jua">${esc(p.n)}</b><small>몬스터 Lv ${p.lv[0]}~${p.lv[1]}</small></button>`).join('')}
+   ${P.map(p=>`<button class="r2-place" data-p="${p.id}" style="--x:${p.x};--y:${p.y}"><span class="r2-pic">🌲🌳🌲</span><b class="jua">${esc(p.n)}</b><small>몬스터 Lv ${p.lv[0]}~${p.lv[1]}</small>${p.id==='forest'&&G.hunt&&!G.hunt.over?`<small class="r2-live">⚔️ 사냥 진행 중</small>`:''}</button>`).join('')}
    <span class="r2-road" aria-hidden="true"></span>
    <button class="r2-place home" data-nav="kingdom" style="--x:${D.WORLD.kingdom.x};--y:0"><span class="r2-pic">🏰</span><b class="jua">${esc(D.WORLD.kingdom.n)}</b><small>여기서 출발해요</small></button>
   </div></section>`;
@@ -134,7 +134,7 @@ function worldMap(){load();if(!G.cls){go(classPick);return}
 /* ---------- 모험가의 숲: 기본형·탐험형 ---------- */
 function forest(){load();if(!G.cls){go(classPick);return}if(!G.skills.length){go(skillPick);return}
  const M=mainOn(),h=G.hunt,live=M&&h&&!h.over;let armed=null;
- view().innerHTML=`<section class="r2">${top(M?'몬스터 사냥 · 모험가의 숲':'모험가의 숲',M?'main':'map')}
+ view().innerHTML=`<section class="r2">${top(M?'몬스터 사냥 · 모험가의 숲':'모험가의 숲','map')}
   ${live?`<div class="r2-menu"><button class="go" id="r2resume">⚔️ 이어서 사냥 (${h.mode==='basic'?'기본형':'탐험형'})</button></div><p class="r2-note">새로 시작하면 진행 중인 사냥은 끝나고, HP·MP가 가득 찬 상태로 다시 출발해요.</p>`:''}
   <p class="r2-lead">어떻게 사냥할까요? 장착한 스킬: ${G.skills.map(id=>esc(D.SKILL[id].n)).join(', ')}</p>
   <div class="r2-modes">
@@ -163,7 +163,8 @@ function main(){load();if(!G.cls){classPick();return}if(!G.skills.length){skillB
   const m=e.target.closest('#r2more');if(m){const sub=document.getElementById('r2sub'),open=sub.hidden;sub.hidden=!open;m.setAttribute('aria-expanded',String(open));sfx('tap');return}
   if(e.target.closest('#r2prof')){sfx('tap');go(root.BP.setup);return}
   if(e.target.closest('#r2opt')){sfx('tap');try{root.LEARN.optModal()}catch(err){}return}}}
-function huntMenu(){forest()}
+/* Phase 27.6 월드맵 유지 (사용자 확정 A안): 메인 → 몬스터 사냥 → 월드맵 → 사냥터(모험가의 숲) → 기본형·탐험형. 지도 이동만으로는 저장하지 않는다 */
+function huntMenu(){worldMap()}
 // #bptest에서만 시간 고정/전진 가능 (실제 플레이에는 벽시계 사용).
 const huntNow=()=>TEST&&Number.isFinite(root.__r2huntNow)?root.__r2huntNow:Date.now();
 function startHunt(mode){load();const r=RNG.sys;

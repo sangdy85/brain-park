@@ -109,6 +109,13 @@ function createSession(id,cf,o){o=o||{};const now=o.now||(()=>Date.now());const 
  const live=()=>S.phase!=='done';
  const emit=()=>{if(S.onPhase)try{S.onPhase(S.phase,S)}catch(e){if(typeof console!=='undefined')console.warn(e)}};
  let paused=null;   // 기억 단계 동안 멈춘 풀이 남은 시간 (제한 있는 게임만)
+ /* Phase 27.6 앱 전환 일시정지 (사용자 확정 B안): 기억·풀이 단계에서만. 멈춘 동안 시간·입력·판정 정지, 재개 때 멈춘 시간만큼 끝 시각을 뒤로 민다
+   (남은 시간이 줄거나 늘지 않음). 중복 pause·resume 은 무시, 끝난 뒤에는 resume 없음 */
+ let hold=null,playPaused=0;S.paused=false;S.pausedMs=0;S.pauses=0;
+ const clock=()=>S.paused?hold:now();
+ S.pause=why=>{if(S.paused||(S.phase!=='memorize'&&S.phase!=='play'))return false;hold=now();S.paused=true;S.pauses++;log('pause',{why:why||null,phase:S.phase});return true};
+ S.resume=why=>{if(!S.paused)return false;const d=Math.max(0,now()-hold);S.paused=false;hold=null;if(S.phase==='done')return false;
+  if(S.memEnd!=null&&S.phase==='memorize')S.memEnd+=d;if(S.deadline!=null)S.deadline+=d;S.pausedMs+=d;if(S.phase==='play')playPaused+=d;log('resume',{why:why||null,ms:d,phase:S.phase});return true};
  function enterPlay(){S.phase='play';const t=now();if(S.playStart==null)S.playStart=t;
   if(paused!=null){S.deadline=t+paused;paused=null}else if(S.deadline==null&&limitMs!=null&&!S._limitStarted){S.deadline=t+limitMs;S._limitStarted=true}
   log('play',{stage:S.stage});emit()}
@@ -120,12 +127,12 @@ function createSession(id,cf,o){o=o||{};const now=o.now||(()=>Date.now());const 
   S.stage++;S.phase='memorize';S.memMsConfig=ms;S.memMs=Math.round(ms*scale);S.memEnd=now()+S.memMs;log('memorize',{stage:S.stage,round:S.round,retry:S.retry,ms});emit()}
  S.start=()=>{if(S.phase!=='intro')return false;S.t0=now();enterMemorize();return true};
  /* 기억 단계를 먼저 끝내기 (다 외웠어요 / 순간기억력: 숫자 1 선택). 같은 단계에서 한 번만 */
- S.toPlay=stage=>{if(S.phase!=='memorize')return false;if(stage!=null&&stage!==S.stage)return false;log('memEnd',{stage:S.stage,early:true});enterPlay();return true};
+ S.toPlay=stage=>{if(S.phase!=='memorize'||S.paused)return false;if(stage!=null&&stage!==S.stage)return false;log('memEnd',{stage:S.stage,early:true});enterPlay();return true};
  /* 시간 진행: 화면 타이머가 부른다. 제한 없는 게임은 절대 시간 초과가 없다 */
- S.tick=()=>{if(S.phase==='memorize'&&now()>=S.memEnd){log('memEnd',{stage:S.stage});enterPlay()}if(S.phase==='play'&&S.deadline!=null&&now()>=S.deadline)finish('timeout','time');return S.phase};
- S.left=()=>S.phase==='play'&&S.deadline!=null?Math.max(0,S.deadline-now()):S.phase==='memorize'?Math.max(0,S.memEnd-now()):null;
+ S.tick=()=>{if(S.paused)return S.phase;if(S.phase==='memorize'&&now()>=S.memEnd){log('memEnd',{stage:S.stage});enterPlay()}if(S.phase==='play'&&S.deadline!=null&&now()>=S.deadline)finish('timeout','time');return S.phase};
+ S.left=()=>S.phase==='play'&&S.deadline!=null?Math.max(0,S.deadline-clock()):S.phase==='memorize'?Math.max(0,S.memEnd-clock()):null;
  S.limitMs=()=>limitMs==null?null:limitMs+S.added;
- const playing=()=>{if(S.phase!=='play')return false;S.tick();return S.phase==='play'};
+ const playing=()=>{if(S.phase!=='play'||S.paused)return false;S.tick();return S.phase==='play'};
  /* 시간 추가 (애너그램 정답 +3초 등): 제한 있는 풀이 중에만 */
  S.addTime=ms=>{if(!playing()||S.deadline==null||!(ms>0))return false;S.deadline+=ms;S.added+=ms;log('addTime',{ms});return true};
  /* 정답: 점수·목표·라운드 처리, 정답 보너스 시간 */
@@ -151,11 +158,11 @@ function createSession(id,cf,o){o=o||{};const now=o.now||(()=>Date.now());const 
  S.fail=why=>playing()&&finish('fail',why||'game');
  /* 도전 포기: 안내·기억·풀이 어느 단계에서도 (결과는 한 번만) */
  S.giveUp=()=>live()&&finish('giveup','giveup');
- function finish(res,why){if(S.result)return false;S.result=res;S.reason=why;S.phase='done';S.endAt=now();log('done',{res,why});emit();
+ function finish(res,why){if(S.result)return false;if(S.paused){const d=Math.max(0,now()-hold);S.pausedMs+=d;if(S.phase==='play')playPaused+=d;S.paused=false;hold=null}S.result=res;S.reason=why;S.phase='done';S.endAt=now();log('done',{res,why});emit();
   if(S.onResult){const f=S.onResult;S.onResult=null;try{f(res,S)}catch(e){if(typeof console!=='undefined')console.warn(e)}}return true}
  S.finish=finish;
  S.summary=()=>({id,result:S.result,reason:S.reason,score:S.score,goal:S.goal,correct:S.correct,wrong:S.wrong,lives:S.lives,attempts:S.attempts,round:S.round,retries:S.retries,added:S.added,
-  playMs:S.playStart==null?0:(S.endAt||now())-S.playStart});
+  pausedMs:S.pausedMs,pauses:S.pauses,playMs:S.playStart==null?0:Math.max(0,(S.endAt||now())-S.playStart-playPaused)});
  return S}
 
 /* 기존 전투 엔진과의 결과 계약: battle.playerAttack 은 'success'|'fail'|'timeout' 만 받는다.
@@ -163,13 +170,20 @@ function createSession(id,cf,o){o=o||{};const now=o.now||(()=>Date.now());const 
 function toBattle(res){return res==='success'?'success':res==='timeout'?'timeout':'fail'}
 
 /* ---------- 정리 도우미: 화면이 쓰는 타이머·이벤트·애니메이션을 한곳에 모아 한 번에 정리 ---------- */
-function createScope(env){env=env||(typeof window!=='undefined'?window:globalThis);const list=[];let dead=false;
- const S={get disposed(){return dead},get size(){return list.length},
+function createScope(env){env=env||(typeof window!=='undefined'?window:globalThis);const list=[];let dead=false,paused=false;
+ /* Phase 27.6: 일시정지 가능 — timeout 은 남은 시간을 보존했다가 재개 때 다시 걸고, interval·raf 는 멈춘 동안 부르지 않는다. 자식 범위(child)도 함께 멈춘다 */
+ const tnow=()=>Date.now(),timers=new Set();let kids=[];
+ const S={get disposed(){return dead},get size(){return list.length},get paused(){return paused},
   on(el,ev,fn,opt){if(dead)return ()=>{};el.addEventListener(ev,fn,opt);const off=()=>el.removeEventListener(ev,fn,opt);list.push(off);return off},
-  timeout(fn,ms){if(dead)return 0;const t=env.setTimeout(()=>{if(!dead)fn()},ms);list.push(()=>env.clearTimeout(t));return t},
-  interval(fn,ms){if(dead)return 0;const t=env.setInterval(()=>{if(!dead)fn()},ms);list.push(()=>env.clearInterval(t));return t},
-  raf(fn){if(dead||!env.requestAnimationFrame)return 0;let id=0;const loop=ts=>{if(dead)return;if(fn(ts)!==false)id=env.requestAnimationFrame(loop)};id=env.requestAnimationFrame(loop);list.push(()=>env.cancelAnimationFrame(id));return ()=>env.cancelAnimationFrame(id)},
+  timeout(fn,ms){if(dead)return 0;const r={remain:Math.max(0,+ms||0),due:0,h:0};
+   r.arm=()=>{r.due=tnow()+r.remain;r.h=env.setTimeout(()=>{r.h=0;timers.delete(r);if(!dead)fn()},r.remain)};
+   timers.add(r);if(!paused)r.arm();list.push(()=>{if(r.h)env.clearTimeout(r.h);r.h=0;timers.delete(r)});return r},
+  interval(fn,ms){if(dead)return 0;const t=env.setInterval(()=>{if(!dead&&!paused)fn()},ms);list.push(()=>env.clearInterval(t));return t},
+  raf(fn){if(dead||!env.requestAnimationFrame)return 0;let id=0;const loop=ts=>{if(dead)return;if(paused||fn(ts)!==false)id=env.requestAnimationFrame(loop)};id=env.requestAnimationFrame(loop);list.push(()=>env.cancelAnimationFrame(id));return ()=>env.cancelAnimationFrame(id)},
   add(fn){if(dead){fn();return}list.push(fn)},
+  child(){const c=createScope(env);if(dead){c.dispose();return c}kids=kids.filter(k=>!k.disposed);kids.push(c);if(paused)c.pause();list.push(()=>c.dispose());return c},
+  pause(){if(dead||paused)return false;paused=true;timers.forEach(r=>{if(r.h){env.clearTimeout(r.h);r.h=0;r.remain=Math.max(0,r.due-tnow())}});kids.forEach(k=>k.pause());return true},
+  resume(){if(dead||!paused)return false;paused=false;timers.forEach(r=>{if(!r.h)r.arm()});kids.forEach(k=>k.resume());return true},
   dispose(){if(dead)return false;dead=true;while(list.length){try{list.pop()()}catch(e){}}return true}};
  return S}
 

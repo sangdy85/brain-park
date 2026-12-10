@@ -11,7 +11,7 @@ const COL={red:'#e5484d',blue:'#1d8fef',green:'#16a463',yellow:'#f5b900',purple:
 const COL_N={red:'빨강',blue:'파랑',green:'초록',yellow:'노랑',purple:'보라',orange:'주황'};
 const SHAPE_N={circle:'동그라미',square:'네모',triangle:'세모',star:'별',heart:'하트',diamond:'마름모',arrow:'화살표'};
 // 단계 묶음: 새 단계가 되면 이전 단계의 타이머를 모두 지운다
-function stager(ctx){let cur=null;const next=()=>{if(cur)cur.dispose();cur=M.createScope();return cur};ctx.scope.add(()=>{if(cur)cur.dispose()});return {next,get now(){return cur}}}
+function stager(ctx){let cur=null;const next=()=>{if(cur)cur.dispose();cur=ctx.scope.child?ctx.scope.child():M.createScope();return cur}   /* Phase 27.6: 게임 범위의 자식 → 일시정지 때 점등·소등·뒤집기 예약도 남은 시간 그대로 멈춤 */;ctx.scope.add(()=>{if(cur)cur.dispose()});return {next,get now(){return cur}}}
 // 테스트 시간 배율 (운영 1). 세션이 기억 단계에 쓴 실제 시간 ÷ 난이도 시간
 const scaleOf=S=>S.memMsConfig>0?S.memMs/S.memMsConfig:(S.rules&&S.rules.__scale)||1;
 const testLog=(ctx,t,x)=>{if(root.__R2TEST&&root.__m2){(root.__m2.vlog=root.__m2.vlog||[]).push(Object.assign({t,at:Date.now(),stage:ctx.S.stage,phase:ctx.S.phase},x||{}))}};

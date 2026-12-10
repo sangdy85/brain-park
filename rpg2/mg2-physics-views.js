@@ -16,6 +16,8 @@ function bindLoop(ctx,stepper,render){let clock=0;const manual=!!(root.__R2TEST&
  ctx.scope.add(()=>stepper.stop());
  // 화면이 숨겨지면 멈춤, 돌아오면 그 순간부터 다시 잰다 (큰 시간 차이가 한꺼번에 들어오지 않게. 그래도 들어오면 한 프레임 최대 0.05초)
  ctx.scope.on(document,'visibilitychange',()=>{if(document.hidden)stepper.pause();else stepper.resume();testLog(ctx,'vis',{hidden:document.hidden})});
+ // Phase 27.6: 공통 일시정지와 연결 (재개하면 그 순간부터 다시 재므로 공·블록·투사체가 순간 이동하지 않는다)
+ if(ctx.pauseHooks)ctx.pauseHooks.push(p=>{if(p)stepper.pause();else stepper.resume()});
  if(!manual)ctx.scope.raf(ts=>{stepper.frame(ts);render();return true});else{stepper.frame(0);render()}
  return {manual,
   run(ms,fps){if(!manual)return 0;const f=1000/(fps||60);let n=0;for(let t=0;t<ms-1e-9;t+=f){clock+=f;n+=stepper.frame(clock);render()}return n},
