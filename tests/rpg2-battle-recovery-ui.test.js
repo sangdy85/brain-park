@@ -174,9 +174,8 @@ try{
     else{if(memGames.test(id))await p.waitForFunction(()=>__m2.S.phase==='play',null,{timeout:30000});
      // 실제 입력 풀이를 시작해 두고 도중에 강제 종료 (풀이는 옛 창에서 계속돼도 저장소 복사본과 상관없음)
      // 움직이지 않는 게임은 첫 실제 입력의 체크포인트가 저장된 바로 그 순간 저장소를 페이지 안에서 복사해 둔다 (느린 CI 에서도 풀이가 먼저 끝나 버리지 않게: 그 순간이 강제 종료 시점)
-     await p.evaluate(()=>{window.__cpBase=__m2.cp?__m2.cp.count:0;const real=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){const r=real.call(this,k,v);
-      if(!window.__snapIn&&k==='brainpark-rpg2-battle-v1')queueMicrotask(()=>{if(!window.__snapIn&&window.__m2&&__m2.cp&&__m2.cp.why==='input'&&__m2.cp.count>window.__cpBase&&__m2.S.phase==='play'){const o={};for(let i=0;i<localStorage.length;i++){const kk=localStorage.key(i);o[kk]=localStorage.getItem(kk)}
-       window.__snapIn={store:o,live:{left:__m2.S.left(),phase:__m2.S.phase,res:__m2.S.result,cp:__m2.cp}}}});return r}});
+     await p.evaluate(()=>{window.__cpBase=__m2.cp?__m2.cp.count:0;window.__m2cpHook=cp=>{if(window.__snapIn||cp.why!=='input'||cp.count<=window.__cpBase||__m2.S.phase!=='play')return;
+      const o={};for(let i=0;i<localStorage.length;i++){const kk=localStorage.key(i);o[kk]=localStorage.getItem(kk)}window.__snapIn={store:o,live:{left:__m2.S.left(),phase:__m2.S.phase,res:__m2.S.result,cp:Object.assign({},cp)}}}});
      const io=ioOf(p);const run=solver(p,io)[id]().catch(()=>{});
      // 첫 실제 입력이 저장된 직후 (빠른 풀이도 끝나기 전에). 물리 게임은 움직이는 중 (공·블록·포탄)
      const waitMs={'mg2:pong':2600,'mg2:stacktower':1500,'mg2:angle':250}[id]||0;

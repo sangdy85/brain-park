@@ -75,7 +75,7 @@ function play(host,o){return new Promise(resolve=>{
   return {v:1,id:o.id,age:cf.age,tier:cf.tier,sig:o.problem&&o.problem.sig!=null?o.problem.sig:null,session:S.snapshot(),view,timers,why,at:Date.now()}}
  let cpCount=0,cpMs=0,cpMax=0;
  function cp(why){if(!o.onCheckpoint||resolved||!begun)return;const t0=root.performance?performance.now():Date.now();try{o.onCheckpoint(snapshot(why))}catch(e){if(typeof console!=='undefined')console.warn(e)}
-  const d=(root.performance?performance.now():Date.now())-t0;cpCount++;cpMs+=d;cpMax=Math.max(cpMax,d);if(root.__R2TEST&&root.__m2)root.__m2.cp={count:cpCount,ms:+cpMs.toFixed(3),max:+cpMax.toFixed(3),why}}
+  const d=(root.performance?performance.now():Date.now())-t0;cpCount++;cpMs+=d;cpMax=Math.max(cpMax,d);if(root.__R2TEST&&root.__m2){root.__m2.cp={count:cpCount,ms:+cpMs.toFixed(3),max:+cpMax.toFixed(3),why};if(typeof root.__m2cpHook==='function')try{root.__m2cpHook(root.__m2.cp)}catch(e){}}}   // 테스트: 체크포인트 저장 직후 (강제 종료 시점 맞추기)
  /* Phase 27.6 도움말 (사용자 확정 B안): 시작 전·풀이 중 열람 가능, 기억 단계에서는 버튼을 끄고 열려 있던 도움말도 닫는다.
     풀이 중 도움말을 열어도 시간은 계속 흐른다 (도움말은 시간·문제·생명·점수를 건드리지 않음) */
  function setHelp(open){const h=$('.m2-help');h.hidden=!open;$('.m2-hbtn[data-a="help"]').setAttribute('aria-expanded',String(open))}
