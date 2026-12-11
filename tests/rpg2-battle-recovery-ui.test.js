@@ -15,7 +15,7 @@ const {chromium,devices}=require('playwright');
 const {serve,check,done}=require('./_util');const PLAY=require('./_mg2play');const fs=require('fs');
 const hashS=require('../rpg2/store.js').hash;const PORT=+process.env.PORT||8811,J=x=>JSON.stringify(x),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const KEY='brainpark-rpg2-v1',BKEY='brainpark-rpg2-battle-v1',BACK='brainpark-rpg2-backup-v1';const url=h=>`http://127.0.0.1:${PORT}/index.html#${h}`;
-const HASH='bptest&rpg2test';const MEAS={size:{},cp:{},restoreMs:[],leftErr:[],frames:{}};
+const HASH='bptest&rpg2test';const MEAS={size:{},cp:{},restoreMs:[],leftErr:[],frames:{},restoreLoss:[]};
 async function newPage(b,o={}){const ctx=await b.newContext(Object.assign({viewport:o.viewport||{width:1000,height:1000},serviceWorkers:'block'},o.ctx||{}));const p=await ctx.newPage();if(+process.env.THROTTLE>1){const c=await ctx.newCDPSession(p);await c.send("Emulation.setCPUThrottlingRate",{rate:+process.env.THROTTLE})}   // 개발용: 느린 CI 흉내
 if(+process.env.R2_DELAY0>0)await ctx.addInitScript(ms=>{const st=window.setTimeout;window.setTimeout=function(f,t,...a){return st.call(window,f,(t|0)===0?ms:t,...a)}},+process.env.R2_DELAY0);   // 재현용: 0ms 타이머를 늦춰 '입력이 저장 타이머보다 먼저 처리되는' 상황을 만든다 (기본 꺼짐)
 const errs=[];
@@ -127,7 +127,7 @@ try{
      // 저장된 전투 상태와 같은가 (몬스터 HP·처치, 플레이어 HP·MP) — 결과 화면으로 간 경우는 제외
      if(!['win','lose'].includes(bs.B.phase)&&now.mons&&!(bs.cur&&bs.cur.result!=null)&&!(bs.def&&bs.def.done)){row.sameB=J(now.mons)===J(bs.B.mons.map(m=>({uid:m.uid,hp:m.hp,dead:m.dead})))&&now.hp===bs.B.player.hp&&(bs.B.phase!=='minigame'||bs.cur&&bs.cur.result!=null||now.mp===bs.B.player.mp)}
      if(bs.cur&&bs.cur.state&&now.S){const z=bs.cur.state.session;row.sameMg=now.S.id===bs.cur.state.id&&now.S.sig===bs.cur.state.sig&&now.S.phase===z.phase&&now.S.lives===z.lives&&now.S.attempts===z.attempts&&now.S.score===z.score&&now.S.round===z.round&&now.S.added===z.added&&now.S.paused&&now.gate;
-      const want=z.phase==='memorize'?z.memLeft:z.deadLeft;row.leftOk=want==null?now.S.left==null||now.S.phase==='memorize':Math.abs(now.S.left-want)<=5;if(row.liveLeft!=null&&want!=null){row.leftErr=Math.round(want-row.liveLeft);MEAS.leftErr.push(row.leftErr)}}
+      const want=z.phase==='memorize'?z.memLeft:z.deadLeft;row.leftOk=want==null?now.S.left==null||now.S.phase==='memorize':Math.abs(now.S.left-want)<=5;if(want!=null&&now.S.left!=null)MEAS.restoreLoss.push([name.slice(0,2),Math.round(want-now.S.left)]);if(row.liveLeft!=null&&want!=null){row.leftErr=Math.round(want-row.liveLeft);MEAS.leftErr.push(row.leftErr)}}
      if(bs.def&&bs.def.state&&now.def){row.sameDef=Math.abs(now.def.elapsed-bs.def.state.elapsed)<=5&&now.dgate&&now.def.paused}
      if(name.startsWith('03')){// 안내 화면 복구 = 턴 취소(MP 그대로) → 같은 스킬을 다시 고르면 같은 문제
       row.introCancel=now.phase==='player'&&now.mp===info.mp;await p2.click('button.r2-use[data-s="mage_missile"]');await p2.waitForSelector('.m2-start');row.sameSig=await p2.evaluate(()=>__m2.problem.sig)===info.sig;
@@ -224,7 +224,7 @@ try{
      const now=await p2.evaluate(()=>({id:__m2.S.id,sig:__m2.problem.sig,phase:__m2.S.phase,left:__m2.S.left(),lives:__m2.S.lives,attempts:__m2.S.attempts,score:__m2.S.score,round:__m2.S.round,correct:__m2.S.correct,wrong:__m2.S.wrong,paused:__m2.S.paused,gate:__m2.gate.on,view:__m2.snapshot().view,mp:__r2battle.B.player.mp}));
      const want=zs.phase==='memorize'?zs.memLeft:zs.deadLeft;
      row.same=now.id===id&&now.sig===z.sig&&now.phase===zs.phase&&now.lives===zs.lives&&now.attempts===zs.attempts&&now.score===zs.score&&now.round===zs.round&&now.correct===zs.correct&&now.wrong===zs.wrong;
-     row.left=want==null?now.left==null||now.phase==='memorize':Math.abs(now.left-want)<=5;row.gate=now.paused&&now.gate;
+     row.left=want==null?now.left==null||now.phase==='memorize':Math.abs(now.left-want)<=5;if(want!=null&&now.left!=null)MEAS.restoreLoss.push([id.slice(4)+(at==='mem'?'·기억':''),Math.round(want-now.left)]);row.gate=now.paused&&now.gate;
      const nv=x=>JSON.parse(J(x),(k,v)=>typeof v==='number'?Math.round(v*100)/100:v);row.view=J(nv(now.view))===J(nv(z.view));if(!row.view)row.viewDiff=[J(now.view).slice(0,200),J(z.view).slice(0,200)];
      row.mpKept=now.mp===bs.B.player.mp;if(live.left!=null&&want!=null){row.leftErr=Math.round(want-live.left);MEAS.leftErr.push(row.leftErr)}
      MEAS.size[id]=Math.max(MEAS.size[id]||0,store[BKEY].length);
@@ -409,6 +409,7 @@ try{
  console.log('  · 측정: 전투 키 최대 크기(바이트) '+J(MEAS.size));console.log('  · 측정: 체크포인트 '+J(MEAS.cp));
  if(MEAS.restoreMs.length)console.log('  · 측정: 복구 시간(ms, 이어하기 클릭→화면 준비) 최대 '+Math.max(...MEAS.restoreMs)+' 평균 '+Math.round(MEAS.restoreMs.reduce((a,x)=>a+x,0)/MEAS.restoreMs.length));
  console.log('  · 측정: 남은 시간 복구 오차(ms, 저장값 − 종료 순간 실제 값, +는 사용자에게 유리) 최대 '+lm+' '+J(MEAS.leftErr));
+ console.log('  · 측정: 복구 뒤 남은 시간 손실(ms, 저장값 − 복구 화면의 남은 시간, 0 = 손실 없음) '+J(MEAS.restoreLoss));
  check(lm<=650,'강제 종료 때 남은 시간 오차 ≤ 체크포인트 주기(500ms)+여유 '+lm);
  try{fs.writeFileSync('/tmp/rpg2-recovery-measure.json',J(MEAS,null,1))}catch(e){}
 }catch(e){check(false,'예외: '+e.stack.slice(0,800))}
