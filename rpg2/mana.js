@@ -9,22 +9,26 @@
 'use strict';
 const isNode=typeof module!=='undefined'&&module.exports;
 const RU=isNode?require('./rules.js'):root.BP2.RULES;
+/* Phase 28.7-2: 스킬 MP 소모 성장 M(L) (growth.js 와 같은 식, growth.js 가 mana.js 를 불러 쓰므로 여기서는 상수만 맞춰 계산). lv 를 안 주면 Lv1 (기존 값) */
+const MP_GROWTH=0.08,lvOf=L=>{L=Number(L);if(!isFinite(L))return 1;return Math.max(1,Math.min(50,Math.floor(L)))};
+const mpMult=L=>1+MP_GROWTH*(lvOf(L)-1);
 
 const enabled=c=>{c=c||RU.cfg();return c.u.classMp!=null&&c.u.skillMp!=null};
 function maxMp(cls,c){c=c||RU.cfg();return c.u.classMp&&c.u.classMp[cls]!=null?c.u.classMp[cls]:null}
-/* 스킬 필요 MP: 보조는 언제나 0, 나머지는 미정이면 null */
-function cost(skill,c){c=c||RU.cfg();if(skill.cat==='sub')return 0;return c.u.skillMp&&c.u.skillMp[skill.cat]!=null?c.u.skillMp[skill.cat]:null}
+/* 스킬 필요 MP: 보조는 언제나 0, 나머지는 미정이면 null. Phase 28.7-2: Math.round(기본 MP × M(lv)) */
+function baseCost(skill,c){c=c||RU.cfg();if(skill.cat==='sub')return 0;return c.u.skillMp&&c.u.skillMp[skill.cat]!=null?c.u.skillMp[skill.cat]:null}
+function cost(skill,c,lv){const b=baseCost(skill,c);if(!b)return b;return Math.round(b*mpMult(lv))}
 /* 쓸 수 있나: 마나가 꺼져 있으면 언제나 가능 (pending 1·2) */
-function canUse(mp,skill,c){c=c||RU.cfg();const k=cost(skill,c);if(skill.cat==='sub')return {ok:true,cost:0};
+function canUse(mp,skill,c,lv){c=c||RU.cfg();const k=cost(skill,c,lv);if(skill.cat==='sub')return {ok:true,cost:0};
  if(!enabled(c))return {ok:true,cost:null,off:true,pending:[1,2]};if(mp==null||mp<k)return {ok:false,why:'mana',cost:k,mp};return {ok:true,cost:k}}
 /* 결과별 소모량. outcome: 'success'|'weak'|'fail' */
-function spend(skill,outcome,c,pend){c=c||RU.cfg();const k=cost(skill,c);if(!k)return 0;
+function spend(skill,outcome,c,pend,lv){c=c||RU.cfg();const k=cost(skill,c,lv);if(!k)return 0;
  const pct=c.manaPct[outcome];if(pct==null)throw new Error('outcome '+outcome);if(pct===1)return k;
  const v=k*pct;if(Number.isInteger(v))return v;
  const how=RU.undecided(c,'halfRound',pend);return how==='floor'?Math.floor(v):how==='round'?Math.round(v):Math.ceil(v)}
 /* 실제로 빼기: 음수가 되지 않게 */
 const apply=(mp,amt)=>Math.max(0,mp-amt);
 
-const API={enabled,maxMp,cost,canUse,spend,apply};
+const API={enabled,maxMp,baseCost,cost,canUse,spend,apply,mpMult,MP_GROWTH};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).MANA=API;
 })(typeof window!=='undefined'?window:globalThis);

@@ -23,7 +23,7 @@ function mkLs(init){const m=new Map(Object.entries(init||{}));let n=0;const L={p
    결과·방어 단계는 정해 둔 목록을 차례로 쓴다 (사람 입력 대신). 판정 난수는 전투 ID·판정 ID 씨앗 (ui 와 같음) */
 const TAB='tabA';const LVUPS=[];const START_EXP=48;   /* Phase 28.7-1: 첫 레벨업(50) 직전에서 시작해 사냥 중 레벨업이 일어나게 함 */   // Phase 28.7-1: 기준 사냥 중 레벨업 기록
 function charOps(ls){return {load:()=>{const r=ST.loadSafe(ls);return r.status==='broken'?null:r.d},save:G=>ST.saveSafe(ls,G)}}
-function newChar(ls){const G=ST.defaults();ST.chooseClass(G,'mage',cfg);G.owned=D.SKILLS.filter(s=>s.cls==='mage').map(s=>s.id);ST.setSkills(G,D.CAT_ORDER.map(c=>D.SKILLS.find(s=>s.cls==='mage'&&s.cat===c).id),cfg);
+function newChar(ls){const G=ST.defaults();ST.chooseClass(G,'mage',cfg);   /* 28.7-2: 처음 보조 스킬만 (사냥 중 스킬 획득을 검사하도록). 진행기는 매직 미사일만 쓴다 */
  G.exp=START_EXP;G.hunt=HU.createBasic(RNG.seeded(7));G.hunt.id='bFIX';ST.restoreAll(G,cfg);const r=ST.saveSafe(ls,G);if(!r.ok)throw new Error('init');return G}
 const PLAN={mg:['success','fail','success','success','timeout','success','success','success','success','success','success','success'],def:['normal','fail','great','slight','evade','good','normal','normal','normal','normal','normal','normal'],skill:['mage_missile']};
 function mkBattle(G,bs,bid,enc){const judge={cur:RNG.seeded(REC.seedOf(bid))},r=()=>judge.cur();
@@ -49,7 +49,7 @@ function runBattle(ls,o){o=o||{};const ops=charOps(ls);
   if(B.phase==='minigame'){const c=bs.cur;if(!c){B.cancelBegin();continue}
    if(c.result==null){c.result=PLAN.mg[(B.turn-1)%PLAN.mg.length];wr(bs,B)}
    const turn=B.turn,jid=REC.atkId(bid,turn);reseed(jid);const res=B.playerAttack(c.skill,c.result);
-   const pays=res.killed.map(uid=>{const m=B.mons.find(x=>x.uid===uid);const rw=HU.rollReward(m.id,RNG.seeded(REC.seedOf(`${key}:${uid}`)));rw.mon=m.id;return [`${key}:${uid}`,rw]});
+   const pays=HU.rollKills(res.killed.map(uid=>({uid,id:B.mons.find(x=>x.uid===uid).id})),ops.load(),{key,seedOf:REC.seedOf,rv:B.rv});   /* ui 와 같음 (28.7-2 스킬 드롭 포함) */
    const win=B.phase==='win';bs.cur=null;bs.next=null;
    commit(bs,B,{id:jid,kind:'atk',ch:{hp:B.player.hp,mp:B.player.mp,pays,record:win?{res:'win',winKey:'win:'+key,hunt:Object.assign({},bs.hunt)}:null}});
    {const G2=ops.load(),lv0=B.player.lv;B.player.lv=G2.lv;B.player.maxHp=ST.maxHp(G2);B.player.maxMp=ST.maxMp(G2,cfg);B.player.hp=G2.hp;B.player.mp=G2.mp;if(G2.lv!==lv0){LVUPS.push([bid,turn,lv0,G2.lv]);wr(bs,B)}}   // Phase 28.7-1: ui syncFromChar 와 같음
@@ -68,11 +68,11 @@ function runHunt(ls,o){o=o||{};const out=[];let crashes=0,g=0;
   if(ls.crashed){crashes++;ls.plan=null;ls.crashed=false;continue}   // 정리 단계(전투 키 지우기)에서 꺼진 경우: 결과는 다시 열어서 확인
   out.push(res);if(res==='lose')break}
  return {out,crashes}}
-const charView=G=>({lv:G.lv,gold:G.gold,exp:G.exp,hp:G.hp,mp:G.mp,kills:G.kills,paid:Object.keys(G.paid).sort(),rec:Object.keys(G.rec).sort(),drops:G.drops.length,hunt:G.hunt&&{at:G.hunt.at,done:G.hunt.done,id:G.hunt.id}});
+const charView=G=>({owned:G.owned.slice(),lv:G.lv,gold:G.gold,exp:G.exp,hp:G.hp,mp:G.mp,kills:G.kills,paid:Object.keys(G.paid).sort(),rec:Object.keys(G.rec).sort(),drops:G.drops.length,hunt:G.hunt&&{at:G.hunt.at,done:G.hunt.done,id:G.hunt.id}});
 /* 기준 (끊김 없음) */
 const base=mkLs();newChar(base);const bw0=base.writes;const ref=runHunt(base,{bid:'R'});const refG=charView(charOps(base).load());const totalWrites=base.writes-bw0;
 check(ref.out.length>=2&&ref.crashes===0,'기준 사냥: 끊김 없이 전투 진행 '+J(ref.out)+' 쓰기 '+totalWrites+'번, 레벨업 '+J(LVUPS)+' 최종 Lv '+refG.lv);
-check(base.getItem(REC.BATTLE_KEY)==null,'끝난 전투의 전투 키는 남지 않음');check(LVUPS.length>=1&&refG.lv===2,'기준 사냥 중 레벨업 발생 (Lv1→2) — 아래 강제 종료 검사가 레벨업 구간을 포함');console.log('  · 기준 사냥 레벨업 '+J(LVUPS)+' 최종 Lv '+refG.lv+' 경험치 '+refG.exp);
+check(base.getItem(REC.BATTLE_KEY)==null,'끝난 전투의 전투 키는 남지 않음');check(LVUPS.length>=1&&refG.lv>=2,'기준 사냥 중 레벨업 발생 (Lv1→'+refG.lv+') — 아래 강제 종료 검사가 레벨업 구간을 포함');check(refG.owned.includes('mage_fireball'),'기준 사냥 중 스킬 획득 (첫 스켈레톤 → 메인 스킬 파이어볼) '+J(refG.owned));console.log('  · 기준 사냥 레벨업 '+J(LVUPS)+' 최종 Lv '+refG.lv+' 경험치 '+refG.exp);
 
 /* ---------- 쓰기마다 강제 종료 → 다시 열어 이어 가기 ---------- */
 {const bad=[];let n=0;const t0=Date.now();
@@ -164,6 +164,44 @@ check(base.getItem(REC.BATTLE_KEY)==null,'끝난 전투의 전투 키는 남지 
  let bad=false;try{M.createSession('mg2:pong',cf,{now,restore:JSON.parse(z)})}catch(e){bad=true}check(bad,'다른 게임의 상태로는 복구 거부');
  const S3=M.createSession('mg2:cardmatch',M.config('mg2:cardmatch',8,'main'),{now,rules:{memorizeMs:5000,attempts:4}});S3.start();t+=2000;const z3=JSON.parse(J(S3.snapshot()));
  const S4=M.createSession('mg2:cardmatch',M.config('mg2:cardmatch',8,'main'),{now,rules:{memorizeMs:5000,attempts:4},restore:z3});check(S4.phase==='memorize'&&S4.left()===3000&&S4.attempts===4,'기억 단계 복구: 남은 기억 시간만 (처음부터 다시 보여 주지 않음)')}
+/* ---------- Phase 28.7-2 보완: 복구 세션은 생성 순간부터 멈춤 (가상 시계, 화면 준비 지연 0·5·100·500·1000ms) ----------
+   화면(mg2-ui)은 세션을 만든 뒤 게임 화면을 그리고 나서 '이어서 하기' 문을 건다. 그 사이 지연이 남은 시간에서 빠지면 안 된다 (손실 0ms, 허용 오차 없음) */
+{const DELAYS=[0,5,100,500,1000],rows=[];
+ const ui=S=>{if(!S.paused)S.pause('restore')};   // mg2-ui begin() 과 같은 호출 (중복 호출이어도 상태가 바뀌지 않아야 한다)
+ for(const D of DELAYS){let t=50000;const now=()=>t;
+  // 풀이 단계 (제한 시간 있음 · 생명·점수·라운드·추가 시간)
+  {const id='mg2:anagram',cf=M.config(id,8,'main'),ru={lives:2,rounds:3,goal:3};const S=M.createSession(id,cf,{now,rules:ru});S.start();t+=700;S.answerCorrect();t+=2300;S.answerWrong();
+   const z=JSON.parse(J(S.snapshot())),want=z.deadLeft;t+=123456;   // 꺼져 있던 시간
+   const S2=M.createSession(id,cf,{now,rules:ru,restore:JSON.parse(J(z))});const born=S2.paused,p0=S2.pauses;
+   t+=D;const l1=S2.left(),s1=S2.snapshot();ui(S2);const dup=S2.pauses===p0&&S2.paused;t+=4000;const l2=S2.left(),s2=S2.snapshot();
+   const keep=['lives','attempts','round','rounds','score','goal','correct','wrong','added','stage','retry','retries','heldLeft','playMs'].every(k=>J(s2[k])===J(z[k]));
+   const goOk=S2.resume('go');const l3=S2.left();t+=1000;const l4=S2.left();t+=250;S2.tick();
+   rows.push({D,ph:'play',born,dup,loss:[want-l1,want-l2,want-l3],snap:[want-s1.deadLeft,want-s2.deadLeft],keep,go:goOk&&!S2.paused&&l4===want-1000,
+    pausedMs:S2.pausedMs===z.pausedMs+D+4000,phase:S2.phase==='play'})}
+  // 기억 단계 (기억 남은 시간 · 기억 동안 멈춘 풀이 남은 시간 = 단계 전환 대기)
+  {const id='mg2:cardmatch',cf=M.config(id,8,'main'),ru={memorizeMs:5000,attempts:4};const S=M.createSession(id,cf,{now,rules:ru});S.start();t+=1800;
+   const z=JSON.parse(J(S.snapshot())),want=z.memLeft;t+=77777;
+   const S2=M.createSession(id,cf,{now,rules:ru,restore:JSON.parse(J(z))});const born=S2.paused,p0=S2.pauses;
+   t+=D;const l1=S2.left(),s1=S2.snapshot();ui(S2);const dup=S2.pauses===p0&&S2.paused;t+=9000;const l2=S2.left();S2.tick();const stay=S2.phase==='memorize';
+   S2.resume('go');const l3=S2.left();t+=want-1;S2.tick();const still=S2.phase==='memorize'&&S2.left()===1;t+=1;S2.tick();
+   rows.push({D,ph:'memorize',born,dup,loss:[want-l1,want-l2,want-l3],snap:[want-s1.memLeft],keep:stay&&S2.attempts===4,go:still&&S2.phase==='play',pausedMs:S2.pausedMs===z.pausedMs+D+9000,phase:true})}
+  // 기억 → 풀이 전환을 기다리던 풀이 남은 시간 (heldLeft): 기억 단계가 끝나면 저장된 풀이 남은 시간 그대로
+  {const id='test:memheld';if(!M.get(id))M.registerFixture(id,{n:'테스트 기억 대기',time:[20,20,20,20]},{gen:()=>({q:{},a:null,sig:null})});
+   const cf=M.config(id,8,'main'),ru={memorizeMs:3000,memorizeEach:true,rounds:2};const S=M.createSession(id,cf,{now,rules:ru});S.start();t+=3000;S.tick();t+=6000;S.roundClear();t+=1000;
+   const z=JSON.parse(J(S.snapshot()));const S2=M.createSession(id,cf,{now,rules:ru,restore:JSON.parse(J(z))});t+=D;ui(S2);t+=3000;const l1=S2.left();S2.resume('go');t+=z.memLeft;S2.tick();
+   rows.push({D,ph:'held',born:S2.pauses===z.pauses+1,dup:true,loss:[z.memLeft-l1,z.heldLeft-S2.left()],snap:[0],keep:z.heldLeft!=null&&z.phase==='memorize',go:S2.phase==='play',pausedMs:true,phase:true})}}
+ const bad=k=>rows.filter(r=>!r[k]).map(r=>[r.D,r.ph]);
+ check(rows.every(r=>r.born),'복구 세션: 만들어지는 순간부터 멈춤 상태 (기억·풀이·전환 대기) '+J(bad('born')));
+ check(rows.every(r=>r.loss.every(x=>x===0)&&r.snap.every(x=>x===0)),'복구 중 시간 손실 0ms: 화면 준비 지연 0·5·100·500·1000ms 모두 이어서 하기 전·직후 남은 시간 = 저장값 (오차 0) '+J(rows.filter(r=>!(r.loss.every(x=>x===0)&&r.snap.every(x=>x===0))).map(r=>[r.D,r.ph,r.loss,r.snap])));
+ check(rows.every(r=>r.dup),'화면이 다시 일시정지를 불러도(중복) 멈춤 횟수·시간·상태 그대로 '+J(bad('dup')));
+ check(rows.every(r=>r.keep&&r.phase),'멈춘 동안 생명·기회·점수·라운드·추가 시간·전환 대기 시간·진행 시간 그대로, 기억 단계가 저절로 끝나지 않음 '+J(bad('keep')));
+ check(rows.every(r=>r.go),'이어서 하기 뒤에는 시간이 정상으로 줄어든다 (풀이 1초 → 1초 감소, 기억 시간 끝 → 풀이 시작) '+J(bad('go')));
+ check(rows.every(r=>r.pausedMs),'멈춘 시간 기록 = 저장된 멈춘 시간 + 복구 뒤 멈춘 시간 '+J(bad('pausedMs')));
+ // 복구하지 않는 새 게임: 기존과 같다 (멈추지 않고 시작하면 시간이 흐른다), 안내 단계 복구도 멈추지 않는다
+ {let t=0;const now=()=>t;const S=M.createSession('mg2:anagram',M.config('mg2:anagram',8,'main'),{now});const a=!S.paused&&S.pauses===0;S.start();t+=1000;
+  check(a&&!S.paused&&S.left()===S.limitMs()-1000,'복구 아닌 새 게임: 멈춤 없이 시작, 시간 그대로 흐름');
+  const z=JSON.parse(J(M.createSession('mg2:anagram',M.config('mg2:anagram',8,'main'),{now}).snapshot()));const S2=M.createSession('mg2:anagram',M.config('mg2:anagram',8,'main'),{now,restore:z});
+  check(S2.phase==='intro'&&!S2.paused&&S2.start()&&!S2.paused,'안내 단계 복구: 멈춤 없이 안내부터 (시작하면 바로 진행)')}}
 /* ---------- 방어 게이지 일시정지·복구 ---------- */
 {const g=DEF.gaugeFor(3,cfg);const S=DEF.createSession(g,0);const p1=S.posAt(700);S.pause(700);check(S.tick(700+60000)==null&&S.posAt(60700)===p1,'방어 일시정지: 60초 멈춰도 막대 위치 그대로, 시간 초과 없음');
  check(S.press(800)==null&&S.presses===0,'멈춘 동안 누르기 무시');S.resume(60700);check(Math.abs(S.elapsed(60700)-700)<1e-9,'재개: 같은 경과 시간');

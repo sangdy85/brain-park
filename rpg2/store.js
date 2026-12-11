@@ -148,6 +148,7 @@ function restoreAll(d,c){c=c||RU.cfg();const R=c.recover.kingdom;heal(d,R.hp,R.m
 /* 보상 지급 (한 번만) */
 function pay(d,key,rw,c){if(!key||d.paid[key])return false;d.paid[key]=Date.now();
  d.gold+=rw.gold|0;if(rw.drop)d.drops.push(Object.assign({at:Date.now()},rw.drop));if(rw.mon)d.kills[rw.mon]=(d.kills[rw.mon]||0)+1;
+ if(rw.skill&&rw.skill.id&&!rw.skill.dup)grantSkill(d,rw.skill.id);   // Phase 28.7-2: 처치 때 정해 판정 기록에 저장한 스킬 획득 (보유 목록에만, 자동 장착 없음, 이미 있으면 그대로)
  GR.gainExp(d,rw.exp|0,c);   // Phase 28.7-1: 경험치 → 즉시 레벨업 판정 (레벨업이면 새 최대 HP·MP 로 100% 회복, 초과 경험치 이월, Lv50 까지)
  return true}
 

@@ -38,7 +38,7 @@ const MAX_EQUIP=RU.CONFIRMED.maxEquip;
    fx: 기존 Phase 17 스킬 연출 (BPFX.SKILL[직업][d-1]) 번호와 크기 배율 */
 const SKILLS=[
  // 마법사
- {id:'mage_missile',cls:'mage',cat:'sub',n:'매직 미사일',alias:'마법 화살',desc:'마법으로 만든 유도탄 발사',dmg:[1,3],crit:[5,5],fx:{d:1,s:1}},
+ {id:'mage_missile',cls:'mage',cat:'sub',n:'매직 미사일',alias:'마법 화살',desc:'마법으로 만든 유도탄 발사',dmg:[2,4],crit:[5,5],fx:{d:1,s:1}},
  {id:'mage_fireball',cls:'mage',cat:'main',n:'파이어볼',desc:'손 위로 화염구를 모아 적에게 던진다',dmg:[3,5],crit:[8,8],aoe:{type:'pct',pct:{2:.6,3:.4}},fx:{d:5,s:1}},
  {id:'mage_bigfire',cls:'mage',cat:'power',n:'강화 파이어볼',desc:'파이어볼보다 1.5배 큰 화염구',dmg:[5,8],crit:[10,10],aoe:{type:'pct',pct:{2:.6,3:.4}},fx:{d:5,s:1.5}},
  {id:'mage_meteor',cls:'mage',cat:'ult',n:'메테오',desc:'하늘에서 화염 운석 낙하',dmg:[10,13],crit:[15,25],aoe:{type:'pct',pct:{2:.7,3:.5}},fx:{d:10,s:1}},
@@ -55,7 +55,7 @@ const SKILLS=[
  {id:'sword_earth',cls:'sword',cat:'power',n:'대지 가르기',desc:'검 장풍으로 대지를 가르는 공격',dmg:[7,7],crit:[12,12],aoe:{type:'split'},fx:{d:8,s:1}},
  {id:'sword_flash',cls:'sword',cat:'ult',n:'섬광검',desc:'빠른 속도로 일직선의 적을 베는 공격',dmg:[13,13],crit:[30,30],fx:{d:9,s:1}},
  // 도사
- {id:'tao_ki',cls:'tao',cat:'sub',n:'기공파',desc:'손바닥에서 약한 장풍 발사',dmg:[1,2],crit:[6,7],fx:{d:2,s:1}},
+ {id:'tao_ki',cls:'tao',cat:'sub',n:'기공파',desc:'손바닥에서 약한 장풍 발사',dmg:[2,3],crit:[6,7],fx:{d:2,s:1}},
  {id:'tao_lotus',cls:'tao',cat:'main',n:'연꽃 손바닥',desc:'연꽃 형태의 기공 공격',dmg:[3,4],crit:[9,10],fx:{d:4,s:1}},
  {id:'tao_dragon',cls:'tao',cat:'power',n:'청룡부',desc:'강한 청룡 형상의 장풍 공격',dmg:[5,6],crit:[11,12],fx:{d:5,s:1}},
  {id:'tao_taiji',cls:'tao',cat:'ult',n:'태극권',desc:'태극 무늬 이펙트의 공격',dmg:[10,12],crit:[20,25],fx:{d:7,s:1}}];
@@ -63,23 +63,42 @@ const SKILL=Object.fromEntries(SKILLS.map(s=>[s.id,s]));
 // 수치 미정 후속 스킬: 이름만 기록하고 게임에는 넣지 않는다
 const LATER_SKILLS={sword:['용사의 일격'],tao:['백호참','뇌전부','천지개벽','봉황부']};
 
-/* ---------- 모험가의 숲 몬스터 (명세 21) ----------
+/* ---------- 모험가의 숲 몬스터 (명세 21, Phase 28.7-2 사용자 확정 수치 2026-12-10) ----------
    art: 기존 그림(drawMon)에 넘길 모양. 레벨 6 이상 몬스터는 만들지 않는다 */
 const MONSTERS={
- slime:{id:'slime',n:'슬라임',lv:1,hp:[15,20],atk:[3,3],exp:1,gold:[1,2],drop:null,
+ slime:{id:'slime',n:'슬라임',lv:1,hp:[8,10],atk:[2,2],exp:12,gold:[1,2],drop:null,
   art:{look:'slime',col:'#5fd36a',sz:1.05,box:75,atkType:'hop'}},
- goblin:{id:'goblin',n:'고블린',lv:1,hp:[15,20],atk:[4,4],exp:1,gold:[1,2],drop:null,
+ goblin:{id:'goblin',n:'고블린',lv:1,hp:[9,12],atk:[2,3],exp:14,gold:[1,2],drop:null,
   art:{look:'goblin',col:'#7cc44a',sz:1,box:90,atkType:'lunge'}},
- skeleton:{id:'skeleton',n:'스켈레톤',lv:2,hp:[20,25],atk:[5,5],exp:2,gold:[3,4],drop:{p:.05,pool:[{lv:1,kind:'weapon'},{lv:1,kind:'armor'}]},
+ skeleton:{id:'skeleton',n:'스켈레톤',lv:2,hp:[12,15],atk:[3,3],exp:18,gold:[3,4],drop:{p:.05,pool:[{lv:1,kind:'weapon'},{lv:1,kind:'armor'}]},
   art:{base:'skeleton',look:'skeletonSoldier',col:'#f2ead8',acc:[],sz:1,box:150,atkType:'lunge'}},
- golem:{id:'golem',n:'돌 골렘',lv:3,hp:[30,35],atk:[7,7],exp:3,gold:[5,7],drop:{p:.1,pool:[{lv:1,kind:'weapon'},{lv:1,kind:'armor'}]},
+ golem:{id:'golem',n:'돌 골렘',lv:3,hp:[16,20],atk:[4,4],exp:24,gold:[5,7],drop:{p:.1,pool:[{lv:1,kind:'weapon'},{lv:1,kind:'armor'}]},
   art:{base:'golem',look:'rockGolem',col:'#9b8b7a',acc:[],sz:1,box:170,atkType:'slam'}},
- orc:{id:'orc',n:'오크',lv:4,hp:[30,35],atk:[7,10],exp:5,gold:[7,10],drop:{p:.1,pool:[{lv:2,kind:'weapon'},{lv:2,kind:'armor'}]},
+ orc:{id:'orc',n:'오크',lv:4,hp:[22,28],atk:[5,7],exp:30,gold:[7,10],drop:{p:.1,pool:[{lv:2,kind:'weapon'},{lv:2,kind:'armor'}]},
   art:{look:'orc',col:'#5f8a4a',sz:1,box:170,atkType:'slam'}},
- goblinKing:{id:'goblinKing',n:'고블린 킹',lv:5,hp:[50,50],atk:[12,12],exp:7,gold:[10,15],boss:true,
+ goblinKing:{id:'goblinKing',n:'고블린 킹',lv:5,hp:[22,26],atk:[5,6],exp:45,gold:[10,15],boss:true,
   drop:{p:.1,pool:[{lv:2,kind:'weapon'},{lv:2,kind:'armor'},{lv:1,kind:'accessory'}]},
   art:{look:'goblinKing',col:'#6cb04a',sz:1.08,box:175,atkType:'slam',boss:true}}};
 const MON_BY_LV=lv=>Object.values(MONSTERS).filter(m=>m.lv===lv);
+
+/* ---------- Phase 28.7-2 전투 규칙 버전 (rv) ----------
+   rv 2 = 지금 규칙 (위 몬스터·스킬 수치, 스킬 공격력·MP 레벨 성장, 스킬 드롭).
+   rv 1 = Phase 28.7-1 까지의 규칙. 업데이트 전에 시작한 진행 중 전투(전투 기록에 rv 없음)는 시작 당시 규칙으로 끝까지 한다:
+          몬스터 공격력·처치 경험치(골드·장비 드롭 확률은 같음), 매직 미사일 1~3·기공파 1~2, 레벨 성장 없음(×1), MP 기본값.
+   몬스터 HP 는 전투 기록에 저장된 값을 그대로 쓴다 (다시 만들지 않음) */
+const RULE_VERSION=2;
+const R1=Object.freeze({monsters:Object.freeze({slime:{atk:[3,3],exp:1},goblin:{atk:[4,4],exp:1},skeleton:{atk:[5,5],exp:2},golem:{atk:[7,7],exp:3},orc:{atk:[7,10],exp:5},goblinKing:{atk:[12,12],exp:7}}),
+ skillDmg:Object.freeze({mage_missile:[1,3],tao_ki:[1,2]})});
+const rvOf=v=>v===RULE_VERSION?RULE_VERSION:Number.isInteger(v)&&v>RULE_VERSION?v:1;
+/* 규칙 버전별 몬스터 공격력·경험치, 스킬 일반 피해 범위 */
+function monStat(id,rv){const m=MONSTERS[id];if(!m)return null;if(rv===1&&R1.monsters[id])return Object.assign({},m,R1.monsters[id]);return m}
+function skillOf(id,rv){const s=SKILL[id];if(!s)return null;if(rv===1&&R1.skillDmg[id])return Object.assign({},s,{dmg:R1.skillDmg[id]});return s}
+
+/* ---------- Phase 28.7-2 스킬 획득 (사용자 확정 2026-12-10) ----------
+   몬스터별 드롭 분류·확률. 대상 스킬 = 지금 직업의 그 분류 스킬 (다른 직업 스킬 없음, 장비 80:20 규칙 적용 안 함).
+   스켈레톤: 지금 직업의 메인 스킬이 없으면 처치 기록과 관계없이 확정 (2026-12-10 확정), 있으면 30% 판정(이미 가짐). 이미 가진 스킬은 다시 주지 않고 다른 보상으로 바꾸지 않는다 */
+const SKILL_DROP=Object.freeze({slime:null,goblin:null,skeleton:Object.freeze({cat:'main',p:.3,first:true}),golem:Object.freeze({cat:'power',p:.15}),orc:Object.freeze({cat:'power',p:.2}),goblinKing:Object.freeze({cat:'ult',p:.25})});
+const dropSkillOf=(cls,cat)=>SKILLS.find(s=>s.cls===cls&&s.cat===cat)||null;
 
 /* ---------- 장비 슬롯 (명세 22) ---------- */
 const EQUIP_SLOTS=[['weapon','무기'],['top','상의'],['bottom','하의'],['hat','모자'],['gloves','장갑'],['shoes','신발'],['ring','반지'],['necklace','목걸이']];
@@ -117,7 +136,7 @@ const ODDS={successCrit:RU.CONFIRMED.crit,failWeak:RU.CONFIRMED.failWeak};   // 
 const EXPLORE={w:20,h:20,counts:{slime:4,goblin:4,skeleton:3,golem:2,orc:2},respawnMs:60000,wanderMs:2000,wanderRadius:2,cellPx:40};
 const PENDING=RU.PENDING;
 
-const API={CLASSES,CLASS_ORDER,BASE_WEAPON,BASE_WEAPON_ATK,CATS,CAT_ORDER,MAX_EQUIP,SKILLS,SKILL,LATER_SKILLS,MONSTERS,MON_BY_LV,
+const API={CLASSES,CLASS_ORDER,BASE_WEAPON,BASE_WEAPON_ATK,CATS,CAT_ORDER,MAX_EQUIP,SKILLS,SKILL,LATER_SKILLS,MONSTERS,MON_BY_LV,RULE_VERSION,R1,rvOf,monStat,skillOf,SKILL_DROP,dropSkillOf,
  EQUIP_SLOTS,DROP_KIND_SLOTS,WORLD,BASIC_PLAN,GAMES,GAME_ORDER,ODDS,EXPLORE,PENDING,RANGE_N};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else (root.BP2=root.BP2||{}).DATA=API;
 })(typeof window!=='undefined'?window:globalThis);

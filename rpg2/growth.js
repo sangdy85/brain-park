@@ -55,7 +55,11 @@ function syncLevel(d,c,o){o=o||{};if(!d||!d.cls||!STATS[d.cls])return null;const
 /* 경험치 얻기: 누적에 더하고 레벨 맞추기 (레벨업이면 완전 회복). 만렙 뒤에도 누적은 보존 (새 보상·만렙 경험치 시스템 없음) */
 function gainExp(d,amount,c){d.exp=cleanExp(d.exp)+cleanExp(amount);return syncLevel(d,c)}
 const isJobLevel=L=>JOB_LEVELS.includes(clampLevel(L));
+/* Phase 28.7-2 (사용자 확정): 스킬 공격력 성장 S(L) = 1 + 0.16(L−1), MP 소모 성장 M(L) = 1 + 0.08(L−1). L 은 1~50 */
+const SKILL_GROWTH=0.16,MP_GROWTH=0.08;
+const skillMult=L=>1+SKILL_GROWTH*(clampLevel(L)-1);
+const mpMult=L=>1+MP_GROWTH*(clampLevel(L)-1);
 const API={MAX_LEVEL,maxLevel:MAX_LEVEL,JOB_LEVELS,FIRST_EXP,CURVE,STATS,clampLevel,cleanExp,expToNext,totalExpForLevel,levelFromTotalExp,levelOf,expProgress,growth,
- baseHp,baseMp,finalHp,finalMp,syncLevel,gainExp,isJobLevel};
+ baseHp,baseMp,finalHp,finalMp,syncLevel,gainExp,isJobLevel,SKILL_GROWTH,MP_GROWTH,skillMult,mpMult};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).GROWTH=API;
 })(typeof window!=='undefined'?window:globalThis);

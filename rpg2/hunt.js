@@ -64,10 +64,29 @@ function exTick(m,now,r){if(!m||m.mode!=='explore'||m.version!==2||m.done)return
  
 /* ---------- 보상 (명세 21) ----------
    골드는 범위 안에서, 경험치는 고정. 드롭은 확률 판정만 하고, 장비 정의가 없어서 '미정 장비 상자'로 기록한다(17) */
-function rollReward(id,r){const m=D.MONSTERS[id];const rw={gold:int(r,m.gold[0],m.gold[1]),exp:m.exp,drop:null};
+/* Phase 28.7-2: o = {rv, cls, owned, kills, skillRng}
+   - rv 1 (업데이트 전 전투)은 그때의 처치 경험치. 골드·장비 드롭은 같은 난수 r 로 (기존 순서 그대로)
+   - 스킬 드롭은 장비와 따로, 별도 난수 skillRng 한 번 (판정 ID·처치 UID 씨앗 → 다시 열어도 같은 결과, 판정 기록에 저장되어 다시 굴리지 않음)
+     owned: 이 처치 전까지 가진 스킬 (같은 판정 앞 처치에서 얻은 것 포함), kills: 이 처치 전까지 이 몬스터 처치 수 (기록용, 확정 판정에는 안 씀)
+     2026-12-10 사용자 확정: 스켈레톤은 처치 기록과 관계없이 지금 직업의 메인 스킬을 갖고 있지 않으면 확정 지급 (first).
+       가지고 있으면 기존 30% 판정 → 이미 가짐(dup, 지급 없음). 신규·기존 캐릭터 같음. 접속만으로 지급하지 않고 실제 처치 때만.
+       판정 결과는 판정 기록(저널)에 저장되어 복구 때 다시 계산하지 않는다 (이미 기록된 과거 보상은 바뀌지 않음)
+     결과 rw.skill = {id, cat, first(미보유 메인 확정), dup(이미 가짐 → 지급 없음)} 또는 없음 */
+function rollReward(id,r,o){o=o||{};const m=D.monStat(id,o.rv===1?1:D.RULE_VERSION);const rw={gold:int(r,m.gold[0],m.gold[1]),exp:m.exp,drop:null};
  if(m.drop&&chance(r,m.drop.p)){const d=pick(r,m.drop.pool);rw.drop={lv:d.lv,kind:d.kind,from:id,slots:D.DROP_KIND_SLOTS[d.kind],pending:17}}
+ const sd=D.SKILL_DROP[id];
+ if(sd&&o.cls&&o.skillRng){const sk=D.dropSkillOf(o.cls,sd.cat);const roll=o.skillRng();
+  const own=!!sk&&(o.owned instanceof Set?o.owned.has(sk.id):Array.isArray(o.owned)&&o.owned.includes(sk.id));
+  const first=!!sd.first&&!!sk&&!own;   /* 미보유 확정이 일반 30% 판정보다 먼저 (난수는 늘 한 번만 소비 → 씨앗 순서 그대로) */
+  if(sk&&(first||roll<sd.p))rw.skill={id:sk.id,cat:sd.cat,first,dup:own}}
  return rw}
+/* 한 판정의 처치 보상 목록 (ui·검사 공용). kills: [{uid,id}] 처치 순서, G: 판정 전 캐릭터, seedOf: 씨앗 함수, key: 전투 키.
+   앞 처치의 스킬 획득·처치 수를 다음 처치 판정에 반영한다 (같은 스킬 두 번 없음: 광역으로 스켈레톤 여럿을 동시에 처치해도 앞 처치만 확정, 뒤 처치는 이미 가짐) */
+function rollKills(kills,G,o){const owned=new Set((G&&G.owned)||[]),cnt=Object.assign({},(G&&G.kills)||{}),out=[];
+ for(const k of kills){const rw=rollReward(k.id,RNG.seeded(o.seedOf(`${o.key}:${k.uid}`)),{rv:o.rv,cls:G&&G.cls,owned,kills:cnt[k.id]|0,skillRng:RNG.seeded(o.seedOf(`${o.key}:${k.uid}:skill`))});
+  rw.mon=k.id;if(rw.skill&&!rw.skill.dup)owned.add(rw.skill.id);cnt[k.id]=(cnt[k.id]|0)+1;out.push([`${o.key}:${k.uid}`,rw])}
+ return out}
 
-const API={spawn,poolLv,createBasic,basicNext,basicWin,createExplore,exMove,exNear,exSelect,exWin,exTick,rollReward,DIRS};
+const API={spawn,poolLv,createBasic,basicNext,basicWin,createExplore,exMove,exNear,exSelect,exWin,exTick,rollReward,rollKills,DIRS};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).HUNT=API;
 })(typeof window!=='undefined'?window:globalThis);

@@ -15,7 +15,8 @@ const battle=(o)=>BT.createBattle(Object.assign({rng:RNG.seeded(1),cfg:TESTC,pla
 const freq=(N,f)=>{let k=0;for(let i=0;i<N;i++)if(f())k++;return k/N};
 
 /* ================= 설정: 확정 / 미정 구분 ================= */
-check(RU.PENDING.length===19&&Object.values(LIVE.u).filter(v=>v===null).length===14,'기존 번호 유지, 운영 5개 활성화·나머지 14개 미정');
+// 기대값 변경 근거: 2026-12-10 사용자 확정으로 12~15(최대 레벨·경험치·레벨업 능력치·레벨업 회복)가 확정 → 미정 12개 → 8개
+check(RU.PENDING.length===19&&Object.values(LIVE.u).filter(v=>v===null).length===8,'기존 번호 유지, 운영 5개 활성화 + 28.7-2 확정 2개(7·16) + 12~15 확정 · 나머지 8개 미정');
 check(LIVE.mode==='live'&&MANA.enabled(LIVE)&&DEF.gaugeReady(LIVE)&&LIVE.u.halfRound==='ceil','기본 운영 설정에서 MP·방어 활성화');
 check(TESTC.mode==='test'&&eq(TESTC.u.classMp,{mage:50,archer:30,sword:25,tao:40})&&eq(TESTC.u.skillMp,{sub:0,main:5,power:10,ult:20}),'테스트 설정 = 8.3 제안값');
 check(RU.cfg().mode==='live','테스트 설정을 켰다 꺼도 운영 설정으로 돌아옴');
@@ -92,7 +93,7 @@ for(const s of D.SKILLS){if(s.volley||s.rain)continue;const r=RNG.seeded(3),lo=n
 // 무기 공격력 배율
 {const W=10,r0=()=>RNG.fixed([0]);// 굴림 최솟값 고정
  const one=(id,n)=>DMG.normalHits(S[id],T(n||1),null,{r:r0(),cfg:LIVE,weaponAtk:W,crit:false}).hits;
- check(one('mage_missile')[0].dmg===1+10,'보조 100%: 1 + 10');check(one('mage_fireball')[0].dmg===3+12,'주 120%: 3 + 12');
+ check(one('mage_missile')[0].dmg===2+10,'보조 100%: 2 + 10 (매직 미사일 최소 2, 28.7-2 확정)');check(one('mage_fireball')[0].dmg===3+12,'주 120%: 3 + 12');
  check(one('mage_bigfire')[0].dmg===5+15,'강화 150%: 5 + 15');check(one('mage_meteor')[0].dmg===10+20,'필살기 200%: 10 + 20');
  check(one('archer_triple').every(h=>h.dmg===3+4),'연속 활 발당 40%: 3 + 4');check(DMG.weaponMult(S.archer_triple)===.4&&DMG.weaponMult(S.archer_rain)===.25,'개별 스킬 배율이 분류 배율보다 우선');
  check(DMG.normalHits(S.archer_rain,T(1),null,{r:RNG.fixed([0]),cfg:LIVE,weaponAtk:W,crit:false}).hits.filter(h=>!h.miss).every(h=>h.dmg===Math.round(5+2.5)),'화살 비 발당 25%: 5 + 2.5 → 8 (반올림)');
@@ -114,14 +115,14 @@ function int(r,a,b){return RNG.int(r,a,b)}
 {const r=RNG.seeded(6);check(Math.abs(freq(20000,()=>DMG.rollStatus(S.archer_frozen,[{uid:'a',miss:false}],r).length>0)-.5)<.015,'분포: 결빙 50%');
  const B=battle({rng:RNG.fixed([0,0,0,0,.3,.3,.3,.3]),player:{cls:'archer',hp:45,maxHp:45,weaponAtk:0},skills:['archer_frozen','archer_shot'],monsters:[{uid:'k',id:'goblinKing',hp:50},{uid:'s',id:'slime',hp:15}]});
  B.setTarget('k');const a=B.playerAttack('archer_frozen','success');check(a.status[0]&&a.status[0].uid==='k'&&B.mons[0].frozen===1,'고른 대상(고블린 킹) 결빙');
- const m=B.monsterTurn('fail');check(m.acts.find(x=>x.uid==='k').frozen&&m.attackers===1&&m.sum===3&&m.dmg===3,'결빙 몬스터는 공격에서 빠짐 (슬라임 3만)');
- check(B.mons[0].frozen===0,'결빙은 한 턴 뒤 풀림');B.playerAttack('archer_shot','fail');const m2=B.monsterTurn('fail');check(m2.attackers===2&&m2.sum===15,'다음 턴에는 다시 공격 (12+3)')}
+ const m=B.monsterTurn('fail');check(m.acts.find(x=>x.uid==='k').frozen&&m.attackers===1&&m.sum===2&&m.dmg===2,'결빙 몬스터는 공격에서 빠짐 (슬라임 2만, 28.7-2 확정 공격력)');
+ check(B.mons[0].frozen===0,'결빙은 한 턴 뒤 풀림');B.playerAttack('archer_shot','fail');const m2=B.monsterTurn('fail');check(m2.attackers===2&&m2.sum===m2.acts.find(x=>x.uid==='k').atk+2&&m2.acts.find(x=>x.uid==='k').atk>=5&&m2.acts.find(x=>x.uid==='k').atk<=6,'다음 턴에는 다시 공격 (고블린 킹 5~6 + 슬라임 2, 28.7-2 확정)')}
 // 사망 몬스터 공격 제외 + 공격 대상 자동 변경 + 직접 선택
 {const B=battle({rng:RNG.fixed([.5]),player:{cls:'sword',hp:50,maxHp:50,weaponAtk:0},skills:['sword_flash'],owned:['sword_flash'],monsters:[{uid:'a',id:'slime',hp:5,maxHp:15},{uid:'b',id:'goblin',hp:15},{uid:'c',id:'skeleton',hp:20}]});
  check(B.target==='a','전투 시작: 가장 앞 몬스터 자동 지정');check(B.setTarget('c')&&B.target==='c','직접 대상 선택');B.setTarget('a');
  const a=B.playerAttack('sword_flash','success');check(B.mons[0].dead&&B.target==='b'&&a.next==='b','대상이 쓰러지면 다음 생존 몬스터 자동 지정');check(a.pending.includes(11),'섬광검 다수 대상 범위 미정(11) 표시 (임시: 1명)');
  check(!B.setTarget('a'),'쓰러진 몬스터는 대상으로 못 고름');
- const m=B.monsterTurn('fail');check(m.acts.length===2&&!m.acts.some(x=>x.uid==='a')&&m.sum===4+5,'쓰러진 몬스터는 공격에서 빠짐');
+ const m=B.monsterTurn('fail');check(m.acts.length===2&&!m.acts.some(x=>x.uid==='a')&&m.sum===int(RNG.fixed([.5]),2,3)+3,'쓰러진 몬스터는 공격에서 빠짐 (고블린 2~3 + 스켈레톤 3, 28.7-2 확정)');
  B.player.mp=25;check(B.begin('sword_flash').ok&&!B.setTarget('c')&&B.phase==='minigame','미니게임 중에는 대상 변경 불가')}
 // 광역은 선택 대상과 관계없이 모두
 {const B=battle({monsters:mons(3)});B.setTarget('m2');const a=B.playerAttack('mage_fireball','success');check(a.aoe&&eq(a.hits.map(h=>h.uid).sort(),['m0','m1','m2']),'광역 스킬은 모든 생존 몬스터')}
@@ -168,10 +169,10 @@ function int(r,a,b){return RNG.int(r,a,b)}
  check(DEF.monsterDamage([7,5],3,'fail',RU.cfg({multiDefense:'perMonster'})).dmg===6,'몬스터별 차감으로 정하면 그대로 (4+2)');
  check(DEF.monsterDamage([2],5,'fail',LIVE).dmg===0,'방어력이 공격력보다 크면 0 (음수 없음)');
  check(DEF.monsterDamage([8],2,'normal',LIVE).dmg===Math.round(6*.6),'방어력 적용 후 비율: (8-2)×60%');
- const q=new Set();DEF.monsterDamage([1],0,'great',LIVE,q);check(q.has(7),'회피 외 최소 피해 1 적용 여부 미정(7) 표시');check(DEF.monsterDamage([1],0,'great',RU.cfg({minHit1:true})).dmg===1&&DEF.monsterDamage([1],0,'great',LIVE).dmg===0,'최소 1을 정하면 적용 (0.2 → 1)');
+ const q=new Set();DEF.monsterDamage([1],0,'great',LIVE,q);check(!q.has(7)&&LIVE.u.minHit1===false,'회피 외 최소 피해 1: 28.7-2 확정 (기존 방어력 계산 유지, 최소 1 없음) → 미정(7) 표시 없음');check(DEF.monsterDamage([1],0,'great',RU.cfg({minHit1:true})).dmg===1&&DEF.monsterDamage([1],0,'great',LIVE).dmg===0,'최소 1을 정하면 적용 (0.2 → 1)');
  // 다수 몬스터 동시 공격 + 방어 판정 1번
  const B=battle({rng:RNG.fixed([.5]),monsters:[{uid:'a',id:'slime',hp:15},{uid:'b',id:'goblin',hp:15},{uid:'c',id:'orc',hp:30}]});B.playerAttack('mage_missile','fail');
- const m=B.monsterTurn('good');check(m.attackers===3&&m.sum===3+4+int(RNG.fixed([.5]),7,10)&&m.dmg===Math.round(m.sum*.4)&&B.player.hp===45-m.dmg,'3마리 동시 공격 → 합산 피해에 방어 1번 (40%)');
+ const m=B.monsterTurn('good');check(m.attackers===3&&m.sum===2+int(RNG.fixed([.5]),2,3)+int(RNG.fixed([.5]),5,7)&&m.dmg===Math.round(m.sum*.4)&&B.player.hp===45-m.dmg,'3마리 동시 공격 → 합산 피해에 방어 1번 (40%)');
  check(B.log.filter(l=>l.t==='mon').length===1,'몬스터 턴 기록 1번')}
 // 타이밍 게이지 (테스트 값)
 {const g=DEF.gaugeFor(1,TESTC);check(g&&g.cps===.6&&g.windowMs===4000,'테스트 게이지: 왕복 0.6/초, 4초');
@@ -192,7 +193,7 @@ function int(r,a,b){return RNG.int(r,a,b)}
  const sa=DEF.createSession(g,0),sb=DEF.createSession(g,0);for(let t=0;t<at(.45);t+=16)sa.tick(t);for(let t=0;t<at(.45);t+=50)sb.tick(t);check(sa.press(at(.45))===sb.press(at(.45))&&sa.result===DEF.judge(.45,g),'프레임 속도가 달라도 같은 판정')}
 // 전투: 게이지 없이(운영) 몬스터 턴 → 100% + 미정 4·5
 {const L=BT.createBattle({rng:RNG.fixed([.5]),cfg:RU.cfg({gaugeSpeed:null,gaugeZones:null}),player:{cls:'tao',hp:50,maxHp:50,weaponAtk:0},skills:['tao_ki'],monsters:mons(2,'goblin',15)});L.playerAttack('tao_ki','fail');
- const m=L.monsterTurn();check(m.tier==='fail'&&m.dmg===8&&m.pending.includes(4)&&m.pending.includes(5),'운영: 게이지 미정 → 방어 실패와 같이 100%, 미정 4·5 표시');
+ const m=L.monsterTurn();check(m.tier==='fail'&&m.dmg===2*int(RNG.fixed([.5]),2,3)&&m.pending.includes(4)&&m.pending.includes(5),'운영: 게이지 미정 → 방어 실패와 같이 100%, 미정 4·5 표시');
  check(eq(Object.keys(RU.CONFIRMED.defenseFx),['mage','archer','sword','tao'])&&RU.CONFIRMED.defenseFx.mage[1]==='순간이동'&&RU.CONFIRMED.defenseFx.tao[1]==='잔상 회피','직업별 방어·회피 연출 이름')}
 
 /* ================= 24.4 미니게임 ================= */

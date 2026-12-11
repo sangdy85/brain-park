@@ -173,7 +173,10 @@ function createSession(id,cf,o){o=o||{};const now=o.now||(()=>Date.now());const 
   S.phase=z.phase;S._limitStarted=!!z.limitStarted;paused=z.heldLeft!=null?z.heldLeft:null;
   if(z.phase!=='intro')S.t0=t;
   S.memEnd=z.phase==='memorize'?t+(z.memLeft||0):null;S.deadline=z.deadLeft!=null?t+z.deadLeft:null;
-  if(z.playMs!=null)S.playStart=t-z.playMs;log('restore',{phase:z.phase,memLeft:z.memLeft,deadLeft:z.deadLeft})}
+  if(z.playMs!=null)S.playStart=t-z.playMs;log('restore',{phase:z.phase,memLeft:z.memLeft,deadLeft:z.deadLeft});
+  /* Phase 28.7-2 보완: 기억·풀이 복구는 만들어지는 순간(t)부터 멈춘다. 남은 시간·진행 시간과 멈춘 시각(hold)이 같은 t 를 쓰므로
+     화면을 그리는 동안(세션 생성 → '이어서 하기' 문) 흐른 시간이 남은 시간에서 빠지지 않는다. 화면이 다시 pause 를 불러도 무시된다 */
+  if(S.phase==='memorize'||S.phase==='play'){hold=t;S.paused=true;S.pauses++;log('pause',{why:'restore',phase:S.phase})}}
  S.summary=()=>({id,result:S.result,reason:S.reason,score:S.score,goal:S.goal,correct:S.correct,wrong:S.wrong,lives:S.lives,attempts:S.attempts,round:S.round,retries:S.retries,added:S.added,
   pausedMs:S.pausedMs,pauses:S.pauses,playMs:S.playStart==null?0:Math.max(0,(S.endAt||now())-S.playStart-playPaused)});
  return S}

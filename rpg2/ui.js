@@ -32,7 +32,8 @@ function mg2Mode(){
  return null}
 const newGames=()=>{const m=mg2Mode();return !!MG2&&(m==='live'||m==='full')};
 const testBanner=()=>RU.mode()==='test'?`<p class="r2-testbar jua">🧪 테스트 설정값 사용 중 — MP 제안값·방어 게이지 테스트값${C().testAllSkills?'·모든 스킬 보유':''} (운영 값 아님)</p>`:'';
-const mpCostText=s=>{const k=MANA.cost(s,C());return s.cat==='sub'?'MP 0':k==null?'MP 미정':`MP ${k}`};
+/* Phase 28.7-2: 필요 MP 는 레벨별 (MANA.cost 와 같은 계산). lv 를 안 주면 Lv1 */
+const mpCostText=(s,lv)=>{const k=MANA.cost(s,C(),lv);return s.cat==='sub'?'MP 0':k==null?'MP 미정':`MP ${k}`};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls=root.localStorage;
 let G=null;                          // 지금 저장 데이터
@@ -49,10 +50,16 @@ const view=()=>X().view;
 const go=fn=>X().go(fn);
 const sfx=k=>{try{X().sfx(k)}catch(e){}};
 const say=t=>{try{X().say(t)}catch(e){}};
-const skillDmgText=s=>{const r=a=>a[0]===a[1]?`${a[0]}`:`${a[0]}~${a[1]}`;let t=`피해 ${r(s.dmg)}`+(s.crit?` · 크리 ${r(s.crit)}`:' · 크리 없음');
- t+=` · 무기 공격력 ×${Math.round(BP2.DMG.weaponMult(s)*100)}%`;
- if(s.aoe&&s.aoe.type==='pct')t+=` · 광역(2명 ${s.aoe.pct[2]*100}%·3명 ${s.aoe.pct[3]*100}%)`;if(s.aoe&&s.aoe.type==='split')t+=' · 광역(피해를 나눔)';
- if(s.volley)t+=' · 1명 3발·2명 각 2발·3명 각 1발';if(s.rain)t+=' · 몬스터 1·2·3마리: 5~7·6~8·7~9발, 적중 70·60·50%';if(s.status&&s.status.freeze)t+=' · 50% 결빙';return t};
+/* Phase 28.7-2: 지금 레벨·무기 공격력 기준 실제 피해 범위 (엔진과 같은 DMG.preview). o = {lv, weaponAtk, rv} */
+const skillDmgText=(s,o)=>{o=o||{};const r=a=>!a?'없음':a[0]===a[1]?`${a[0]}`:`${a[0]}~${a[1]}`,P=BP2.DMG.preview(s,{lv:o.lv,weaponAtk:o.weaponAtk,rv:o.rv,cfg:C()});
+ const one=x=>`${r(x.dmg)}${x.crit?` (크리 ${r(x.crit)})`:''}`;let t;
+ if(s.volley)t=`피해 1마리 ${P.perShot[1].shots[0]}발 각 ${one(P.perShot[1])} · 2마리 각 2발 ${one(P.perShot[2])} · 3마리 각 1발 ${one(P.perShot[3])}`;
+ else if(s.rain)t=`피해 화살 1발 ${one(P.perShot[1])} · 몬스터 1·2·3마리: ${c3(P.perShot,'arrows')}발, 적중 ${[1,2,3].map(n=>Math.round(P.perShot[n].hit*100)).join('·')}%`;
+ else if(P.aoe)t=`피해 1마리 ${one(P.single)} · 2마리 각 ${one(P.aoe[2])} · 3마리 각 ${one(P.aoe[3])}`;
+ else if(P.split)t=`피해 1마리 ${one(P.single)} · 여러 마리: 총 ${one(P.split.total)} 를 나눔`;
+ else t=`피해 ${one(P.single)}${s.crit?'':' · 크리 없음'}`;
+ t+=` · Lv ${GR.clampLevel(o.lv)}${o.rv===1?'(이전 규칙)':''} 기준 · 무기 공격력 ×${Math.round(BP2.DMG.weaponMult(s)*100)}%`;if(s.status&&s.status.freeze)t+=' · 50% 결빙';return t};
+const c3=(ps,k)=>[1,2,3].map(n=>{const a=ps[n][k];return Array.isArray(a)?(a[0]===a[1]?a[0]:a[0]+'~'+a[1]):a}).join('·');
 /* 스킬의 미니게임 안내. 신규 15종 출제(live·full)에서는 모든 스킬이 같은 15종 중 무작위이고, 단계는 복잡도·나이는 내용을 바꾼다.
    운영(현재, 기존 8종)에서는 그 분류의 기존 게임 이름을 그대로 보여 준다 (실제 출제와 다른 안내를 하지 않기 위해) */
 const gamesOf=s=>newGames()?`${MG2.LIST.length}종 미니게임 중 무작위 · ${D.CATS[s.cat].n} 단계 복잡도 · 나이에 맞는 내용`:D.CATS[s.cat].games.map(g=>D.GAMES[g].n).join(' / ');
@@ -134,9 +141,9 @@ function skillPick(){load();if(BROKEN){brokenScreen();return}if(!G.cls){go(class
  const slot={};G.skills.forEach(id=>{if(own.includes(id))slot[D.SKILL[id].cat]=id});
  function draw(){const n=Object.keys(slot).length;view().innerHTML=`<section class="r2">${top('스킬 장착',skillBack==='main'?'main':'kingdom')}
   <p class="r2-lead">분류마다 스킬을 1개씩, 모두 ${D.MAX_EQUIP}개까지 장착해요. ${esc(skillLead())} <b class="jua">${n} / ${D.MAX_EQUIP}</b></p>
-  <div class="r2-slots4">${D.CAT_ORDER.map(cat=>{const id=slot[cat],has=mine.some(s=>s.cat===cat&&own.includes(s.id));return `<div class="r2-slot c-${cat}${id?' on':''}"><span class="r2-cat c-${cat}">${esc(D.CATS[cat].n)}</span><b class="jua">${id?esc(D.SKILL[id].n):has?'비어 있음':'🔒 잠김'}</b><small>${id?esc(mpCostText(D.SKILL[id])):has?'아래에서 골라요':'사냥으로 얻어요'}</small></div>`}).join('')}</div>
+  <div class="r2-slots4">${D.CAT_ORDER.map(cat=>{const id=slot[cat],has=mine.some(s=>s.cat===cat&&own.includes(s.id));return `<div class="r2-slot c-${cat}${id?' on':''}"><span class="r2-cat c-${cat}">${esc(D.CATS[cat].n)}</span><b class="jua">${id?esc(D.SKILL[id].n):has?'비어 있음':'🔒 잠김'}</b><small>${id?esc(mpCostText(D.SKILL[id],GR.levelOf(G))):has?'아래에서 골라요':'사냥으로 얻어요'}</small></div>`}).join('')}</div>
   <div class="r2-skills">${mine.map(s=>{const ok=own.includes(s.id),on=slot[s.cat]===s.id;return `<button class="r2-sk${on?' on':''}${ok?'':' locked'}" data-s="${s.id}" aria-pressed="${on}" ${ok?'':'aria-disabled="true"'}>
-   <span class="r2-cat c-${s.cat}">${esc(D.CATS[s.cat].n)}</span><b class="jua">${ok?'':'🔒 '}${esc(s.n)}</b><span>${esc(s.desc)}</span><small>${esc(skillDmgText(s))}</small><small class="mgn">🧩 ${esc(gamesOf(s))} · ${esc(mpCostText(s))}</small>${ok?'':'<small class="r2-lockmsg">아직 얻지 못한 스킬이에요. 사냥으로 얻을 수 있어요.</small>'}</button>`}).join('')}</div>
+   <span class="r2-cat c-${s.cat}">${esc(D.CATS[s.cat].n)}</span><b class="jua">${ok?'':'🔒 '}${esc(s.n)}</b><span>${esc(s.desc)}</span><small class="r2-dmg">${esc(skillDmgText(s,{lv:GR.levelOf(G),weaponAtk:ST.weaponAtk(G)}))}</small><small class="mgn">🧩 ${esc(gamesOf(s))} · ${esc(mpCostText(s,GR.levelOf(G)))}</small>${ok?'':'<small class="r2-lockmsg">아직 얻지 못한 스킬이에요. 사냥으로 얻을 수 있어요.</small>'}</button>`}).join('')}</div>
   <div class="r2-menu"><button class="go" id="r2ok" ${n?'':'disabled'}>${skillBack==='main'?'장착하고 시작하기':'장착하고 왕국으로'}</button></div>
   ${D.LATER_SKILLS[G.cls]?`<p class="r2-note">나중에 열릴 스킬: ${D.LATER_SKILLS[G.cls].map(esc).join(', ')} (수치가 정해지면 추가)</p>`:''}</section>`}
  draw();
@@ -221,7 +228,7 @@ function basicHunt(){load();if(BROKEN){brokenScreen();return}if(battleInfo()){go
   <p class="r2-lead">전투 진행 ${h.at} / ${h.encounters.length}</p>
   <div class="r2-hp">HP ${G.hp} / ${ST.maxHp(G)} · MP ${ST.maxMp(G,C())==null?'미정':ST.curMp(G,C())+' / '+ST.maxMp(G,C())}</div>
   <ol class="r2-steps">${h.encounters.map((e,i)=>`<li class="${i<h.at?'done':i===h.at&&!h.done?'now':''}"><b class="jua">${i+1}. ${esc(names[e.stage]||'전투')}</b><span class="r2-mons">${e.ids.map(id=>`<img src="${monPic(id,56)}" alt="${esc(D.MONSTERS[id].n)}" title="Lv${D.MONSTERS[id].lv} ${esc(D.MONSTERS[id].n)}" width="56" height="56">`).join('')}</span>
-   <small>${e.ids.map(id=>`Lv${D.MONSTERS[id].lv} ${esc(D.MONSTERS[id].n)}`).join(' · ')}</small>${i<h.at?'<span class="r2-ok">처치!</span>':''}</li>`).join('')}</ol>
+   <small>${e.ids.map(id=>`Lv${D.MONSTERS[id].lv} ${esc(D.MONSTERS[id].n)} · HP ${D.MONSTERS[id].hp[0]}~${D.MONSTERS[id].hp[1]} · EXP ${D.MONSTERS[id].exp}`).join(' / ')}</small>${i<h.at?'<span class="r2-ok">처치!</span>':''}</li>`).join('')}</ol>
   <div class="r2-menu">${h.done?`<p class="r2-clear jua">🎉 모험가의 숲 클리어!</p><button class="go" id="r2home">🏰 왕국으로 복귀</button>`:
    `<button class="go" id="r2fight">⚔️ 몬스터 발견! 전투 시작</button><button class="go alt" id="r2home">🏰 왕국으로 돌아가기</button>`}</div></section>`;
  view().onclick=e=>{if(e.target.closest('[data-nav="kingdom"]')){endHunt();go(kingdom);return}if(nav(e))return;
@@ -342,7 +349,7 @@ function battleScreen(ids,key,onEnd,preset,onRecord,hunt,resume){load();if(BROKE
   <div class="r2-pstat" id="r2pstat"></div>
   <div class="r2-stage"><canvas id="r2cv" aria-label="전투 화면"></canvas><div class="r2-mghost"></div><div class="r2-lvup" role="status" aria-live="polite" hidden></div></div>
   <p class="r2-msg jua" id="r2msg" aria-live="polite">${resume?'전투를 이어서 해요!':'몬스터가 나타났어요!'}</p>
-  <div class="r2-skbar">${D.CAT_ORDER.map(cat=>{const s=eq[cat];if(s)return `<button class="r2-use c-${cat}" data-s="${s.id}" disabled><span class="r2-cat c-${cat}">${esc(D.CATS[cat].n)}</span><b class="jua">${esc(s.n)}</b><small class="r2-mp">${esc(mpCostText(s))}</small><small class="r2-why"></small></button>`;
+  <div class="r2-skbar">${D.CAT_ORDER.map(cat=>{const s=eq[cat];if(s)return `<button class="r2-use c-${cat}" data-s="${s.id}" disabled><span class="r2-cat c-${cat}">${esc(D.CATS[cat].n)}</span><b class="jua">${esc(s.n)}</b><small class="r2-mp">${esc(mpCostText(s,B.costLv()))}</small><small class="r2-why"></small></button>`;
    const has=D.SKILLS.some(x=>x.cls===G.cls&&x.cat===cat&&own.includes(x.id));
    return `<div class="r2-use r2-empty c-${cat}${has?'':' locked'}" aria-disabled="true"><span class="r2-cat c-${cat}">${esc(D.CATS[cat].n)}</span><b class="jua">${has?'장착 안 함':'🔒 미획득'}</b><small>${has?'왕국에서 장착':'사냥으로 얻어요'}</small></div>`}).join('')}</div>
   <p class="r2-note" id="r2pend"></p>
@@ -387,7 +394,8 @@ function battleScreen(ids,key,onEnd,preset,onRecord,hunt,resume){load();if(BROKE
  function expLine(){const pr=GR.expProgress(G.exp,B.player.lv);return `<span class="r2-pexp" id="r2exp">${pr.max?'EXP MAX':`EXP ${pr.cur} / ${pr.need}`}</span>`}
  const setState=t=>{state=t;panel()};
  const btns=()=>view().querySelectorAll('button.r2-use');
- function refresh(){btns().forEach(b=>{const u=B.canUse(b.dataset.s);b.disabled=busy||ended||!u.ok;b.classList.toggle('nomana',u.why==='mana');b.querySelector('.r2-why').textContent=u.why==='mana'?'MP 부족':''});panel()}
+ function refresh(){btns().forEach(b=>{const u=B.canUse(b.dataset.s);const sk=B.skills.find(x=>x.id===b.dataset.s),mpEl=b.querySelector('.r2-mp');if(sk&&mpEl)mpEl.textContent=mpCostText(sk,B.costLv());   /* 28.7-2: 레벨업 뒤 새 MP */
+  b.disabled=busy||ended||!u.ok;b.classList.toggle('nomana',u.why==='mana');b.querySelector('.r2-why').textContent=u.why==='mana'?'MP 부족':''});panel()}
  const lock=v=>{busy=v;refresh()};
  // 대상 바꾸기: 몬스터를 누르면 (미니게임·연출 중에는 안 됨). 바꾼 대상은 바로 저장
  cv.addEventListener('click',e=>{if(busy||ended)return;const rc=cv.getBoundingClientRect(),u=ui.pickAt((e.clientX-rc.left)/rc.width);if(u&&B.alive().length>1&&B.setTarget(u)){ui.setSel(u);sfx('tap');msg(`${D.MONSTERS[B.mons.find(m=>m.uid===u).id].n}을(를) 조준했어요`);cpw('target')}});
@@ -461,9 +469,16 @@ function battleScreen(ids,key,onEnd,preset,onRecord,hunt,resume){load();if(BROKE
   box.innerHTML=`<b class="jua r2-lvt">LEVEL UP!</b><span class="jua r2-lvn">Lv ${L.from} → Lv ${L.to}</span><span>최대 HP +${L.dHp}${L.dMp!=null?` · 최대 MP +${L.dMp}`:''}</span><span>HP${B.manaOn?'·MP':''} 모두 회복!</span>`;
   box.hidden=false;if(TEST)root.__r2lvup=Object.assign({at:Date.now()},L);msg(`레벨 업! Lv ${L.to}`);
   return new Promise(ok=>setTimeout(()=>{if(!gone)box.hidden=true;ok()},TEST&&!root.__r2slow?250:1600))}
+ /* Phase 28.7-2 새 스킬 획득 연출 (저장된 뒤 보여 주기만. 장착은 왕국에서, 이 전투의 스킬 구성은 그대로) */
+ function showSkillGet(list){const box=view().querySelector('.r2-lvup');if(!box)return Promise.resolve();sfx('ok');
+  box.innerHTML=`<b class="jua r2-lvt">새 스킬!</b>${list.map(x=>`<span class="jua r2-lvn">${esc(D.CATS[D.SKILL[x.id].cat].n)} · ${esc(D.SKILL[x.id].n)}</span>`).join('')}<span>${list.some(x=>x.first)?'스켈레톤을 물리쳐서 얻었어요! ':''}왕국의 스킬 장착에서 쓸 수 있어요</span>`;
+  box.hidden=false;if(TEST)root.__r2skillGet=list.map(x=>Object.assign({at:Date.now()},x));msg(`새 스킬 획득: ${list.map(x=>D.SKILL[x.id].n).join(', ')}`);
+  return new Promise(ok=>setTimeout(()=>{if(!gone)box.hidden=true;ok()},TEST&&!root.__r2slow?250:1800))}
  async function attack(id,mgRes){const s=D.SKILL[id],turn=B.turn,jid=REC.atkId(bid,turn);reseed(jid);
   const res=B.playerAttack(id,mgRes);if(!res){B.cancelBegin();bs.cur=null;lock(false);return}notePending(res.pending);setState('공격 중');panel();
-  const pays=[];for(const uid of res.killed){const m=B.mons.find(x=>x.uid===uid);const rw=HU.rollReward(m.id,RNG.seeded(REC.seedOf(`${key}:${uid}`)));rw.mon=m.id;pays.push([`${key}:${uid}`,rw]);rewards[uid]=rw}
+  /* Phase 28.7-2: 처치 보상(골드·경험치·장비 드롭·스킬 드롭)을 처치 순서대로 정해 판정 기록에 넣는다 (스킬은 별도 씨앗, 앞 처치의 획득·처치 수 반영) */
+  load();const pays=HU.rollKills(res.killed.map(uid=>({uid,id:B.mons.find(x=>x.uid===uid).id})),G,{key,seedOf:REC.seedOf,rv:B.rv});
+  pays.forEach(([k,rw])=>{rewards[k.slice(key.length+1)]=rw});const gotSkills=pays.map(([,rw])=>rw.skill).filter(x=>x&&!x.dup);
   const win=B.phase==='win';
   const entry={id:jid,kind:'atk',ch:{hp:B.player.hp,mp:B.player.mp,pays,record:win?{res:'win',winKey:'win:'+key,hunt:huntRec()}:null}};
   bs.cur=null;bs.next=null;bs.nexts=null;bs.last={t:'atk',turn,outcome:res.outcome};
@@ -476,6 +491,7 @@ function battleScreen(ids,key,onEnd,preset,onRecord,hunt,resume){load();if(BROKE
   mark('attack');await ui.attack(s,res);if(gone)return;
   for(const uid of res.killed){mark('die');await ui.die(uid);if(gone)return;if(paid.includes(uid+'')){mark('reward');await ui.reward(uid,rewards[uid]);if(gone)return}}
   if(lvInfo){mark('levelup');await showLevelUp(lvInfo);if(gone)return}
+  if(gotSkills.length){mark('skill');await showSkillGet(gotSkills);if(gone)return}
   if(B.phase==='win'){ended=true;msg(healed?`승리! HP${B.manaOn?'·MP':''} 10% 회복`:'승리!');setState('승리');refresh();panel();mark('win');await ui.win();if(gone)return;finish('win');return}
   ui.setSel(B.target);await monsterPhase(null)}
  /* 몬스터 동시 공격 → 타이밍 방어 1번 → 판정 (한 번). 방어 결과는 정해지는 순간 저장, 게이지 진행은 주기·숨김 때 저장 */

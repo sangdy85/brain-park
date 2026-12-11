@@ -25,10 +25,10 @@ check(eq(D.EQUIP_SLOTS.map(s=>s[0]),['weapon','top','bottom','hat','gloves','sho
 
 /* ---------- 16종 스킬 수치 (명세 그대로) ---------- */
 const S=D.SKILL,want={
- mage_missile:[[1,3],[5,5]],mage_fireball:[[3,5],[8,8]],mage_bigfire:[[5,8],[10,10]],mage_meteor:[[10,13],[15,25]],
+ mage_missile:[[2,4],[5,5]],   /* Phase 28.7-2 사용자 확정: 1~3 → 2~4 */mage_fireball:[[3,5],[8,8]],mage_bigfire:[[5,8],[10,10]],mage_meteor:[[10,13],[15,25]],
  archer_shot:[[2,5],[6,6]],archer_triple:[[3,5],[6,6]],archer_rain:[[5,6],[7,7]],archer_frozen:[[10,15],[17,20]],
  sword_slash:[[3,3],null],sword_x:[[5,5],null],sword_earth:[[7,7],[12,12]],sword_flash:[[13,13],[30,30]],
- tao_ki:[[1,2],[6,7]],tao_lotus:[[3,4],[9,10]],tao_dragon:[[5,6],[11,12]],tao_taiji:[[10,12],[20,25]]};
+ tao_ki:[[2,3],[6,7]],   /* Phase 28.7-2 사용자 확정: 1~2 → 2~3 */tao_lotus:[[3,4],[9,10]],tao_dragon:[[5,6],[11,12]],tao_taiji:[[10,12],[20,25]]};
 check(D.SKILLS.length===16,'기본 스킬 16종');
 for(const [id,[d,c]] of Object.entries(want))check(S[id]&&eq(S[id].dmg,d)&&eq(S[id].crit,c),`${id} 일반 ${d} 크리 ${c}`);
 check(eq(S.mage_fireball.aoe.pct,{2:.6,3:.4})&&eq(S.mage_bigfire.aoe.pct,{2:.6,3:.4})&&eq(S.mage_meteor.aoe.pct,{2:.7,3:.5})&&S.sword_earth.aoe.type==='split','광역 비율');
@@ -62,7 +62,7 @@ const T=(n)=>mk(n).map(m=>({uid:m.uid}));
  const B=BT.createBattle({rng:RNG.fixed([.5]),player:{cls:'sword',hp:50,maxHp:50,weaponAtk:0},skills:['sword_x'],monsters:[{uid:'a',id:'slime',hp:12,maxHp:12}]});
  const r1=B.playerAttack('sword_x','success','a');check(r1.hits[0].dmg===5&&B.mons[0].hp===7,'연속 베기 5 → 체력 12→7');
  check(B.playerAttack('sword_x','success','a')===null,'플레이어 턴은 한 번만');check(B.phase==='monster','공격 뒤 몬스터 턴');
- const m1=B.monsterTurn();check(m1.acts[0].atk===3&&m1.dmg===3&&B.player.hp===47,'슬라임 공격력 3만큼 피해 (방어 실패 100%)');check(!m1.pending.includes(4)&&!m1.pending.includes(5),'[P26.1] 운영 게이지 설정 존재, 방어 실패 100%');
+ const m1=B.monsterTurn();check(m1.acts[0].atk===2&&m1.dmg===2&&B.player.hp===48,'슬라임 공격력 2만큼 피해 (방어 실패 100%, 28.7-2 확정 공격력 2)');check(!m1.pending.includes(4)&&!m1.pending.includes(5),'[P26.1] 운영 게이지 설정 존재, 방어 실패 100%');
  B.playerAttack('sword_x','success','a');B.monsterTurn();const r3=B.playerAttack('sword_x','success','a');check(B.mons[0].hp===0&&B.mons[0].dead&&r3.killed[0]==='a'&&B.phase==='win','체력 0 → 처치 → 승리')}
 {const B=BT.createBattle({rng:RNG.fixed([.9]),player:{cls:'sword',hp:4,maxHp:50,weaponAtk:0},skills:['sword_slash'],monsters:[{uid:'a',id:'goblinKing',hp:50}]});
  const r=B.playerAttack('sword_slash','fail','a');check(r.outcome==='fail'&&r.hits.length===0&&B.mons[0].hp===50,'공격 실패 → 피해 없음');
@@ -117,11 +117,12 @@ const T=(n)=>mk(n).map(m=>({uid:m.uid}));
  const B=BT.createBattle({rng:RNG.fixed([.0,.0,.0,.3]),player:{cls:'archer',hp:45,maxHp:45,weaponAtk:0},skills:['archer_frozen','archer_shot'],monsters:[{uid:'k',id:'goblinKing',hp:50}]});
  const a=B.playerAttack('archer_frozen','success','k');check(a.status.length===1&&B.mons[0].frozen===1,'프로즌 미사일 → 결빙');
  const m=B.monsterTurn();check(m.acts[0].frozen&&B.player.hp===45,'결빙된 몬스터는 공격 1번 쉼');
- B.playerAttack('archer_shot','fail','k');const m2=B.monsterTurn();check(!m2.acts[0].frozen&&B.player.hp===33,'다음 턴에는 다시 공격 (12)');
+ B.playerAttack('archer_shot','fail','k');const m2=B.monsterTurn();check(!m2.acts[0].frozen&&B.player.hp===45-m2.acts[0].atk&&m2.acts[0].atk>=5&&m2.acts[0].atk<=6,'다음 턴에는 다시 공격 (고블린 킹 5~6, 28.7-2 확정)');
  check(S.archer_shot.status==null,'다른 스킬에는 결빙 없음')}
 
 /* ---------- 몬스터: 레벨별 체력·피해·보상 ---------- */
-{const M=D.MONSTERS,w={slime:[1,[15,20],[3,3],1,[1,2],null],goblin:[1,[15,20],[4,4],1,[1,2],null],skeleton:[2,[20,25],[5,5],2,[3,4],.05],golem:[3,[30,35],[7,7],3,[5,7],.1],orc:[4,[30,35],[7,10],5,[7,10],.1],goblinKing:[5,[50,50],[12,12],7,[10,15],.1]};
+{// Phase 28.7-2 사용자 확정 수치 (HP·공격력·경험치). 레벨·골드·장비 드롭은 그대로
+ const M=D.MONSTERS,w={slime:[1,[8,10],[2,2],12,[1,2],null],goblin:[1,[9,12],[2,3],14,[1,2],null],skeleton:[2,[12,15],[3,3],18,[3,4],.05],golem:[3,[16,20],[4,4],24,[5,7],.1],orc:[4,[22,28],[5,7],30,[7,10],.1],goblinKing:[5,[22,26],[5,6],45,[10,15],.1]};
  for(const [id,[lv,hp,atk,exp,gold,p]] of Object.entries(w)){const m=M[id];check(m.lv===lv&&eq(m.hp,hp)&&eq(m.atk,atk)&&m.exp===exp&&eq(m.gold,gold)&&(p==null?!m.drop:m.drop.p===p),`${m.n} Lv${lv} 수치`)}
  check(!Object.values(M).some(m=>m.lv>=6),'레벨 6 이상 몬스터 없음');
  check(eq(M.skeleton.drop.pool,[{lv:1,kind:'weapon'},{lv:1,kind:'armor'}])&&eq(M.orc.drop.pool,[{lv:2,kind:'weapon'},{lv:2,kind:'armor'}])&&M.goblinKing.drop.pool.some(x=>x.kind==='accessory'&&x.lv===1),'드롭 종류');
@@ -130,7 +131,7 @@ const T=(n)=>mk(n).map(m=>({uid:m.uid}));
  let drops=0,golds=new Set();for(let i=0;i<20000;i++){const rw=HU.rollReward('golem',r);golds.add(rw.gold);if(rw.drop){drops++;if(rw.drop.lv!==1||rw.drop.pending!==17)drops=-1e9}}
  check(Math.abs(drops/20000-.1)<.01,`돌 골렘 드롭 10% (${(drops/200).toFixed(1)}%)`);check(eq([...golds].sort(),[5,6,7]),'돌 골렘 골드 5~7');
  let sk=0;for(let i=0;i<20000;i++)if(HU.rollReward('skeleton',r).drop)sk++;check(Math.abs(sk/20000-.05)<.008,`스켈레톤 드롭 5% (${(sk/200).toFixed(1)}%)`);
- check(HU.rollReward('slime',r).drop===null&&HU.rollReward('orc',r).exp===5,'드롭 없는 몬스터·경험치')}
+ check(HU.rollReward('slime',r).drop===null&&HU.rollReward('orc',r).exp===30,'드롭 없는 몬스터·경험치 (오크 30, 28.7-2 확정)')}
 
 /* ---------- Phase 27 사냥터 기본형 ---------- */
 {const r=RNG.seeded(12);let good=true;for(let k=0;k<200;k++){const h=HU.createBasic(r),e=h.encounters;
@@ -249,6 +250,7 @@ const wrong=p=>({memory:()=>(p.a+1)%p.q.cards.length,numseq:()=>p.a.map((d,i)=>i
  mem['brainpark-rpg2-v1']='{깨진';check(ST.load(ls).v===1&&mem['brainpark-v2']===old,'깨진 새 저장은 기본값, 기존 저장 그대로')}
 
 /* ---------- 미확정 19개 목록 ---------- */
-check(D.PENDING.length===19&&D.PENDING.every(([n,,k],i)=>n===i+1&&k in RU.cfg().u)&&Object.values(RU.cfg().u).filter(v=>v===null).length===14,'[P26.1] 미정 번호 유지, 활성화 5개·나머지 14개 null');
+// 기대값 변경 근거: 2026-12-10 사용자 확정 12~15 → null 12개 → 8개
+check(D.PENDING.length===19&&D.PENDING.every(([n,,k],i)=>n===i+1&&k in RU.cfg().u)&&Object.values(RU.cfg().u).filter(v=>v===null).length===8,'[P26.1] 미정 번호 유지, 활성화 5개 + 28.7-2 확정 2개(7 최소 피해·16 스킬 드롭) + 12~15 확정 · 나머지 8개 null');
 
 done('rpg2-logic');

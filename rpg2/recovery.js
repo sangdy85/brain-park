@@ -62,13 +62,14 @@ function apply(G,bid,entry,cfg){if(!entry||!entry.id)return {applied:false,why:'
  const ch=entry.ch||{};let healed=false;
  if(Number.isFinite(ch.hp))G.hp=Math.max(0,ch.hp);if(ch.mp!==undefined)G.mp=ch.mp;
  // Phase 28.7-1: 처치 보상 → 경험치 → 레벨업(새 최대 HP·MP 로 100% 회복)이 이 판정 안에서 함께 정해진다. MP 는 위에서 공격 소모분이 먼저 반영된 값
- const lv0=G.lv;(ch.pays||[]).forEach(([k,rw])=>ST.pay(G,k,rw,cfg));const lvUp=G.lv>lv0?{from:lv0,to:G.lv}:null;
+ const lv0=G.lv,own0=new Set(G.owned||[]);(ch.pays||[]).forEach(([k,rw])=>ST.pay(G,k,rw,cfg));const lvUp=G.lv>lv0?{from:lv0,to:G.lv}:null;
+ const skills=(G.owned||[]).filter(id=>!own0.has(id));   // Phase 28.7-2: 이 판정으로 얻은 스킬
  const rec=ch.record;
  if(rec&&rec.res==='win'){if(ST.recoverWin(G,rec.winKey,cfg))healed=true;
   const h=rec.hunt;if(h&&G.hunt&&G.hunt.id===h.hid){if(h.mode==='basic')HU.basicWin(G.hunt,h.at);else if(h.mode==='explore')HU.exWin(G.hunt,h.uid,h.now)}}
  else if(rec&&rec.res==='lose'){const h=rec.hunt;if(h&&G.hunt&&G.hunt.id===h.hid){G.hunt=null;ST.restoreAll(G,cfg)}}
  if(!G.jd||G.jd.b!==bid||!Array.isArray(G.jd.ids))G.jd={b:bid,ids:[]};G.jd.ids.push(entry.id);if(G.jd.ids.length>JD_KEEP)G.jd.ids.splice(0,G.jd.ids.length-JD_KEEP);
- return {applied:true,healed,lvUp}}
+ return {applied:true,healed,lvUp,skills}}
 /* 복구: 전투 키의 done(순서대로)·pend 중 캐릭터에 반영되지 않은 것을 다시 반영. 바뀌었으면 true (호출한 쪽이 저장) */
 /* 이 전투가 지금 캐릭터의 것인가: 직업이 같고, 사냥 전투면 같은 사냥이 진행 중. 아니면 이유 ('cls'|'hunt').
    다른 직업·다른 사냥(새 사냥 시작, 직업 변경, 다른 경로로 끝난 사냥)의 오래된 판정이 지금 캐릭터의 HP·MP·보상·사냥을 덮지 않게 한다.
@@ -95,7 +96,7 @@ function commit(ls,bs,entry,o){if(bs.pend&&bs.pend.id!==entry.id)return {ok:fals
  const G=o.load();if(!G)return {ok:false,why:'broken',step:'char'};
  if(!applied(G,bs.battleId,entry.id)){const why=belongs(G,bs);if(why)return {ok:false,why:'owner',owner:why,step:'char'}}   // 다른 창이 직업·사냥을 바꿈: 이 판정을 새 캐릭터에 반영하지 않는다
  const ap=apply(G,bs.battleId,entry,o.cfg);if(ap.applied){const sv=o.save(G);if(!sv||!sv.ok)return Object.assign({ok:false},sv,{step:'char'})}
- settle(bs,entry);if(o.before)o.before();const w=write(ls,bs,o.tab);if(!w.ok)return Object.assign(w,{step:'done'});return {ok:true,applied:ap.applied,healed:ap.healed,lvUp:ap.lvUp||null,size:w.size}}
+ settle(bs,entry);if(o.before)o.before();const w=write(ls,bs,o.tab);if(!w.ok)return Object.assign(w,{step:'done'});return {ok:true,applied:ap.applied,healed:ap.healed,lvUp:ap.lvUp||null,skills:ap.skills||[],size:w.size}}
 
 const API={commit,belongs,endedHere,caughtUp,syncPlayer,BATTLE_KEY,CORRUPT_KEY,SCHEMA,DONE_KEEP,atkId,monId,endId,seedOf,newId,check,read,write,clear,applied,apply,reconcile,settle};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).REC=API;

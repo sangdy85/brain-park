@@ -25,14 +25,19 @@ function computeHits(skill,targets,primary,opt){const pend=new Set();const h=DMG
 /* 전투 만들기
    o.player {cls,hp,maxHp,mp,maxMp,weaponAtk,def,name,lv}
    o.skills 장착 스킬 id, o.owned 보유 스킬 id (없으면 장착 = 보유)
-   o.monsters [{uid,id,hp,maxHp}], o.cfg 설정 (없으면 rules.cfg()) */
+   o.monsters [{uid,id,hp,maxHp}], o.cfg 설정 (없으면 rules.cfg())
+   o.rv 전투 규칙 버전 (Phase 28.7-2, 없으면 지금 규칙 D.RULE_VERSION). 이어 하기는 restore 가 스냅숏의 rv 로 바꾼다 (rv 없는 옛 전투 = 1) */
 function createBattle(o){const r=o.rng||RNG.sys,c=o.cfg||RU.cfg();
- const owned=new Set(o.owned||o.skills||[]);
- const B={phase:'player',turn:1,log:[],cfg:c,pending:new Set(),
+ const owned=new Set(o.owned||o.skills||[]),ids=(o.skills||[]).slice();
+ const B={phase:'player',turn:1,log:[],cfg:c,pending:new Set(),rv:o.rv!=null?D.rvOf(o.rv):D.RULE_VERSION,
   player:Object.assign({def:0,lv:1},o.player),
-  skills:(o.skills||[]).map(id=>D.SKILL[id]).filter(Boolean),
+  skills:[],
   mons:o.monsters.map(m=>{const d=D.MONSTERS[m.id];return {uid:m.uid,id:m.id,n:d.n,lv:d.lv,hp:m.hp,maxHp:m.maxHp||m.hp,atk:d.atk,frozen:0,dead:m.hp<=0}}),
   cur:null};
+ /* 규칙 버전에 맞춘 스킬 피해·몬스터 공격력 (rv 1: 업데이트 전 수치) */
+ const useRv=rv=>{B.rv=rv;B.skills=ids.map(id=>D.skillOf(id,rv)).filter(Boolean);B.mons.forEach(m=>{m.atk=D.monStat(m.id,rv).atk})};useRv(B.rv);
+ /* MP 소모·공격력 성장에 쓰는 레벨: rv 1 이면 1 (업데이트 전 규칙), 진행 중 스킬은 시작할 때 레벨 (레벨업 뒤 소급 없음) */
+ const costLv=()=>B.rv===1?1:(B.player.lv||1);B.costLv=costLv;
  const manaOn=MANA.enabled(c);
  if(manaOn){if(B.player.maxMp==null)B.player.maxMp=MANA.maxMp(B.player.cls,c);if(B.player.mp==null)B.player.mp=B.player.maxMp}
  else{B.player.mp=null;B.player.maxMp=null}
@@ -45,10 +50,10 @@ function createBattle(o){const r=o.rng||RNG.sys,c=o.cfg||RU.cfg();
  B.setTarget=uid=>{if(B.phase!=='player')return false;if(!B.alive().some(m=>m.uid===uid))return false;B.target=uid;return true};
  /* 스킬 사용 가능 여부: 장착·보유·마나 */
  B.canUse=id=>{const s=B.skills.find(x=>x.id===id);if(!s)return {ok:false,why:'equip'};if(!owned.has(id))return {ok:false,why:'locked'};
-  const m=MANA.canUse(B.player.mp,s,c);return m};
+  const m=MANA.canUse(B.player.mp,s,c,B.cur&&B.cur.skill===id&&B.cur.lv!=null?B.cur.lv:costLv());return m};
  /* 1) 스킬 고르기 → 미니게임 출제 (상태: player → minigame). 같은 스킬을 두 번 눌러도 한 번만 */
  B.begin=id=>{if(B.phase!=='player')return null;const u=B.canUse(id);if(!u.ok)return u;const s=D.SKILL[id];
-  B.cur={skill:id,game:pickGame(s.cat,r,c),target:B.target};B.phase='minigame';return Object.assign({ok:true},B.cur)};
+  B.cur={skill:id,game:pickGame(s.cat,r,c),target:B.target,lv:costLv()};B.phase='minigame';return Object.assign({ok:true},B.cur)};
  /* 미니게임을 만들지 못했을 때만: 미니게임 상태를 되돌림 (공격·마나 처리 없음) */
  B.cancelBegin=()=>{if(B.phase!=='minigame')return false;B.phase='player';B.cur=null;return true};
  /* 2) 미니게임 결과로 공격 (상태: minigame|player → monster|win)
@@ -61,12 +66,13 @@ function createBattle(o){const r=o.rng||RNG.sys,c=o.cfg||RU.cfg();
   const targets=B.alive(),primary=targets.find(m=>m.uid===B.target)||null,pend=new Set(u.pending||[]);
   const outcome=rollOutcome(mg,r,c);
   const res={skill:skillId,mg,outcome,hits:[],status:[],aoe:false,targets:targets.length,target:B.target,mp:{before:B.player.mp,cost:u.cost,spent:0}};
-  const opt={r,cfg:c,weaponAtk:B.player.weaponAtk||0,pending:pend};
+  const atkLv=B.cur&&B.cur.skill===skillId&&B.cur.lv!=null?B.cur.lv:costLv();   // Phase 28.7-2: 이 공격의 레벨 (피해 S(L)·MP M(L))
+  const opt={r,cfg:c,weaponAtk:B.player.weaponAtk||0,pending:pend,lv:atkLv,rv:B.rv};
   if(outcome==='success'){const h=DMG.normalHits(skill,targets,primary,opt);res.hits=h.hits;res.crit=h.hits.some(x=>x.crit);res.status=DMG.rollStatus(skill,h.hits,r,c)}
   else if(outcome==='weak'){res.hits=DMG.weakHits(skill,targets,primary,opt).hits}
   res.aoe=!!((skill.aoe||skill.volley||skill.rain)&&targets.length>1)&&res.hits.length>0;
   // 마나: 스킬 사용 1번에 1번만 (성공 100%, 약한 공격·불발 50%, 보조 0)
-  if(manaOn){const amt=MANA.spend(skill,outcome,c,pend);B.player.mp=MANA.apply(B.player.mp,amt);res.mp.spent=amt}
+  if(manaOn){const amt=MANA.spend(skill,outcome,c,pend,atkLv);B.player.mp=MANA.apply(B.player.mp,amt);res.mp.spent=amt}
   res.mp.after=B.player.mp;
   applyHits(B,res);
   res.killed=B.mons.filter(m=>m.dead&&res.hits.some(h=>h.uid===m.uid)&&!m.counted).map(m=>{m.counted=true;return m.uid});
@@ -92,13 +98,14 @@ function createBattle(o){const r=o.rng||RNG.sys,c=o.cfg||RU.cfg();
  /* 몬스터 공격 턴의 가장 높은 레벨 (방어 난이도용) */
  B.attackLevel=()=>Math.max(1,...B.alive().filter(m=>!m.frozen).map(m=>m.lv));
  /* Phase 27.7 전투 저장: 판정에 필요한 상태만 (몬스터 HP·처치·결빙·보상 계산 여부, 플레이어 HP·MP, 단계·턴·대상·진행 중 스킬) */
- B.snapshot=()=>({phase:B.phase,turn:B.turn,target:B.target,cur:B.cur?Object.assign({},B.cur):null,pending:[...B.pending],
+ B.snapshot=()=>({rv:B.rv,phase:B.phase,turn:B.turn,target:B.target,cur:B.cur?Object.assign({},B.cur):null,pending:[...B.pending],
   player:{hp:B.player.hp,mp:B.player.mp,lv:B.player.lv,maxHp:B.player.maxHp,maxMp:B.player.maxMp},mons:B.mons.map(m=>({uid:m.uid,id:m.id,hp:m.hp,maxHp:m.maxHp,frozen:m.frozen,dead:!!m.dead,counted:!!m.counted}))});
  /* 저장한 상태로 되돌리기: 같은 몬스터(uid·종류)일 때만. 처치된 몬스터는 처치 상태 그대로 (되살아나지 않음) */
  B.restore=z=>{if(!z||!Array.isArray(z.mons)||z.mons.length!==B.mons.length)return false;
   for(let i=0;i<z.mons.length;i++){const a=z.mons[i],m=B.mons[i];if(!a||a.uid!==m.uid||a.id!==m.id)return false}
   if(!['player','minigame','monster','win','lose'].includes(z.phase)||!(Number.isInteger(z.turn)&&z.turn>=1))return false;
   z.mons.forEach((a,i)=>{const m=B.mons[i];m.hp=Math.max(0,Math.min(a.maxHp||m.maxHp,a.hp));m.maxHp=a.maxHp||m.maxHp;m.frozen=a.frozen|0;m.dead=!!a.dead||m.hp<=0;m.counted=!!a.counted});
+  useRv(D.rvOf(z.rv));   // Phase 28.7-2: 기록된 규칙 버전 (없으면 업데이트 전 전투 = 1)
   B.phase=z.phase;B.turn=z.turn;B.cur=z.cur?Object.assign({},z.cur):null;(z.pending||[]).forEach(n=>B.pending.add(n));
   /* Phase 28.7-1: 캐릭터가 이 스냅숏보다 높은 레벨이면(스냅숏이 레벨업 반영 전에 저장됨) 플레이어 HP·MP 는 캐릭터 값(레벨업 완전 회복 포함)을 그대로 쓴다.
      같은 레벨이면 스냅숏 값 (미니게임 중 차감한 MP 등). 최대치는 언제나 지금 레벨 기준 (이전 레벨 최대값으로 돌아가지 않음) */
