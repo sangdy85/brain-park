@@ -48,6 +48,40 @@ function create(env){env=env||{};
  S.tx=(name,change)=>exec(name,()=>txBody(name,change));
  S.run=(name,fn)=>exec(name,()=>{try{return fn()}catch(e){return {ok:false,why:'error',error:String(e&&e.message||e)}}});
  S.inBody=()=>inBody;
+ /* Phase 28.7-3A-1: 비동기 정산 경로 settle(name, fn, opt) — 장비 정산(IndexedDB)처럼 await 가 필요한 거래용.
+    - 같은 공통 잠금 'brainpark-rpg2-save' 를 fn 이 끝날 때까지(Promise 완료까지) 쥔다. 다른 창은 물론 같은 창의 tx/run/settle 도 잠금을 기다린다
+      (inBody 는 아래 ctx.saveMain 의 동기 구간에서만 켜지므로, await 중에 들어온 같은 창 요청이 'reentrant' 로 잘못 거부되지 않는다).
+    - fn(ctx): ctx.readMain() 잠금 안 최신 본 저장 (repair 포함, 망가졌으면 null), ctx.saveMain(change) 동기 loadSafe → change → saveSafe,
+      ctx.check() 이 거래가 아직 살아 있는지. 잠금이 풀린 뒤(시간 초과·예외·완료)에는 ctx 의 모든 동작이 'stale' 예외 → 늦게 도착한 콜백은 저장을 바꾸지 못한다.
+    - 시간 초과 opt.timeoutMs(기본 env.settleMs 또는 5000) → {ok:false, why:'timeout'} 으로 잠금을 푼다. 잠금 대기 초과(8초)는 'busy'.
+    - Web Locks 가 없으면 하지 않는다 ({ok:false, why:'nolock'}, N7: 안전한 동시 저장을 보장할 수 없는 브라우저에서 장비 변경 전체 제한).
+    - 동기 tx/run 본문 안에서 부르면 'reentrant'. settle 안에서 다시 settle·tx 를 부르면 자기 잠금을 기다리다 'busy' 로 끝나므로 쓰지 않는다 (ctx 만 쓴다).
+    - 잠금 순서: 전투 잠금 → 저장 잠금 그대로. settle 안에서는 전투 잠금을 요청하지 않는다. */
+ let inSettle=0,gen=0;
+ S.settle=(name,fn,opt)=>{opt=opt||{};
+  if(!locks){(st.by[name]=st.by[name]||{n:0,ok:0}).n++;st.fail++;return Promise.resolve({ok:false,why:'nolock',name})}
+  if(inBody){st.reentrant++;return Promise.resolve({ok:false,why:'reentrant',name})}
+  st.tx++;const t0=now();(st.by[name]=st.by[name]||{n:0,ok:0}).n++;active++;
+  const fin=r=>{if(r&&r.ok){st.ok++;st.by[name].ok++}else st.fail++;st.last={name,ok:!!(r&&r.ok),why:r&&r.why||null};active--;settle();return r};
+  st.pending++;st.pendingMax=Math.max(st.pendingMax,st.pending);
+  const ac=typeof AbortController!=='undefined'?new AbortController():null;let timer=null;if(ac)timer=setTimeout(()=>ac.abort(),env.timeoutMs||8000);
+  let granted=false;
+  return locks.request(NAME,ac?{mode:'exclusive',signal:ac.signal}:{mode:'exclusive'},async()=>{if(timer)clearTimeout(timer);granted=true;st.pending--;
+   const w=now()-t0;st.waitMs+=w;if(w>st.waitMax)st.waitMax=w;inSettle++;const g=++gen;const h0=now();
+   const ctx={gen:g,alive:true,name};
+   const chk=()=>{if(!ctx.alive)throw Object.assign(new Error('stale settle '+name+'#'+g),{why:'stale'})};
+   ctx.check=chk;
+   ctx.readMain=()=>{chk();const r=body('settle',name,()=>ST.loadSafe(env.ls));return r.status==='broken'?null:r.d};
+   ctx.saveMain=change=>{chk();return body('settle',name,()=>txBody(name,change))};
+   let to=null;
+   try{if(env.hook)await env.hook(name,'acquired');
+    const lim=opt.timeoutMs||env.settleMs||5000;
+    const r=await Promise.race([Promise.resolve().then(()=>fn(ctx)),new Promise(res=>{to=setTimeout(()=>res({ok:false,why:'timeout',name}),lim)})]);
+    return r&&typeof r==='object'?r:{ok:!!r}}
+   catch(e){return {ok:false,why:e&&e.why==='stale'?'stale':'error',error:String(e&&e.message||e)}}
+   finally{if(to)clearTimeout(to);ctx.alive=false;inSettle--;const hd=now()-h0;if(hd>st.holdMax)st.holdMax=hd}
+  }).then(fin,e=>{if(timer)clearTimeout(timer);if(!granted)st.pending--;st.busy++;return fin({ok:false,why:ac&&ac.signal.aborted?'busy':'lock',error:String(e&&e.name||e)})})};
+ S.inSettle=()=>inSettle>0;
  /* 진행 중인 저장 요청이 모두 끝나면 풀리는 Promise (테스트·진단용: 화면 동작 뒤 저장 결과를 읽기 전에) */
  S.idle=()=>active===0?Promise.resolve():new Promise(r=>waiters.push(r));
  return S}
