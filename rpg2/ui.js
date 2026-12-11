@@ -53,7 +53,7 @@ const noteSave=r=>{if(!r)return r;if(!r.ok){if(r.why!=='rejected'&&r.why!=='reen
  else if(r.saved!==false&&r.backup===false){BACKUPFAIL++;console.warn('[rpg2] 정상 백업 저장 실패 (본 저장은 됨)');if(TEST)root.__r2backupFail=BACKUPFAIL}else if(r.saved!==false)BACKUPFAIL=0;return r};
 /* 공통 잠금 저장: 잠금 → 최신 저장 다시 읽기(복구 포함) → change(d) → 저장·확인·백업 → 해제. 성공하면 G 를 저장된 최신 값으로 */
 const tx=(name,change)=>SAVE.tx(name,change).then(t=>{noteSave(t);if(t.ok&&t.d)G=t.d;if(t.r&&t.r.status==='restored'&&t.r.wrote){RESTORED=t.r;if(TEST)root.__r2restored=t.r}if(TEST&&t.r&&t.r.cap)root.__r2cap=t.r.cap;
- if(t.why==='broken'||t.why==='future'){BROKEN=t.r||{status:'broken',why:t.why};REPAIR={raw:rawMain(),r:t.r}}return t});
+ if(t.why==='broken'||t.why==='future'){BROKEN=t.r&&t.r.status==='broken'?t.r:{status:'broken',why:'version',backupWhy:'skip'};REPAIR={raw:rawMain(),r:t.r}}return t});
 /* 화면 입구: 본 저장에 쓰기가 필요한 복구(백업 복원·레벨 보정)가 남아 있으면 잠금 안에서 먼저 하고 그 화면을 다시 연다 */
 function gate(fn){const raw=rawMain();const r=ST.loadSafe(ls,{noWrite:true});if(!r.pending||(REPAIR&&REPAIR.raw===raw))return false;
  REPAIR={raw,r:null};view().innerHTML='<section class="r2"><p class="r2-lead jua r2-repair" role="status">저장 데이터를 확인하고 있어요…</p></section>';view().onclick=null;
@@ -226,9 +226,8 @@ function startHunt(mode,tok){if(gate(forest))return;load();if(BROKEN){brokenScre
  /* Phase 27.7: 새 사냥은 진행 중인 사냥을 끝낸다 (기존 규칙). 남아 있던 전투는 캐릭터에 반영 안 된 판정을 먼저 반영하고 정리한다.
     다른 창이 지금 그 전투를 하고 있으면(전투 잠금을 얻지 못하면) 시작하지 않는다.
     새로고침·강제 종료로 사라진 이전 화면이 주인이면 잠금이 비어 있으므로 시작할 수 있다 */
- const ob=REC.read(ls);
- if(ob.why==='missing'){startHuntGo(mode,tok);return}
  // 남은 전투가 있으면 전투 잠금을 얻은 채로 반영·저장·정리까지 한다 (잠금 없이 다른 창의 진행 중 전투를 바꾸지 않게)
+ // Phase 28.7-3A0: 전투 키가 없어도 항상 전투 잠금을 먼저 얻는다 — 다른 창이 막 전투를 시작해 판정을 처리하는 중이면 새 사냥을 만들지 않는다 (전투 잠금 → 저장 잠금)
  withBattleLock(()=>{load();if(BROKEN){brokenScreen();return}return startHuntGo(mode,tok)})}
 function startHuntGo(mode,tok){const r=RNG.sys;let ob=null;
  /* Phase 28.7-1 (사용자 확정: 기존 전투 이어하기 우선): 이어 할 수 있는 전투(이 캐릭터·이 사냥, 결과 전)가 있으면 새 사냥을 만들지 않고
@@ -265,15 +264,20 @@ function basicHunt(){if(gate(basicHunt))return;load();if(BROKEN){brokenScreen();
    <small>${e.ids.map(id=>`Lv${D.MONSTERS[id].lv} ${esc(D.MONSTERS[id].n)} · HP ${D.MONSTERS[id].hp[0]}~${D.MONSTERS[id].hp[1]} · EXP ${D.MONSTERS[id].exp}`).join(' / ')}</small>${i<h.at?'<span class="r2-ok">처치!</span>':''}</li>`).join('')}</ol>
   <div class="r2-menu">${h.done?`<p class="r2-clear jua">🎉 모험가의 숲 클리어!</p><button class="go" id="r2home">🏰 왕국으로 복귀</button>`:
    `<button class="go" id="r2fight">⚔️ 몬스터 발견! 전투 시작</button><button class="go alt" id="r2home">🏰 왕국으로 돌아가기</button>`}</div></section>`;
- view().onclick=e=>{if(e.target.closest('[data-nav="kingdom"]')){endHunt(h.id).then(()=>go(kingdom));return}if(nav(e))return;
+ view().onclick=e=>{if(e.target.closest('[data-nav="kingdom"]')){endHunt(h.id).then(afterEnd(basicHunt));return}if(nav(e))return;
   if(e.target.closest('#r2fight')){const at=h.at,enc=HU.basicNext(h);if(!enc)return;
    // Phase 27.5-7: 결과 기록(onRecord)과 화면 이동(onEnd)을 나눈다 — 연출 중 화면을 떠나도 사냥 진행·패배 처리는 한 번 저장된다
    // Phase 27.7: 사냥 진행·패배 처리는 판정 저널이 캐릭터 저장과 한 번에 반영한다 (hunt 기록)
    battle(enc.ids,`${h.id}:${at}`,res=>{go(res==='win'?basicHunt:()=>defeatScreen())},null,null,{mode:'basic',hid:h.id,at})}
-  if(e.target.closest('#r2home')){endHunt(h.id).then(()=>go(kingdom))}}}
+  if(e.target.closest('#r2home')){endHunt(h.id).then(afterEnd(basicHunt))}}}
 /* 사냥 끝 = 왕국 복귀: HP·MP 100% (명세 19) */
-/* Phase 28.7-3A0: 잠금 안 최신 저장의 사냥이 hid 와 같을 때만 끝낸다 (다른 창이 이미 끝냈거나 새 사냥이면 아무것도 안 함 → 중복 회복 없음) */
-function endHunt(hid){return tx('hunt-end',d=>!d.hunt||(hid!==undefined&&d.hunt.id!==hid)?{ok:false,why:'hunt'}:(d.hunt=null,ST.restoreAll(d,C()),true))}
+/* Phase 28.7-3A0: 잠금 안 최신 저장의 사냥이 hid 와 같을 때만 끝낸다 (다른 창이 이미 끝냈거나 새 사냥이면 아무것도 안 함 → 중복 회복 없음).
+   다른 창이 이 사냥의 전투를 하는 중이면(전투 잠금을 얻지 못함) 또는 이 사냥의 끝나지 않은 전투 기록이 남아 있으면 끝내지 않는다 (판정 처리 중 사냥 종료 방지 → 전투 이어하기 안내) */
+function endHunt(hid){return withBattleLock(()=>tx('hunt-end',d=>{if(!d.hunt||(hid!==undefined&&d.hunt.id!==hid))return {ok:false,why:'hunt'};
+  const ob=REC.read(ls);if(ob.bs&&ob.bs.hunt&&ob.bs.hunt.hid===d.hunt.id&&ob.bs.B&&ob.bs.B.phase!=='win'&&ob.bs.B.phase!=='lose')return {ok:false,why:'battle'};
+  d.hunt=null;ST.restoreAll(d,C());return true}))}
+// 끝낸 뒤 화면: 다른 창 전투 중(전투 잠금 못 얻음)이면 사냥 화면에 그대로, 남은 전투 기록이면 전투 이어하기, 아니면 왕국
+const afterEnd=fn=>t=>go(t&&t.why==='battle-lock'?fn:t&&t.why==='battle'?battleResume:kingdom);
 function defeatScreen(){if(gate(defeatScreen))return;load();view().innerHTML=`<section class="r2">${top('쓰러졌어요')}<div class="r2-defeat"><p class="jua">괜찮아요! 왕국에서 쉬고 다시 도전해요.</p><p>얻은 골드·경험치는 그대로예요. 왕국에 오면 HP·MP가 가득 차요.</p><p class="r2-note">패배 보상·사망 처리는 아직 정해지지 않았어요 (#19).</p><button class="go" data-nav="kingdom">🏰 왕국으로 복귀</button></div></section>`;view().onclick=nav}
 
 /* 탐험형: 전체 맵 스크롤·플레이어 따라가기, 방향키/터치, 배회 및 재생성 */
@@ -310,7 +314,7 @@ function exploreHunt(){if(gate(exploreHunt))return;load();if(BROKEN){brokenScree
  document.addEventListener('keydown',key);root.BP.onLeave(()=>document.removeEventListener('keydown',key));
  // BP.every는 화면 전환 시 정리된다. 전투 중에는 배회하지 않고 복귀 시 경과 시간만 반영한다.
  root.BP.every(()=>{if(HU.exTick(m,huntNow(),RNG.sys)){save();draw(false)}},250);
- view().onclick=e=>{if(e.target.closest('[data-nav="kingdom"],#r2home')){dead=true;endHunt(m.id).then(()=>go(kingdom));return}if(nav(e))return;const d=e.target.closest('[data-d]');if(d){move(d.dataset.d);return}
+ view().onclick=e=>{if(e.target.closest('[data-nav="kingdom"],#r2home')){dead=true;endHunt(m.id).then(afterEnd(exploreHunt));return}if(nav(e))return;const d=e.target.closest('[data-d]');if(d){move(d.dataset.d);return}
   const b=e.target.closest('[data-u]');if(b){const mon=HU.exSelect(m,b.dataset.u);if(!mon){say('조금 더 가까이 가요!');return}
    const uid=mon.uid;
    battle([mon.id],`${m.id}:${uid}`,res=>{go(res==='win'?exploreHunt:()=>defeatScreen())},[mon],null,{mode:'explore',hid:m.id,uid});return}}}
@@ -338,10 +342,11 @@ const battleInfo=()=>{const r=REC.read(ls);return r.why==='missing'?null:r};
 function lockOnce(){return new Promise(res=>{let done=false;
   navigator.locks.request('brainpark-rpg2-battle',{ifAvailable:true},lk=>{if(!lk){done=true;res(null);return}return new Promise(rel=>{done=true;res({release:rel,kind:'locks'})})}).catch(()=>{if(!done)res({release:()=>{},kind:'none'})})})}
 /* 같은 탭에서 앞 전투의 잠금이 풀리는 중일 수 있어 잠깐(최대 약 1.5초) 다시 시도한다 */
-async function battleLock(){if(root.navigator&&navigator.locks&&navigator.locks.request){for(let i=0;i<8;i++){const l=await lockOnce();if(l)return l;await new Promise(ok=>setTimeout(ok,200))}return null}
+async function battleLock(){if(SAVE.inBody()){console.warn('[rpg2] 잠금 순서 위반: 저장 잠금 안에서 전투 잠금 요청 (거절)');if(TEST)root.__r2lockOrder=(root.__r2lockOrder||0)+1;return null}   // 전투 잠금 → 저장 잠금 순서만 허용
+ if(root.navigator&&navigator.locks&&navigator.locks.request){for(let i=0;i<8;i++){const l=await lockOnce();if(l)return l;await new Promise(ok=>setTimeout(ok,200))}return null}
  const r=REC.read(ls);if(r.bs&&r.bs.owner&&r.bs.owner!==TAB&&Date.now()-(r.bs.beat||r.bs.savedAt||0)<6000)return Promise.resolve(null);return Promise.resolve({release:()=>{},kind:'beat'})}
 /* 잠금을 얻은 채로 fn 실행 (반영·저장·정리가 끝날 때까지). 못 얻으면 안내만 */
-function withBattleLock(fn){return battleLock().then(async l=>{if(!l){say('다른 창에서 전투 중이에요');if(TEST)root.__r2lockDenied=(root.__r2lockDenied||0)+1;return}try{await fn()}finally{try{l.release()}catch(e){}}})}
+function withBattleLock(fn){return battleLock().then(async l=>{if(!l){say('다른 창에서 전투 중이에요');if(TEST)root.__r2lockDenied=(root.__r2lockDenied||0)+1;return {ok:false,why:'battle-lock'}}try{return await fn()}finally{try{l.release()}catch(e){}}})}
 const huntDone=(h,res)=>h?(res==='win'?(h.mode==='explore'?exploreHunt:basicHunt):()=>defeatScreen()):kingdom;
 /* 진행 중인 전투 안내: 저장된 판정 중 캐릭터에 반영 안 된 것을 먼저 반영하고, 이어 할 수 있으면 '전투 이어하기' */
 function battleResume(){if(gate(battleResume))return;load();if(BROKEN){brokenScreen();return}const r=REC.read(ls);
@@ -620,5 +625,6 @@ function brokenScreen(){view().innerHTML=`<section class="r2">${testBanner()}<di
  if(TEST)root.__r2broken=BROKEN;
  view().onclick=e=>{if(e.target.closest('#r2reload')){load();if(!BROKEN)go(enter);else say('아직 읽을 수 없어요');return}
   const b=e.target.closest('[data-nav="hub"]');if(b){if(mainOn()){say('저장 데이터를 확인해야 해요');return}go(()=>{try{root.LEARN.hub()}catch(err){X().view.innerHTML=''}})}}}
+if(TEST)root.__r2battleLock=battleLock;
 BP2.UI={battleResume,brokenScreen,enter,main,mainOn,MAIN,mg2Mode,huntMenu,kingdom,classPick,skillPick,worldMap,forest,startHunt,basicHunt,exploreHunt,practice,battle,data:()=>load()};
 })(window);

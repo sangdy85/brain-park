@@ -14,6 +14,7 @@
 const isNode=typeof module!=='undefined'&&module.exports;
 const ST=isNode?require('./store.js'):root.BP2.STORE;
 const NAME='brainpark-rpg2-save';
+const APP='a0-2026-12-11';   // 앱 빌드 표시 (버전 확인 채널용, 저장 형식은 STORE.SF)
 const now=()=>(root.performance&&root.performance.now)?root.performance.now():Date.now();
 /* env = {ls, locks (navigator.locks 또는 같은 모양), timeoutMs (기본 8000), hook (테스트: async (name, phase) — 잠금을 얻은 뒤·풀기 전)} */
 function create(env){env=env||{};
@@ -53,5 +54,17 @@ function create(env){env=env||{};
 const API={NAME,create};
 if(isNode)module.exports=API;else{const B=(root.BP2=root.BP2||{});B.SAVEK=API;
  const nav=root.navigator;B.SAVE=create({ls:root.localStorage,locks:nav&&nav.locks,
-  hook:/bptest/.test(root.location&&root.location.hash||'')?(n,ph,r)=>typeof root.__r2saveHook==='function'?root.__r2saveHook(n,ph,r):null:null})}
+  hook:/bptest/.test(root.location&&root.location.hash||'')?(n,ph,r)=>typeof root.__r2saveHook==='function'?root.__r2saveHook(n,ph,r):null:null})
+ /* 버전 확인 (BroadcastChannel 'brainpark-rpg2'): 창이 열리면 자기 저장 형식(SF)을 알리고(hello), 다른 창은 답한다(here).
+    더 높은 SF 의 창이 열린 것을 들으면 SAVE.newer 를 기록하고 'bp2-newer' 이벤트로 안내만 한다.
+    진행 중인 전투·미니게임은 멈추지 않는다 — 데이터 보호는 저장할 때의 sf 검사(미래 형식 덮어쓰기 차단)가 맡는다.
+    더 낮은 SF 의 창(예전 버전)이 열린 것도 SAVE.older 로 기록한다. A0 이전 코드는 이 채널을 모르므로 보이지 않는다 (한계) */
+ const S0=B.SAVE;S0.peers={};S0.newer=null;S0.older=null;S0.APP=APP;
+ try{if(typeof root.BroadcastChannel==='function'){const id=Math.random().toString(36).slice(2,10),bc=new root.BroadcastChannel('brainpark-rpg2');S0.channel=true;S0.tabId=id;
+  const me=t=>({t,id,sf:ST.SF,app:APP});
+  bc.onmessage=e=>{const m=e&&e.data;if(!m||typeof m!=='object'||m.id===id||!Number.isInteger(m.sf))return;S0.peers[m.id]={sf:m.sf,app:String(m.app||''),at:Date.now()};
+   if(m.t==='hello')try{bc.postMessage(me('here'))}catch(err){}
+   if(m.sf>ST.SF&&!S0.newer){S0.newer={sf:m.sf,app:String(m.app||'')};try{root.dispatchEvent(new root.CustomEvent('bp2-newer',{detail:S0.newer}))}catch(err){}}
+   if(m.sf<ST.SF)S0.older={sf:m.sf,app:String(m.app||'')}};
+  bc.postMessage(me('hello'));S0.announce=()=>bc.postMessage(me('hello'))}else S0.channel=false}catch(e){S0.channel=false}}
 })(typeof window!=='undefined'?window:globalThis);

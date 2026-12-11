@@ -109,6 +109,28 @@ function tally(all){const by={};for(const R of all)for(const k in R){by[k]=by[k]
   // C16 재진입: 잠금 안에서 다시 저장 요청 → 기다리지 않고 거절 (멈춤 없음)
   if(on('C16')){await reset(A,base);await goK(A);const r=await A.evaluate(()=>{let inner=null;return BP2.SAVE.tx('outer',d=>{inner=BP2.SAVE.tx('inner',x=>true);d.gold+=2;return true}).then(o=>inner.then(i=>({o:o.ok,i:i.why})))});
    const d=await sav(A);check(r.o&&r.i==='reentrant'&&d.gold===2,'C16 잠금 안 재진입: 즉시 거절, 바깥 저장 정상, 멈춤 없음 '+J(r))}
+  // C14b 백업만 미래 형식 (새 버전이 쓴 진행이 백업에 남음): 읽기 전용, 본 저장·백업 덮어쓰기 0
+  if(on('C14b')){await reset(A,base);const fut=JSON.parse(base[K]);fut.sf=2;fut.gold=555;const data=JSON.stringify(fut);
+   await A.evaluate(([bk,data])=>localStorage.setItem(bk,JSON.stringify({v:1,at:1,data,sum:BP2.STORE.hash(data)})),[BK,data]);const before=await A.evaluate(([k,bk])=>[localStorage.getItem(k),localStorage.getItem(bk)],[K,BK]);
+   await A.evaluate(()=>BPX.go(BP2.UI.kingdom));await A.waitForSelector('.r2-broken');await reward(B,'c14b',{gold:5,exp:0});for(const f of ['skillPick','forest','practice']){await A.evaluate(f=>BPX.go(BP2.UI[f]),f);await sleep(100)}
+   const after=await A.evaluate(([k,bk])=>[localStorage.getItem(k),localStorage.getItem(bk)],[K,BK]);check(after[0]===before[0]&&after[1]===before[1],'C14b 백업만 미래 형식: 읽기 전용(손상 안내), 본 저장·백업 덮어쓰기 없음')}
+  // C16b 잠금 순서: 저장 잠금 안에서 전투 잠금 요청 → 즉시 거절 (멈춤 없음)
+  if(on('C16b')){await reset(A,base);await goK(A);const r=await A.evaluate(async()=>{let p=null;const t0=performance.now();const o=await BP2.SAVE.tx('order',d=>{p=window.__r2battleLock();return true});const l=await p;
+    return {o:o.ok,l,ms:performance.now()-t0,n:window.__r2lockOrder||0,held:(await navigator.locks.query()).held.length}});
+   check(r.o&&r.l===null&&r.n>=1&&r.ms<1000&&r.held===0,'C16b 저장 잠금 안 전투 잠금 요청: 즉시 거절, 바깥 저장 정상, 남은 잠금 없음 '+J(r))}
+  // C17 다른 탭이 전투(판정 처리) 중: 사냥 종료·새 사냥 시작을 하지 않음
+  if(on('C17')){await reset(A,base);await A.evaluate(()=>BPX.go(BP2.UI.forest));await A.waitForSelector('[data-m="basic"]');await A.click('[data-m="basic"]');await A.waitForSelector('.r2-steps');const h0=(await sav(A)).hunt.id;
+   await B.evaluate(()=>{window.__relB=null;navigator.locks.request('brainpark-rpg2-battle',()=>new Promise(r=>{window.__relB=r}))});await sleep(100);
+   await A.click('#r2home');await sleep(2500);const h1=(await sav(A)).hunt;const s1=await A.evaluate(()=>!!document.querySelector('.r2-king'));
+   await A.evaluate(()=>BPX.go(BP2.UI.forest));await A.waitForSelector('[data-m="basic"]');await A.click('[data-m="basic"]');await A.click('[data-m="basic"]').catch(()=>{});await sleep(2500);const h2=(await sav(A)).hunt;
+   await B.evaluate(()=>window.__relB&&window.__relB());await sleep(100);await A.evaluate(()=>BPX.go(BP2.UI.basicHunt));await A.waitForSelector('#r2home');await A.click('#r2home');await A.waitForSelector('.r2-king');const h3=(await sav(A)).hunt;
+   check(h1&&h1.id===h0&&!s1&&h2&&h2.id===h0&&h3===null,'C17 다른 탭 전투 중: 사냥 종료·새 사냥 안 됨(전투 잠금), 전투가 끝나면 종료 정상 '+J({h0,h1:h1&&h1.id,h2:h2&&h2.id,h3}))}
+  // U2 버전 확인 채널: A0 창끼리 서로 보임, 더 높은 저장 형식 창이 알리면 안내만 (진행 유지)
+  if(on('U2')){const r=await A.evaluate(()=>({ch:BP2.SAVE.channel,peers:Object.keys(BP2.SAVE.peers).length}));
+   await B.evaluate(()=>{const c=new BroadcastChannel('brainpark-rpg2');c.postMessage({t:'hello',id:'fakeNew',sf:2,app:'equip-test'});c.close()});await sleep(300);
+   const r2=await A.evaluate(()=>({newer:BP2.SAVE.newer,bar:document.getElementById('bpupd')?document.getElementById('bpupdt').textContent:null,king:!!document.querySelector('.r2-king,.r2-main,.r2')}));
+   check(r.ch===true&&r.peers>=1&&r2.newer&&r2.newer.sf===2&&r2.king&&(r2.bar===null||/새 버전/.test(r2.bar)),'U2 버전 확인 채널: A0 창끼리 확인, 새 형식 창 알림 → 기록·안내만 '+J({r,r2}));
+   await A.evaluate(()=>{const e=document.getElementById('bpupd');if(e)e.remove()})}
   MEAS.saveStats=await A.evaluate(()=>BP2.SAVE&&BP2.SAVE.stats);   // U1 은 새로 고침하므로 그 전에
   // U1 새 버전 안내(controllerchange): 미니게임 중에는 새로 고치지 않음(진행 유지), 끝난 화면에서만 새로 고침
   if(on('U1')){await reset(A,base);await A.evaluate(()=>{window.__r2auto=false;BPX.go(BP2.UI.practice)});await A.waitForSelector('[data-g]');await A.click('[data-g]');await A.waitForSelector('.r2-mgbox');

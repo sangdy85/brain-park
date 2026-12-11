@@ -2261,6 +2261,8 @@ go(S.name&&S.run.mem?home:setup);
   d.querySelector('#bpupdgo').onclick=()=>{if(busy()){d.querySelector('#bpupdt').textContent='전투·미니게임을 마친 뒤 새로 고쳐 주세요. (진행은 그대로 저장돼요)';return}location.reload()};
   if(/bptest/.test(location.hash))window.__bpUpdate=(window.__bpUpdate||0)+1};
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}show()});
+ // 다른 창에 더 새로운 저장 형식의 앱이 열림 (BroadcastChannel, rpg2/save.js): 같은 안내 (자동 새로 고침 없음)
+ addEventListener('bp2-newer',()=>{show();const t=document.getElementById('bpupdt');if(t)t.textContent='다른 창에서 새 버전이 열렸어요. 지금 하던 것을 마친 뒤 새로 고쳐 주세요.'});
  if(/bptest/.test(location.hash))window.__bpShowUpdate=show})()}</script>
 </body>
 </html>

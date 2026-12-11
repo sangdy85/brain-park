@@ -99,7 +99,10 @@ function capLevel(ls,d,raw){if(!d||!Number.isInteger(d.lv)||d.lv<=GR.MAX_LEVEL)r
 /* Phase 28.7-3A0: o.noWrite = 읽기만 (화면 표시용). 백업 복원·Lv51+ 보정이 필요하면 쓰지 않고 pending('restore'|'cap') 으로 알린다 →
    쓰기는 공통 저장 잠금 안(SAVE.tx)에서 noWrite 없이 다시 부른다 */
 function loadSafe(ls,o){const nw=!!(o&&o.noWrite);let raw=null;try{raw=ls.getItem(KEY)}catch(e){}
- const m=parseMain(raw);if(m.d&&nw)return Number.isInteger(m.d.lv)&&m.d.lv>GR.MAX_LEVEL?{d:m.d,status:'ok',pending:'cap'}:{d:m.d,status:'ok'};
+ let m=parseMain(raw);
+ // A0: 백업이 미래 형식이면(새 버전이 쓴 진행이 백업에만 남은 경우) 본 저장이 정상이어도 읽기 전용 (덮어쓰기·되돌리기 없음)
+ if(m.d){let bk=null;try{bk=ls.getItem(BACKUP_KEY)}catch(e){}if(futureBackup(bk))m={d:null,why:'version',v:1,sf:'backup'}}
+ if(m.d&&nw)return Number.isInteger(m.d.lv)&&m.d.lv>GR.MAX_LEVEL?{d:m.d,status:'ok',pending:'cap'}:{d:m.d,status:'ok'};
  if(m.d){const cap=capLevel(ls,m.d,raw);return cap?{d:m.d,status:'ok',cap}:{d:m.d,status:'ok'}}
  // 모르는 버전(새 앱이 쓴 저장): 백업(예전 형식)으로 되돌리면 새 진행이 사라지므로 되살리지도 쓰지도 않는다
  if(m.why==='version')return {d:defaults(),status:'broken',why:'version',v:m.v,sf:m.sf,backupWhy:'skip'};
@@ -116,7 +119,11 @@ function loadSafe(ls,o){const nw=!!(o&&o.noWrite);let raw=null;try{raw=ls.getIte
 /* A0: 지금 본 저장이 미래 형식(sf > SF)이면 어떤 경로든 덮어쓰지 않는다 (예전 코드가 기본값·옛 객체로 덮는 것 방지). 최상위 "sf": 숫자만 빠르게 확인 */
 function futureRaw(raw){if(typeof raw!=='string')return false;const re=/"sf":(\d+)/g;let m,hit=false;while((m=re.exec(raw)))if(+m[1]>SF){hit=true;break}if(!hit)return false;
  try{const o=JSON.parse(raw);return !!(o&&Number.isInteger(o.sf)&&o.sf>SF)}catch(e){return false}}
-function saveSafe(ls,d){if(d&&Number.isInteger(d.sf)&&d.sf>SF)return {ok:false,why:'future'};{let cur=null;try{cur=ls.getItem(KEY)}catch(e){}if(futureRaw(cur))return {ok:false,why:'future'}}if(d&&typeof d==='object')d.sf=SF;const why=validate(d);if(why)return {ok:false,why:'invalid:'+why};let str;try{str=JSON.stringify(d)}catch(e){return {ok:false,why:'json'}}
+/* 백업 키 {v,data,sum} 의 data(본 저장 원문)가 미래 형식인지 (data 안에서는 따옴표가 \" 로 이스케이프돼 있다) */
+function futureBackup(raw){if(typeof raw!=='string'||!/\\"sf\\":\d/.test(raw))return false;try{const b=JSON.parse(raw);return !!(b&&typeof b.data==='string'&&futureRaw(b.data))}catch(e){return false}}
+function saveSafe(ls,d){if(d&&Number.isInteger(d.sf)&&d.sf>SF)return {ok:false,why:'future'};{let cur=null,bk=null;try{cur=ls.getItem(KEY);bk=ls.getItem(BACKUP_KEY)}catch(e){}
+  // 본 저장 또는 백업이 미래 형식이면 어느 쪽도 쓰지 않는다 (새 버전이 남긴 진행을 예전 코드가 덮지 않게)
+  if(futureRaw(cur)||futureBackup(bk))return {ok:false,why:'future'}}if(d&&typeof d==='object')d.sf=SF;const why=validate(d);if(why)return {ok:false,why:'invalid:'+why};let str;try{str=JSON.stringify(d)}catch(e){return {ok:false,why:'json'}}
  try{ls.setItem(KEY,str)}catch(e){return {ok:false,why:'quota',error:String(e&&e.name||e)}}
  let back=null;try{back=ls.getItem(KEY)}catch(e){}if(back!==str)return {ok:false,why:'verify'};
  let backup=false;try{ls.setItem(BACKUP_KEY,JSON.stringify({v:1,at:Date.now(),sum:hash(str),data:str}));backup=true}catch(e){}
@@ -163,6 +170,6 @@ function pay(d,key,rw,c){if(!key||d.paid[key])return false;d.paid[key]=Date.now(
  GR.gainExp(d,rw.exp|0,c);   // Phase 28.7-1: 경험치 → 즉시 레벨업 판정 (레벨업이면 새 최대 HP·MP 로 100% 회복, 초과 경험치 이월, Lv50 까지)
  return true}
 
-const API={SF,KEY,OLD_KEY,PREMIG_KEY,capLevel,BACKUP_KEY,CORRUPT_KEY,hash,validate,shape,parseMain,preserveCorrupt,loadSafe,saveSafe,readBackup,defaults,fill,load,save,readOld,chooseClass,maxHp,maxMp,curMp,weaponAtk,armorDef,owned,setSkills,grantSkill,heal,recoverWin,restoreAll,pay};
+const API={SF,futureRaw,futureBackup,KEY,OLD_KEY,PREMIG_KEY,capLevel,BACKUP_KEY,CORRUPT_KEY,hash,validate,shape,parseMain,preserveCorrupt,loadSafe,saveSafe,readBackup,defaults,fill,load,save,readOld,chooseClass,maxHp,maxMp,curMp,weaponAtk,armorDef,owned,setSkills,grantSkill,heal,recoverWin,restoreAll,pay};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).STORE=API;
 })(typeof window!=='undefined'?window:globalThis);

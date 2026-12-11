@@ -3,7 +3,7 @@
 // [형식] sf: 없는 저장 = 구형(0), 이 코드는 sf 1 로 씀, 미래 형식(sf>1)은 읽기 전용·어떤 경로로도 덮어쓰지 않음
 // [복구] 화면 읽기(noWrite)는 쓰지 않음 → 백업 복원·Lv51+ 보정은 잠금 안 tx 에서만
 const {check,done}=require('./_util');
-const ST=require('../rpg2/store.js'),SK=require('../rpg2/save.js'),RU=require('../rpg2/rules.js');
+const ST=require('../rpg2/store.js'),SK=require('../rpg2/save.js'),RU=require('../rpg2/rules.js'),REC=require('../rpg2/recovery.js');
 const J=JSON.stringify;RU.setMode('test',{allSkills:true});const cfg=RU.cfg();
 function mkLs(init){const m=new Map(Object.entries(init||{}));const L={sets:0,getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>{L.sets++;if(L.fail&&L.fail(k))throw Object.assign(new Error('full'),{name:'QuotaExceededError'});m.set(k,String(v))},
  removeItem:k=>m.delete(k),key:i=>[...m.keys()][i],get length(){return m.size},map:m};return L}
@@ -66,4 +66,20 @@ const read=ls=>JSON.parse(ls.getItem(ST.KEY));
  {const ls=mkLs();seed(ls);const S=SK.create({ls});check(S.safe===false,'Web Locks 없음: safe=false (안전 표시 안 함)');const t=await S.tx('g',d=>{d.gold+=3;return true});check(t.ok&&read(ls).gold===3,'잠금 없이도 다시 읽기 → 필드만 변경 → 저장');}
  // ---- idle ----
  {const ls=mkLs();seed(ls);const S=SK.create({ls,locks:mkLocks()});const p=S.tx('a',d=>{d.gold+=1;return true});let fin=false;const w=S.idle().then(()=>{fin=true});await p;await w;check(fin&&read(ls).gold===1,'idle: 진행 중 저장이 끝난 뒤 풀림');}
+ // ---- 버전 보호: 백업·전투 저장 ----
+ {const ls=mkLs();seed(ls);const okMain=ls.getItem(ST.KEY);const f=read(ls);f.sf=2;f.gold=55;const data=J(f);ls.setItem(ST.BACKUP_KEY,J({v:1,at:1,data,sum:ST.hash(data)}));const bk=ls.getItem(ST.BACKUP_KEY);
+  const r=ST.loadSafe(ls);const s1=ST.saveSafe(ls,base());const S=SK.create({ls,locks:mkLocks()});const t=await S.tx('x',d=>{d.gold=1;return true});
+  check(r.status==='broken'&&r.why==='version'&&!s1.ok&&s1.why==='future'&&!t.ok&&t.why==='future'&&ls.getItem(ST.KEY)===okMain&&ls.getItem(ST.BACKUP_KEY)===bk,'백업이 미래 형식: 읽기 전용, 본 저장·백업 모두 덮지 않음');}
+ {const ls=mkLs();seed(ls);const good=ls.getItem(ST.BACKUP_KEY);const f=read(ls);f.sf=2;const raw=J(f);ls.setItem(ST.KEY,raw);
+  const r=ST.loadSafe(ls);check(r.status==='broken'&&r.backupWhy==='skip'&&ls.getItem(ST.KEY)===raw&&ls.getItem(ST.BACKUP_KEY)===good,'본 저장이 미래 형식: 손상으로 보고 예전 백업으로 되돌리지 않음 (원문 그대로)');}
+ {const ls=mkLs();const fut=J({v:2,battleId:'bF',seq:3});ls.setItem(REC.BATTLE_KEY,fut);const r=REC.read(ls);
+  const bs={v:REC.SCHEMA,battleId:'bN',key:'k',ids:[],hunt:null,cls:'mage',startedAt:1,seq:0,owner:'t',B:{},cur:null,next:null,def:null,pend:null,done:[]};
+  const w=REC.write(ls,bs,'t');const c=REC.clear(ls,'bF');check(r.why==='version'&&!w.ok&&w.why==='version'&&!c&&ls.getItem(REC.BATTLE_KEY)===fut,'전투 저장이 미래 버전: 읽기 거부·덮어쓰기·삭제 없음');}
+ // ---- C15 이전 형식 호환: sf 없는 본 저장(28.7-2) + 판정 반영(잠금 안 REC.commit) ----
+ {const ls=mkLs();const d=base();delete d.sf;ls.setItem(ST.KEY,J(d));const S=SK.create({ls,locks:mkLocks()});let G2=null;
+  const bs={v:REC.SCHEMA,battleId:'bO',key:'bO',ids:[],hunt:null,cls:'mage',startedAt:1,seq:0,owner:'t',B:{},cur:null,next:null,def:null,pend:null,done:[]};
+  const entry={id:'bO:a1',kind:'atk',ch:{pays:[['bO:m1',{gold:9,exp:2}]]}};
+  const w=await S.run('commit',()=>REC.commit(ls,bs,entry,{tab:'t',cfg,load:()=>{const r=ST.loadSafe(ls);if(r.status==='broken')return null;G2=r.d;return G2},save:()=>ST.saveSafe(ls,G2)}));
+  const w2=await S.run('commit',()=>REC.commit(ls,bs,entry,{tab:'t',cfg,load:()=>{G2=ST.loadSafe(ls).d;return G2},save:()=>ST.saveSafe(ls,G2)}));
+  const x=read(ls);check(w.ok&&x.gold===9&&x.exp===2&&x.sf===1&&(!w2.ok||read(ls).gold===9),'C15 이전 형식(sf 없음) 저장에 판정 반영: 1번만, sf 1 로 저장 '+J({ok:w.ok,gold:x.gold,w2:w2.why||w2.ok}));}
  done('rpg2-save-safety')})();
