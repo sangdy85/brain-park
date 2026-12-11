@@ -17,7 +17,10 @@ const reward=(p,tag,rw)=>p.evaluate(([tag,rw])=>{const ls=localStorage,ST=BP2.ST
  const entry={id:'t-'+tag+':a1',kind:'atk',ch:{pays:[['t-'+tag+':m1',rw]]}};
  const f=()=>{const r=REC.commit(ls,bs,entry,{tab:'tabB',cfg,load:()=>{const r=ST.loadSafe(ls);if(r.status==='broken')return null;G2=r.d;return G2},save:()=>ST.saveSafe(ls,G2)});ls.removeItem(REC.BATTLE_KEY);return r};
  return (BP2.SAVE?BP2.SAVE.run('battle-apply',f):Promise.resolve(f())).then(r=>!!(r&&r.ok))},[tag,rw]);
-async function app(ctx,url){const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/favicon|404/.test(m.text()))errs.push(m.text())});
+const PAGES=[];
+const DIAG=()=>{let sv=null;try{const d=JSON.parse(localStorage.getItem('brainpark-rpg2-v1'));sv={gold:d.gold,hunt:d.hunt&&d.hunt.id,cls:d.cls}}catch(e){}
+ const r=document.querySelector('.r2');return {url:location.href.slice(-30),view:r?r.className+' '+r.textContent.slice(0,80):'(없음)',stats:window.BP2&&BP2.SAVE&&BP2.SAVE.stats,lastHunt:window.__r2lastHunt,skip:window.__r2huntSkip,stale:window.__r2exploreStale,sv}};
+async function app(ctx,url){const p=await ctx.newPage();PAGES.push(p);const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/favicon|404/.test(m.text()))errs.push(m.text())});
  await p.goto(url);await p.waitForFunction(()=>window.BP2&&BP2.UI&&window.BPX);p.errs=errs;return p}
 async function newCtx(b,o={}){const ctx=await b.newContext({viewport:{width:900,height:1000},serviceWorkers:'block'});if(o.noLocks)await ctx.addInitScript(()=>{try{Object.defineProperty(Navigator.prototype,'locks',{get:()=>undefined,configurable:true})}catch(e){}});return ctx}
 /* 첫 페이지에서 이름·나이·마법사 캐릭터를 만든 뒤 그 저장을 기준(BASE)으로 쓴다 */
@@ -106,6 +109,7 @@ function tally(all){const by={};for(const R of all)for(const k in R){by[k]=by[k]
   // C16 재진입: 잠금 안에서 다시 저장 요청 → 기다리지 않고 거절 (멈춤 없음)
   if(on('C16')){await reset(A,base);await goK(A);const r=await A.evaluate(()=>{let inner=null;return BP2.SAVE.tx('outer',d=>{inner=BP2.SAVE.tx('inner',x=>true);d.gold+=2;return true}).then(o=>inner.then(i=>({o:o.ok,i:i.why})))});
    const d=await sav(A);check(r.o&&r.i==='reentrant'&&d.gold===2,'C16 잠금 안 재진입: 즉시 거절, 바깥 저장 정상, 멈춤 없음 '+J(r))}
+  MEAS.saveStats=await A.evaluate(()=>BP2.SAVE&&BP2.SAVE.stats);   // U1 은 새로 고침하므로 그 전에
   // U1 새 버전 안내(controllerchange): 미니게임 중에는 새로 고치지 않음(진행 유지), 끝난 화면에서만 새로 고침
   if(on('U1')){await reset(A,base);await A.evaluate(()=>{window.__r2auto=false;BPX.go(BP2.UI.practice)});await A.waitForSelector('[data-g]');await A.click('[data-g]');await A.waitForSelector('.r2-mgbox');
    const has=await A.evaluate(()=>{window.__keep=1;if(typeof window.__bpShowUpdate!=='function')return false;window.__bpShowUpdate();return true});
@@ -115,7 +119,7 @@ function tally(all){const by={};for(const R of all)for(const k in R){by[k]=by[k]
     const r2=await A.evaluate(()=>window.__keep===undefined);
     check(r1.keep&&r1.mg&&/마친 뒤/.test(r1.t)&&r2,'U1 새 버전 안내: 미니게임 중에는 새로 고치지 않음(진행 유지), 끝난 화면에서만 새로 고침 '+J({r1,r2}))}}
   const errs=[...A.errs,...B.errs];check(!errs.length,'페이지 오류 없음 '+errs.slice(0,3).join(' | '));
-  MEAS.saveStats=await A.evaluate(()=>BP2.SAVE&&BP2.SAVE.stats);await ctx.close()}
+  await ctx.close()}
  // C12 Web Locks 미지원: 같은 절차(다시 읽기·필드만 변경)로 순서 충돌은 막힘, safe=false
  if(on('C12')){const ctx=await newCtx(b,{noLocks:true});const base=await makeBase(ctx,base0);const A=await app(ctx,`${base0}/index.html#bptest`),B=await app(ctx,`${base0}/index.html#bptest`);
   const safe=await A.evaluate(()=>({locks:!!navigator.locks,safe:BP2.SAVE&&BP2.SAVE.safe}));check(!safe.locks&&safe.safe===false,'C12 Web Locks 없음: SAVE.safe=false (안전 표시 안 함) '+J(safe));
@@ -135,4 +139,6 @@ function tally(all){const by={};for(const R of all)for(const k in R){by[k]=by[k]
   console.log('  · C13 측정(한계): 신규 페이지 보상 뒤 구버전 페이지 스킬 저장 → '+(c.gold!==100?'구버전이 보상을 덮어씀 (구버전 창은 막을 수 없음, 문서 8절 한계)':'보상 유지')+', 구버전 저장 뒤 sf='+J(c.sf));
   await ctx.close()}}
  console.log('  · 측정: '+J(MEAS));
-}catch(e){check(false,'예외: '+e.message)}finally{await b.close();srv.kill();if(srvOld)srvOld.kill();done('rpg2-save-safety-ui')}})();
+}catch(e){check(false,'예외: '+e.message.split('\n')[0]);
+ // 진단: 열린 페이지마다 화면·저장 잠금 상태 (멈춘 원인 확인용)
+ for(const p of PAGES){if(p.isClosed())continue;try{console.log('  · 진단 '+J(await p.evaluate(DIAG)))}catch(err){console.log('  · 진단 실패 '+err.message.split('\n')[0])}}}finally{await b.close();srv.kill();if(srvOld)srvOld.kill();done('rpg2-save-safety-ui')}})();
