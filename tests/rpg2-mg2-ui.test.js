@@ -48,6 +48,23 @@ const fullHp=p=>p.evaluate(()=>{const B=__r2battle.B;B.player.hp=B.player.maxHp;
  await toBattle(p);await p.click('button.r2-use[data-s="mage_missile"]');await p.waitForSelector('.r2-mg');check(!(await p.$('.m2')),'운영 경로: 기존 미니게임 창 (신규 창 아님)');
  await p.evaluate(()=>__r2run.finish('fail'));await settle(p);
 
+ /* 0-1. Phase 28.7-2 보완: 복구 세션 생성 → 화면 준비 지연(가상 시계 0·5·100·500·1000ms) → '이어서 하기' 전 남은 시간 손실 0ms (실제 화면 play 경로) */
+ {const R=await p.evaluate(async()=>{const M=BP2.MG2,out=[];
+   for(const D of [0,5,100,500,1000])for(const [id,ru,adv] of [['test:quiz',{submit:'button',attempts:2},3000],['test:mem',{memorizeMs:6000,rounds:2,memorizeEach:true},2500]]){
+    window.__vt=900000;const now=()=>window.__vt,cf=M.config(id,8,'main');const S0=M.createSession(id,cf,{now,rules:ru});S0.start();window.__vt+=adv;S0.tick();
+    const ss=JSON.parse(JSON.stringify(S0.snapshot())),want=ss.phase==='memorize'?ss.memLeft:ss.deadLeft;window.__vt+=60000;   // 꺼져 있던 시간
+    window.__m2initHook=S=>{window.__m2born=S.paused;window.__vt+=D};
+    const host=document.body;let done=null;const pr=BP2.MG2UI.play(host,{id,cfg:cf,rules:ru,now,fast:true,restore:{v:1,id,sig:null,session:ss,view:null,timers:[]}}).then(r=>{done=r});
+    window.__m2initHook=null;const S=__m2.S,r={D,id,ph:ss.phase,born:window.__m2born,gate:__m2.gate.on&&S.paused,pauses:S.pauses===ss.pauses+1};
+    r.loss=[want-S.left()];window.__vt+=4000;S.tick();r.loss.push(want-S.left());r.stay=S.phase===ss.phase;
+    document.querySelector('.m2-resume').click();r.go=!S.paused&&!__m2.gate.on;r.loss.push(want-S.left());window.__vt+=1000;r.dec=S.left()===want-1000;
+    S.giveUp();await pr;r.closed=!document.querySelector('.m2')&&done&&done.result==='giveup';out.push(r)}
+   return out});
+  const bad=k=>R.filter(r=>!r[k]).map(r=>[r.D,r.id]);
+  check(R.length===10&&R.every(r=>r.born&&r.gate&&r.pauses),'실제 화면: 복구 세션은 만들어질 때부터 멈춤, 이어서 하기 문, 멈춤 1번만 기록 (중복 일시정지 없음) '+JSON.stringify(bad('born').concat(bad('gate'),bad('pauses'))));
+  check(R.every(r=>r.loss.every(x=>x===0)&&r.stay),'실제 화면: 화면 준비 지연 0·5·100·500·1000ms → 이어서 하기 전·직후 남은 시간(풀이·기억) 손실 0ms '+JSON.stringify(R.filter(r=>!r.loss.every(x=>x===0)||!r.stay).map(r=>[r.D,r.id,r.ph,r.loss])));
+  check(R.every(r=>r.go&&r.dec&&r.closed),'실제 화면: 이어서 하기(클릭) 뒤 시간 정상 감소 (1초 → 1초), 닫힘 정상 '+JSON.stringify(R.filter(r=>!(r.go&&r.dec&&r.closed)).map(r=>[r.D,r.id,r.go,r.dec,r.closed])))}
+
  /* 1. PC: 공통 화면 요소 + 안내 중 시간 정지 + 제출형 게임 */
  await POOL(p,['test:quiz']);await RULES(p,{submit:'button',attempts:2});await fullHp(p);
  await p.click('button.r2-use[data-s="mage_missile"]');await p.waitForSelector('.m2 .m2-start');

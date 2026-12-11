@@ -51,7 +51,7 @@ function play(host,o){return new Promise(resolve=>{
  let submitFn=null;
  const RS=o.restore&&o.restore.session&&o.restore.session.phase!=='intro'?o.restore:null;   // Phase 27.7: 기억·풀이 단계 복구 (안내 단계면 처음 안내부터 — 같은 문제)
  const S=M.createSession(o.id,cf,{now:o.now,rules:R,onResult:res=>end(res),timeScale:o.timeScale,restore:RS?RS.session:null,onPhase:ph=>{if(ph==='done')return;hud();helpSync();if(ctx.onPhase)try{ctx.onPhase(ph,S.stage)}catch(e){if(typeof console!=='undefined')console.warn(e)}if(begun)cp('phase')}});
- if(root.__R2TEST)root.__m2={S,scope,game,wrap,problem:o.problem||null,ui:{refresh:()=>hud()}};
+ if(root.__R2TEST){root.__m2={S,scope,game,wrap,problem:o.problem||null,ui:{refresh:()=>hud()}};if(typeof root.__m2initHook==='function')try{root.__m2initHook(S)}catch(e){}}   // 테스트: 세션 생성 직후 (화면 준비 지연 재현)
  /* HUD: 게임이 쓰는 것만 */
  function hud(){const parts=[];
   if(S.phase==='memorize')parts.push(`<span class="m2-time mem" data-k="mem"><i style="width:${pct(S.left(),S.memMs)}%"></i><small>${esc(R.memLabel||'외우기')} ${Math.ceil(S.left()/1000)}초</small></span>`);
@@ -102,7 +102,7 @@ function play(host,o){return new Promise(resolve=>{
   area.innerHTML=`<div class="m2-intro"><p class="m2-lead">${esc(how)}</p><p class="m2-lim">${mem?esc(mem)+' · ':''}${esc(lim)}</p><button class="go m2-start" data-a="start">시작!</button></div>`;hud()}
  function begin(){if(!RS&&!S.start())return;hud();area.innerHTML='';
   if(RS){// 복구: 그리기 전에 멈춘다 → 화면이 준비되기 전 시간·물리가 흐르지 않는다
-   S.pause('restore');gated=true;game.pause();wrap.classList.add('paused','restored');$('.m2-pause').hidden=false;$('.m2-pause b').textContent='진행 중이던 미니게임이에요';
+   if(!S.paused)S.pause('restore');gated=true;/* 세션은 복구로 만들어질 때 이미 멈춰 있다 (28.7-2 보완) — 중복 호출 없이 문만 건다 */game.pause();wrap.classList.add('paused','restored');$('.m2-pause').hidden=false;$('.m2-pause b').textContent='진행 중이던 미니게임이에요';
    $('.m2-pause p').textContent='같은 문제를 진행·남은 시간·생명·기회 그대로 이어서 해요.';$('.m2-resume').hidden=false}
   try{(o.view||(o.impl&&o.impl.view)||noView)(ctx)}catch(e){if(typeof console!=='undefined')console.warn(e);S.fail('view')}
   if(RS)ctx.pauseHooks.forEach(f=>{try{f(true)}catch(e){}});
