@@ -129,14 +129,15 @@ try{
     // Phase 27.7: 판정 난수가 전투 ID 씨앗이 되어도 크리·상태 효과 경로를 우연에 맡기지 않는다 — 궁수 최고 등급 성공 1번은 테스트 난수(0.01)로 크리·얼음을 반드시 낸다
     const forceLucky=cls==='archer'&&tier==='ult'&&kind==='success';if(forceLucky)await p.evaluate(()=>{window.__r2rng=()=>0.01});
     const mp0=await p.evaluate(()=>__r2battle.B.player.mp);
+    const lv0=await p.evaluate(()=>__r2battle.B.costLv());   /* 28.7-2: MP 소모는 공격 시작 때 레벨의 M(L) (앞 전투 처치 경험치로 Lv2 가 되면 필살기 20 → 22) */
     await p.click(`button.r2-use[data-s="${sid}"]`);await p.waitForFunction(()=>window.__m2&&document.querySelector('.m2')&&['memorize','play'].includes(__m2.S.phase),null,{timeout:15000});
     const id=await p.evaluate(()=>__m2.S.id);seq.push(id);if(await p.$('.r2-mg'))usedOld=true;
     const fr=await force(p,kind);
     if(fr==='nodeadline'){await force(p,'giveup');await p.waitForFunction(()=>!document.querySelector('.m2'));await settle(p);await fill(p);continue}
     await p.waitForFunction(()=>!document.querySelector('.m2'),null,{timeout:15000});const def=await settle(p);if(def)defSeen++;
     const a=await p.evaluate(()=>{const L=__r2battle.B.log.filter(l=>l.t==='atk');return L[L.length-1]});
-    const exp=await p.evaluate(([sid,out])=>BP2.MANA.spend(BP2.DATA.SKILL[sid],out,BP2.RULES.cfg(),new Set()),[sid,a.outcome]);
-    if(a.mp.spent!==exp||a.mp.before!==mp0||a.mp.after!==mp0-exp)mpBad.push([cls,tier,kind,a.mp,exp,mp0]);
+    const exp=await p.evaluate(([sid,out,lv])=>BP2.MANA.spend(BP2.DATA.SKILL[sid],out,BP2.RULES.cfg(),new Set(),lv),[sid,a.outcome,lv0]);
+    if(a.mp.spent!==exp||a.mp.before!==mp0||a.mp.after!==mp0-exp)mpBad.push([cls,tier,kind,a.mp,exp,mp0,lv0]);
     if(a.hits.length>1)aoeSeen=true;if(a.hits.length===1)singleSeen=true;if(a.crit)critSeen=true;if(a.status&&a.status.length)statusSeen=true;
     if(forceLucky){await p.evaluate(()=>{delete window.__r2rng});luckyRow={crit:!!a.crit,status:(a.status||[]).length,outcome:a.outcome}}
     got={id,mg:a.mg,outcome:a.outcome,hits:a.hits.length};break}
