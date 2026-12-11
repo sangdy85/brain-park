@@ -80,6 +80,8 @@ jobs:
       # Phase 28.7-3A0: 공통 저장 잠금 (잠금 안 최신 저장 다시 읽기·필드만 변경, 재진입·대기 초과·미래 형식), 두 탭 동시 저장·Web Locks 없음·장애 주입
       - run: node tests/rpg2-save-safety.test.js
       - run: node tests/rpg2-save-safety-ui.test.js
+      # Phase 28.7-3A0 (D2): 공격 판정 저장 뒤 이탈 MP 정책 독립 검사 (처치 없음·승리 회복·레벨업 회복, 결정적)
+      - run: node tests/rpg2-a0-mp-leave-ui.test.js
       # 미니게임 브라우저 검사가 실패하면 진단(씨앗·서명·세션·물리 상태·프레임 시간·입력·콘솔·스크린샷·Playwright trace)을 올린다
       - if: failure()
         uses: actions/upload-artifact@v4

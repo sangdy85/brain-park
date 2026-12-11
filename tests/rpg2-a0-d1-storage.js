@@ -9,7 +9,8 @@ const {chromium}=require('playwright');const U=require('./_util');const fs=requi
 const PORT=+process.env.PORT||8951,J=JSON.stringify,OUT=process.env.OUT||'/tmp/a0/d1.json';
 const SOLD=[1000,5000,10000,50000],BAG=[0,100,500],BOX=[0,100,1000];
 /* ---------- 가상 데이터 ---------- */
-const hx=(i,n)=>((i*2654435761>>>0).toString(16)+'0'.repeat(n)).slice(0,n);
+// 가상 ID: 앞 8자리는 일련번호(16진) 라 충돌 없음 (첫 측정은 32비트 해시만 써서 50,000건 중 195건이 겹쳤다 — 측정 한계로 기록)
+const hx=(i,n)=>(i.toString(16).padStart(8,'0')+(i*2654435761>>>0).toString(16).padStart(8,'0')).slice(0,n);
 const item=(i,src)=>({uid:'e:'+(src||'k')+':'+hx(i,14),mv:1,slot:'top',cls:'mage',lv:12,grade:'legend',main:{stat:'def',v:123},
  opts:[{k:'sub',stat:'hp',v:45},{k:'sub',stat:'mp',v:12},{k:'extra',stat:'atk',v:7}],from:{src:'kill',mon:'goblinKing',key:'bmxini37y6kvk6e1:3',bid:null,at:1796973253407},sum:hx(i,8)});
 const ST=require('../rpg2/store.js'),RU=require('../rpg2/rules.js');
