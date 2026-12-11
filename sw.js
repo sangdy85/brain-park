@@ -4,11 +4,11 @@
 //  - 설정에서 '그림 모두 받기'를 고르면 'bp-img-full' 캐시에 모두 받아 둡니다 (장수 제한 없음, 설정에서 지울 수 있음).
 //  - 그림 주소에는 파일 내용의 해시(?v=)가 붙어 있어서, 그림이 바뀌면 새 주소로 다시 받습니다.
 try{importScripts('assets/present.js')}catch(e){}
-const VERSION='v28-rpg2-phase28-7-2-monster-skill-growth-final-2026-12-10';
+const VERSION='v28-rpg2-phase28-7-3a0-save-safety-2026-12-11';
 const IMG_RUN='bp-img',IMG_FULL='bp-img-full',MAX_IMG=300;
 const FILES=['./','index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png',
   'learn/learn.css','learn/core.js','learn/data/shapes.js','learn/data/english.js','learn/data/hangul.js','learn/data/detective.js','learn/data/hidden.js','learn/data/science.js','learn/games/memory.js','learn/games/shapes-solver.js','learn/games/shapes.js','learn/games/detective.js','learn/games/science.js','learn/games/english.js','learn/games/hangul.js','learn/games/logic.js','learn/games/hidden.js','rpg/world.js','rpg/combat-fx.js','rpg/combat-audio.js','rpg/skill-fx.js','rpg/monster-fx.js','rpg/boss-fx.js','rpg/items.js','rpg/economy.js','rpg/enhance.js','rpg/sets.js','rpg/loot.js','rpg/crafting.js','rpg/pets.js','rpg/quests.js','rpg/collection.js','rpg/endgame.js','rpg/town-ui.js','assets/present.js','assets/loader.js',
-  'rpg2/rpg2.css','rpg2/rng.js','rpg2/rules.js','rpg2/data.js','rpg2/minigames.js','rpg2/mg2-core.js','rpg2/mg2-puzzles.js','rpg2/mg2-memory.js','rpg2/mg2-physics.js','rpg2/mg2-words.js','rpg2/mg2-lang.js','rpg2/damage.js','rpg2/mana.js','rpg2/growth.js','rpg2/defense.js','rpg2/battle.js','rpg2/hunt.js','rpg2/store.js','rpg2/recovery.js','rpg2/minigame-ui.js','rpg2/mg2-ui.js','rpg2/mg2-puzzle-views.js','rpg2/mg2-memory-views.js','rpg2/mg2-physics-views.js','rpg2/mg2-lang-views.js','rpg2/defense-ui.js','rpg2/battle-ui.js','rpg2/ui.js'];
+  'rpg2/rpg2.css','rpg2/rng.js','rpg2/rules.js','rpg2/data.js','rpg2/minigames.js','rpg2/mg2-core.js','rpg2/mg2-puzzles.js','rpg2/mg2-memory.js','rpg2/mg2-physics.js','rpg2/mg2-words.js','rpg2/mg2-lang.js','rpg2/damage.js','rpg2/mana.js','rpg2/growth.js','rpg2/defense.js','rpg2/battle.js','rpg2/hunt.js','rpg2/store.js','rpg2/save.js','rpg2/recovery.js','rpg2/minigame-ui.js','rpg2/mg2-ui.js','rpg2/mg2-puzzle-views.js','rpg2/mg2-memory-views.js','rpg2/mg2-physics-views.js','rpg2/mg2-lang-views.js','rpg2/defense-ui.js','rpg2/battle-ui.js','rpg2/ui.js'];
 const isImg=u=>u.origin===location.origin&&/\/assets\/.+\.(png|webp|jpe?g)$/i.test(u.pathname);
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{

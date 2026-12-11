@@ -41,10 +41,24 @@ let G=null;                          // 지금 저장 데이터
    둘 다 깨졌으면 BROKEN — 자동 초기화하지 않고 어떤 화면도 저장하지 않는다 (손상 안내 화면만).
    저장은 검증 → 쓰기 → 다시 읽어 확인 → 정상 백업. 실패는 {ok:false} 로 돌려준다 (성공으로 치지 않음) */
 let BROKEN=null,RESTORED=null;
-const load=()=>{const r=ST.loadSafe(ls);G=r.d;if(TEST&&r.cap)root.__r2cap=r.cap;BROKEN=r.status==='broken'?r:null;if(r.status==='restored'){RESTORED=r;if(TEST)root.__r2restored=r}return G};
+/* Phase 28.7-3A0: 화면은 읽기만 한다 (noWrite). 백업 복원·Lv51+ 보정처럼 쓰기가 필요한 읽기는 gate() 가 공통 저장 잠금 안에서 한 번 한 뒤 화면을 다시 연다.
+   저장은 SAVE.tx(이름, d=>그 기능의 필드만 변경) — 잠금 안에서 최신 저장을 다시 읽어 바꾼다. 화면이 예전에 읽어 둔 G 전체를 덮어쓰지 않는다 */
+const SAVE=BP2.SAVE;
+const rawMain=()=>{try{return ls.getItem(ST.KEY)}catch(e){return null}};
+let REPAIR=null;   // 마지막으로 잠금 안 복구를 시도한 본 저장 원문과 그 결과 (같은 원문은 다시 시도하지 않음 → 무한 반복 없음)
+const load=()=>{let r=ST.loadSafe(ls,{noWrite:true});
+ if(r.pending&&REPAIR&&REPAIR.r&&REPAIR.r.status==='broken'&&REPAIR.raw===rawMain())r=REPAIR.r;   // 잠금 안 복구가 실패(보존 실패 등)한 원문: 예전처럼 손상 안내
+ G=r.d;BROKEN=r.status==='broken'?r:null;return G};
+const noteSave=r=>{if(!r)return r;if(!r.ok){if(r.why!=='rejected'&&r.why!=='reentrant')console.warn('[rpg2] 저장 실패',r.why)}
+ else if(r.saved!==false&&r.backup===false){BACKUPFAIL++;console.warn('[rpg2] 정상 백업 저장 실패 (본 저장은 됨)');if(TEST)root.__r2backupFail=BACKUPFAIL}else if(r.saved!==false)BACKUPFAIL=0;return r};
+/* 공통 잠금 저장: 잠금 → 최신 저장 다시 읽기(복구 포함) → change(d) → 저장·확인·백업 → 해제. 성공하면 G 를 저장된 최신 값으로 */
+const tx=(name,change)=>SAVE.tx(name,change).then(t=>{noteSave(t);if(t.ok&&t.d)G=t.d;if(t.r&&t.r.status==='restored'&&t.r.wrote){RESTORED=t.r;if(TEST)root.__r2restored=t.r}if(TEST&&t.r&&t.r.cap)root.__r2cap=t.r.cap;
+ if(t.why==='broken'||t.why==='future'){BROKEN=t.r||{status:'broken',why:t.why};REPAIR={raw:rawMain(),r:t.r}}return t});
+/* 화면 입구: 본 저장에 쓰기가 필요한 복구(백업 복원·레벨 보정)가 남아 있으면 잠금 안에서 먼저 하고 그 화면을 다시 연다 */
+function gate(fn){const raw=rawMain();const r=ST.loadSafe(ls,{noWrite:true});if(!r.pending||(REPAIR&&REPAIR.raw===raw))return false;
+ REPAIR={raw,r:null};view().innerHTML='<section class="r2"><p class="r2-lead jua r2-repair" role="status">저장 데이터를 확인하고 있어요…</p></section>';view().onclick=null;
+ tx('repair',()=>({ok:true,noSave:true})).then(t=>{REPAIR.r=t.r||null;if(view().querySelector('.r2-repair'))go(fn)});return true}
 let BACKUPFAIL=0;   // 본 저장은 됐지만 정상 백업을 쓰지 못한 횟수 (저장 공간). 안내만 하고 진행은 막지 않는다
-const save=()=>{if(BROKEN){console.warn('[rpg2] 손상된 저장 보호 중: 저장하지 않음');return {ok:false,why:'broken'}}const r=ST.saveSafe(ls,G);if(!r.ok)console.warn('[rpg2] 저장 실패',r.why);
- else if(r.backup===false){BACKUPFAIL++;console.warn('[rpg2] 정상 백업 저장 실패 (본 저장은 됨)');if(TEST)root.__r2backupFail=BACKUPFAIL}else BACKUPFAIL=0;return r};
 const age=()=>{const a=(X().S&&X().S.age)||ST.readOld(ls).age||7;return MG.ageKey(a)};
 const view=()=>X().view;
 const go=fn=>X().go(fn);
@@ -86,7 +100,7 @@ function growthCard(){const pr=GR.expProgress(G.exp,GR.levelOf(G)),mh=ST.maxHp(G
   <span class="r2-gst">최대 HP ${mh} · 최대 MP ${mm==null?'미정':mm}</span><span class="r2-gst">지금 HP ${ch} / ${mh} · MP ${cm==null?'미정':cm+' / '+mm}</span>
   <div class="r2-gexp" role="progressbar" aria-label="경험치" aria-valuemin="0" aria-valuemax="${pr.max?1:pr.need}" aria-valuenow="${pr.max?1:pr.cur}"><i style="width:${Math.round(pr.pct*1000)/10}%"></i></div>
   <span class="r2-gst">${pr.max?'최고 레벨이에요 (MAX)':`경험치 ${pr.cur} / ${pr.need} · 다음 레벨까지 ${pr.need-pr.cur}`}</span></div>`}
-function kingdom(){load();if(BROKEN){brokenScreen();return}if(!G.cls){go(classPick);return}
+function kingdom(){if(gate(kingdom))return;load();if(BROKEN){brokenScreen();return}if(!G.cls){go(classPick);return}
  const h=G.hunt;
  view().innerHTML=`<section class="r2 r2-king">${top('나의 왕국','hub')}
   <div class="r2-stage"><canvas id="r2cv" aria-label="나의 왕국"></canvas></div>
@@ -119,7 +133,7 @@ function kingdomScene(){const cv=document.getElementById('r2cv');if(!cv)return;c
 /* ---------- 직업 고르기 ---------- */
 /* Phase 28.7-1 보완 (사용자 확정 2026-12-10): 기본 직업은 처음 한 번만 고른다. 직업이 있으면 지금 직업 정보만 보여 준다 (바꾸기 없음, 앞으로는 전직만).
    실제 변경 차단은 store.chooseClass 에서도 한다 (화면을 거치지 않는 호출·다른 창에서 먼저 고른 경우) */
-function classPick(){load();if(BROKEN){brokenScreen();return}
+function classPick(){if(gate(classPick))return;load();if(BROKEN){brokenScreen();return}let picking=false;
  const card=(id,btn)=>{const C=D.CLASSES[id];return `<${btn?'button':'div'} class="r2-ccard${G.cls===id?' on':''}" data-c="${id}" style="--c:${C.col}">
    <img src="${heroPic(id,120)}" alt="" width="120" height="120"><b class="jua">${C.n}${C.en?` <small>${C.en}</small>`:''}</b><span>${D.RANGE_N[C.range]} · 기본 HP ${C.hp} · MP ${MANA.maxMp(id,RU.cfg())==null?'미정':MANA.maxMp(id,RU.cfg())}</span><span>${esc(D.BASE_WEAPON[id].n)} · 공격력 +${D.BASE_WEAPON_ATK}</span>
    <small>${D.SKILLS.filter(s=>s.cls===id).map(s=>esc(s.n)).join(' · ')}</small></${btn?'button':'div'}>`};
@@ -130,13 +144,16 @@ function classPick(){load();if(BROKEN){brokenScreen();return}
   <p class="r2-lead">함께 모험할 직업을 골라요. 처음 고른 기본 직업은 바꿀 수 없어요. 처음에는 보조 스킬 1개만 가지고 시작하고, 나머지 스킬은 사냥으로 얻어요.</p>
   <div class="r2-cls">${D.CLASS_ORDER.map(id=>card(id,true)).join('')}</div></section>`;
  view().onclick=e=>{if(nav(e))return;const b=e.target.closest('.r2-ccard');if(!b)return;sfx('tap');
-  const id=b.dataset.c;load();if(BROKEN){brokenScreen();return}
-  if(G.cls){say('이미 직업을 골랐어요');go(classPick);return}   // 다른 창에서 먼저 고름: 그 직업 그대로
-  if(!ST.chooseClass(G,id,C())||!save().ok){say('저장하지 못했어요');return}
-  skillBack=mainOn()?'main':'kingdom';go(skillPick)}}
+  const id=b.dataset.c;if(picking)return;picking=true;
+  // 잠금 안에서 최신 저장을 다시 읽고 직업이 없을 때만 고른다 (최초 선택만 확정: 다른 창에서 먼저 골랐으면 그 직업 그대로)
+  tx('class',d=>d.cls?{ok:false,why:'has'}:ST.chooseClass(d,id,C())?true:{ok:false,why:'choose'}).then(t=>{picking=false;
+   if(t.why==='broken'||t.why==='future'){go(brokenScreen);return}
+   if(t.why==='has'){say('이미 직업을 골랐어요');go(classPick);return}
+   if(!t.ok){say('저장하지 못했어요');return}
+   skillBack=mainOn()?'main':'kingdom';go(skillPick)})}}
 
 /* ---------- 스킬 장착 (Phase 26): 분류별 1개씩 최대 4개, 가진 스킬만 ---------- */
-function skillPick(){load();if(BROKEN){brokenScreen();return}if(!G.cls){go(classPick);return}
+function skillPick(){if(gate(skillPick))return;load();if(BROKEN){brokenScreen();return}if(!G.cls){go(classPick);return}
  const mine=D.SKILLS.filter(s=>s.cls===G.cls),own=ST.owned(G,C());
  const slot={};G.skills.forEach(id=>{if(own.includes(id))slot[D.SKILL[id].cat]=id});
  function draw(){const n=Object.keys(slot).length;view().innerHTML=`<section class="r2">${top('스킬 장착',skillBack==='main'?'main':'kingdom')}
@@ -146,14 +163,20 @@ function skillPick(){load();if(BROKEN){brokenScreen();return}if(!G.cls){go(class
    <span class="r2-cat c-${s.cat}">${esc(D.CATS[s.cat].n)}</span><b class="jua">${ok?'':'🔒 '}${esc(s.n)}</b><span>${esc(s.desc)}</span><small class="r2-dmg">${esc(skillDmgText(s,{lv:GR.levelOf(G),weaponAtk:ST.weaponAtk(G)}))}</small><small class="mgn">🧩 ${esc(gamesOf(s))} · ${esc(mpCostText(s,GR.levelOf(G)))}</small>${ok?'':'<small class="r2-lockmsg">아직 얻지 못한 스킬이에요. 사냥으로 얻을 수 있어요.</small>'}</button>`}).join('')}</div>
   <div class="r2-menu"><button class="go" id="r2ok" ${n?'':'disabled'}>${skillBack==='main'?'장착하고 시작하기':'장착하고 왕국으로'}</button></div>
   ${D.LATER_SKILLS[G.cls]?`<p class="r2-note">나중에 열릴 스킬: ${D.LATER_SKILLS[G.cls].map(esc).join(', ')} (수치가 정해지면 추가)</p>`:''}</section>`}
- draw();
+ draw();let saving=false;
  view().onclick=e=>{if(nav(e))return;const b=e.target.closest('.r2-sk');
   if(b){const id=b.dataset.s,s=D.SKILL[id];if(!own.includes(id)){say('아직 얻지 못한 스킬이에요');b.classList.add('shake');return}
    if(slot[s.cat]===id)delete slot[s.cat];else slot[s.cat]=id;sfx('tap');draw();return}
-  if(e.target.closest('#r2ok')){const ids=D.CAT_ORDER.map(c=>slot[c]).filter(Boolean);const r=ST.setSkills(G,ids,C());if(r.ok){save();go(skillBack==='main'?main:kingdom)}else say('장착할 수 없는 스킬이 있어요')}}}
+  if(e.target.closest('#r2ok')){if(saving)return;const ids=D.CAT_ORDER.map(c=>slot[c]).filter(Boolean),cls=G.cls;saving=true;
+   // 잠금 안 최신 저장의 직업·가진 스킬(owned)로 다시 검사한 뒤 장착 목록만 바꾼다 (경험치·골드·HP/MP·상자·사냥은 그대로)
+   tx('skills',d=>d.cls!==cls?{ok:false,why:'cls'}:ST.setSkills(d,ids,C()).ok?true:{ok:false,why:'skills'}).then(t=>{saving=false;
+    if(t.why==='broken'||t.why==='future'){go(brokenScreen);return}
+    if(t.ok){go(skillBack==='main'?main:kingdom);return}
+    if(t.why==='cls'||t.why==='skills'){say('장착할 수 없는 스킬이 있어요');go(skillPick);return}
+    say('저장하지 못했어요')})}}}
 
 /* ---------- 월드맵: 왕국은 맨 아래, 위쪽으로 장소 ---------- */
-function worldMap(){load();if(BROKEN){brokenScreen();return}if(!G.cls){go(classPick);return}
+function worldMap(){if(gate(worldMap))return;load();if(BROKEN){brokenScreen();return}if(!G.cls){go(classPick);return}
  const P=D.WORLD.places;
  view().innerHTML=`<section class="r2">${top('월드맵',mainOn()?'main':'kingdom')}
   <div class="r2-world" style="--rows:${Math.max(...P.map(p=>p.y))+1}">
@@ -164,7 +187,7 @@ function worldMap(){load();if(BROKEN){brokenScreen();return}if(!G.cls){go(classP
  view().onclick=e=>{if(nav(e))return;const b=e.target.closest('[data-p]');if(b&&b.dataset.p==='forest'){sfx('tap');go(forest)}}}
 
 /* ---------- 모험가의 숲: 기본형·탐험형 ---------- */
-function forest(){load();if(BROKEN){brokenScreen();return}if(!G.cls){go(classPick);return}if(!G.skills.length){go(skillPick);return}
+function forest(){if(gate(forest))return;load();if(BROKEN){brokenScreen();return}if(!G.cls){go(classPick);return}if(!G.skills.length){go(skillPick);return}
  const M=mainOn(),h=G.hunt,live=M&&h&&!h.over;let armed=null;
  view().innerHTML=`<section class="r2">${top(M?'몬스터 사냥 · 모험가의 숲':'모험가의 숲','map')}
   ${live?`<div class="r2-menu"><button class="go" id="r2resume">⚔️ 이어서 사냥 (${h.mode==='basic'?'기본형':'탐험형'})</button></div><p class="r2-note">새로 시작하면 진행 중인 사냥은 끝나고, HP·MP가 가득 찬 상태로 다시 출발해요.</p>`:''}
@@ -176,12 +199,12 @@ function forest(){load();if(BROKEN){brokenScreen();return}if(!G.cls){go(classPic
  view().onclick=e=>{if(nav(e))return;if(e.target.closest('#r2resume')){sfx('tap');resumeHunt();return}const b=e.target.closest('[data-m]');if(!b)return;sfx('tap');
   // 신규 메인: 진행 중인 사냥이 있으면 두 번 눌러야 새로 시작 (실수로 사냥 초기화·회복되지 않게)
   if(live&&armed!==b.dataset.m){armed=b.dataset.m;view().querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('armed',x===b));const t=b.querySelector('span');if(t)t.textContent='한 번 더 누르면 새로 시작해요 (진행 중인 사냥은 끝나요)';return}
-  startHunt(b.dataset.m)}}
+  startHunt(b.dataset.m,h?h.id:null)}}
 
 /* ---------- Phase 27.5-6 신규 메인 화면: 왕국 건설 · 몬스터 사냥 (보조 메뉴: 프로필·설정) ----------
    운영 기본 화면은 아직 학습 왕국(MAIN.enabled=false). 테스트 화면 #bptest…r2main 에서만 index.html home() 이 이 화면을 연다.
    이 화면으로 오가는 것만으로는 회복·사냥 초기화·보상이 일어나지 않는다 (load 만 하고 저장하지 않음) */
-function main(){load();if(BROKEN){brokenScreen();return}if(!G.cls){classPick();return}if(!G.skills.length){skillBack='main';skillPick();return}
+function main(){if(gate(main))return;load();if(BROKEN){brokenScreen();return}if(!G.cls){classPick();return}if(!G.skills.length){skillBack='main';skillPick();return}
  const P=X().S||{},h=G.hunt,live=h&&!h.over;
  view().innerHTML=`<section class="r2 r2-main">${testBanner()}
   <div class="r2-top"><span></span><b class="jua">두뇌 RPG</b><button class="go alt r2-more" id="r2more" aria-expanded="false" aria-controls="r2sub">☰ 더보기</button></div>
@@ -199,29 +222,40 @@ function main(){load();if(BROKEN){brokenScreen();return}if(!G.cls){classPick();r
 function huntMenu(){worldMap()}
 // #bptest에서만 시간 고정/전진 가능 (실제 플레이에는 벽시계 사용).
 const huntNow=()=>TEST&&Number.isFinite(root.__r2huntNow)?root.__r2huntNow:Date.now();
-function startHunt(mode){load();if(BROKEN){brokenScreen();return}
+function startHunt(mode,tok){if(gate(forest))return;load();if(BROKEN){brokenScreen();return}
  /* Phase 27.7: 새 사냥은 진행 중인 사냥을 끝낸다 (기존 규칙). 남아 있던 전투는 캐릭터에 반영 안 된 판정을 먼저 반영하고 정리한다.
     다른 창이 지금 그 전투를 하고 있으면(전투 잠금을 얻지 못하면) 시작하지 않는다.
     새로고침·강제 종료로 사라진 이전 화면이 주인이면 잠금이 비어 있으므로 시작할 수 있다 */
  const ob=REC.read(ls);
- if(ob.why==='missing'){startHuntGo(mode);return}
+ if(ob.why==='missing'){startHuntGo(mode,tok);return}
  // 남은 전투가 있으면 전투 잠금을 얻은 채로 반영·저장·정리까지 한다 (잠금 없이 다른 창의 진행 중 전투를 바꾸지 않게)
- withBattleLock(()=>{load();if(BROKEN){brokenScreen();return}startHuntGo(mode)})}
-function startHuntGo(mode){const r=RNG.sys;const ob=REC.read(ls);
+ withBattleLock(()=>{load();if(BROKEN){brokenScreen();return}return startHuntGo(mode,tok)})}
+function startHuntGo(mode,tok){const r=RNG.sys;let ob=null;
  /* Phase 28.7-1 (사용자 확정: 기존 전투 이어하기 우선): 이어 할 수 있는 전투(이 캐릭터·이 사냥, 결과 전)가 있으면 새 사냥을 만들지 않고
     그 전투로 보낸다 — 전투 기록·몬스터 HP·미니게임·방어 진행 그대로, 새 사냥 ID 없음, HP·MP 회복 없음.
-    결과(승리·패배)가 확정된 전투와 다른 직업·다른 사냥의 오래된 전투는 반영(이 캐릭터의 것만)·정리한 뒤 새 사냥 */
- if(ob.bs){const rc=REC.reconcile(G,ob.bs,C());if(rc.changed&&!save().ok){say('저장하지 못했어요');return}
-  const ended=ob.bs.B.phase==='win'||ob.bs.B.phase==='lose';
-  if(!REC.belongs(G,ob.bs)&&!ended){if(TEST)root.__r2huntRedirect=(root.__r2huntRedirect||0)+1;say('진행 중인 전투가 있어요');go(battleResume);return}
-  REC.clear(ls,ob.bs.battleId)}
- G.hunt=mode==='basic'?HU.createBasic(r):HU.createExplore(r,huntNow());
- // Phase 26 19: 왕국에 있으면 HP·MP 가득 (왕국에서 출발), 한 사냥 안에서는 이어지고 승리마다 10% 회복
- ST.restoreAll(G,C());save();go(mode==='basic'?basicHunt:exploreHunt)}
+    결과(승리·패배)가 확정된 전투와 다른 직업·다른 사냥의 오래된 전투는 반영(이 캐릭터의 것만)·정리한 뒤 새 사냥
+    Phase 28.7-3A0: 모두 공통 저장 잠금 안에서 최신 저장으로. tok = 숲 화면을 그릴 때의 사냥 ID(없으면 null).
+    그 사이 다른 창이 사냥을 시작·종료했으면(tok 불일치) 새 사냥을 만들지 않고 지금 사냥으로 (활성 사냥 1개, 중복 회복 없음) */
+ return tx('hunt-start',d=>{ob=REC.read(ls);let changed=false;
+  if(ob.bs){const rc=REC.reconcile(d,ob.bs,C());changed=!!rc.changed;const ended=ob.bs.B.phase==='win'||ob.bs.B.phase==='lose';
+   if(!REC.belongs(d,ob.bs)&&!ended)return changed?{ok:true,go:'battle'}:{ok:true,noSave:true,go:'battle'}}
+  const cur=d.hunt&&!d.hunt.over?d.hunt.id:null;
+  if(tok!==undefined&&cur!==(tok==null?null:tok)&&cur!=null)return changed?{ok:true,go:'resume'}:{ok:true,noSave:true,go:'resume'};
+  d.hunt=mode==='basic'?HU.createBasic(r):HU.createExplore(r,huntNow());
+  // Phase 26 19: 왕국에 있으면 HP·MP 가득 (왕국에서 출발), 한 사냥 안에서는 이어지고 승리마다 10% 회복
+  ST.restoreAll(d,C());return {ok:true,go:'new'}}).then(t=>{
+  if(t.why==='broken'||t.why==='future'){go(brokenScreen);return}
+  if(!t.ok){say('저장하지 못했어요');return}
+  if(t.go==='battle'){if(TEST)root.__r2huntRedirect=(root.__r2huntRedirect||0)+1;say('진행 중인 전투가 있어요');go(battleResume);return}
+  if(ob&&ob.bs)REC.clear(ls,ob.bs.battleId);
+  if(t.go==='resume'){if(TEST)root.__r2huntSkip=(root.__r2huntSkip||0)+1;say('다른 창에서 시작한 사냥을 이어 가요');resumeHunt();return}
+  // Web Locks 가 없으면 두 창이 같은 순간 시작해 서로 다른 사냥을 쓸 수 있다: 잠시 뒤 다시 읽어 마지막으로 저장된 사냥으로 맞춘다 (활성 사냥 1개로 수렴)
+  if(!SAVE.safe){setTimeout(()=>{load();if(!BROKEN&&G.hunt)resumeHunt()},80);return}
+  go(G.hunt.mode==='basic'?basicHunt:exploreHunt)})}
 function resumeHunt(){if(battleInfo()){go(battleResume);return}go(G.hunt.mode==='basic'?basicHunt:exploreHunt)}
 
 /* 기본형 진행 */
-function basicHunt(){load();if(BROKEN){brokenScreen();return}if(battleInfo()){go(battleResume);return}const h=G.hunt;if(!h||h.mode!=='basic'){go(kingdom);return}
+function basicHunt(){if(gate(basicHunt))return;load();if(BROKEN){brokenScreen();return}if(battleInfo()){go(battleResume);return}const h=G.hunt;if(!h||h.mode!=='basic'){go(kingdom);return}if(TEST)root.__r2lastHunt=h.id;
  const names=Object.assign({middle:'중간 구간'},Object.fromEntries(D.BASIC_PLAN.map(s=>[s.id,s.n])));
  view().innerHTML=`<section class="r2">${top('모험가의 숲 · 기본형','kingdom')}
   ${h.version!==2?'<p class="r2-note">이전 사냥 기록을 이어서 진행해요. 왕국에 돌아가 새로 출발하면 5회 전투가 적용돼요.</p>':''}
@@ -231,18 +265,28 @@ function basicHunt(){load();if(BROKEN){brokenScreen();return}if(battleInfo()){go
    <small>${e.ids.map(id=>`Lv${D.MONSTERS[id].lv} ${esc(D.MONSTERS[id].n)} · HP ${D.MONSTERS[id].hp[0]}~${D.MONSTERS[id].hp[1]} · EXP ${D.MONSTERS[id].exp}`).join(' / ')}</small>${i<h.at?'<span class="r2-ok">처치!</span>':''}</li>`).join('')}</ol>
   <div class="r2-menu">${h.done?`<p class="r2-clear jua">🎉 모험가의 숲 클리어!</p><button class="go" id="r2home">🏰 왕국으로 복귀</button>`:
    `<button class="go" id="r2fight">⚔️ 몬스터 발견! 전투 시작</button><button class="go alt" id="r2home">🏰 왕국으로 돌아가기</button>`}</div></section>`;
- view().onclick=e=>{if(e.target.closest('[data-nav="kingdom"]')){endHunt();go(kingdom);return}if(nav(e))return;
+ view().onclick=e=>{if(e.target.closest('[data-nav="kingdom"]')){endHunt(h.id).then(()=>go(kingdom));return}if(nav(e))return;
   if(e.target.closest('#r2fight')){const at=h.at,enc=HU.basicNext(h);if(!enc)return;
    // Phase 27.5-7: 결과 기록(onRecord)과 화면 이동(onEnd)을 나눈다 — 연출 중 화면을 떠나도 사냥 진행·패배 처리는 한 번 저장된다
    // Phase 27.7: 사냥 진행·패배 처리는 판정 저널이 캐릭터 저장과 한 번에 반영한다 (hunt 기록)
    battle(enc.ids,`${h.id}:${at}`,res=>{go(res==='win'?basicHunt:()=>defeatScreen())},null,null,{mode:'basic',hid:h.id,at})}
-  if(e.target.closest('#r2home')){endHunt();go(kingdom)}}}
+  if(e.target.closest('#r2home')){endHunt(h.id).then(()=>go(kingdom))}}}
 /* 사냥 끝 = 왕국 복귀: HP·MP 100% (명세 19) */
-function endHunt(){load();if(BROKEN)return;G.hunt=null;ST.restoreAll(G,C());save()}
-function defeatScreen(){load();view().innerHTML=`<section class="r2">${top('쓰러졌어요')}<div class="r2-defeat"><p class="jua">괜찮아요! 왕국에서 쉬고 다시 도전해요.</p><p>얻은 골드·경험치는 그대로예요. 왕국에 오면 HP·MP가 가득 차요.</p><p class="r2-note">패배 보상·사망 처리는 아직 정해지지 않았어요 (#19).</p><button class="go" data-nav="kingdom">🏰 왕국으로 복귀</button></div></section>`;view().onclick=nav}
+/* Phase 28.7-3A0: 잠금 안 최신 저장의 사냥이 hid 와 같을 때만 끝낸다 (다른 창이 이미 끝냈거나 새 사냥이면 아무것도 안 함 → 중복 회복 없음) */
+function endHunt(hid){return tx('hunt-end',d=>!d.hunt||(hid!==undefined&&d.hunt.id!==hid)?{ok:false,why:'hunt'}:(d.hunt=null,ST.restoreAll(d,C()),true))}
+function defeatScreen(){if(gate(defeatScreen))return;load();view().innerHTML=`<section class="r2">${top('쓰러졌어요')}<div class="r2-defeat"><p class="jua">괜찮아요! 왕국에서 쉬고 다시 도전해요.</p><p>얻은 골드·경험치는 그대로예요. 왕국에 오면 HP·MP가 가득 차요.</p><p class="r2-note">패배 보상·사망 처리는 아직 정해지지 않았어요 (#19).</p><button class="go" data-nav="kingdom">🏰 왕국으로 복귀</button></div></section>`;view().onclick=nav}
 
 /* 탐험형: 전체 맵 스크롤·플레이어 따라가기, 방향키/터치, 배회 및 재생성 */
-function exploreHunt(){load();if(BROKEN){brokenScreen();return}if(battleInfo()){go(battleResume);return}const m=G.hunt;if(!m||m.mode!=='explore'){go(kingdom);return}
+function exploreHunt(){if(gate(exploreHunt))return;load();if(BROKEN){brokenScreen();return}if(battleInfo()){go(battleResume);return}const m=G.hunt;if(!m||m.mode!=='explore'){go(kingdom);return}if(TEST)root.__r2lastHunt=m.id;
+ /* Phase 28.7-3A0 탐험 저장: 사냥(hunt) 필드만 저장. 잠금 안 최신 저장의 사냥이 이 화면이 마지막으로 읽거나 쓴 것과 같을 때만 (비교 저장).
+    끝난 사냥·다른 사냥이면 저장하지 않고 화면을 다시 연다(→ 왕국). 같은 탐험의 더 새 상태가 있으면 덮지 않고 다시 읽는다.
+    한 번에 하나만 보내고, 그 사이 변경은 모아서 마지막 상태 한 번 (요청이 쌓이지 않음) */
+ let base=JSON.stringify(m),inflight=false,again=false,dead=false,left=false;root.BP.onLeave(()=>{left=true});
+ const save=()=>{if(dead)return;if(inflight){again=true;return}inflight=true;const snap=JSON.stringify(m);
+  tx('explore',d=>!d.hunt||d.hunt.id!==m.id?{ok:false,why:'gone'}:JSON.stringify(d.hunt)!==base?{ok:false,why:'stale'}:(d.hunt=JSON.parse(snap),true)).then(t=>{inflight=false;
+   if(t.ok){base=snap;G.hunt=m}
+   else if(t.why==='gone'||t.why==='stale'||t.why==='broken'||t.why==='future'){dead=true;if(TEST)root.__r2exploreStale=(root.__r2exploreStale||0)+1;if(!left)go(exploreHunt);return}
+   if(again){again=false;save()}})};
  if(HU.exTick(m,huntNow(),RNG.sys))save();
  function draw(center){const prev=view().querySelector('.r2-mapview'),sx=prev?prev.scrollLeft:0,sy=prev?prev.scrollTop:0;
   const near=new Set(HU.exNear(m).map(x=>x.uid)),byPos=new Map(m.mons.filter(q=>q.alive).map(q=>[q.x+','+q.y,q]));let cells='';
@@ -266,7 +310,7 @@ function exploreHunt(){load();if(BROKEN){brokenScreen();return}if(battleInfo()){
  document.addEventListener('keydown',key);root.BP.onLeave(()=>document.removeEventListener('keydown',key));
  // BP.every는 화면 전환 시 정리된다. 전투 중에는 배회하지 않고 복귀 시 경과 시간만 반영한다.
  root.BP.every(()=>{if(HU.exTick(m,huntNow(),RNG.sys)){save();draw(false)}},250);
- view().onclick=e=>{if(e.target.closest('[data-nav="kingdom"],#r2home')){endHunt();go(kingdom);return}if(nav(e))return;const d=e.target.closest('[data-d]');if(d){move(d.dataset.d);return}
+ view().onclick=e=>{if(e.target.closest('[data-nav="kingdom"],#r2home')){dead=true;endHunt(m.id).then(()=>go(kingdom));return}if(nav(e))return;const d=e.target.closest('[data-d]');if(d){move(d.dataset.d);return}
   const b=e.target.closest('[data-u]');if(b){const mon=HU.exSelect(m,b.dataset.u);if(!mon){say('조금 더 가까이 가요!');return}
    const uid=mon.uid;
    battle([mon.id],`${m.id}:${uid}`,res=>{go(res==='win'?exploreHunt:()=>defeatScreen())},[mon],null,{mode:'explore',hid:m.id,uid});return}}}
@@ -297,10 +341,10 @@ function lockOnce(){return new Promise(res=>{let done=false;
 async function battleLock(){if(root.navigator&&navigator.locks&&navigator.locks.request){for(let i=0;i<8;i++){const l=await lockOnce();if(l)return l;await new Promise(ok=>setTimeout(ok,200))}return null}
  const r=REC.read(ls);if(r.bs&&r.bs.owner&&r.bs.owner!==TAB&&Date.now()-(r.bs.beat||r.bs.savedAt||0)<6000)return Promise.resolve(null);return Promise.resolve({release:()=>{},kind:'beat'})}
 /* 잠금을 얻은 채로 fn 실행 (반영·저장·정리가 끝날 때까지). 못 얻으면 안내만 */
-function withBattleLock(fn){battleLock().then(l=>{if(!l){say('다른 창에서 전투 중이에요');if(TEST)root.__r2lockDenied=(root.__r2lockDenied||0)+1;return}try{fn()}finally{try{l.release()}catch(e){}}})}
+function withBattleLock(fn){return battleLock().then(async l=>{if(!l){say('다른 창에서 전투 중이에요');if(TEST)root.__r2lockDenied=(root.__r2lockDenied||0)+1;return}try{await fn()}finally{try{l.release()}catch(e){}}})}
 const huntDone=(h,res)=>h?(res==='win'?(h.mode==='explore'?exploreHunt:basicHunt):()=>defeatScreen()):kingdom;
 /* 진행 중인 전투 안내: 저장된 판정 중 캐릭터에 반영 안 된 것을 먼저 반영하고, 이어 할 수 있으면 '전투 이어하기' */
-function battleResume(){load();if(BROKEN){brokenScreen();return}const r=REC.read(ls);
+function battleResume(){if(gate(battleResume))return;load();if(BROKEN){brokenScreen();return}const r=REC.read(ls);
  if(r.why==='missing'){go(kingdom);return}
  const box=(t,p,btn)=>{view().innerHTML=`<section class="r2">${top('진행 중인 전투')}<div class="r2-defeat r2-bres"><p class="jua">${t}</p>${p.map(x=>`<p>${x}</p>`).join('')}${btn||''}<button class="go alt" data-nav="kingdom">🏰 왕국으로</button></div></section>`;
   view().onclick=e=>{if(e.target.closest('#r2bgo')){sfx('tap');go(()=>battleScreen(null,null,null,null,null,null,r.bs));return}nav(e)}};
@@ -311,13 +355,16 @@ function battleResume(){load();if(BROKEN){brokenScreen();return}const r=REC.read
  /* 반영·정리는 전투 잠금을 얻은 채로 한다: 다른 창이 그 전투를 하고 있으면 그 창의 진행을 바꾸지 않고 안내만.
     잠금은 안내 화면을 띄우면 놓고, '전투 이어하기'를 누르면 전투 화면이 다시 얻는다 (그 사이 다른 창이 가져가면 그 화면이 잠금 실패로 멈춤) */
  battleLock().then(l=>{if(!l){if(TEST)root.__r2resume={why:'locked'};box('다른 창에서 전투 중이에요',['같은 캐릭터의 전투는 한 창에서만 해요. 다른 창의 전투를 마치거나 닫은 뒤 다시 열어 주세요.']);return}
-  try{resumeLocked()}finally{try{l.release()}catch(e){}}});
- function resumeLocked(){load();if(BROKEN){brokenScreen();return}const r2=REC.read(ls);if(!r2.bs){go(r2.why==='missing'?kingdom:battleResume);return}
+  Promise.resolve().then(resumeLocked).finally(()=>{try{l.release()}catch(e){}})});
+ async function resumeLocked(){load();if(BROKEN){brokenScreen();return}const r2=REC.read(ls);if(!r2.bs){go(r2.why==='missing'?kingdom:battleResume);return}
  const bs=r2.bs;r.bs=bs;
  /* 순서: ① 지금 캐릭터의 전투인지(직업·사냥) 확인한 뒤에만 반영 (REC.reconcile 안에서 belongs 검사) ② 반영 뒤 결과·불일치 판단.
     - 이 전투의 승리·패배 판정이 반영돼 사냥이 바뀐 경우(패배로 사냥 끝 등)는 마지막 판정이 반영 기록에 있으므로 정상 종료로 본다
     - 다른 경로로 직업·사냥이 바뀐 오래된 전투는 아무것도 반영하지 않고 정리한다 (새 캐릭터·새 사냥의 HP·MP·보상을 덮지 않음) */
- const rc=REC.reconcile(G,bs,C());if(rc.changed){const sv=save();if(!sv.ok){box('저장하지 못했어요',['전투 결과를 캐릭터에 저장하지 못했어요. 저장 공간을 확인하고 다시 열어 주세요.']);return}}
+ // Phase 28.7-3A0: 반영은 공통 저장 잠금 안에서 최신 저장에 (전투 잠금 → 저장 잠금 순서)
+ let rc={changed:false,n:0};const t=await tx('reconcile',d=>{rc=REC.reconcile(d,bs,C());return rc.changed?true:{ok:true,noSave:true}});
+ if(t.why==='broken'||t.why==='future'){brokenScreen();return}
+ if(!t.ok){box('저장하지 못했어요',['전투 결과를 캐릭터에 저장하지 못했어요. 저장 공간을 확인하고 다시 열어 주세요.']);return}
  const why=REC.belongs(G,bs),mine=!why||REC.endedHere(G,bs);
  if(TEST)root.__r2resume={why:'',reconciled:rc.n,skip:rc.skip||null,belongs:why,phase:bs.B.phase,battleId:bs.battleId};
  if((bs.B.phase==='win'||bs.B.phase==='lose')&&mine){REC.clear(ls,bs.battleId);go(huntDone(bs.hunt,bs.B.phase));return}   // 결과까지 반영된 전투: 결과 화면으로 (패배면 사냥이 이미 끝남)
@@ -327,7 +374,7 @@ function battleResume(){load();if(BROKEN){brokenScreen();return}const r=REC.read
  box('⚔️ 진행 중인 전투가 있어요',[`HP ${P.hp} / ${ST.maxHp(G)}${P.mp!=null?` · MP ${P.mp} / ${ST.maxMp(G,C())}`:''} · 몬스터 ${mons.filter(m=>!m.dead).map(m=>`${esc(D.MONSTERS[m.id].n)} ${m.hp}/${m.maxHp}`).join(', ')}`,
   bs.cur&&bs.cur.state?'풀던 미니게임을 같은 문제·남은 시간 그대로 이어서 해요.':bs.def?'몬스터 공격 막기를 막대 위치·남은 시간 그대로 이어서 해요.':'전투를 그대로 이어서 해요.'],'<button class="go" id="r2bgo">⚔️ 전투 이어하기</button>')}}
 
-function battleScreen(ids,key,onEnd,preset,onRecord,hunt,resume){load();if(BROKEN){brokenScreen();return}const cfg=C();const rewards={};
+function battleScreen(ids,key,onEnd,preset,onRecord,hunt,resume){if(gate(()=>battleScreen(ids,key,onEnd,preset,onRecord,hunt,resume)))return;load();if(BROKEN){brokenScreen();return}const cfg=C();const rewards={};
  if(resume){ids=resume.ids;key=resume.key;hunt=resume.hunt||null;preset=resume.B.mons.map(m=>({uid:m.uid,id:m.id,hp:m.hp,maxHp:m.maxHp}))}
  if(typeof onEnd!=='function')onEnd=res=>go(huntDone(hunt,res));
  // Phase 27.7 판정 난수: 전투 ID + 판정 ID 로 정한다 (꺼졌다 다시 계산해도 같은 결과 → 새로고침으로 다시 굴릴 수 없음). 테스트(#bptest)에서만 window.__r2rng 로 정할 수 있다
@@ -373,16 +420,17 @@ function battleScreen(ids,key,onEnd,preset,onRecord,hunt,resume){load();if(BROKE
  root.addEventListener('storage',onStorage);
  /* 꼭 저장해야 하는 순간: 실패하면 '다시 시도'를 누를 때까지 다음으로 넘어가지 않는다 (기존 저장은 그대로 — 덮지 않음) */
  function ensure(fn,label){return new Promise(ok=>{const el=view().querySelector('.r2-savefail');
-  const tryit=()=>{if(gone||stale)return;const w=fn();if(w&&w.ok){if(el)el.hidden=true;ok(w);return}
+  const tryit=()=>{if(gone||stale)return;Promise.resolve(fn()).then(w=>{if(gone||stale)return;if(w&&w.ok){if(el)el.hidden=true;ok(w);return}
    if(TEST)root.__r2savefail={label,why:w&&w.why,at:Date.now()};if(!el)return;el.hidden=false;el.querySelector('b').textContent='저장하지 못했어요';
    el.querySelector('.r2-sfwhy').textContent=(w&&w.why==='quota'?'기기의 저장 공간이 부족해요. ':'')+'전투 진행을 저장하지 못해서 여기서 멈췄어요. 다시 시도를 누르면 이어서 저장해요. (지금까지의 저장은 그대로예요)';
-   const b=el.querySelector('#r2retry');b.textContent='다시 시도';b.onclick=()=>{sfx('tap');tryit()}};tryit()})}
+   const b=el.querySelector('#r2retry');b.textContent='다시 시도';b.onclick=()=>{sfx('tap');tryit()}})};tryit()})}
  /* 판정 반영 (저널): ① 전투 키에 pend ② 캐릭터 저장 1번 (같은 판정 ID 면 건너뜀) ③ pend → done. 실패한 단계부터 다시 시도 */
  let lastApply=null;
- function commitOnce(entry){if(stale)return {ok:false,why:'stale'};const t0=performance.now();
-  const w=REC.commit(ls,bs,entry,{tab:TAB,cfg,load:()=>{load();return BROKEN?null:G},save:()=>save(),before:()=>{bs.B=B.snapshot();bs.beat=Date.now()}});
+ /* Phase 28.7-3A0: 판정 반영 전체(pend → 최신 캐릭터 다시 읽기·반영·저장 → done)를 공통 저장 잠금 안 동기 작업 한 번으로 (다른 창 저장과 섞이지 않음) */
+ function commitOnce(entry){if(stale)return {ok:false,why:'stale'};const t0=performance.now();let C2=null;
+  return SAVE.run('commit',()=>REC.commit(ls,bs,entry,{tab:TAB,cfg,load:()=>{const r=ST.loadSafe(ls);if(r.status==='broken')return null;C2=r.d;return C2},save:()=>noteSave(ST.saveSafe(ls,C2)),before:()=>{bs.B=B.snapshot();bs.beat=Date.now()}})).then(w=>{if(w&&w.ok&&C2)G=C2;
   const d=performance.now()-t0;stats.commits=(stats.commits||0)+1;stats.commitMs=Math.max(stats.commitMs||0,d);stats.last={why:'commit:'+entry.id,ok:w.ok,fail:w.ok?null:w.why,step:w.step||null};
-  if(w.ok){lastApply=w;if(w.size)stats.maxSize=Math.max(stats.maxSize,w.size)}else{stats.fails++;if(STALEW.test(w.why))goStale()}return w}
+  if(w.ok){lastApply=w;if(w.size)stats.maxSize=Math.max(stats.maxSize,w.size)}else{stats.fails++;if(STALEW.test(w.why))goStale()}return w})}
  const commit=(entry,label)=>ensure(()=>commitOnce(entry),label||entry.id);
  /* 체크포인트 (미니게임·방어 진행 중): 실패해도 게임은 막지 않고 표시만 (결과·판정은 commit 이 다시 저장) */
  let cpFail=0;function cpw(why){if(gone||stale)return;const w=wb(why);if(!w.ok){cpFail++;msg('⚠️ 진행 상황을 저장하지 못하고 있어요 (저장 공간 확인)')}else if(cpFail){cpFail=0}}
@@ -441,9 +489,11 @@ function battleScreen(ids,key,onEnd,preset,onRecord,hunt,resume){load();if(BROKE
  async function useSkill(id){if(busy||ended||B.phase!=='player')return;const s=D.SKILL[id];
   const st=B.begin(id);if(!st||!st.ok){if(st&&st.why==='mana'){msg(`MP가 부족해요 (${s.n}: MP ${st.cost} 필요)`);say('MP가 부족해요')}return}
   lock(true);sfx('tap');setState('미니게임 중');
-  load();const pr=prepare(s,st);if(!pr.ok){failPrep(pr.err);return}
   // 준비한 문제를 시작 전에 저장 (기록한 출제 이력 + 전투 키의 next) — 안내 화면에서 꺼져도 다시 같은 문제
-  if(!pr.reused){const sv=save();if(!sv.ok){B.cancelBegin();lock(false);setState('내 차례');msg('저장하지 못했어요. 다시 골라 주세요.');return}}
+  // Phase 28.7-3A0: 출제·출제 이력 기록은 공통 저장 잠금 안에서 최신 저장의 hist 로 (다른 창의 보상·레벨을 덮지 않음)
+  let pr=null;const sv=await tx('hist',d=>{G=d;pr=prepare(s,st);return !pr.ok?{ok:false,why:'prep'}:pr.reused?{ok:true,noSave:true}:true});if(gone)return;
+  if(pr&&!pr.ok){failPrep(pr.err);return}
+  if(!sv.ok){B.cancelBegin();lock(false);setState('내 차례');msg('저장하지 못했어요. 다시 골라 주세요.');return}
   bs.next=pr.p;(bs.nexts=bs.nexts||{})[nkey(s)]=pr.p;bs.cur={skill:id,prep:pr.p,target:B.target,state:null,result:null};
   const w=await ensure(()=>wb('ready'),'ready');if(gone)return;
   await afterReady(id)}
@@ -526,7 +576,7 @@ function battleScreen(ids,key,onEnd,preset,onRecord,hunt,resume){load();if(BROKE
   if(!lockH){goStale();const el=view().querySelector('.r2-savefail');if(el){el.querySelector('b').textContent='다른 창에서 전투 중이에요';el.querySelector('.r2-sfwhy').textContent='같은 캐릭터의 전투는 한 창에서만 해요. 다른 창의 전투를 마치거나 닫은 뒤 다시 열어 주세요.'}if(TEST)root.__r2lockFail=true;return}
   /* 새 전투인데 다른 전투가 남아 있으면: 운영 화면에서는 사냥 화면이 먼저 '전투 이어하기'로 보내므로 여기까지 오지 않는다 (직접 호출·테스트).
      남은 전투의 반영 안 된 판정을 먼저 반영한 뒤 새 전투로 바꾼다 (잠금을 얻은 뒤라 다른 탭이 그 전투를 하고 있지 않음) */
-  if(!resume){const cur=REC.read(ls);if(cur.bs&&cur.bs.battleId!==bid){load();REC.reconcile(G,cur.bs,cfg);if(!save().ok){stopRestore('저장하지 못했어요');return}}
+  if(!resume){const cur=REC.read(ls);if(cur.bs&&cur.bs.battleId!==bid){const t=await tx('reconcile',d=>{REC.reconcile(d,cur.bs,cfg);return true});if(gone)return;if(!t.ok){stopRestore('저장하지 못했어요');return}}
    if(cur.why==='version'){stopRestore('새 버전에서 진행 중이던 전투가 있어요');return}
    bs._replace=true;await ensure(()=>wb('start'),'start');if(gone)return;delete bs._replace}
   else{// 캐릭터에 이미 반영된 판정(pend)은 done 으로 정리 (battleResume 에서 반영함)
@@ -547,16 +597,20 @@ function battleScreen(ids,key,onEnd,preset,onRecord,hunt,resume){load();if(BROKE
   ready()}
  panel();start()}
 /* ---------- 미니게임 연습 (저울 맞추기 같은 독립 미니게임 포함) ---------- */
-function practice(){load();const A=age();
+function practice(){if(gate(practice))return;load();if(BROKEN){brokenScreen();return}const A=age();
  view().innerHTML=`<section class="r2">${top('미니게임 연습')}
   <p class="r2-lead">${A>=10?'10세 이상':A+'세'} 난이도로 연습해요. 연습은 보상이 없어요.</p>
   <div class="r2-prac">${D.GAME_ORDER.map(g=>`<button class="r2-mode" data-g="${g}"><b class="jua">${esc(D.GAMES[g].n)}</b><small>${esc(D.CATS[D.GAMES[g].cat].n)} 발동 게임</small></button>`).join('')}</div>
   <div class="r2-mghost"></div><p class="r2-msg jua" id="r2msg"></p></section>`;
- view().onclick=async e=>{if(nav(e))return;const b=e.target.closest('[data-g]');if(!b||view().querySelector('.r2-mg'))return;let p;
-  try{p=MG.makeProblem(b.dataset.g,A,{hist:G.hist})}catch(err){document.getElementById('r2msg').textContent='문제를 만들지 못했어요';return}
-  save();const res=await BP2.MGUI.play(view().querySelector('.r2-mghost'),p,{autoStart:TEST&&root.__r2auto,fast:TEST&&!root.__r2slow});const el=document.getElementById('r2msg');if(el)el.textContent=`${D.GAMES[b.dataset.g].n}: ${res==='success'?'성공!':res==='timeout'?'시간 초과':'실패'}`}}
+ let making=false;
+ view().onclick=async e=>{if(nav(e))return;const b=e.target.closest('[data-g]');if(!b||making||view().querySelector('.r2-mg'))return;let p=null;
+  // Phase 28.7-3A0: 출제 이력(hist)만 공통 저장 잠금 안에서 최신 저장에 기록. 미니게임은 잠금을 놓은 뒤 (잠금을 쥔 채 기다리지 않음)
+  making=true;const t=await tx('practice',d=>{try{p=MG.makeProblem(b.dataset.g,A,{hist:d.hist})}catch(err){return {ok:false,why:'make'}}return true});making=false;
+  if(t.why==='make'||!p){const el=document.getElementById('r2msg');if(el)el.textContent='문제를 만들지 못했어요';return}
+  if(!view().querySelector('.r2-mghost'))return;
+  const res=await BP2.MGUI.play(view().querySelector('.r2-mghost'),p,{autoStart:TEST&&root.__r2auto,fast:TEST&&!root.__r2slow});const el=document.getElementById('r2msg');if(el)el.textContent=`${D.GAMES[b.dataset.g].n}: ${res==='success'?'성공!':res==='timeout'?'시간 초과':'실패'}`}}
 
-function enter(){load();if(BROKEN){go(brokenScreen);return}go(G.cls?kingdom:classPick)}   // 진행 중인 전투는 화면 위 '전투 이어하기'로 안내 (사냥 화면은 바로 이어하기로)
+function enter(){if(gate(enter))return;load();if(BROKEN){go(brokenScreen);return}go(G.cls?kingdom:classPick)}   // 진행 중인 전투는 화면 위 '전투 이어하기'로 안내 (사냥 화면은 바로 이어하기로)
 /* Phase 27.7 손상 안내: 본 저장과 백업이 모두 깨졌을 때. 자동으로 지우거나 새로 만들지 않는다 (원본 그대로 보존) */
 function brokenScreen(){view().innerHTML=`<section class="r2">${testBanner()}<div class="r2-top"><button class="go alt r2-back" data-nav="hub">← ${mainOn()?'메인':'학습 왕국'}</button><b class="jua">저장 데이터 확인</b><span></span></div>
   <div class="r2-defeat r2-broken" role="alert"><p class="jua">두뇌 RPG 저장 데이터를 읽을 수 없어요</p>

@@ -379,6 +379,7 @@ button.reg{cursor:pointer;color:inherit}.reg.sel{outline:3px solid #ffcf4a;outli
 <script src="rpg2/battle.js"></script>
 <script src="rpg2/hunt.js"></script>
 <script src="rpg2/store.js"></script>
+<script src="rpg2/save.js"></script>
 <script src="rpg2/recovery.js"></script>
 <script src="rpg2/minigame-ui.js"></script>
 <script src="rpg2/mg2-ui.js"></script>
@@ -2249,6 +2250,17 @@ if(S.name&&S.age&&(S.day!==today()||!S.run.mem))newDay();
 go(S.name&&S.run.mem?home:setup);
 }
 </script>
-<script>if('serviceWorker' in navigator&&window.top===window&&location.protocol!=='file:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
+<script>if('serviceWorker' in navigator&&window.top===window&&location.protocol!=='file:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+/* Phase 28.7-3A0 새 버전 안내: 새 서비스 워커가 이 창을 맡으면(controllerchange) 안내만 띄운다. 자동으로 새로 고치지 않는다 (전투·미니게임 진행을 끊지 않음).
+   '새로 고침'을 눌러도 전투·미니게임 화면이면 마친 뒤로 미룬다. 이미 실행 중인 예전 코드는 새로 고치기 전까지 예전 코드 그대로다 (문서 8절) */
+(()=>{let had=!!navigator.serviceWorker.controller;const busy=()=>!!document.querySelector('.r2-battle,.r2-mgbox,.r2-mg2,.r2-mghost .r2-mgbody');
+ const show=()=>{if(document.getElementById('bpupd'))return;const d=document.createElement('div');d.id='bpupd';d.setAttribute('role','status');
+  d.style.cssText='position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:9999;background:#2b2140;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.3);font-size:15px;max-width:92vw;display:flex;gap:10px;align-items:center';
+  d.innerHTML='<span id="bpupdt">새 버전이 준비됐어요. 지금 하던 것을 마친 뒤 새로 고쳐 주세요.</span><button id="bpupdgo" style="border:0;border-radius:8px;padding:6px 10px;font-weight:700">새로 고침</button><button id="bpupdx" aria-label="닫기" style="border:0;background:none;color:#fff;font-size:18px">×</button>';
+  document.body.appendChild(d);d.querySelector('#bpupdx').onclick=()=>d.remove();
+  d.querySelector('#bpupdgo').onclick=()=>{if(busy()){d.querySelector('#bpupdt').textContent='전투·미니게임을 마친 뒤 새로 고쳐 주세요. (진행은 그대로 저장돼요)';return}location.reload()};
+  if(/bptest/.test(location.hash))window.__bpUpdate=(window.__bpUpdate||0)+1};
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}show()});
+ if(/bptest/.test(location.hash))window.__bpShowUpdate=show})()}</script>
 </body>
 </html>

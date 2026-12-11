@@ -279,7 +279,7 @@ try{
 
  /* ================= [PWA] 서비스워커 갱신·옛 캐시 정리·오프라인 ================= */
  {const sw=fs.readFileSync(path.join(ROOT,'sw.js'),'utf8'),html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
-  const ver=(sw.match(/VERSION='([^']+)'/)||[])[1]||'';check(/phase27-5-(integration|final-qa)|phase27-6-operation-policy|phase27-7-battle-recovery|phase28-7-1-character-growth|phase28-7-2-monster-skill-growth/.test(ver),'서비스워커 버전 갱신 '+ver);
+  const ver=(sw.match(/VERSION='([^']+)'/)||[])[1]||'';check(/phase27-5-(integration|final-qa)|phase27-6-operation-policy|phase27-7-battle-recovery|phase28-7-1-character-growth|phase28-7-2-monster-skill-growth|phase28-7-3a0-save-safety/.test(ver),'서비스워커 버전 갱신 '+ver);
   const srcs=[...html.matchAll(/(?:src|href)="((?:rpg2|rpg|learn|assets)\/[^"?#]+)"/g)].map(x=>x[1]);check(srcs.every(x=>sw.includes(`'${x}'`)),'index.html 이 쓰는 파일 모두 캐시 목록');
   const ctx=await b.newContext({serviceWorkers:'allow'});const w=await ctx.newPage();
   // 옛 버전 캐시가 남아 있는 기기: 옛 이름 캐시에 옛 ui.js

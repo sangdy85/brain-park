@@ -6,7 +6,8 @@ const fs=require('fs'),path=require('path');
 const {serve,newApp,check,done}=require('./_util');
 const PORT=8796,SHOTS=process.env.SHOTS||'';
 const shot=async(p,n)=>{if(SHOTS){fs.mkdirSync(SHOTS,{recursive:true});await p.screenshot({path:path.join(SHOTS,n+'.png')})}};
-const G=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('brainpark-rpg2-v1')));
+// A0: 저장은 공통 저장 잠금(비동기)으로 하므로, 진행 중인 저장이 끝난 뒤 읽는다 (판정 기준은 그대로)
+const G=p=>p.evaluate(()=>(window.BP2&&BP2.SAVE&&BP2.SAVE.idle?BP2.SAVE.idle():Promise.resolve()).then(()=>JSON.parse(localStorage.getItem('brainpark-rpg2-v1'))));
 
 /* 미니게임 자동 풀이 (실행기에 직접 답함) */
 async function answer(p,ok,before){await p.waitForFunction(()=>window.__r2run&&['show','answer'].includes(window.__r2run.phase),null,{timeout:15000});

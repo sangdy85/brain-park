@@ -1,0 +1,57 @@
+/* 두뇌 RPG · Phase 28.7-3A0 공통 저장 잠금 (save safety)
+   - 캐릭터 저장(본 저장·백업·보존 키)과 판정 반영을 바꾸는 모든 경로는 SAVE.tx / SAVE.run 안에서만 쓴다.
+   - 잠금: Web Locks 배타 잠금 'brainpark-rpg2-save'. 잠금 안의 일은 동기 코드 한 덩어리 (await·입력·애니메이션 없음, 수 ms).
+   - tx(name, change): 잠금 → 최신 본 저장 다시 읽기(loadSafe: 필요하면 백업 복원·Lv51+ 보정을 여기서 씀) → change(d) 로 그 기능의 필드만 바꿈
+       → saveSafe(본 저장 → 다시 읽어 확인 → 백업) → 잠금 해제. 화면이 예전에 읽어 둔 G 를 쓰지 않는다.
+     change(d, r) 가 false 또는 {ok:false, why} 를 돌려주면 저장하지 않는다. {ok:true, noSave:true} 는 읽기만.
+   - run(name, fn): 잠금 안에서 fn() 만 (판정 저널 REC.commit 처럼 스스로 다시 읽고 쓰는 동기 함수용).
+   - 재진입: 잠금 안 동기 코드에서 다시 tx/run 을 부르면 기다리지 않고 {ok:false, why:'reentrant'} (같은 창이 같은 잠금을 다시 기다리면 영원히 멈추므로).
+   - 잠금 순서: 전투 잠금(brainpark-rpg2-battle) → 저장 잠금. 저장 잠금 안에서 전투 잠금을 요청하지 않는다.
+   - Web Locks 가 없으면(safe=false) 잠금 없이 같은 절차(다시 읽기 → 필드만 변경 → 저장)를 한 동기 작업으로 실행한다.
+     몇 ms~몇 초 간격의 잃어버린 갱신은 막지만, 두 창이 같은 순간(같은 ms 안) 읽고 쓰는 경우의 배타성은 보장하지 않는다. */
+(function(root){
+'use strict';
+const isNode=typeof module!=='undefined'&&module.exports;
+const ST=isNode?require('./store.js'):root.BP2.STORE;
+const NAME='brainpark-rpg2-save';
+const now=()=>(root.performance&&root.performance.now)?root.performance.now():Date.now();
+/* env = {ls, locks (navigator.locks 또는 같은 모양), timeoutMs (기본 8000), hook (테스트: async (name, phase) — 잠금을 얻은 뒤·풀기 전)} */
+function create(env){env=env||{};
+ const locks=env.locks&&typeof env.locks.request==='function'?env.locks:null;
+ const S={NAME,safe:!!locks,stats:{by:{},tx:0,ok:0,fail:0,busy:0,reentrant:0,waitMs:0,waitMax:0,holdMax:0,pending:0,pendingMax:0,last:null}};
+ let inBody=false,active=0;const waiters=[];
+ const settle=()=>{if(active===0)while(waiters.length)waiters.shift()()};
+ const st=S.stats;
+ function body(kind,name,fn){inBody=true;const t0=now();try{return fn()}finally{inBody=false;const h=now()-t0;if(h>st.holdMax)st.holdMax=h}}
+ /* tx 의 잠금 안 동기 본문 */
+ function txBody(name,change){const r=ST.loadSafe(env.ls);
+  if(r.status==='broken')return {ok:false,why:r.why==='version'?'future':'broken',r,d:null};
+  const d=r.d;let res=true;try{res=change?change(d,r):true}catch(e){return {ok:false,why:'error',error:String(e&&e.message||e),r,d}}
+  if(res===false||(res&&res.ok===false))return Object.assign({ok:false,why:'rejected'},res&&typeof res==='object'?res:{},{r,d});
+  if(res&&res.noSave)return Object.assign({},res,{ok:true,saved:false,r,d});
+  const sv=ST.saveSafe(env.ls,d);return Object.assign({},res&&typeof res==='object'?res:{},sv,{saved:!!sv.ok,r,d})}
+ function exec(name,inner){if(inBody){st.reentrant++;return Promise.resolve({ok:false,why:'reentrant',name})}
+  st.tx++;const t0=now();(st.by[name]=st.by[name]||{n:0,ok:0}).n++;active++;
+  const done=r=>{if(r&&r.ok){st.ok++;st.by[name].ok++}else st.fail++;st.last={name,ok:!!(r&&r.ok),why:r&&r.why||null};active--;settle();return r};
+  if(!locks)return Promise.resolve(done(body('tx',name,inner)))
+  st.pending++;st.pendingMax=Math.max(st.pendingMax,st.pending);
+  const ac=typeof AbortController!=='undefined'?new AbortController():null;let timer=null;
+  if(ac)timer=setTimeout(()=>ac.abort(),env.timeoutMs||8000);
+  let granted=false;
+  return locks.request(NAME,ac?{mode:'exclusive',signal:ac.signal}:{mode:'exclusive'},async()=>{if(timer)clearTimeout(timer);granted=true;st.pending--;
+   const w=now()-t0;st.waitMs+=w;if(w>st.waitMax)st.waitMax=w;
+   if(env.hook)await env.hook(name,'acquired');
+   const r=body('tx',name,inner);
+   if(env.hook)await env.hook(name,'release',r);
+   return r}).then(done,e=>{if(timer)clearTimeout(timer);if(!granted)st.pending--;st.busy++;return done({ok:false,why:ac&&ac.signal.aborted?'busy':'lock',error:String(e&&e.name||e)})})}
+ S.tx=(name,change)=>exec(name,()=>txBody(name,change));
+ S.run=(name,fn)=>exec(name,()=>{try{return fn()}catch(e){return {ok:false,why:'error',error:String(e&&e.message||e)}}});
+ S.inBody=()=>inBody;
+ /* 진행 중인 저장 요청이 모두 끝나면 풀리는 Promise (테스트·진단용: 화면 동작 뒤 저장 결과를 읽기 전에) */
+ S.idle=()=>active===0?Promise.resolve():new Promise(r=>waiters.push(r));
+ return S}
+const API={NAME,create};
+if(isNode)module.exports=API;else{const B=(root.BP2=root.BP2||{});B.SAVEK=API;
+ const nav=root.navigator;B.SAVE=create({ls:root.localStorage,locks:nav&&nav.locks,
+  hook:/bptest/.test(root.location&&root.location.hash||'')?(n,ph,r)=>typeof root.__r2saveHook==='function'?root.__r2saveHook(n,ph,r):null:null})}
+})(typeof window!=='undefined'?window:globalThis);
