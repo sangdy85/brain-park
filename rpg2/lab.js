@@ -11,7 +11,7 @@ const M=(n,g)=>isNode?require('./'+n):root.BP2[g];
 const ST=M('store.js','STORE'),SAVEK=M('save.js','SAVEK'),LG=M('ledger.js','LEDGER'),EG=M('equip-gen.js','EQUIP_GEN'),EQ=M('equip.js','EQUIP'),
  EB=M('equip-bag.js','EQUIP_BAG'),EQM=M('equip-data.js','EQUIP_MASTER'),D=M('data.js','DATA'),RU=M('rules.js','RULES'),BT=M('battle.js','BATTLE'),
  HU=M('hunt.js','HUNT'),GR=M('growth.js','GROWTH'),SG=M('super-gauge.js','SUPER_GAUGE'),RNG=M('rng.js','RNG'),REC=M('recovery.js','REC'),
- KD=M('lab-kingdom.js','LAB_KINGDOM'),SH=M('lab-shop.js','LAB_SHOP'),JB=M('lab-jobs.js','LAB_JOBS'),LM=M('lab-master.js','LAB_MASTER'),FL=M('lab-fxlink.js','LAB_FXLINK'),F3=M('lab-fx3.js','LAB_FX3');
+ KD=M('lab-kingdom.js','LAB_KINGDOM'),SH=M('lab-shop.js','LAB_SHOP'),JB=M('lab-jobs.js','LAB_JOBS'),J6=M('lab-jobs6.js','LAB_JOBS6'),LM=M('lab-master.js','LAB_MASTER'),FL=M('lab-fxlink.js','LAB_FXLINK'),F3=M('lab-fx3.js','LAB_FX3');
 const PREFIX='bp2lab:',IDB='brainpark-rpg2-lab-ledger',MV=1;
 
 /* ---------- 저장 경로 분리 ---------- */
@@ -80,7 +80,7 @@ function useMaster(L,master){if(!master||!master.monsters)return false;if(L.mast
   if(rec&&!rec.end&&rec.masterHash&&rec.masterHash!==master.hash)return false;LM.uninstall(L.master,D)}LM.install(master,D);L.master=master;return true}
 function canSwapMaster(L,master){const d=read(L);const rec=d&&d.labBattle;if(rec&&!rec.end&&rec.masterHash&&(!master||rec.masterHash!==master.hash))return {ok:false,why:'battle-master'};return {ok:true}}
 const masterOk=(L,d)=>!d.labMaster||!!(L.master&&L.master.id===d.labMaster&&(!d.labBattle||d.labBattle.end||!d.labBattle.masterHash||d.labBattle.masterHash===L.master.hash));
-const spawnOk=rec=>!rec||!Array.isArray(rec.spawn)||rec.spawn.every(m=>!!D.MONSTERS[m.id]);
+const spawnOk=rec=>!rec||(!Array.isArray(rec.spawn)||rec.spawn.every(m=>!!D.MONSTERS[m.id]))&&(!Array.isArray(rec.skills)||rec.skills.every(id=>!!D.SKILL[id]||id===superId(rec.p0&&rec.p0.cls)));   // 6차: 원본 직업 스킬(v12:)이 등록 안 됐으면 다시 만들지 않음
 /* 사냥 지역 고르기 (마스터 캐릭터만). 진행 중 사냥(첫 전투 이후)·전투 중에는 바꾸지 않는다 */
 function setHunt(L,pick){return L.SAVE.tx('lab-hunt',d=>{if(!d.labMaster)return {ok:false,why:'no-master-char'};if(!masterOk(L,d))return {ok:false,why:'master-missing'};
  if(d.labBattle&&!d.labBattle.end)return {ok:false,why:'battle'};if(d.labHunt&&!d.labHunt.done&&d.labHunt.at>0)return {ok:false,why:'hunt-active'};
@@ -120,6 +120,7 @@ function step(B,a){if(a.kind==='def')return B.monsterTurn(a.tier);const sid=a.sk
 function startBattle(L){return L.SAVE.tx('lab-battle',d=>{if(!d.lab||!d.cls)return {ok:false,why:'no-char'};if(!masterOk(L,d)||!spawnOk(d.labBattle))return {ok:false,why:'master-missing'};
  if(d.labBattle&&!d.labBattle.end)return {ok:true,resumed:true,bid:d.labBattle.bid};
  if(d.hp!=null&&d.hp<=0)return {ok:false,why:'hp-zero'};
+ if(!d.skills.every(id=>!!D.SKILL[id]))return {ok:false,why:'skill-missing'};   // 6차: 원본 자료를 다시 넣어야 하는 직업 스킬
  const c=cfg();let newHunt=false;if(!d.labHunt||d.labHunt.done){newHunt=true;const r=RNG.seeded(REC.seedOf(REC.newId()));if(d.labMaster){if(!d.labPick)return {ok:false,why:'pick-region'};d.labHunt=LM.hunt(L.master,d.labPick,r);if(!d.labHunt)return {ok:false,why:'no-hunt'}}else d.labHunt=HU.createBasic(r);d.labHunt.lab=true}
  const enc=HU.basicNext(d.labHunt);if(!enc)return {ok:false,why:'hunt-done'};
  const bid=REC.newId();const r=RNG.seeded(REC.seedOf(bid+':spawn'));const spawn=enc.ids.map((id,i)=>HU.spawn(id,r,'m'+i));
@@ -232,6 +233,16 @@ const sellLogged=sell;
 function build(L,id,reqId){return L.SAVE.tx('lab-build',d=>KD.upgrade(d,id,reqId))}
 /* 전직 (시험): 자리표시 노드 허용·퀘스트는 시험 완료 표시로. 기본 직업(cls)은 그대로 */
 function advanceJob(L,toId,questDone){return L.SAVE.tx('lab-job',d=>{if(inBattle(d))return {ok:false,why:'battle'};const r=JB.advance(d,toId,null,{allowDraft:true,questDone:new Set(questDone||[])});if(!r.ok)return r;d.job=r.job;return {ok:true,job:r.job}})}
+/* 6차: 원본 v12 직업 60노드 전직 (시험). 원본은 실행 때 useJobs 로 받는다 (저장에는 경로·습득 id 만) */
+function useJobs(L,C,o){o=o||{};if(!C||!C.jobs||!C.attacks)return {ok:false,why:'v12'};L.jobs={C,o,tree:J6.treeFromV12(C,o)};const base=[];for(const cls of Object.keys(C.jobs))base.push(...J6.attacksFor(C,cls,[],1));J6.register(C,D,base);return {ok:true,nodes:L.jobs.tree.length}}
+function jobPreview(L,toId){const d=read(L);if(!L.jobs||!d)return null;return J6.skillDiff(L.jobs.C,D,d,L.jobs.tree,toId)}
+function advanceJob6(L,toId,questDone){if(!L.jobs)return Promise.resolve({ok:false,why:'v12'});const {C,tree,o}=L.jobs;
+ return L.SAVE.tx('lab-job6',d=>{if(inBattle(d))return {ok:false,why:'battle'};const r=J6.canAdvance(d,toId,tree,{allowDraft:true,questDone:new Set(questDone||[]),tree:o.tree});if(!r.ok)return r;
+  const diff=J6.skillDiff(C,D,d,tree,toId);const path=(d.job&&Array.isArray(d.job.path)?d.job.path:[]).concat(toId);d.job={base:d.cls,path,bonus:{},at:Date.now(),src:'v12',ver:C.version||null,tree:o.tree==='open'?'open':'candidate'};
+  const add=diff.add.map(a=>a.engine).filter(Boolean);d.owned=[...new Set((d.owned||[]).concat(add))];return {ok:true,job:d.job,diff}})}
+/* 스킬 장착: 가진 스킬만, 같은 분류(보조·주·강화·필살기) 자리를 바꾼다. 전투 중 불가 */
+function equipSkill(L,id){return L.SAVE.tx('lab-skill',d=>{if(inBattle(d))return {ok:false,why:'battle'};const s=D.SKILL[id];if(!s)return {ok:false,why:'skill-missing'};if(!(d.owned||[]).includes(id))return {ok:false,why:'not-owned'};if(s.cls!==d.cls)return {ok:false,why:'lineage'};
+  const i=d.skills.findIndex(x=>D.SKILL[x]&&D.SKILL[x].cat===s.cat);if(i>=0)d.skills[i]=id;else d.skills.push(id);return {ok:true,skills:d.skills.slice()}})}
 /* 4차 후속: 상점·물약 (시험 후보, lab-shop.js) */
 const shopStock=L=>{const d=read(L);return d&&d.cls?SH.stock(d,LAB_POLICY):[]};
 function buyPotion(L,pid,reqId,ex){return L.SAVE.tx('lab-potion-buy',d=>SH.buyPotion(d,pid,reqId,ex))}
@@ -239,7 +250,7 @@ function usePotion(L,pid,reqId,ex){return L.SAVE.tx('lab-potion',d=>SH.usePotion
 function buyItem(L,slot,reqId,ex){return L.SAVE.tx('lab-shop',d=>SH.buyItem(d,slot,reqId,LAB_POLICY,ex,()=>LG.newUid('shop')))}
 const boxOpened=(d,bid)=>{const Lg=LG.ledOf(d);return !!Lg&&LG.hasId(Lg.opened,bid,'O')===true};
 
-const API={setFxPack,prepPend,savePend,pendOf,boxIdOf,PREFIX,IDB,MV,LAB_POLICY,MYTHIC_HOLD,PRICE_MULT,price,SOURCE_OF,allowedGrades,pickGrade,genBox,nsStorage,nsLocks,cfg,superId,registerSuper,bonusOf,battleSnap,
+const API={useJobs,jobPreview,advanceJob6,equipSkill,setFxPack,prepPend,savePend,pendOf,boxIdOf,PREFIX,IDB,MV,LAB_POLICY,MYTHIC_HOLD,PRICE_MULT,price,SOURCE_OF,allowedGrades,pickGrade,genBox,nsStorage,nsLocks,cfg,superId,registerSuper,bonusOf,battleSnap,
  shopStock,buyPotion,usePotion,buyItem,useMaster,canSwapMaster,setHunt,open,read,newChar,rebuild,startBattle,act,battleView,endBattle,kingdom,equip,unequip,openBox,sell,sellLogged,build,advanceJob,boxOpened};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).LAB=API;
 })(typeof window!=='undefined'?window:globalThis);
