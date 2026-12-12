@@ -1,5 +1,6 @@
 // RPG2 EP1 그림 일괄 생성·검사·등록 도구 (사용자 PC 의 로컬 ComfyUI 전용. 유료 API·외부 서비스 없음)
 //   1) 작업 목록 만들기:  node tools/rpg2-ep1-assets.js <EP1 원본 JSON> > ep1-assets-tasks.json
+//   0) 점검: node tools/rpg2-ep1-gen.js doctor   (ComfyUI 연결·GPU 메모리·체크포인트 설치·워크플로 노드·프롬프트 스타일)
 //   2) 계획 보기(생성 안 함): node tools/rpg2-ep1-gen.js plan  ep1-assets-tasks.json [--only 몬스터] [--limit 5]
 //   3) 생성:                node tools/rpg2-ep1-gen.js run   ep1-assets-tasks.json [--only 몬스터] [--limit 5] [--seed 1234]
 //        → <작업 폴더>/ep1/<그룹>/<파일> 에 '후보' 그림 + .json 기록 (assets/ 에는 넣지 않는다). 이미 있으면 건너뜀 (이어 하기)
@@ -33,6 +34,18 @@ function checkFile(f,t){if(!fs.existsSync(f))return {ok:false,errors:['파일 �
  if(t.size&&(img.width!==t.size[0]||img.height!==t.size[1]))errors.push(`크기 ${img.width}x${img.height} (규격 ${t.size.join('x')})`);
  let alpha=null;if(t.transparent!==false){alpha=IO.validateAlpha(img);errors.push(...alpha.errors)}return {ok:!errors.length,errors,warnings:alpha?alpha.warnings:[],width:img.width,height:img.height}}
 
+/* 실행 전 점검: 연결, GPU 메모리(4GB 기준 안내), 체크포인트 설치, 워크플로 노드·샘플러, 프롬프트 스타일 통일 */
+async function doctor(cfg,client,T){const L=[];let ok=true;const bad=m=>{ok=false;L.push('✗ '+m)},good=m=>L.push('✓ '+m),note=m=>L.push('· '+m);
+ const h=await client.health();if(!h.ok){bad(`ComfyUI 연결 안 됨 (${cfg.comfyUrl}): ${h.error}. ComfyUI 를 켜 주세요 (run_nvidia_gpu.bat)`);return {ok,lines:L,health:h}}
+ good(`ComfyUI 연결 ${cfg.comfyUrl} (v${h.version||'?'}, ${h.device||'장치 정보 없음'})`);
+ const mb=x=>x?Math.round(x/1048576):null;const vt=mb(h.vramTotal),vf=mb(h.vramFree);if(vt!=null){(vt<3500?bad:good)(`GPU 메모리 ${vf}/${vt}MB`);if(vt<=4600)note('4GB 급 GPU: 한 장씩·긴 변 512(배경 768)로 생성. 메모리 부족이 잦으면 ComfyUI 를 --lowvram 으로 켜 주세요')}else note('GPU 메모리 정보를 못 읽었어요');
+ if((cfg.maxConcurrentJobs|0)!==1)bad('동시 작업 수는 1 이어야 해요 (maxConcurrentJobs)');else good('한 번에 한 장 (maxConcurrentJobs 1)');
+ let list=null;try{list=await client.listCheckpoints()}catch(e){bad('체크포인트 목록을 못 읽었어요: '+e.message)}
+ if(list){if(list.includes(cfg.checkpoint))good('체크포인트 '+cfg.checkpoint+' 설치됨');else bad(`체크포인트 ${cfg.checkpoint} 없음 → ComfyUI models/checkpoints 에 넣거나 BP_AI_CHECKPOINT 로 바꿔 주세요. 설치된 것: ${list.join(', ')||'(없음)'}`)}
+ try{const wf=WF.loadWorkflow(config.workflowPath(cfg,'txt2img.api.json'));const roles=WF.identify(wf);const info={};for(const n of new Set(Object.values(wf).map(x=>x.class_type)))try{Object.assign(info,await client.objectInfo(n))}catch(_){}
+  const pr=WF.validate(WF.apply(wf,{checkpoint:cfg.checkpoint}).graph,roles,info);if(pr.length)pr.forEach(x=>bad('워크플로: '+x.message));else good('워크플로 txt2img 노드·샘플러 확인')}catch(e){bad('워크플로: '+e.message)}
+ const off=T.filter(t=>!String(t.prompt||'').startsWith(MF.style));if(off.length)note(`공통 스타일로 시작하지 않는 프롬프트 ${off.length}건: ${off.slice(0,3).map(idOf).join(', ')}`);else good(`프롬프트 ${T.length}건 모두 공통 스타일로 시작`);
+ return {ok,lines:L,health:h}}
 async function main(argv){const o=args(argv||process.argv.slice(2));const cmd=o._[0],file=o._[1];
  if(!cmd||(!file&&o.set!=='first')){console.log(fs.readFileSync(__filename,'utf8').split('\n').slice(0,17).join('\n'));return 1}
  const cfg=config.load();const T=tasksOf(file,o);
@@ -48,8 +61,10 @@ async function main(argv){const o=args(argv||process.argv.slice(2));const cmd=o.
   fs.mkdirSync(path.dirname(REG),{recursive:true});fs.writeFileSync(REG,JSON.stringify(reg,null,1));
   if(toAssets){const cp=require('child_process').spawnSync(process.execPath,[path.join(ROOT,'tools/assets.js')],{stdio:'inherit',env:{...process.env,BP_ROOT:ROOT}});if(cp.status){console.error('tools/assets.js 검사 실패 — present.js 를 확인해 주세요');return 1}}
   console.log(`등록 ${n}건 (assets ${toAssets}건 → present.js 갱신)`);return 0}
- if(cmd==='run'){const {ComfyClient}=require(path.join(AI,'comfy-client.js'));const client=new ComfyClient({url:cfg.comfyUrl,client:cfg.client});
-  const h=await client.health();if(!h.ok){console.error(`ComfyUI 에 연결할 수 없어요 (${cfg.comfyUrl}): ${h.error}. ComfyUI 를 켠 뒤 다시 실행해 주세요.`);return 2}
+ if(cmd==='doctor'||cmd==='run'){const {ComfyClient}=require(path.join(AI,'comfy-client.js'));const client=new ComfyClient({url:cfg.comfyUrl,client:cfg.client});const pre=await doctor(cfg,client,T);
+  if(cmd==='doctor'){for(const l of pre.lines)console.log(l);return pre.ok?0:2}
+  if(!pre.ok){for(const l of pre.lines.filter(x=>/^✗/.test(x)))console.error(l);console.error('점검을 통과하지 못해 생성하지 않았어요. node tools/rpg2-ep1-gen.js doctor 로 자세히 볼 수 있어요.');return 2}
+  const h=pre.health;
   const wf=WF.loadWorkflow(config.workflowPath(cfg,'txt2img.api.json'));const G=cfg.generation||{};let done=0,skip=0,fail=0;
   for(const t of T){const f=outPath(cfg,t);if(fs.existsSync(f)&&!o.force){skip++;continue}fs.mkdirSync(path.dirname(f),{recursive:true});
    const [w,h2]=genSize(t);const seed=o.seed!=null?+o.seed:Math.abs([...idOf(t)].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7));
