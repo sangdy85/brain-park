@@ -61,4 +61,22 @@ async function char(cls){const ls=mkLs(),locks=mkLocks();const L=LAB.open({ls,lo
 {const {L}=await char();await L.SAVE.tx('p',d=>{d.labPotions={'hp-m':9};return {ok:true}});const used=[];
  for(let i=0;i<4;i++){await L.SAVE.tx('low',d=>{d.hp=1;return {ok:true}});used.push((await LAB.usePotion(L,'hp-m','k'+i,X(L))).ok||false)}check(used.join()==='true,true,true,false','사냥 한 번 3번 (후보)');
  await LAB.kingdom(L);await L.SAVE.tx('low',d=>{d.hp=1;return {ok:true}});check((await LAB.usePotion(L,'hp-m','k9',X(L))).ok&&LAB.read(L).labPotionUse===1,'왕국 복귀 뒤 초기화')}
+
+// 8. (마무리) 캐릭터 식별자 · 옛 저장 복원 뒤 재실행 · 같은 장비 재구매 · 물약 전후 실제 HP/MP · 골드 소비량
+{const {L,ls}=await char();const d=LAB.read(L);check(typeof d.labCid==='string'&&d.labCid.length>4,'새 캐릭터 식별자');
+ check((await LAB.buyPotion(L,'hp-s','c1',{n:X(L).n,cid:'someone-else'})).why==='other-char','다른 캐릭터 식별자 요청 거부');
+ check((await LAB.buyPotion(L,'hp-s','c2',{n:X(L).n,cid:d.labCid})).ok,'같은 캐릭터 식별자 → 구매');
+ const snap=new Map(ls.m);const g0=LAB.read(L).gold,p0=(LAB.read(L).labPotions||{})['hp-s']|0,n0=X(L).n;const r1=await LAB.buyPotion(L,'hp-s','re-1',{n:n0,cid:d.labCid});
+ ls.m.clear();for(const [k,v] of snap)ls.m.set(k,v);const L2=LAB.open({ls,locks:mkLocks()});const r2=await LAB.buyPotion(L2,'hp-s','re-1',{n:n0,cid:d.labCid});const r3=await LAB.buyPotion(L2,'hp-s','re-1',{n:X(L2).n,cid:d.labCid});const e=LAB.read(L2);
+ check(r1.ok&&r2.ok&&(r3.dup||r3.why)&&e.labPotions['hp-s']===p0+1&&g0-e.gold===20,'옛 저장 복원 뒤 같은 요청: 복원 상태에서 한 번(골드 −20, 물약 +1), 다시 보내면 '+(r3.dup?'중복':r3.why))}
+{const {L}=await char();const g0=LAB.read(L).gold;const pv=LAB.shopStock(L).find(x=>x.slot==='weapon');const a=await LAB.buyItem(L,'weapon','w1',Object.assign(X(L),{item:pv.uid}));
+ const d1=LAB.read(L);const it=d1.bag.find(x=>x.slot==='weapon');const cost=g0-d1.gold;check(a.ok&&cost>0&&it&&/^e:shop:/.test(it.uid),'장비 사기: 골드 '+cost+' 차감, 무작위 uid');
+ const again=await LAB.buyItem(L,'weapon','w1',Object.assign(X(L),{item:pv.uid}));check((again.dup||again.why)&&LAB.read(L).gold===d1.gold,'같은 요청 다시 → '+(again.dup?'중복':again.why)+', 골드 그대로');
+ /* 판매·재판매는 원장(IndexedDB) 경로 → 브라우저 검사(rpg2-lab-natural-drop·round4-risks-ui)에서 확인 */
+ const pv2=LAB.shopStock(L).find(x=>x.slot==='weapon');const b=await LAB.buyItem(L,'weapon','w2',Object.assign(X(L),{item:pv2.uid}));const it2=LAB.read(L).bag.filter(x=>x.slot==='weapon').find(x=>x.uid!==it.uid);
+ check(b.ok&&it2&&it2.uid!==it.uid,'같은 부위 재구매 → 새 uid (충돌 없음)')}
+{const {L}=await char();await L.SAVE.tx('p',d=>{d.labPotions={'hp-s':2,'mp-s':2};d.hp=10;d.mp=5;return {ok:true}});const mh=ST.maxHp(LAB.read(L));
+ const r=await LAB.usePotion(L,'hp-s','u1',X(L));const a1=LAB.read(L);check(r.ok&&a1.hp===Math.min(mh,10+Math.round(mh*0.3))&&a1.labPotions['hp-s']===1,'HP 30% 물약 (기존 heal 반올림): HP 10 → '+a1.hp+' (최대 '+mh+'), 개수 −1');
+ const mm=ST.maxMp(a1,LAB.cfg());const r2=await LAB.usePotion(L,'mp-s','u2',X(L));const a2=LAB.read(L);check(r2.ok&&a2.mp===Math.min(mm,5+Math.round(mm*0.5)),'MP 50% 물약: MP 5 → '+a2.mp+' (최대 '+mm+')');
+ check(a2.labPotionUse===2,'사용 횟수 2')}
 done('5차 상점·물약 추가 안전 검사')})();

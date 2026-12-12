@@ -22,7 +22,8 @@ const inBattle=d=>!!(d.labBattle&&!d.labBattle.end);
 function req(d,id){if(typeof id!=='string'||!REQ_RE.test(id))return {ok:false,why:'req'};if(!Array.isArray(d.labShopReq))d.labShopReq=[];if(d.labShopReq.includes(id))return {ok:true,dup:true};return null}
 /* 5차 안전: 화면이 본 상점 상태 번호(d.labShopN). 구매·사용이 성공할 때마다 1 오른다. 요청은 그 화면의 번호를 함께 보내야 하고, 다르면 거부(stale).
    → 요청 기록(200개)에서 밀려난 오래된 요청을 다시 보내도, 진열이 바뀐 뒤 이전 화면에서 눌러도 반영되지 않는다. 같은 요청 ID 의 두 번 누름은 먼저 dup 으로 처리 */
-function fresh(d,ex){if(!ex||!Number.isInteger(ex.n))return {ok:false,why:'need-n'};if(ex.n!==(d.labShopN|0))return {ok:false,why:'stale',n:d.labShopN|0};return null}
+/* 캐릭터 식별자(d.labCid): 요청에 cid 가 있으면 같아야 함 (다른 캐릭터·옛 저장 화면의 요청 거부) */
+function fresh(d,ex){if(!ex||!Number.isInteger(ex.n))return {ok:false,why:'need-n'};if(ex.cid!=null&&ex.cid!==(d.labCid||null))return {ok:false,why:'other-char'};if(ex.n!==(d.labShopN|0))return {ok:false,why:'stale',n:d.labShopN|0};return null}
 function done(d,id){d.labShopN=(d.labShopN|0)+1;d.labShopReq.push(id);if(d.labShopReq.length>REQ_KEEP)d.labShopReq.splice(0,d.labShopReq.length-REQ_KEEP)}
 /* 물약 사기 (d 를 바꿈, SAVE.tx 안에서) */
 function buyPotion(d,pid,reqId,ex){const r=req(d,reqId);if(r)return r;const f=fresh(d,ex);if(f)return f;const p=potionOf(pid);if(!p)return {ok:false,why:'potion'};
