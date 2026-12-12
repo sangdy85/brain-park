@@ -91,6 +91,8 @@ jobs:
       - run: node tests/rpg2-equip-master.test.js
       # Phase 28.7-3B: 장비 생성 엔진 (제품 정책 미확정 거부, 결정적 생성·uid, 범위·계수·등급 필터, 반지·목걸이, 직업 80:20, checkItem, 미연결)
       - run: node tests/rpg2-equip-gen.test.js
+      # Phase 28.7-3C: 장비 착용·합산·스냅숏 (순수 모듈, P1·P3, 장갑·% 능력치 분리, 저장 형식 충돌 고정, 미연결)
+      - run: node tests/rpg2-equip.test.js
       # 미니게임 브라우저 검사가 실패하면 진단(씨앗·서명·세션·물리 상태·프레임 시간·입력·콘솔·스크린샷·Playwright trace)을 올린다
       - if: failure()
         uses: actions/upload-artifact@v4
