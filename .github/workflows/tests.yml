@@ -93,6 +93,10 @@ jobs:
       - run: node tests/rpg2-equip-gen.test.js
       # Phase 28.7-3C: 장비 착용·합산·스냅숏 (순수 모듈, P1·P3, 장갑·% 능력치 분리, 저장 형식 충돌 고정, 미연결)
       - run: node tests/rpg2-equip.test.js
+      # Phase 28.7-3D·3E: 장비 가방·판매 확인·상자 (순수 모듈, 가격표 미확정) + 획득→판매·상자 강제 종료·두 탭·복원 통합 흐름 (브라우저)
+      - run: node tests/rpg2-equip-bag.test.js
+      - run: node tests/rpg2-equip-flow-ui.test.js
+      - run: node tests/rpg2-equip-echeck.test.js
       # 미니게임 브라우저 검사가 실패하면 진단(씨앗·서명·세션·물리 상태·프레임 시간·입력·콘솔·스크린샷·Playwright trace)을 올린다
       - if: failure()
         uses: actions/upload-artifact@v4
