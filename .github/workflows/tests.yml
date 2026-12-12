@@ -122,6 +122,7 @@ jobs:
       - run: node tests/rpg2-lab-fx3.test.js
       - run: node tests/rpg2-fx3-abuse.test.js
       - run: node tests/rpg2-fx3-battle.test.js
+      - run: node tests/rpg2-lab-fx4.test.js
       - run: node tests/rpg2-round5-shop.test.js
       - run: node tests/rpg2-lab-plan.test.js
       - run: node tests/rpg2-round5-qa.test.js
