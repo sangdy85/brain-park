@@ -9,6 +9,15 @@ const path=require('path'),fs=require('fs');const R=p=>require(path.join(__dirna
 const LAB=R('lab.js'),LM=R('lab-master.js'),RNG=R('rng.js'),D=R('data.js'),ST=R('store.js'),GR=R('growth.js'),EQ=R('equip.js'),EG=R('equip-gen.js'),SG=R('super-gauge.js'),KD=R('lab-kingdom.js');
 const SRC=process.env.EP1_JSON;if(!SRC||!fs.existsSync(SRC)){console.error('EP1_JSON 경로가 필요해요 (원본은 저장소에 없음)');process.exit(2)}
 const BM=LM.build(JSON.parse(fs.readFileSync(SRC,'utf8')));if(!BM.ok){console.error(BM.err);process.exit(2)}const M=BM.master;LM.install(M,D);
+/* 5차 마무리: FX=1 이면 원본 효과 묶음(V12_SRC·V3_SRC, MYTHIC_SRC 있으면 신화 최대 굴림 장착)을 시험 전투에 넣는다 (lab-fxlink).
+   경로 후보: 각 단계 첫 직업(전직 부모 관계가 원본에 없어 고정 가정). 레벨이 그 단계 레벨 이상이면 묶음에 넣고, 특수는 쓸 수 있을 때마다 쓴다. */
+const FXON=process.env.FX==='1';let FXC=null,FXP=null,FXMY=null,FXR=null;const F2=R('lab-fx2.js'),F3=R('lab-fx3.js'),V12=R('lab-v12.js');
+if(FXON){FXC=V12.convert(JSON.parse(fs.readFileSync(process.env.V12_SRC,'utf8')));FXP=F3.policyFromV3(JSON.parse(fs.readFileSync(process.env.V3_SRC,'utf8')));if(process.env.MYTHIC_SRC){FXMY=JSON.parse(fs.readFileSync(process.env.MYTHIC_SRC,'utf8'));FXR=F3.mythicRules(FXMY)}}
+function fxPack(cls,lv){if(!FXON)return null;const J=FXC.jobs[cls];const STL=[0,15,30,45];const path=[1,2,3].filter(st=>lv>=STL[st]).map(st=>J.stages[st][0]);const groups=[];
+ for(const x of FXC.specials.concat(FXC.passives))if(x.cls===cls&&path.includes(x.job)){const c=F2.classify(x.text);groups.push({id:'v12:'+x.id,kind:x.kind,effects:c.effects,unsupported:c.unsupported,status:c.status,life:x.kind==='special'?{dur:x.dur||3,cd:x.cd||3,maxStack:1}:null})}
+ for(const g of F3.superGroups(FXC))if(g.cls===cls&&path.includes(g.job))groups.push(g);
+ if(FXMY)for(const [slot,list] of Object.entries(FXMY.slots)){const c=list[0];const inst={slot,id:c.id,value:c.value_range[1],p:c.proc_chance_range?c.proc_chance_range[1]:null,policyVer:FXMY.version,uid:'sim-'+c.id};groups.push(F3.mythicGroup(FXMY,inst,inst.uid))}
+ return {name:'sim:'+cls+':'+path.join('>'),groups,policy:FXP,rules:FXR}}
 const REP=+process.argv[2]||4,BATTLES=+process.argv[3]||500,CH_TRIALS=+process.argv[4]||120;
 function mkLs(){const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),key:i=>[...m.keys()][i]==null?null:[...m.keys()][i],get length(){return m.size}}}
 function mkLocks(){const q=[];let held=false;const L={request(n,o,cb){if(typeof o==='function'){cb=o;o={}}return new Promise((ok,no)=>{q.push({cb,ok,no});pump()})}};
@@ -26,7 +35,7 @@ const openNext=(kills)=>LM.unlocked(M,kills).length;
 
 async function fightOne(L,r,succ,m,defw){defw=defw||DEFW.qa;let res=null;
  for(let k=0;k<400;k++){const v=LAB.battleView(L);if(v.rec.end){res=v.rec.end;break}const d=LAB.read(L);
-  if(v.B.phase==='player'){let out;
+  if(v.B.phase==='player'){let out;if(v.rec.fx3)for(const g of v.rec.fx3.groups)if(g.kind==='special'){const u=await LAB.act(L,{kind:'fx3',id:g.id},v.n,v.rec.bid);if(m&&u.ok)m.fxUsed=(m.fxUsed|0)+1}
    if(SG.canUse2(d.sg)){out=await LAB.act(L,{kind:'super',mg:r()<succ?'success':'fail'},v.n,v.rec.bid);if(m)m.super++}
    else{const ids=v.rec.skills.filter(id=>id!==LAB.superId(d.cls)&&v.B.canUse(id).ok);const by=c=>ids.find(id=>D.SKILL[id].cat===c);const sid=by('ult')||by('power')||by('main')||by('sub')||ids[0];
     out=await LAB.act(L,{kind:'atk',skill:sid,mg:r()<succ?'success':'fail'},v.n,v.rec.bid)}
@@ -63,7 +72,7 @@ async function progress(cls,succ,gear,rep,def,o){def=def||'qa';o=o||{};const r=s
  const m={goldBuild:0,builds:0,allBuiltAt:null,goldPotion:0,potBought:0,potUsed:0,goldShop:0,shopBought:0,hpLost:0,mpSpent:0,turns:0,battles:0,wins:0,hunts:0,huntDeaths:0,kingdom:0,super:0,goldHunt:0,goldSell:0,sold:0,boxes:0,boxFail:0,kept:0,equips:0,grades:{},boxByReg:{},lvAt:{},regAt:{},reg:{},boss:{}};const opened=new Set();
  const bossDone=new Set();
  for(let b=0;b<BATTLES;b++){let d=LAB.read(L);const lv=GR.levelOf(d);
-  if(!d.labHunt||d.labHunt.done){await LAB.kingdom(L);m.kingdom++;await kingdomShop(L,m,o);d=LAB.read(L);const reg=regionFor(lv,d.kills);const bo=bossOf(reg);
+  if(!d.labHunt||d.labHunt.done){await LAB.kingdom(L);m.kingdom++;await kingdomShop(L,m,o);if(FXON){const pk=fxPack(cls,lv);if(pk&&pk.groups.length){const r=await LAB.setFxPack(L,pk);if(!r||r.ok===false)throw new Error('fx '+(r&&r.why))}}d=LAB.read(L);const reg=regionFor(lv,d.kills);const bo=bossOf(reg);
    // 아직 다음 지역이 잠겨 있고 이 지역 군단장 Lv 이상이면 보스 도전 (돌파), 아니면 지역 사냥
    const kind=bo&&!bossDone.has(bo.id)&&lv>=bo.lv-2?'boss':'region';const s=await LAB.setHunt(L,{region:reg.id,kind});if(!s.ok)throw new Error('hunt '+s.why);m.hunts++;if(m.regAt[reg.id]==null)m.regAt[reg.id]=m.battles}
   const s=await LAB.startBattle(L);if(!s.ok)throw new Error('start '+s.why);d=LAB.read(L);const rid=d.labHunt.region,kind=d.labHunt.kind;
@@ -90,7 +99,7 @@ async function chapterTrial(cls,ch,reg,gear,succ,seed){const r=seedMath(h32(seed
 const mean=a=>a.length?+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2):null;
 (async()=>{const out={note:'EP1 v2 시험 마스터 · 자동 확률 시뮬레이션 (실제 어린이 결과 아님). 미니게임 성공률·방어 분포는 가정값.',src:path.basename(SRC),REP,BATTLES,CH_TRIALS,defW:DEFW.qa,
   regions:M.regions.map(r=>({id:r.id,name:r.name,lv:r.lv,n:r.mons.length})),missingChapters:M.missing,progress:[],chapters:[],kingdomCost:KD.CANDIDATES.reduce((s,b)=>s+b.cost.reduce((a,c)=>a+c,0),0)};
- const PART=process.env.SIM_PART||'all';const OPT={pot:process.env.POT==='1',shop:process.env.SHOP==='1',build:process.env.BUILD==='1'};out.opt=OPT;
+ const PART=process.env.SIM_PART||'all';const OPT={pot:process.env.POT==='1',shop:process.env.SHOP==='1',build:process.env.BUILD==='1'};out.opt=OPT;out.fx=FXON?{mythic:!!FXMY,path:'각 단계 첫 직업'}:null;
  const SUCCS=(process.env.SUCCS||'0.7').split(',').map(Number),DEFS=(process.env.DEFS||'qa').split(',');
  if(PART!=='ch')for(const cls of D.CLASS_ORDER)for(const succ of SUCCS)for(const def of DEFS)for(const gear of Object.keys(GEAR)){const ms=[];for(let i=0;i<REP;i++)ms.push(await progress(cls,succ,gear,i,def,OPT));process.stderr.write('p');
   const S=k=>ms.reduce((s,x)=>s+x[k],0);const regs={};for(const x of ms)for(const [k,v] of Object.entries(x.reg)){const a=(regs[k]=regs[k]||{battles:0,wins:0,deaths:0});a.battles+=v.battles;a.wins+=v.wins;a.deaths+=v.deaths}
@@ -100,7 +109,7 @@ const mean=a=>a.length?+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2):null;
    lvEnd:mean(ms.map(x=>x.lvEnd)),unlocked:mean(ms.map(x=>x.unlocked)),lvAt:Object.fromEntries([5,10,15,20,25,30].map(l=>[l,mean(ms.map(x=>x.lvAt[l]).filter(v=>v!=null))])),regAt:Object.fromEntries(M.regions.map(r=>[r.id,mean(ms.map(x=>x.regAt[r.id]).filter(v=>v!=null))])),
    regions:Object.fromEntries(Object.entries(regs).map(([k,v])=>[k,{battles:v.battles,winRate:+(v.wins/v.battles*100).toFixed(1)}])),boss:Object.values(boss).map(b=>({name:b.name,lv:b.lv,tries:b.tries,winRate:+(b.wins/b.tries*100).toFixed(1),lvFirstWin:mean(b.lvFirstWin)})),
    boxesPer100:+(S('boxes')/S('battles')*100).toFixed(2),boxFail:S('boxFail'),grades,goldHuntPer100:+(S('goldHunt')/S('battles')*100).toFixed(1),goldSellPer100:+(S('goldSell')/S('battles')*100).toFixed(1),goldEnd:mean(ms.map(x=>x.goldEnd)),
-   superPer100:+(S('super')/S('battles')*100).toFixed(2),huntDeathRate:+(S('huntDeaths')/Math.max(1,S('hunts'))*100).toFixed(1),goldPotion:mean(ms.map(x=>x.goldPotion)),potUsed:mean(ms.map(x=>x.potUsed)),goldShop:mean(ms.map(x=>x.goldShop)),shopBought:mean(ms.map(x=>x.shopBought)),goldBuild:mean(ms.map(x=>x.goldBuild)),allBuiltAt:mean(ms.map(x=>x.allBuiltAt).filter(v=>v!=null)),worn:ms[0].worn,
+   superPer100:+(S('super')/S('battles')*100).toFixed(2),fxUsedPer100:+(ms.reduce((s,x)=>s+(x.fxUsed|0),0)/S('battles')*100).toFixed(1),huntDeathRate:+(S('huntDeaths')/Math.max(1,S('hunts'))*100).toFixed(1),goldPotion:mean(ms.map(x=>x.goldPotion)),potUsed:mean(ms.map(x=>x.potUsed)),goldShop:mean(ms.map(x=>x.goldShop)),shopBought:mean(ms.map(x=>x.shopBought)),goldBuild:mean(ms.map(x=>x.goldBuild)),allBuiltAt:mean(ms.map(x=>x.allBuiltAt).filter(v=>v!=null)),worn:ms[0].worn,
    equips:mean(ms.map(x=>x.equips)),final:{weaponAtk:mean(ms.map(x=>x.final.weaponAtk)),def:mean(ms.map(x=>x.final.def)),maxHp:mean(ms.map(x=>x.final.maxHp))}})}
  if(PART!=='progress')for(const ch of M.chapters)for(const reg of ch.candRegions)for(const gear of ['none','common'])for(const succ of SUCCS){const row={approx:true,succ,ch:ch.ch,lv:ch.lv,battles:ch.battles,region:reg,gear,target:ch.target,v2clear:ch.clear,byCls:{}};let ok=0,n=0;
   for(const cls of D.CLASS_ORDER){let c=0;for(let t=0;t<CH_TRIALS;t++){const x=await chapterTrial(cls,ch,reg,gear,succ,[cls,ch.ch,reg,gear,succ,t].join('|'));if(x.ok)c++}row.byCls[cls]=+(c/CH_TRIALS*100).toFixed(1);ok+=c;n+=CH_TRIALS}

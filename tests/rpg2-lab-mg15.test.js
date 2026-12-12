@@ -53,7 +53,7 @@ try{const ctx=await br.newContext({viewport:{width:1280,height:900},serviceWorke
   await ensureBattle(p);await prep(p,age);await p.evaluate(x=>{window.__labMgPool=[x]},id);await mark(p);s=await start(p,cat);await p.click('.m2-start');
   await p.waitForFunction(()=>['memorize','play'].includes(__m2.S.phase),null,{timeout:15000});
   await p.waitForFunction(()=>{const P=window.__lab.LAB.pendOf(window.__lab.L);return P&&P.cur&&P.cur.state},null,{timeout:8000}).catch(()=>{});
-  const n0=await p.evaluate(()=>window.__lab.LAB.battleView(window.__lab.L).n);const st0=await p.evaluate(()=>{const P=window.__lab.LAB.pendOf(window.__lab.L);return {iid:P.cur.iid,state:!!P.cur.state,game:P.cur.game}});
+  const {n:n0,a0}=await p.evaluate(()=>{const v=window.__lab.LAB.battleView(window.__lab.L);return {n:v.n,a0:v.rec.acts.filter(x=>x.kind!=='def').length}});const st0=await p.evaluate(()=>{const P=window.__lab.LAB.pendOf(window.__lab.L);return {iid:P.cur.iid,state:!!P.cur.state,game:P.cur.game}});
   await p.reload();await p.waitForFunction(()=>window.__labReady===true);
   // 체크포인트 전 이탈이면 저장된 진행이 없어 자동으로 열리지 않는다 → 같은 스킬을 다시 누르면 같은 문제(준비된 문제 재사용)
   if(!st0.state){await idle(p);await p.evaluate(x=>{window.__labMgPool=[x]},id);await p.click(`[data-use="${s.sid}"]`)}
@@ -62,8 +62,10 @@ try{const ctx=await br.newContext({viewport:{width:1280,height:900},serviceWorke
   if(!st0.state&&await p.$('.m2 .m2-start'))await p.click('.m2-start');
   if(await p.$('.m2-resume'))await p.click('.m2-resume');await p.waitForFunction(()=>['memorize','play','done'].includes(__m2.S.phase)||__m2.S.result,null,{timeout:10000});
   try{await SOLVE[id]()}catch(e){row.resumeErr=e.message}await p.waitForFunction(()=>__m2.S.result,null,{timeout:240000}).catch(()=>{});row.resume=await p.evaluate(()=>__m2.S.result);if(await p.evaluate(()=>__m2.S.phase!=='done'))await p.evaluate(()=>__m2.S.giveUp());
-  await p.waitForFunction(()=>!document.querySelector('.m2'),null,{timeout:20000});const n1=await p.evaluate(()=>{const v=window.__lab.LAB.battleView(window.__lab.L);return {n:v.n,acts:v.rec.acts.filter(a=>a.kind!=='def').length}});
-  row.leave.oneJudge=(n1.n>n0);row.resumeAct=(await lastAct(p)).mg;await defendAll(p);
+  await p.waitForFunction(()=>!document.querySelector('.m2'),null,{timeout:20000});
+  // 화면이 닫힌 뒤 판정 저장이 끝날 때까지 기다린 다음 센다 (긴 전투에서는 저장이 화면 닫힘보다 늦을 수 있음 — 5차 전체 실행에서 확인). 판정은 정확히 1번이어야 한다.
+  row.resumeAct=(await lastAct(p)).mg;const n1=await p.evaluate(()=>{const v=window.__lab.LAB.battleView(window.__lab.L);return {n:v.n,acts:v.rec.acts.filter(a=>a.kind!=='def').length}});
+  row.leave.oneJudge=(n1.n>n0&&n1.acts===a0+1);await defendAll(p);
   out.rows.push(row);process.stderr.write(id+' ');
   check(row.cfg.age===age&&row.cfg.tier===cat,`${id}: 출제 설정 = 나이 ${age} × 등급 ${cat}`);
   check(row.success==='success'&&row.successAct==='success',`${id}: 실제 입력 풀이 → 성공 판정`);
