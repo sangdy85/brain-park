@@ -85,6 +85,7 @@ jobs:
       # Phase 28.7-3A-1: 장비 정산 저장 기반 (IndexedDB 정산 원본·무손실 사본·SAVE.settle 비동기 잠금·빠른 대조/전체 검증·강제 종료·동시 정산·손상 차단, 검사 전용 경로)
       - run: node tests/rpg2-ledger.test.js
       - run: node tests/rpg2-ledger-ui.test.js
+      - run: node tests/rpg2-ledger-defects.test.js
       # 미니게임 브라우저 검사가 실패하면 진단(씨앗·서명·세션·물리 상태·프레임 시간·입력·콘솔·스크린샷·Playwright trace)을 올린다
       - if: failure()
         uses: actions/upload-artifact@v4

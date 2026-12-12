@@ -31,9 +31,9 @@ function mk(prev,o){const r={id:o.id,seq:prev.seq+1,kind:o.kind,sid:o.sid,st:'pe
   e=null;try{LG.encodeIds(['a,b'],'S')}catch(x){e=x}check(e&&e.why==='id','압축: 구분자가 든 ID 거부 (덮어쓰기·분해 방지)');
   const t=s.slice(0,-1)+(s.slice(-1)==='0'?'1':'0');check(LG.decodeIds(t,'S').why==='corrupt','손상: 한 글자 바뀌면 검출');
   check(LG.decodeIds(s.replace(/;\d+;/,';999;'),'S').why==='corrupt','손상: 개수 바뀌면 검출');
-  check(LG.decodeIds('S2'+s.slice(2),'S').why==='version','모르는 형식 버전(S2) 검출');
+  check(LG.decodeIds('S9'+s.slice(2),'S').why==='version','모르는 형식 버전(S9) 검출');
   check(LG.decodeIds(s,'O').why==='tag','다른 종류 사본(O 자리에 S) 검출');
-  const body='0=a,0=b,0=a';const dup='S1;3;'+LG.hash64(body)+';|x:;'+body;check(LG.decodeIds(dup,'S').why==='dup','복원: 중복 ID 검출 (무결성 값이 맞아도)');
+  const body='0=a,0=b,0=a';const dup='S2;3;'+LG.hash64('S2;3;|x:;'+body)+';|x:;'+body;check(LG.decodeIds(dup,'S').why==='dup','복원: 중복 ID 검출 (무결성 값이 맞아도)');
   check(LG.decodeIds('garbage','S').why==='corrupt'&&LG.decodeIds(5,'S').why==='type','형식 아님 검출');
   const obj=J(Object.fromEntries(ids.map(u=>[u,'sell:'+u])));check(s.length<obj.length/2,`압축 효과: 사본 ${s.length}자 < 객체형 ${obj.length}자의 절반`);}
  {const ids=Array.from({length:3000},()=>LG.newUid('k',cr)).concat(['e:box:b1','e:k:ABCDEF0123456789ABCDEF0123456789','plain','x:y:z']);const s=LG.encodeIds(ids,'S');const r=LG.decodeIds(s,'S');

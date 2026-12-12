@@ -92,7 +92,7 @@ try{const ctx=await b.newContext({serviceWorkers:'block'});let p=await page(ctx)
     if(kind==='swap'){const r3=raw.recs.find(x=>x.seq===3);s.put(Object.assign({},r2,{uid:r3.uid}))}});
    const env2=await __T.env(DB);const fast=await BP2.LEDGER.reconcile(env2);const full=await BP2.LEDGER.reconcile(env2,{full:true});const after=await BP2.LEDGER.reconcile(env2);const s=await BP2.LEDGER.sell(env2,'e:k:3');
    const raw2=await __T.raw(DB);BP2.LEDGER.close(env2.idb);return {fast:fast.state,full:full.state,fullWhy:full.why,after:after.why,sell:s.why,gold:__T.main().gold,recs:raw2.recs.length,quar:raw2.quar.length}},[DB,kind]);
-  check(r.fast==='ok'&&r.full==='block'&&r.after==='quarantined'&&r.sell==='state-quarantined'&&r.gold===303&&r.quar>0&&r.recs===(kind==='delete'?2:3),`기록 ${kind} (메타 같음): 빠른 대조는 메타만 보므로 통과, 전체 검증이 검출해 차단·격리, 이후 판매 차단, 원본·금액 그대로 `+J(r))}
+  check(r.fast==='block'&&r.full==='block'&&r.after==='quarantined'&&r.sell==='state-quarantined'&&r.gold===303&&r.quar>0&&r.recs===(kind==='delete'?2:3),`기록 ${kind} (메타 같음): (3A-1 F3) 세션 첫 대조의 무결성 관문(전체 검증)이 바로 검출해 차단·격리, 이후 판매 차단, 원본·금액 그대로 `+J(r))}
   // 메타까지 맞춰 고친 변조 (연쇄 전체 재계산 + 메타 갱신): 본 저장의 연쇄 값과 달라 빠른 대조가 검출
   const r=await p.evaluate(async DB=>{await __T.prep(4);await __T.del(DB);const env=await __T.env(DB);await BP2.LEDGER.bind(env);for(const u of ['e:k:0','e:k:1'])await BP2.LEDGER.sell(env,u);BP2.LEDGER.close(env.idb);
    const raw=await __T.raw(DB);const L=BP2.LEDGER;let h=L.GENESIS;const nr=raw.recs.sort((a,b)=>a.seq-b.seq).map(x=>{const y=Object.assign({},x,{gold:x.seq===1?5000:x.gold});y.sum=L.sumOf(y);y.h=L.chainOf(h,y.sum);h=y.h;return y});

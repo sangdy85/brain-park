@@ -39,7 +39,10 @@ const T={
 };
 window.__T=T;
 const RW=(stores,store)=>x=>x.mode==='readwrite'&&x.stores===stores&&x.store===store;
-const RO=store=>x=>x.mode==='readonly'&&x.store===store&&x.stores===store;
+const RO=(store,stores)=>x=>x.mode==='readonly'&&x.store===store&&x.stores===(stores||store);
+// 새 코드(3A-1 보완)는 대조 시작을 한 읽기 트랜잭션(meta+quar+rec)으로, 메타 생성을 meta+quar+rec 쓰기로, 전체 검증을 meta+rec 읽기로 한다. 예전 코드는 meta 단독. 둘 다 잡는다
+const ROm=x=>x.mode==='readonly'&&x.store==='meta'&&(x.stores==='meta'||x.stores==='meta+quar+rec');
+const RWinit=x=>x.mode==='readwrite'&&x.store==='meta'&&(x.stores==='meta'||x.stores==='meta+quar+rec');
 const fin=async(env,db)=>{L().close(env.idb);return T.raw(db)};
 const C={};
 /* ================= 2. 시간 초과 ================= */
@@ -47,7 +50,9 @@ const C={};
 C.T1=async db=>{const env=await T.setup(db,2);T.arm();const un=T.slow(RW('meta+rec','meta'),400);
  const r=await L().sell(env,'e:k:0',{timeoutMs:150});T.rel();await sleep(700);un();const w=T.rep();const g0=T.main().gold,raw0=await T.raw(db);
  const rc=await L().reconcile(env);const g1=T.main().gold;const rc2=await L().reconcile(env);const g2=T.main().gold;const raw=await fin(env,db);
- const safe=r.why==='timeout'&&!w.createdAfter.length&&g0===0&&raw0.recs.length===1&&rc.ok&&rc.rolled===1&&g1===100&&g2===100&&raw.recs.every(x=>x.st==='done')&&raw.recs.length===1;
+ // 안전: 해제 뒤 새 쓰기 없음, 그리고 결과가 정확히 한 번 (기록 없음·골드 0 이거나, 기록 1건 done·골드 100)
+ const once=(raw.recs.length===0&&g2===0)||(raw.recs.length===1&&raw.recs[0].st==='done'&&g2===100);
+ const safe=r.why==='timeout'&&!w.createdAfter.length&&g0===0&&rc.ok&&g1===g2&&once;
  return {v:safe?'SAFE':'DEFECT',d:{res:r.why,...w,goldAfterTimeout:g0,pendAfterTimeout:raw0.recs.map(x=>x.st),recon:rc.state+'/rolled '+rc.rolled,gold:[g1,g2],full:await T.full(db)}}};
 // T2 pend 저장 직후 시간 초과
 C.T2=async db=>{const env=await T.setup(db,2);T.arm();window.__lhook=s=>s==='pend-after'?sleep(400):null;
@@ -66,17 +71,18 @@ C.T3c=async db=>{const env=await T.setup(db,3);window.__lhook=s=>s==='main-after
  return {v:safe?'SAFE':'DEFECT',d:{a:r.why,b:r2.ok?'ok':r2.why,gold:d.gold,order:raw.recs.map(x=>x.seq+':'+x.uid.slice(4)+':'+x.st),full:await T.full(db)}}};
 // T4 markDone 실행 중 시간 초과 (done 트랜잭션이 이미 시작됨)
 C.T4=async db=>{const env=await T.setup(db,2);T.arm();const un=T.slow(RW('rec','rec'),400);
- const r=await L().sell(env,'e:k:0',{timeoutMs:150});T.rel();await sleep(600);un();const w=T.rep();const raw=await fin(env,db);
- const safe=!w.createdAfter.length&&T.main().gold===100&&raw.recs[0].st==='done';
- return {v:safe?'SAFE':'DEFECT',d:{res:r.ok?'ok':r.why,...w,gold:T.main().gold,st:raw.recs.map(x=>x.st)}}};
+ const r=await L().sell(env,'e:k:0',{timeoutMs:150});T.rel();await sleep(600);un();const w=T.rep();const st0=(await T.raw(db)).recs.map(x=>x.st);
+ const rc=await L().reconcile(env);const raw=await fin(env,db);
+ const safe=!w.createdAfter.length&&T.main().gold===100&&rc.ok&&raw.recs.length===1&&raw.recs[0].st==='done';
+ return {v:safe?'SAFE':'DEFECT',d:{res:r.ok?'ok':r.why,...w,stAfterTimeout:st0,recon:rc.state,gold:T.main().gold,st:raw.recs.map(x=>x.st)}}};
 // T5 전체 검증 중 시간 초과 → 격리 기록(quarantine)이 잠금 해제 뒤 새 트랜잭션으로 쓰이는가 (레코드 1건 삭제로 검증 실패 상태)
 C.T5=async db=>{let env=await T.setup(db,12);for(let i=0;i<12;i++)await L().sell(env,'e:k:'+i);L().close(env.idb);
- const raw0=await T.raw(db);await T.mutate(db,['rec'],t=>t.objectStore('rec').delete(raw0.recs[4].id));
+ const raw0=await T.raw(db);await T.mutate(db,['rec'],t=>t.objectStore('rec').put(Object.assign({},raw0.recs[4],{gold:99999})));
  env=await T.env(db);T.arm();const un=T.slowIdx(true,300);const r=await L().reconcile(env,{full:true,settle:{timeoutMs:100}});T.rel();await sleep(700);un();const w=T.rep();const raw=await fin(env,db);
- return {v:!w.createdAfter.length?'SAFE':'DEFECT',d:{res:r.why,...w,quar:raw.quar.length}}};
+ return {v:!w.createdAfter.length&&r.why==='timeout'?'SAFE':'DEFECT',d:{res:r.why,...w,quar:raw.quar.length}}};
 // T5b 정상 원장에서: 전체 검증이 시간 초과로 늦어지는 사이 다음 판매가 끝나면, 늦은 검증이 낡은 메타와 새 레코드를 섞어 보고 격리 → 영구 차단이 되는가
 C.T5b=async db=>{let env=await T.setup(db,6);for(let i=0;i<4;i++)await L().sell(env,'e:k:'+i);L().close(env.idb);
- env=await T.env(db);T.arm();const un=T.slow(RO('meta'),600,1);   // 0번째 = 대조 시작 readMeta, 1번째 = 전체 검증의 readMeta
+ env=await T.env(db);T.arm();const old=!BP2.LEDGER.snap;const un=old?T.slow(RO('meta'),600,1):T.slow(RO('meta','meta+rec'),600,0);   // 예전: 0번째 = 대조 시작 readMeta, 1번째 = 전체 검증의 readMeta. 새: 전체 검증의 한 트랜잭션(meta+rec) 읽기
  const r=await L().reconcile(env,{full:true,settle:{timeoutMs:100}});T.rel();const env2=await T.env(db);const s=await L().sell(env2,'e:k:4');await sleep(900);un();const w=T.rep();
  const after=await L().reconcile(env2);const fv=await T.full(db);L().close(env2.idb);const raw=await fin(env,db);
  const safe=!(after.why==='quarantined'&&fv==='ok');
@@ -87,24 +93,26 @@ C.T5c=async db=>{let env=await T.setup(db,4);await L().sell(env,'e:k:0');const m
  env=await T.env(db);T.arm();const un=T.slowIdx(false,300);const r=await L().reconcile(env,{settle:{timeoutMs:100}});T.rel();await sleep(500);un();const w=T.rep();const raw=await fin(env,db);
  return {v:!w.createdAfter.length&&!w.completedAfter.length?'SAFE':'DEFECT',d:{res:r.why,...w,quar:raw.quar.length,gold:T.main().gold}}};
 // T6 initMeta 실행 중 시간 초과 (bind)
-C.T6=async db=>{T.prep(2);await T.del(db);const env=await T.env(db,{SAVE:T.SAVE(150)});T.arm();const un=T.slow(RW('meta','meta'),400);
+C.T6=async db=>{T.prep(2);await T.del(db);const env=await T.env(db,{SAVE:T.SAVE(150)});T.arm();const un=T.slow(RWinit,400);
  const r=await L().bind(env);T.rel();await sleep(600);un();const w=T.rep();const raw0=await T.raw(db);const led0=!!T.main().led;
- const env2=await T.env(db);const b2=await L().bind(env2);const sidOk=T.main().led&&raw0.meta&&T.main().led.sid===raw0.meta.sid;L().close(env2.idb);L().close(env.idb);
+ const env2=await T.env(db);const b2=await L().bind(env2);const raw1=await T.raw(db);const sidOk=T.main().led&&raw1.meta&&T.main().led.sid===raw1.meta.sid&&raw1.recs.length===0;L().close(env2.idb);L().close(env.idb);
  const safe=r.why==='timeout'&&!w.createdAfter.length&&!led0&&b2.ok&&sidOk;
  return {v:safe?'SAFE':'DEFECT',d:{res:r.why,...w,metaAfterTimeout:!!raw0.meta,ledAfterTimeout:led0,rebind:b2.ok?'ok':b2.why,sidMatch:!!sidOk}}};
 // T7 대조 시작 readMeta 가 시간 초과 뒤 도착 (늦은 IDB 콜백) → 이후 쓰기 없음
-C.T7=async db=>{const env=await T.setup(db,2);T.arm();const un=T.slow(RO('meta'),400);
+C.T7=async db=>{const env=await T.setup(db,2);T.arm();const un=T.slow(ROm,400);
  const r=await L().sell(env,'e:k:0',{timeoutMs:150});T.rel();await sleep(600);un();const w=T.rep();const raw=await fin(env,db);
  const safe=r.why==='timeout'&&!w.createdAfter.length&&!w.completedAfter.length&&raw.recs.length===0&&T.main().gold===0;
  return {v:safe?'SAFE':'DEFECT',d:{res:r.why,...w,recs:raw.recs.length,gold:T.main().gold}}};
 // T7b bind 의 readMeta 가 시간 초과 뒤 도착 → 메타를 만들지 않음
-C.T7b=async db=>{T.prep(1);await T.del(db);const env=await T.env(db,{SAVE:T.SAVE(150)});T.arm();const un=T.slow(RO('meta'),400);
+C.T7b=async db=>{T.prep(1);await T.del(db);const env=await T.env(db,{SAVE:T.SAVE(150)});T.arm();const un=T.slow(ROm,400);
  const r=await L().bind(env);T.rel();await sleep(600);un();const w=T.rep();const raw=await fin(env,db);
  return {v:r.why==='timeout'&&!w.createdAfter.length&&!raw.meta?'SAFE':'DEFECT',d:{res:r.why,...w,meta:!!raw.meta}}};
 // T8 시간 초과 판매 직후 다른 판매 (appendPend 실행 중인 이전 거래와 겹침): 순서·중복
 C.T8=async db=>{const env=await T.setup(db,3);const un=T.slow(RW('meta+rec','meta'),400);
  const r=await L().sell(env,'e:k:0',{timeoutMs:150});un();const r2=await L().sell(env,'e:k:1');await sleep(300);const raw=await fin(env,db);const d=T.main();
- const safe=r.why==='timeout'&&r2.ok&&d.gold===201&&raw.recs.length===2&&raw.recs[0].uid==='e:k:0'&&raw.recs.every(x=>x.st==='done')&&!d.bag.some(x=>x.uid==='e:k:0'||x.uid==='e:k:1');
+ // 안전: 이전 거래(A)는 전부 반영(골드 100, 가방에서 빠짐, 기록 1)이거나 전혀 반영 안 됨(기록 없음, 가방에 그대로). 다음 거래(B)는 정확히 한 번. 순서는 A 뒤 B
+ const aIn=raw.recs.some(x=>x.uid==='e:k:0'),aBag=d.bag.some(x=>x.uid==='e:k:0');
+ const safe=r.why==='timeout'&&r2.ok&&d.gold===(aIn?100:0)+101&&aIn!==aBag&&raw.recs.length===(aIn?2:1)&&raw.recs[raw.recs.length-1].uid==='e:k:1'&&raw.recs.every(x=>x.st==='done')&&!d.bag.some(x=>x.uid==='e:k:1');
  return {v:safe?'SAFE':'DEFECT',d:{a:r.why,b:r2.ok?'ok':r2.why,gold:d.gold,order:raw.recs.map(x=>x.seq+':'+x.uid.slice(4)+':'+x.st),full:await T.full(db)}}};
 
 /* ================= 3. 압축 사본 → 실제 판단에 쓰이는가 ================= */
@@ -117,7 +125,7 @@ C.I1=async db=>{let env=await T.setup(db,3);await L().sell(env,'e:k:0');L().clos
  return {v,d:{reconcile:rc.state+':'+(rc.why||''),resellSameItem:again.ok?'판매됨':again.why,sellOther:other.ok?'판매됨 (손상 사본 위에 거래 계속)':other.why,gold:T.main().gold,full:fv}}};
 // I2 판매 사본 개수 변조(3→7) → 빠른 대조 통과 뒤 다음 판매가 틀린 개수를 이어 쓰는가
 C.I2=async db=>{let env=await T.setup(db,4);for(let i=0;i<3;i++)await L().sell(env,'e:k:'+i);L().close(env.idb);
- tamperSold(s=>s.replace(/^S1;3;/,'S1;7;'));env=await T.env(db);const rc=await L().reconcile(env);const s=await L().sell(env,'e:k:3');const cnt=L().checkIds(T.main().led.sold,'S').count;const fv=await T.full(db);await fin(env,db);
+ tamperSold(s=>s.replace(/^S(\d+);3;/,'S$1;7;'));env=await T.env(db);const rc=await L().reconcile(env);const s=await L().sell(env,'e:k:3');const cnt=L().checkIds(T.main().led.sold,'S').count;const fv=await T.full(db);await fin(env,db);
  return {v:rc.ok&&s.ok?'DEFECT':'SAFE',d:{reconcile:rc.state+':'+(rc.why||''),sell:s.ok?'판매됨':s.why,countAfter:cnt,real:4,notice:L().notices(T.main()).soldN,full:fv}}};
 // I3 판매 사본이 실제 레코드보다 1건 적음(올바른 형식·해시로 다시 쓴 사본: 구버전·버그 쓰기) → 빠른 대조·판매 판단
 C.I3=async db=>{let env=await T.setup(db,3);await L().sell(env,'e:k:0');await L().sell(env,'e:k:1');L().close(env.idb);
@@ -192,7 +200,7 @@ C.M1=async db=>{let env=await T.setup(db,2);await L().sell(env,'e:k:0');L().clos
 // M1b 메타만 유실, 본 저장 led.seq>0 → 차단
 C.M1b=async db=>{let env=await T.setup(db,2);await L().sell(env,'e:k:0');L().close(env.idb);await T.mutate(db,['meta'],t=>t.objectStore('meta').delete('meta'));
  env=await T.env(db);const rc=await L().reconcile(env);const bd=await L().bind(env);const raw=await fin(env,db);
- return {v:rc.why==='ledger-missing'&&!raw.meta&&!bd.ok?'SAFE':'DEFECT',d:{reconcile:rc.why,bind:bd.ok?'묶임':bd.why,meta:!!raw.meta}}};
+ return {v:(rc.why==='ledger-missing'||rc.why==='meta-missing')&&!raw.meta&&!bd.ok?'SAFE':'DEFECT',d:{reconcile:rc.why,bind:bd.ok?'묶임':bd.why,meta:!!raw.meta}}};
 // M1c 메타만 유실, 본 저장 led.seq=0, 레코드 남음 → bind 가 메타 초기화하는가
 C.M1c=async db=>{let env=await T.setup(db,2);const sid=T.main().led.sid;await L().appendPend(env.idb,{id:'sell:e:k:Z',sid,kind:'sell',uid:'e:k:Z',gold:5});L().close(env.idb);
  await T.mutate(db,['meta'],t=>t.objectStore('meta').delete('meta'));env=await T.env(db);const rc=await L().reconcile(env);const bd=await L().bind(env);const raw=await fin(env,db);
