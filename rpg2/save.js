@@ -48,6 +48,57 @@ function create(env){env=env||{};
  S.tx=(name,change)=>exec(name,()=>txBody(name,change));
  S.run=(name,fn)=>exec(name,()=>{try{return fn()}catch(e){return {ok:false,why:'error',error:String(e&&e.message||e)}}});
  S.inBody=()=>inBody;
+ /* Phase 28.7-3A-1: 비동기 정산 경로 settle(name, fn, opt) — 장비 정산(IndexedDB)처럼 await 가 필요한 거래용.
+    - 같은 공통 잠금 'brainpark-rpg2-save' 를 fn 이 끝날 때까지(Promise 완료까지) 쥔다. 다른 창은 물론 같은 창의 tx/run/settle 도 잠금을 기다린다
+      (inBody 는 아래 ctx.saveMain 의 동기 구간에서만 켜지므로, await 중에 들어온 같은 창 요청이 'reentrant' 로 잘못 거부되지 않는다).
+    - fn(ctx): ctx.readMain() 잠금 안 최신 본 저장 (repair 포함, 망가졌으면 null), ctx.saveMain(change) 동기 loadSafe → change → saveSafe,
+      ctx.check() 이 거래가 아직 살아 있는지. 잠금이 풀린 뒤(시간 초과·예외·완료)에는 ctx 의 모든 동작이 'stale' 예외 → 늦게 도착한 콜백은 저장을 바꾸지 못한다.
+    - 시간 초과 opt.timeoutMs(기본 env.settleMs 또는 5000) → {ok:false, why:'timeout'}. 잠금 대기 초과(8초)는 'busy'.
+    - 3A-1 F1: ctx.track(t) 로 등록한 IndexedDB 쓰기 트랜잭션은 거래가 끝날 때(시간 초과·오류면 abort 요청 뒤) 완료·취소가 확인될 때까지 잠금을 쥔다
+      (상한 env.drainMs 기본 10초, 넘으면 stats.drainStuck 기록 뒤 해제해 교착을 막는다). ctx.readRaw()·ctx.preserve(raw, why) 는 잠금 안 원문 읽기·손상 원본 보존.
+    - Web Locks 가 없으면 하지 않는다 ({ok:false, why:'nolock'}, N7: 안전한 동시 저장을 보장할 수 없는 브라우저에서 장비 변경 전체 제한).
+    - 동기 tx/run 본문 안에서 부르면 'reentrant'. settle 안에서 다시 settle·tx 를 부르면 자기 잠금을 기다리다 'busy' 로 끝나므로 쓰지 않는다 (ctx 만 쓴다).
+    - 잠금 순서: 전투 잠금 → 저장 잠금 그대로. settle 안에서는 전투 잠금을 요청하지 않는다. */
+ let inSettle=0,gen=0;
+ S.settle=(name,fn,opt)=>{opt=opt||{};
+  if(!locks){(st.by[name]=st.by[name]||{n:0,ok:0}).n++;st.fail++;return Promise.resolve({ok:false,why:'nolock',name})}
+  if(inBody){st.reentrant++;return Promise.resolve({ok:false,why:'reentrant',name})}
+  st.tx++;const t0=now();(st.by[name]=st.by[name]||{n:0,ok:0}).n++;active++;
+  const fin=r=>{if(r&&r.ok){st.ok++;st.by[name].ok++}else st.fail++;st.last={name,ok:!!(r&&r.ok),why:r&&r.why||null};active--;settle();return r};
+  st.pending++;st.pendingMax=Math.max(st.pendingMax,st.pending);
+  const ac=typeof AbortController!=='undefined'?new AbortController():null;let timer=null;if(ac)timer=setTimeout(()=>ac.abort(),env.timeoutMs||8000);
+  let granted=false;
+  return locks.request(NAME,ac?{mode:'exclusive',signal:ac.signal}:{mode:'exclusive'},async()=>{if(timer)clearTimeout(timer);granted=true;st.pending--;
+   const w=now()-t0;st.waitMs+=w;if(w>st.waitMax)st.waitMax=w;inSettle++;const g=++gen;const h0=now();
+   const ctx={gen:g,alive:true,name};
+   const chk=()=>{if(!ctx.alive)throw Object.assign(new Error('stale settle '+name+'#'+g),{why:'stale'})};
+   ctx.check=chk;
+   ctx.readMain=()=>{chk();const r=body('settle',name,()=>ST.loadSafe(env.ls));return r.status==='broken'?null:r.d};
+   ctx.readRaw=()=>{chk();return env.ls.getItem(ST.KEY)};
+   ctx.saveMain=change=>{chk();return body('settle',name,()=>txBody(name,change))};
+   ctx.preserve=(raw,why)=>{chk();return body('settle',name,()=>ST.preserveCorrupt(env.ls,raw,why))};
+   /* 3A-1 F1: 이 거래가 연 IndexedDB 쓰기 트랜잭션 추적. 거래가 끝나거나 시간 초과가 나면 새 쓰기를 막고(alive=false),
+      아직 끝나지 않은 트랜잭션은 시간 초과·오류일 때 취소(abort)를 요청한 뒤 완료·취소가 확인될 때까지 잠금을 쥔다 (drain). */
+   const live=new Set();
+   ctx.track=t=>{chk();const p=new Promise(res=>{const end=how=>{live.delete(rec);res(how)};t.addEventListener('complete',()=>end('complete'));t.addEventListener('abort',()=>end('abort'))});
+    const rec={t,p};live.add(rec);return t};
+   const drain=async abort=>{if(!live.size)return {n:0};const list=[...live];let aborted=0;
+    if(abort)for(const x of list){try{x.t.abort();aborted++}catch(e){}}
+    const cap=env.drainMs||10000;let tm=null;
+    const res=await Promise.race([Promise.all(list.map(x=>x.p)).then(v=>({n:list.length,aborted,ends:v})),new Promise(r=>{tm=setTimeout(()=>r({n:list.length,aborted,stuck:true}),cap)})]);
+    if(tm)clearTimeout(tm);if(res.stuck)st.drainStuck=(st.drainStuck||0)+1;return res};
+   let to=null,timedOut=false,errored=false;
+   try{if(env.hook)await env.hook(name,'acquired');
+    const lim=opt.timeoutMs||env.settleMs||5000;
+    const r=await Promise.race([Promise.resolve().then(()=>fn(ctx)),new Promise(res=>{to=setTimeout(()=>{timedOut=true;res({ok:false,why:'timeout',name})},lim)})]);
+    return r&&typeof r==='object'?r:{ok:!!r}}
+   catch(e){errored=true;return {ok:false,why:e&&e.why==='stale'?'stale':'error',error:String(e&&e.message||e)}}
+   finally{if(to)clearTimeout(to);ctx.alive=false;
+    // 늦은 콜백이 더는 쓰지 못하게 막은 뒤, 남은 트랜잭션이 끝날 때까지 기다리고 나서 잠금을 푼다
+    const dr=await drain(timedOut||errored);if(dr.n){st.drained=(st.drained||0)+dr.n;st.drainAborted=(st.drainAborted||0)+dr.aborted;st.lastDrain=dr}
+    inSettle--;const hd=now()-h0;if(hd>st.holdMax)st.holdMax=hd}
+  }).then(fin,e=>{if(timer)clearTimeout(timer);if(!granted)st.pending--;st.busy++;return fin({ok:false,why:ac&&ac.signal.aborted?'busy':'lock',error:String(e&&e.name||e)})})};
+ S.inSettle=()=>inSettle>0;
  /* 진행 중인 저장 요청이 모두 끝나면 풀리는 Promise (테스트·진단용: 화면 동작 뒤 저장 결과를 읽기 전에) */
  S.idle=()=>active===0?Promise.resolve():new Promise(r=>waiters.push(r));
  return S}
