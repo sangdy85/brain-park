@@ -48,6 +48,28 @@ function hunt(d,items,o,r,hk){const ids=d.skills.slice();const h=HU.createBasic(
 
 const q=(a,p)=>{const s=a.slice().sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.ceil(p*s.length)-1)]};
 const mean=a=>+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2);
+/* 피해 0 대책 시뮬레이션 (2026-12-12 사용자 지시 4절). 값은 시뮬레이션용 예시이며 제안·확정 값이 아니다. 데이터 사본만 이 프로세스 안에서 잠시 바꾼다 */
+const MON0=JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(D.MONSTERS).map(([k,m])=>[k,{atk:m.atk.slice(),lv:m.lv}]))));
+const BOSS=new Set(['goblinKing']);
+const restoreMon=()=>{for(const [k,m] of Object.entries(MON0))D.MONSTERS[k].atk=m.atk.slice()};
+const MON_ADJ={
+ base:{n:'지금 값',f:()=>{}},
+ atkPlus2:{n:'몬스터 공격력 일괄 +2',f:()=>{for(const m of Object.values(D.MONSTERS))m.atk=m.atk.map(x=>x+2)}},
+ growth:{n:'몬스터 성장 곡선: 레벨당 공격력 +1 추가 (Lv1 +0 … Lv5 +4)',f:()=>{for(const [k,m] of Object.entries(D.MONSTERS))m.atk=m.atk.map(x=>x+(MON0[k].lv-1))}},
+ boss:{n:'보스만 공격력 ×1.5 (일반 그대로)',f:()=>{for(const k of BOSS)D.MONSTERS[k].atk=D.MONSTERS[k].atk.map(x=>Math.round(x*1.5))}}};
+const GEAR_ADJ={full:{n:'장비 방어 그대로',k:1},half:{n:'장비 방어 범위 ×0.5',k:.5}};
+function zeroStudy(){const rows=[];const def='qa',succ=.7;
+ const timing=[['none',null],['lv1-gear',1],['lv3-gear',3],['lv5-gear',5]];   // 지역별 획득 시점: Lv1~5 지역에서 얻는 장비 레벨
+ for(const [mk,M] of Object.entries(MON_ADJ))for(const [gk,G] of Object.entries(GEAR_ADJ))for(const [tk,glv] of timing){if(!glv&&gk!=='full')continue;
+  restoreMon();M.f();
+  for(const cls of D.CLASS_ORDER){const rs=[];
+   for(let i=0;i<N;i++){const r=RNG.seeded(seedFor('z',cls,i));const d=newChar(cls);let items=null;
+    if(glv){const g=gearSet(cls,glv,'common',`z:${cls}:${glv}:${i}`);items=g.items.map(it=>{const c=JSON.parse(JSON.stringify(it));for(const o of c.opts)if(o.stat==='def')o.v=Math.floor(o.v*G.k);c.sum=EG.sumOf(c);return c})}
+    rs.push(hunt(d,items,{succ,def},r,`z${i}`))}
+   const W=rs.filter(x=>x.result==='win').length;
+   rows.push({mon:mk,gear:gk,timing:tk,cls,winRate:+(W/N*100).toFixed(1),zeroTurnPct:+(rs.reduce((s,x)=>s+x.zeroHits,0)/Math.max(1,rs.reduce((s,x)=>s+x.monHits,0))*100).toFixed(1),dmgTakenMean:mean(rs.map(x=>x.dmgTaken)),defMean:mean(rs.map(x=>x.def))})}}
+ restoreMon();return {note:'피해 0 대책 비교. 방어 QA·성공률 0.7, 일반 등급. 값은 예시',monAdj:Object.fromEntries(Object.entries(MON_ADJ).map(([k,v])=>[k,v.n])),gearAdj:Object.fromEntries(Object.entries(GEAR_ADJ).map(([k,v])=>[k,v.n])),rows}}
+if(process.argv[3]==='zero'){console.log(JSON.stringify(Object.assign({N,SEED0},zeroStudy())));process.exit(0)}
 const out={note:'시험 정책 장비 (제품 값 아님). 몬스터는 Lv1~5 6종뿐이라 장비 레벨 1·3·5 만. 자동 시뮬레이션',N,SEED0,rows:[]};
 const SETS=[['none',null,null],['common-lv1','common',1],['common-lv5','common',5],['testmix-lv5',undefined,5]];
 for(const def of Object.keys(DEF))for(const succ of [.7,.9])for(const cls of D.CLASS_ORDER)for(const [name,grade,lv] of SETS){
