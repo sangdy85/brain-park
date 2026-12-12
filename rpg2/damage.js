@@ -34,28 +34,29 @@ const critOf=(skill,r,c)=>!!skill.crit&&chance(r,c.crit);
    반환 {hits:[{uid,dmg,raw,crit,miss,shot}], pending:Set} */
 function normalHits(skill,targets,primary,o){const r=o.r,c=o.cfg||RU.cfg(),w=o.weaponAtk||0,pend=o.pending||new Set(),hits=[];
  const n=Math.min(3,targets.length),crit=()=>o.noCrit?false:o.crit!=null?(!!o.crit&&!!skill.crit):critOf(skill,r,c);
- const S=multOf(o),W=base=>withWeapon(base,skill,w,c,S);
+ const S=multOf(o),F=o.flatAtk||0,CP=o.critDmgPct||0;   // 3차 시험 연동: F 장갑 공격력(배율 없이 더함, 후보), CP 장비 크리 피해 % (크리 타격만). 둘 다 없으면 기존과 같음
+ const W=(base,cr)=>{const x=withWeapon(base,skill,w,c,S)+F;return cr&&CP?x*(1+CP/100):x};
  if(skill.volley){// 연속 활: 몬스터 수에 따라 발 수가 정해져 있다. 타격마다 크리 판정
   const plan=skill.volley.shots[n],dR=n===3?skill.volley.dmg3:skill.dmg,cR=n===3?skill.volley.crit3:skill.crit;let shot=0;
-  plan.forEach((cnt,ti)=>{for(let k=0;k<cnt;k++){const cr=crit(),raw=W(roll(r,cr?cR:dR));hits.push({uid:targets[ti].uid,raw,dmg:Math.round(raw),crit:cr,miss:false,shot:shot++})}})}
+  plan.forEach((cnt,ti)=>{for(let k=0;k<cnt;k++){const cr=crit(),raw=W(roll(r,cr?cR:dR),cr);hits.push({uid:targets[ti].uid,raw,dmg:Math.round(raw),crit:cr,miss:false,shot:shot++})}})}
  else if(skill.rain){// 화살 비: 몬스터 수별 화살 수·적중률. 화살마다 적중 → 맞은 화살마다 크리
   const total=roll(r,c.rain.arrows[n]),hitP=c.rain.hit[n];
   const split=n>1?RU.undecided(c,'rainSplit',pend):'roundRobin';
   for(let k=0;k<total;k++){const t=split==='random'?targets[int(r,0,n-1)]:targets[k%n];
    if(!chance(r,hitP)){hits.push({uid:t.uid,raw:0,dmg:0,crit:false,miss:true,shot:k});continue}
-   const cr=crit(),raw=W(roll(r,cr?skill.crit:skill.dmg));hits.push({uid:t.uid,raw,dmg:Math.round(raw),crit:cr,miss:false,shot:k})}}
+   const cr=crit(),raw=W(roll(r,cr?skill.crit:skill.dmg),cr);hits.push({uid:t.uid,raw,dmg:Math.round(raw),crit:cr,miss:false,shot:k})}}
  else if(skill.aoe&&n>1){// 광역: 선택 대상과 관계없이 살아 있는 몬스터 모두
   const how=RU.undecided(c,'aoeRoll',pend);
   if(skill.aoe.type==='split'){// 분할: 총 피해를 정수로 만든 뒤 나눔 (총합 보존)
-   const cr=crit(),raw=W(roll(r,cr?skill.crit:skill.dmg)),total=Math.round(raw);
+   const cr=crit(),raw=W(roll(r,cr?skill.crit:skill.dmg),cr),total=Math.round(raw);
    splitTotal(total,n,r).forEach((v,i)=>hits.push({uid:targets[i].uid,raw:raw/n,dmg:v,crit:cr,miss:false,shot:i,total}))}
   else{// 비율: 무기 공격력을 더한 피해에 대상별 비율, 대상마다 반올림
-   let cr=crit(),base=W(roll(r,cr?skill.crit:skill.dmg));
-   for(let i=0;i<n;i++){if(how==='perTarget'&&i>0){cr=crit();base=W(roll(r,cr?skill.crit:skill.dmg))}
+   let cr=crit(),base=W(roll(r,cr?skill.crit:skill.dmg),cr);
+   for(let i=0;i<n;i++){if(how==='perTarget'&&i>0){cr=crit();base=W(roll(r,cr?skill.crit:skill.dmg),cr)}
     const raw=base*skill.aoe.pct[n];hits.push({uid:targets[i].uid,raw,dmg:Math.round(raw),crit:cr,miss:false,shot:i})}}}
  else{// 단일: 고른 대상 (없거나 죽었으면 맨 앞)
   if(skill.id==='sword_flash'&&targets.length>1)RU.undecided(c,'flashScope',pend);
-  const t=(primary&&targets.find(m=>m.uid===primary.uid))||targets[0],cr=crit(),raw=W(roll(r,cr?skill.crit:skill.dmg));
+  const t=(primary&&targets.find(m=>m.uid===primary.uid))||targets[0],cr=crit(),raw=W(roll(r,cr?skill.crit:skill.dmg),cr);
   hits.push({uid:t.uid,raw,dmg:Math.round(raw),crit:cr,miss:false,shot:0})}
  return {hits,pending:pend}}
 

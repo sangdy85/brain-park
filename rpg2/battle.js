@@ -67,7 +67,7 @@ function createBattle(o){const r=o.rng||RNG.sys,c=o.cfg||RU.cfg();
   const outcome=rollOutcome(mg,r,c);
   const res={skill:skillId,mg,outcome,hits:[],status:[],aoe:false,targets:targets.length,target:B.target,mp:{before:B.player.mp,cost:u.cost,spent:0}};
   const atkLv=B.cur&&B.cur.skill===skillId&&B.cur.lv!=null?B.cur.lv:costLv();   // Phase 28.7-2: 이 공격의 레벨 (피해 S(L)·MP M(L))
-  const opt={r,cfg:c,weaponAtk:B.player.weaponAtk||0,pending:pend,lv:atkLv,rv:B.rv};
+  const opt={r,cfg:c,weaponAtk:B.player.weaponAtk||0,flatAtk:B.player.flatAtk||0,critDmgPct:B.player.critDmgPct||0,pending:pend,lv:atkLv,rv:B.rv};   // flatAtk·critDmgPct: 3차 시험 연동 (없으면 0, 기존과 같음)
   if(outcome==='success'){const h=DMG.normalHits(skill,targets,primary,opt);res.hits=h.hits;res.crit=h.hits.some(x=>x.crit);res.status=DMG.rollStatus(skill,h.hits,r,c)}
   else if(outcome==='weak'){res.hits=DMG.weakHits(skill,targets,primary,opt).hits}
   res.aoe=!!((skill.aoe||skill.volley||skill.rain)&&targets.length>1)&&res.hits.length>0;
