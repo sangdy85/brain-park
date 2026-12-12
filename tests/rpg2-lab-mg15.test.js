@@ -13,40 +13,44 @@ function solvers(p){const io={pz:PLAY.PZ.pointer(p,null),mm:PLAY.MM.input(p,null
   'mg2:cardmatch':()=>PLAY.MM.solveCards(p,io.mm),'mg2:instantmemory':()=>PLAY.MM.solveInstant(p,io.mm),'mg2:colorsequence':()=>PLAY.MM.solveColor(p,io.mm),
   'mg2:angle':()=>PLAY.PH.solveAngle(p,io.ph,'btn'),'mg2:stacktower':()=>PLAY.solveStack(p),'mg2:pong':()=>PLAY.solvePong(p),
   'mg2:stroop':()=>PLAY.LG.solveStroop(p,io.lg,false),'mg2:anagram':()=>PLAY.LG.solveAnagram(p,io.lg,false),'mg2:wordsearch':()=>PLAY.LG.solveWords(p,io.lg),'mg2:oddone':()=>PLAY.LG.solveOdd(p,io.lg)}}
-const prep=(p,age)=>p.evaluate(a=>{const {L}=window.__lab;return L.SAVE.tx('test-prep',d=>{d.labAge=a;d.hist={};/* 같은 게임을 연속으로 고르게 출제 이력만 비움 (시험 설정) */const B=window.BP2;d.hp=B.STORE.maxHp(d);d.mp=B.STORE.maxMp(d,window.__lab.LAB.cfg());
- if(d.labBattle&&!d.labBattle.end){const R=d.labBattle;R.spawn.forEach(m=>{m.hp=m.maxHp=999});const last=R.acts.length?R.acts[R.acts.length-1]:null;if(last&&last.p){if(last.p.maxMp!=null)last.p.mp=last.p.maxMp;last.p.hp=last.p.maxHp}else if(R.p0.maxMp!=null)R.p0.mp=R.p0.maxMp}return true})},age);
+const prep=async(p,age)=>{await p.evaluate(a=>{const {L}=window.__lab;return L.SAVE.tx('test-prep',d=>{d.labAge=a;d.hist={};/* 같은 게임을 연속으로 고르게 출제 이력만 비움 (시험 설정) */const B=window.BP2;d.hp=B.STORE.maxHp(d);d.mp=B.STORE.maxMp(d,window.__lab.LAB.cfg());
+ if(d.labBattle&&!d.labBattle.end){const R=d.labBattle;R.spawn.forEach(m=>{m.hp=m.maxHp=999});const last=R.acts.length?R.acts[R.acts.length-1]:null;if(last&&last.p){if(last.p.maxMp!=null)last.p.mp=last.p.maxMp;last.p.hp=last.p.maxHp}else if(R.p0.maxMp!=null)R.p0.mp=R.p0.maxMp}return true})},age);/* 시험 설정은 저장만 바꾸므로 화면을 다시 그린다 */await p.reload();await p.waitForFunction(()=>window.__labReady===true)};
 async function defendAll(p){for(let i=0;i<3;i++){const o=await p.waitForFunction(()=>(document.querySelector('.r2-def')&&window.__r2def&&!__r2def.result)||!window.__lab.busy,null,{timeout:30000}).then(()=>p.evaluate(()=>!!document.querySelector('.r2-def')));
  if(!o)break;await p.evaluate(()=>{const S=window.__r2def;S.press(S.t0+S.windowMs*.5);S.onTest&&S.onTest()})}await idle(p)}
 async function ensureBattle(p){const ok=await p.evaluate(()=>{const d=window.__lab.LAB.read(window.__lab.L);return !!(d.labBattle&&!d.labBattle.end)});if(ok)return;
  if(await p.$('#bclose'))await p.click('#bclose');await idle(p);if(await p.$('#hset')){await p.click('#hset');await idle(p)}await p.click('#bstart');
  await p.waitForFunction(()=>{const d=window.__lab.LAB.read(window.__lab.L);return d.labBattle&&!d.labBattle.end},null,{timeout:10000});
  await p.evaluate(()=>window.__lab.L.SAVE.tx('t-hp',d=>{d.labBattle.spawn.forEach(m=>{m.hp=m.maxHp=999});return true}));await p.reload();await p.waitForFunction(()=>window.__labReady===true)}
-const lastAct=p=>p.evaluate(()=>{const v=window.__lab.LAB.battleView(window.__lab.L);const a=v.rec.acts.filter(x=>x.kind!=='def');return a.length?a[a.length-1]:null});
+const actCount=p=>p.evaluate(()=>window.__lab.LAB.battleView(window.__lab.L).rec.acts.filter(x=>x.kind!=='def').length);
+/* 미니게임 창이 닫힌 뒤 판정 저장이 끝날 때까지 기다린 다음 마지막 공격 판정을 읽는다 (창 닫힘과 저장 사이 시간차로 이전 판정을 읽지 않게) */
+let ACT0=0;const mark=async p=>{ACT0=await actCount(p)};
+const lastAct=async p=>{await p.waitForFunction(c=>window.__lab.LAB.battleView(window.__lab.L).rec.acts.filter(x=>x.kind!=='def').length>c,ACT0,{timeout:10000}).catch(()=>{});return p.evaluate(()=>{const v=window.__lab.LAB.battleView(window.__lab.L);const a=v.rec.acts.filter(x=>x.kind!=='def');return a.length?a[a.length-1]:null})};
 async function start(p,cat){const sel=`[data-use]`;await p.waitForSelector(sel+':not([disabled])',{timeout:30000});
  const sid=await p.evaluate(c=>{const v=window.__lab.LAB.battleView(window.__lab.L);return v.rec.skills.find(s=>window.BP2.DATA.SKILL[s]&&window.BP2.DATA.SKILL[s].cat===c)},cat);
+ await p.waitForSelector(`[data-use="${sid}"]:not([disabled])`,{timeout:15000}).catch(async()=>{throw new Error('skill disabled '+sid+' '+JSON.stringify(await p.evaluate(x=>{const v=window.__lab.LAB.battleView(window.__lab.L);return {can:v.B.canUse(x),mp:v.B.player.mp,maxMp:v.B.player.maxMp,phase:v.B.phase,busy:window.__lab.busy}},sid)))});
  await p.click(`[data-use="${sid}"]`);await p.waitForSelector('.m2 .m2-start',{timeout:20000}).catch(async e=>{throw new Error('no mg for '+sid+' log='+(await p.textContent('#log')).slice(0,300))});const info=await p.evaluate(()=>({id:__m2.S.id,tier:__m2.S.cfg.tier,age:__m2.S.cfg.age}));return Object.assign(info,{sid})}
 
 (async()=>{const srv=await serve(PORT);const br=await chromium.launch();const errs=[];const out={all:ALL,rows:[]};
 try{const ctx=await br.newContext({viewport:{width:1280,height:900},serviceWorkers:'block'});const p=await ctx.newPage();p.on('pageerror',e=>errs.push('PAGEERR '+e.message));
  await p.goto(URL);await p.waitForFunction(()=>window.__labReady===true);await p.setInputFiles('#mfile',FX);await p.waitForSelector('#usem');await p.click('[data-c="sword"]');await p.waitForSelector('#hset');await p.click('#hset');await idle(p);
  const SOLVE=solvers(p);const ids=ALL?Object.keys(SOLVE):['mg2:stroop','mg2:oddone','mg2:anagram'];const CATS=['sub','main','power','ult'];
- for(let i=0;i<ids.length;i++){const id=ids[i],age=6+i%5,cat=CATS[i%4];const row={id,age,cat};await p.evaluate(x=>{window.__labMgPool=[x];window.__labMgScale=0},id);
+ for(let i=+(process.env.LAB_MG_FROM||0);i<(process.env.LAB_MG_TO?+process.env.LAB_MG_TO:ids.length);i++){const id=ids[i],age=6+i%5,cat=CATS[i%4];const row={id,age,cat};await p.evaluate(x=>{window.__labMgPool=[x];window.__labMgScale=0},id);
   // 성공
-  await ensureBattle(p);await prep(p,age);await p.evaluate(x=>{window.__labMgPool=[x]},id);let s=await start(p,cat);row.cfg={tier:s.tier,age:s.age};
+  await ensureBattle(p);await prep(p,age);await p.evaluate(x=>{window.__labMgPool=[x]},id);await mark(p);let s=await start(p,cat);row.cfg={tier:s.tier,age:s.age};
   await p.click('.m2-start');await p.waitForFunction(()=>['memorize','play','done'].includes(__m2.S.phase),null,{timeout:15000});
   if(!/cardmatch|instantmemory|colorsequence/.test(id))await p.waitForFunction(()=>__m2.S.phase==='play'||__m2.S.phase==='done');try{await SOLVE[id]()}catch(e){row.solveErr=e.message}
   await p.waitForFunction(()=>__m2.S.result,null,{timeout:240000}).catch(()=>{});row.success=await p.evaluate(()=>__m2.S.result);if(await p.evaluate(()=>__m2.S.phase!=='done'))await p.evaluate(()=>__m2.S.giveUp());
   await p.waitForFunction(()=>!document.querySelector('.m2'),null,{timeout:20000});row.successAct=(await lastAct(p)).mg;await defendAll(p);
   // 실패: 포기 버튼 두 번 (실제 클릭)
-  await ensureBattle(p);await prep(p,age);await p.evaluate(x=>{window.__labMgPool=[x]},id);s=await start(p,cat);await p.click('.m2-start');await p.waitForFunction(()=>['memorize','play'].includes(__m2.S.phase),null,{timeout:15000});
+  await ensureBattle(p);await prep(p,age);await p.evaluate(x=>{window.__labMgPool=[x]},id);await mark(p);s=await start(p,cat);await p.click('.m2-start');await p.waitForFunction(()=>['memorize','play'].includes(__m2.S.phase),null,{timeout:15000});
   await p.click('.m2 [data-a="quit"]');await p.click('.m2 [data-a="quit"]');await p.waitForFunction(()=>__m2.S.result,null,{timeout:10000});row.fail=await p.evaluate(()=>__m2.S.result);
-  await p.waitForFunction(()=>!document.querySelector('.m2'),null,{timeout:20000});row.failAct=(await lastAct(p)).mg;await defendAll(p);
+  await p.waitForFunction(()=>!document.querySelector('.m2'),null,{timeout:20000});row.failAct=(await lastAct(p)).mg;row.failActs=await p.evaluate(()=>{const v=window.__lab.LAB.battleView(window.__lab.L);return v.rec.acts.map(a=>a.kind+':'+(a.mg||a.tier)).join(',')+' n='+v.n});await defendAll(p);
   // 시간 초과: 입력 없이 (시험 배속 40배)
-  await ensureBattle(p);await prep(p,age);await p.evaluate(x=>{window.__labMgPool=[x];window.__labMgScale=40},id);s=await start(p,cat);await p.click('.m2-start');
+  await ensureBattle(p);await prep(p,age);await p.evaluate(x=>{window.__labMgPool=[x];window.__labMgScale=40},id);await mark(p);s=await start(p,cat);await p.click('.m2-start');
   await p.waitForFunction(()=>__m2.S.result,null,{timeout:90000}).catch(()=>{});row.timeout=await p.evaluate(()=>__m2.S.result||'no-timer');if(row.timeout==='no-timer')await p.evaluate(()=>__m2.S.giveUp());
   await p.waitForFunction(()=>!document.querySelector('.m2'),null,{timeout:20000});row.timeoutAct=(await lastAct(p)).mg;await p.evaluate(()=>{window.__labMgScale=0});await defendAll(p);
   // 이탈 → 복구: 시작·체크포인트 뒤 새로고침 → 같은 게임 '이어서 하기' → 풀이 → 판정 1번
-  await ensureBattle(p);await prep(p,age);await p.evaluate(x=>{window.__labMgPool=[x]},id);s=await start(p,cat);await p.click('.m2-start');
+  await ensureBattle(p);await prep(p,age);await p.evaluate(x=>{window.__labMgPool=[x]},id);await mark(p);s=await start(p,cat);await p.click('.m2-start');
   await p.waitForFunction(()=>['memorize','play'].includes(__m2.S.phase),null,{timeout:15000});
   await p.waitForFunction(()=>{const P=window.__lab.LAB.pendOf(window.__lab.L);return P&&P.cur&&P.cur.state},null,{timeout:8000}).catch(()=>{});
   const n0=await p.evaluate(()=>window.__lab.LAB.battleView(window.__lab.L).n);const st0=await p.evaluate(()=>{const P=window.__lab.LAB.pendOf(window.__lab.L);return {iid:P.cur.iid,state:!!P.cur.state,game:P.cur.game}});
