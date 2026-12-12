@@ -38,7 +38,7 @@ function canStart(s){if(!check(s)&&!check2(s))return {ok:false,why:'state'};retu
    상태는 JSON 저장·복원해도 같은 결과. 입력 상태는 바꾸지 않는다. */
 const GAIN_TEST=Object.freeze({id:'sg-test-1',testOnly:true,atkSuccess:10,crit:5,defGreat:8,evade:12,fail:0,super:0});
 const BATTLE_KEEP=20;
-const BID_RE=/^bt([0-9a-z]{6,12})[0-9a-z]*$/;
+const BID_RE=/^bt([0-9a-z]{8})[0-9a-z]*$/;   // recovery.newId: bt + Date.now() 36진수 8자리 + 난수
 const bidTime=bid=>{const m=BID_RE.exec(bid);return m?parseInt(m[1],36):null};
 function create2(){return {v:2,g:0,done:[],battles:[]}}
 function check2(s){if(!isObj(s)||s.v!==2||!Number.isInteger(s.g)||s.g<0||s.g>MAX||!Array.isArray(s.done)||!Array.isArray(s.battles))return null;
