@@ -77,7 +77,8 @@ async function chapterTrial(cls,ch,reg,gear,succ,seed){const r=seedMath(h32(seed
 const mean=a=>a.length?+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2):null;
 (async()=>{const out={note:'EP1 v2 시험 마스터 · 자동 확률 시뮬레이션 (실제 어린이 결과 아님). 미니게임 성공률·방어 분포는 가정값.',src:path.basename(SRC),REP,BATTLES,CH_TRIALS,defW:DEFW.qa,
   regions:M.regions.map(r=>({id:r.id,name:r.name,lv:r.lv,n:r.mons.length})),missingChapters:M.missing,progress:[],chapters:[],kingdomCost:KD.CANDIDATES.reduce((s,b)=>s+b.cost.reduce((a,c)=>a+c,0),0)};
- for(const cls of D.CLASS_ORDER)for(const gear of Object.keys(GEAR)){const ms=[];for(let i=0;i<REP;i++)ms.push(await progress(cls,.7,gear,i));process.stderr.write('p');
+ const PART=process.env.SIM_PART||'all';
+ if(PART!=='ch')for(const cls of D.CLASS_ORDER)for(const gear of Object.keys(GEAR)){const ms=[];for(let i=0;i<REP;i++)ms.push(await progress(cls,.7,gear,i));process.stderr.write('p');
   const S=k=>ms.reduce((s,x)=>s+x[k],0);const regs={};for(const x of ms)for(const [k,v] of Object.entries(x.reg)){const a=(regs[k]=regs[k]||{battles:0,wins:0,deaths:0});a.battles+=v.battles;a.wins+=v.wins;a.deaths+=v.deaths}
   const boss={};for(const x of ms)for(const [k,v] of Object.entries(x.boss)){const a=(boss[k]=boss[k]||{name:M.monsters[k].n,lv:M.monsters[k].lv,tries:0,wins:0,lvFirstWin:[]});a.tries+=v.tries;a.wins+=v.wins;if(v.lvFirstWin!=null)a.lvFirstWin.push(v.lvFirstWin)}
   const grades=ms.reduce((o,x)=>{for(const [k,v] of Object.entries(x.grades))o[k]=(o[k]||0)+v;return o},{});
@@ -86,7 +87,7 @@ const mean=a=>a.length?+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2):null;
    regions:Object.fromEntries(Object.entries(regs).map(([k,v])=>[k,{battles:v.battles,winRate:+(v.wins/v.battles*100).toFixed(1)}])),boss:Object.values(boss).map(b=>({name:b.name,lv:b.lv,tries:b.tries,winRate:+(b.wins/b.tries*100).toFixed(1),lvFirstWin:mean(b.lvFirstWin)})),
    boxesPer100:+(S('boxes')/S('battles')*100).toFixed(2),boxFail:S('boxFail'),grades,goldHuntPer100:+(S('goldHunt')/S('battles')*100).toFixed(1),goldSellPer100:+(S('goldSell')/S('battles')*100).toFixed(1),goldEnd:mean(ms.map(x=>x.goldEnd)),
    equips:mean(ms.map(x=>x.equips)),final:{weaponAtk:mean(ms.map(x=>x.final.weaponAtk)),def:mean(ms.map(x=>x.final.def)),maxHp:mean(ms.map(x=>x.final.maxHp))}})}
- for(const ch of M.chapters)for(const reg of ch.candRegions)for(const gear of ['none','common']){const row={ch:ch.ch,lv:ch.lv,battles:ch.battles,region:reg,gear,target:ch.target,v2clear:ch.clear,byCls:{}};let ok=0,n=0;
+ if(PART!=='progress')for(const ch of M.chapters)for(const reg of ch.candRegions)for(const gear of ['none','common']){const row={ch:ch.ch,lv:ch.lv,battles:ch.battles,region:reg,gear,target:ch.target,v2clear:ch.clear,byCls:{}};let ok=0,n=0;
   for(const cls of D.CLASS_ORDER){let c=0;for(let t=0;t<CH_TRIALS;t++){const x=await chapterTrial(cls,ch,reg,gear,.7,[cls,ch.ch,reg,gear,t].join('|'));if(x.ok)c++}row.byCls[cls]=+(c/CH_TRIALS*100).toFixed(1);ok+=c;n+=CH_TRIALS}
   row.clear=+(ok/n*100).toFixed(1);out.chapters.push(row);process.stderr.write('c')}
  console.log(JSON.stringify(out))})();
