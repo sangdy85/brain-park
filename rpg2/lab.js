@@ -177,7 +177,7 @@ function act(L,a,expectN,expectBid){return L.SAVE.tx('lab-act',d=>{const rec=d.l
   for(const [k,rw] of pays){const nd=d.drops.length;if(ST.pay(d,k,rw,c)){if(rw.gold)KD.log(d,{id:'hunt:'+LG.hash64(k),kind:'hunt',amount:rw.gold|0});if(d.drops.length>nd){const dr=d.drops[d.drops.length-1];dr.bid=boxIdOf(k,d);dr.lab=true}out.pays.push({k,gold:rw.gold,exp:rw.exp,drop:rw.drop?rw.drop.kind:null})}}
   if(GR.levelOf(d)>lv0)out.levelUp=GR.levelOf(d)}
  else{d.hp=B.player.hp;if(B.manaOn)d.mp=B.player.mp}
- if(B.phase==='win'&&ST.recoverWin(d,'win:'+rec.bid,c))out.winHeal=true;
+ if(B.phase==='win'&&!(d.labOpts&&d.labOpts.recMode==='v3')&&ST.recoverWin(d,'win:'+rec.bid,c))out.winHeal=true;   // 6차 비교 시험: recMode 'v3' 면 기존 승리 10% 대신 회복 v3 장부만 (시험 저장 전용, 운영 정책 아님)
  if(rec.fx3&&(B.phase==='win'||B.phase==='lose')&&d.labFxLg){const s=FL.summary(Object.assign({},rec,{acts:rec.acts.concat([x])}),rec.p0.maxHp,rec.p0.maxMp|0);/* 이번 판정(x)도 포함 */const items=F3.winItems(rec.fx3.groups,s,FL.rngOf(RNG,REC,rec.bid,'win'));
   const st=F3.ledgerSettle(d.labFxLg,rec.bid,{won:B.phase==='win',cur:{hp:d.hp|0,mp:d.mp|0},items},rec.fx3.policy);if(st.ok&&!st.replay){const mh=ST.maxHp(d);d.hp=Math.min(mh,(d.hp|0)+st.hp);if(B.manaOn)d.mp=Math.min(ST.maxMp(d,c),(d.mp|0)+st.mp)}rec.fx3win=st;out.fx3win=st}
  // 엔진을 캐릭터 값에 맞춤 (레벨업·승리 회복 뒤), 그 값을 판정 기록에 남겨 다시 만들 때 같게

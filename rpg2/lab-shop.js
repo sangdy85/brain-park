@@ -32,7 +32,8 @@ function buyPotion(d,pid,reqId,ex){const r=req(d,reqId);if(r)return r;const f=fr
 /* 물약 쓰기: 전투 중 금지 (비전투 상태만), 사냥 한 번에 횟수 제한, 왕국 복귀 때 횟수 초기화는 lab.kingdom 에서 */
 function usePotion(d,pid,reqId,c,ex){const r=req(d,reqId);if(r)return r;const f=fresh(d,ex);if(f)return f;const p=potionOf(pid);if(!p)return {ok:false,why:'potion'};
  if(inBattle(d))return {ok:false,why:'battle'};if(!(d.labPotions&&(d.labPotions[pid]|0)>0))return {ok:false,why:'none'};
- const used=d.labPotionUse|0;if(used>=POTION_RULE.usePerHunt)return {ok:false,why:'limit'};
+ const used=d.labPotionUse|0;const cap=d.labOpts&&[1,2,3].includes(d.labOpts.potCap)?d.labOpts.potCap:POTION_RULE.usePerHunt;   // 6차: 사냥당 1·2·3회 비교용 시험 선택 (기본 3, 후보)
+ if(used>=cap)return {ok:false,why:'limit'};
  const mh=ST.maxHp(d),mm=ST.maxMp(d,c);if((d.hp==null?mh:d.hp)>=mh&&p.mp===0)return {ok:false,why:'full'};
  // 5차: MP 물약 — MP 가 꺼져 있으면(최대 MP 없음) 거부, MP 가 가득이면 거부 (물약만 사라지지 않게)
  if(p.mp>0&&p.hp===0){if(mm==null||!Number.isFinite(mm))return {ok:false,why:'mp-off'};if((d.mp==null?mm:d.mp)>=mm)return {ok:false,why:'full'}}
