@@ -4,26 +4,25 @@
 
 **이 문서에는 실제 장비 수치, 옵션 확률, 등급별 드롭률, 판매 가격이 없다.** 장비 마스터 원본 v1.2 를 받으면 바로 검증·변환을 시작할 수 있도록 순서, 검사 목록, 도구 설계만 정했다. 구현은 사용자 승인 뒤.
 
-## 0. 원본 확보 상태 (2026-12-12 11시대 다시 확인)
+## 0. 원본 확보 상태 (2026-12-12 14시대 다시 확인)
 
-우선 확인 파일: `brainpark_equipment_stat_rules_v1_2.json`, `brainpark_equipment_stat_rules_v1_1.json`.
+| 파일 (사용자 지정) | 역할 | 프로젝트 파일 | 작업 환경 | 저장소 모든 브랜치 기록 | GitHub 코드 검색 |
+|---|---|---|---|---|---|
+| `brainpark_equipment_stat_rules_v1_2.json` | 우선 원본 | 없음 | 없음 | 없음 | 0건 |
+| `brainpark_equipment_stat_rules_v1_1.json` | 예전 원본 | 없음 | 없음 | 없음 | 0건 |
+| `brainpark_skill_detail_v12.json` | 대조 자료 | 없음 | 없음 | 없음 | 0건 |
+| `brainpark_recovery_policy_v3.json` | 대조 자료 | 없음 | 없음 | 없음 | 0건 |
+| `brainpark_ep1_monster_balance_v2.json` | 대조 자료 | 없음 | 없음 | 없음 | 0건 |
 
-| 찾은 곳 | 결과 |
-|---|---|
-| 프로젝트 파일 `/mnt/project-files/` (업로드 폴더 포함) | 없음. 업로드 폴더의 파일은 PNG 이미지 1개(1028×892, 이전에 확인한 설정 화면) |
-| 작업 환경 전체 (`find / -iname '*equipment_stat*' -o -iname 'brainpark_equipment*'`) | 없음 |
-| 저장소 모든 브랜치 기록 (`git log --all -- '*equipment_stat*' '*brainpark_equipment*'`) | 없음 |
-| GitHub 코드 검색 (`equipment_stat_rules`, `brainpark_equipment`) | 0건 |
-
-**결론: v1.2·v1.1 모두 없다.** 그래서 2~7절은 '원본이 오면 할 일'이고, 실제 수치·확률·가격은 없다. 원본이 오면 버전 필드부터 확인한다 (v1.2 가 기준, v1.1 만 오면 보고).
+프로젝트 파일 업로드 폴더에는 예전 PNG 이미지 1개(1028×892)만 있다. **파일 이름만으로는 원본으로 보지 않는다.** 그래서 4절 분석(SHA-256·400개 검증·옵션·확률·가격 등)은 아직 할 수 없고, 모든 항목이 미확정이다.
 
 같이 받아야 대조할 수 있는 자료:
 
 | 자료 | 저장소에 있는가 |
 |---|---|
-| 회복 정책 v3 | **없음** (`docs/` 에 'v3' 회복 정책 문서 없음. 코드 기준은 `rules.js recover:{win:{hp:.1,mp:.1},kingdom:{hp:1,mp:1}}`) → 원본과 함께 받아야 함 |
-| 스킬 상세 설계 | 있음: `docs/rpg2-skill-growth-rules.md`, `docs/rpg2-phase28-7-2-monster-skill-growth.md` |
-| 몬스터 밸런스 | 있음: `docs/rpg2-monster-reward-rules.md`, `docs/rpg2-phase28-7-2-balance-report.md` |
+| 회복 정책 v3 (`brainpark_recovery_policy_v3.json`) | **없음**. 코드 기준은 `rules.js recover:{win:{hp:.1,mp:.1},kingdom:{hp:1,mp:1}}` → 원본과 함께 받아야 함 |
+| 스킬 상세 v12 (`brainpark_skill_detail_v12.json`) | JSON 없음. 저장소 문서 `docs/rpg2-skill-growth-rules.md`, `docs/rpg2-phase28-7-2-monster-skill-growth.md` 는 있으나 v12 와 같은지 모름 |
+| EP1 몬스터 밸런스 v2 (`brainpark_ep1_monster_balance_v2.json`) | JSON 없음. 저장소 문서 `docs/rpg2-monster-reward-rules.md`, `docs/rpg2-phase28-7-2-balance-report.md` 는 있으나 v2 와 같은지 모름 |
 
 ## 1. 원본 JSON 스키마 분석 순서
 
@@ -87,7 +86,7 @@ node tools/equip-master.js <원본.json> [--check] [--out rpg2/equip-data.js]
 3. 원본에 없는 항목은 만들지 않고 `pending:[...]` 에 이름만 넣는다.
 4. 결과물은 키 정렬·고정 줄바꿈으로 써서 두 번 돌려도 같은 파일(V14).
 5. `--check`: 결과물을 쓰지 않고, 이미 있는 `rpg2/equip-data.js` 가 원본에서 다시 만든 것과 같은지만 비교 (CI 용).
-6. 원본 파일은 저장소 `data/equip/` 아래에 그대로 둔다 (사용자 승인 뒤. 공개 저장소에 올려도 되는지 확인 필요).
+6. 원본 파일은 마스터 버전별로 저장소 `data/equip/<버전>/` 아래에 그대로 두고 지우지 않는다 (사용자 승인 뒤. 공개 저장소에 올려도 되는지 확인 필요).
 
 ## 5. `rpg2/equip-data.js` 설계 (승인 뒤 구현)
 
@@ -132,6 +131,9 @@ node tools/equip-master.js <원본.json> [--check] [--out rpg2/equip-data.js]
 | 400개 기준의 의미 (O2) | 부위 8 × Lv 50 주요 능력치로 추정 | | | |
 | 신화 특수 능력 (O10) | 미확정 | | | |
 | 직업별 장비 제한 | P5 80:20, 반지·목걸이 공용 | | | |
+| 등급별 등장 레벨 | 미확정 | | | |
+| 주요·보조·추가 능력치 범위 | 미확정 | | | |
+| 파일 버전·SHA-256 | — | | | |
 | 옵션 중복 조건 | 동일 옵션 최대 2개 | | | |
 
 ## 8. 착수 조건
