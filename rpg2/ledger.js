@@ -108,6 +108,8 @@ const cpOf=L=>L?hash64(String(L.sold)+'|'+String(L.opened)):null;
 function bindNew(d,sid){if(ledOf(d))return false;d.led={v:V,sid,seq:0,last:null,h:GENESIS,sold:'',opened:''};return true}
 /* 레코드 하나를 본 저장에 반영 (순수 함수). 앞 레코드와 연쇄가 맞아야 한다 (호출 쪽이 verifyChain 으로 먼저 확인)
    판매: 사본에 uid 추가, 가방에서 제거, 기록된 금액 1번. 개봉: 사본에 bid 추가, 판 장비가 아니고 가방에 없으면 기록된 장비 객체를 그대로 넣음 */
+/* 4차: 기록 반영과 같은 본 저장 쓰기 안에서 부가 기록(예: 시험 왕국 수입 기록)을 남기는 선택 연결. 같은 쓰기라 사이에서 끊겨도 어긋나지 않고, 대조(재반영) 때도 다시 불린다. 멱등이어야 한다 */
+function onApplied(env,d,r){if(env&&typeof env.onApply==='function')env.onApply(d,r)}
 function applyRec(d,r){const L=ledOf(d);if(!L)return {ok:false,why:'unbound'};
  if(r.seq!==L.seq+1||chainOf(L.h,r.sum)!==r.h)return {ok:false,why:'chain'};
  if(!Array.isArray(d.bag))d.bag=[];
@@ -268,7 +270,7 @@ async function reconcileIn(ctx,env,o){o=o||{};const h=env.idb;ctx.check();
   const vc=verifyChain({seq:L.seq,h:L.h},recs,L.sid);
   if(!vc.ok||vc.seq!==meta.seq||vc.h!==meta.h){await quarantine(h,{why:'chain',detail:vc,mainSeq:L.seq,metaSeq:meta.seq},ctx);if(ctx.alive)env.verified=null;return setSt(ctx,env,{state:'block',why:'chain'})}
   await hook(env,'reconcile-apply');
-  const sv=ctx.saveMain(dd=>{const LL=ledOf(dd);if(!LL||LL.seq!==L.seq||LL.h!==L.h)return {ok:false,why:'moved'};for(const r of recs){const a=applyRec(dd,r);if(!a.ok)return a}return true});
+  const sv=ctx.saveMain(dd=>{const LL=ledOf(dd);if(!LL||LL.seq!==L.seq||LL.h!==L.h)return {ok:false,why:'moved'};for(const r of recs){const a=applyRec(dd,r);if(!a.ok)return a;onApplied(env,dd,r)}return true});
   if(!sv.ok)return setSt(ctx,env,{state:'block',why:'apply-'+(sv.why||'fail')});rolled=recs.length;
   if(ctx.alive&&env.verified){env.verified.Lseq=meta.seq;env.verified.Lh=meta.h;env.verified.cp=cpOf(ledOf(ctx.readMain()))}}
  // 미완료(pend): 무결성 관문을 통과한 순번 안의 것만, 각 레코드 sum 을 다시 확인한 뒤 done (정확히 한 번)
@@ -301,7 +303,7 @@ async function commitIn(ctx,env,o){const h=env.idb;
  const ap=await appendPend(h,Object.assign({id:o.id,sid:L.sid,at:env.now?env.now():Date.now()},pre.rec),ctx);
  if(!ap.ok)return {ok:false,why:ap.why,error:ap.error};
  await hook(env,'pend-after');
- const sv=ctx.saveMain(dd=>{const a=applyRec(dd,ap.rec);return a.ok?true:a});
+ const sv=ctx.saveMain(dd=>{const a=applyRec(dd,ap.rec);if(a.ok)onApplied(env,dd,ap.rec);return a.ok?true:a});
  if(!sv.ok)return {ok:false,why:'main-'+(sv.why||'fail'),pend:ap.rec.id,sv:{why:sv.why,backup:sv.backup}};
  if(ctx.alive&&env.verified)Object.assign(env.verified,{seq:ap.rec.seq,h:ap.rec.h,last:ap.rec.id,Lseq:ap.rec.seq,Lh:ap.rec.h,cp:cpOf(ledOf(ctx.readMain()))});
  env.commits=(env.commits||0)+1;

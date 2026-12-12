@@ -67,7 +67,7 @@ function open(o){o=o||{};const w=root;const ls=nsStorage(o.ls||w.localStorage,o.
  const SAVE=SAVEK.create({ls,locks,settleMs:o.settleMs});
  const L={ls,locks,SAVE,opts:{earlyCommon:o.earlyCommon!==false,glovesFlat:o.glovesFlat!==false,critOpt:o.critOpt!==false},led:null};
  L.ledger=async()=>{if(L.led&&L.led.idb&&!L.led.idb.closed)return L.led;const h=await LG.open(o.idb||w.indexedDB,o.idbName||IDB);
-  L.led={SAVE,idb:h,ls,state:null,allowTest:true,price,itemCheck:it=>EG.checkItem(it),fullEvery:o.fullEvery==null?20:o.fullEvery,hook:o.hook||null,lsLimit:o.lsLimit||undefined};
+  L.led={SAVE,idb:h,ls,state:null,onApply:(d,r)=>{if(r&&r.kind==='sell')KD.log(d,{id:'sell:'+r.uid,kind:'sell',amount:r.gold|0})},allowTest:true,price,itemCheck:it=>EG.checkItem(it),fullEvery:o.fullEvery==null?20:o.fullEvery,hook:o.hook||null,lsLimit:o.lsLimit||undefined};
   const b=await LG.bind(L.led);L.led.bound=b;return L.led};
  L.close=()=>{if(L.led&&L.led.idb)LG.close(L.led.idb);L.led=null};
  return L}
@@ -91,10 +91,14 @@ function startBattle(L){return L.SAVE.tx('lab-battle',d=>{if(!d.lab||!d.cls)retu
  const bid=REC.newId();const r=RNG.seeded(REC.seedOf(bid+':spawn'));const spawn=enc.ids.map((id,i)=>HU.spawn(id,r,'m'+i));
  const snap=battleSnap(d,L.opts);const skills=d.skills.slice();skills.push(superId(d.cls));
  const mh=snap.maxHp,mm=snap.maxMp;if(d.hp==null)d.hp=mh;
- d.labBattle={v:1,bid,rv:D.RULE_VERSION,stage:d.labHunt.at,spawn,snap,skills,p0:{cls:d.cls,lv:GR.levelOf(d),hp:Math.min(d.hp,mh),maxHp:mh,mp:mm==null?null:Math.min(d.mp==null?mm:d.mp,mm),maxMp:mm},acts:[],end:null,at:Date.now()};
+ d.labSeq=(d.labSeq|0)+1;d.labBattle={v:1,bid,seq:d.labSeq,rv:D.RULE_VERSION,stage:d.labHunt.at,spawn,snap,skills,p0:{cls:d.cls,lv:GR.levelOf(d),hp:Math.min(d.hp,mh),maxHp:mh,mp:mm==null?null:Math.min(d.mp==null?mm:d.mp,mm),maxMp:mm},acts:[],end:null,at:Date.now()};
  return {ok:true,bid}})}
 /* 행동: {kind:'atk', skill, mg} | {kind:'def', tier} | {kind:'super', mg}. expectN: 화면이 본 판정 번호 (다른 창이 먼저 반영했으면 거부) */
-function act(L,a,expectN){return L.SAVE.tx('lab-act',d=>{const rec=d.labBattle;if(!rec||rec.end)return {ok:false,why:'no-battle'};
+function act(L,a,expectN,expectBid){return L.SAVE.tx('lab-act',d=>{const rec=d.labBattle;
+ // 4차: 화면 요청은 전투 ID 와 판정 번호를 함께 확인 (이전 전투의 늦은 요청이 같은 번호로 새 전투에 들어가지 않게)
+ if(expectN!=null&&expectBid==null)return {ok:false,why:'need-bid'};
+ if(expectBid!=null&&(!rec||rec.bid!==expectBid))return {ok:false,why:'stale-battle'};
+ if(!rec||rec.end)return {ok:false,why:'no-battle'};
  const n=rec.acts.length+1;if(expectN!=null&&expectN!==n)return {ok:false,why:'stale',n};
  const c=cfg();const B=rebuild(rec);const x={n,kind:a.kind,at:Date.now()};
  if(a.kind==='def'){if(B.phase!=='monster')return {ok:false,why:'phase'};x.tier=a.tier}
@@ -103,13 +107,13 @@ function act(L,a,expectN){return L.SAVE.tx('lab-act',d=>{const rec=d.labBattle;i
   else{if(!rec.skills.includes(a.skill)||a.skill===superId(d.cls))return {ok:false,why:'skill'};x.skill=a.skill}}
  const res=step(B,x);if(!res)return {ok:false,why:'engine'};
  // 게이지 (시험 획득 정책, 판정 번호로 한 번만)
- const ev={bid:rec.bid,n,kind:x.kind==='def'?'def':x.kind,result:res.outcome||'fail',crit:!!res.crit,tier:res.tier};
+ const ev={bid:rec.bid,seq:rec.seq,n,kind:x.kind==='def'?'def':x.kind,result:res.outcome||'fail',crit:!!res.crit,tier:res.tier};
  const g=SG.event(d.sg,ev);if(!g.ok)return {ok:false,why:'gauge-'+g.why};d.sg=g.state;
  // 처치 보상 (기존 rollKills·pay, 키 = 전투 ID:판정 번호) + 상자 ID
  const out={res,gauge:{g:d.sg.g,delta:g.delta},pays:[]};
  if(res.killed&&res.killed.length){const lv0=GR.levelOf(d);d.hp=B.player.hp;if(B.manaOn)d.mp=B.player.mp;
   const pays=HU.rollKills(res.killed.map(uid=>({uid,id:B.mons.find(m=>m.uid===uid).id})),d,{key:rec.bid+':'+n,seedOf:REC.seedOf,rv:B.rv});
-  for(const [k,rw] of pays){const nd=d.drops.length;if(ST.pay(d,k,rw,c)){if(rw.gold)KD.log(d,{id:'hunt:'+LG.hash64(k),kind:'hunt',amount:rw.gold|0});if(d.drops.length>nd){const dr=d.drops[d.drops.length-1];dr.bid='k'+LG.hash64(k);dr.lab=true}out.pays.push({k,gold:rw.gold,exp:rw.exp,drop:rw.drop?rw.drop.kind:null})}}
+  for(const [k,rw] of pays){const nd=d.drops.length;if(ST.pay(d,k,rw,c)){if(rw.gold)KD.log(d,{id:'hunt:'+LG.hash64(k),kind:'hunt',amount:rw.gold|0});if(d.drops.length>nd){const dr=d.drops[d.drops.length-1];dr.bid=boxIdOf(k,d);dr.lab=true}out.pays.push({k,gold:rw.gold,exp:rw.exp,drop:rw.drop?rw.drop.kind:null})}}
   if(GR.levelOf(d)>lv0)out.levelUp=GR.levelOf(d)}
  else{d.hp=B.player.hp;if(B.manaOn)d.mp=B.player.mp}
  if(B.phase==='win'&&ST.recoverWin(d,'win:'+rec.bid,c))out.winHeal=true;
@@ -128,18 +132,24 @@ function kingdom(L){return L.SAVE.tx('lab-kingdom',d=>{if(d.labBattle&&!d.labBat
 const inBattle=d=>!!(d.labBattle&&!d.labBattle.end);
 function equip(L,uid){return L.SAVE.tx('lab-equip',d=>{const r=EQ.equip(d,uid,{battleKey:inBattle(d)?d.labBattle.bid:null,allowTest:true},cfg());if(!r.ok)return r;d.eq=r.d.eq;d.hp=r.d.hp;d.mp=r.d.mp;return {ok:true,slot:r.slot}})}
 function unequip(L,slot){return L.SAVE.tx('lab-unequip',d=>{const r=EQ.unequip(d,slot,{battleKey:inBattle(d)?d.labBattle.bid:null},cfg());if(!r.ok)return r;d.eq=r.d.eq;d.hp=r.d.hp;d.mp=r.d.mp;return {ok:true}})}
-async function openBox(L,bid){const env=await L.ledger();const d=read(L);const dr=d&&d.drops.find(x=>x&&x.bid===bid);if(!dr)return {ok:false,why:'no-box'};
- return LG.openBox(env,bid,b=>{const g=genBox(dr,b,d.cls,L.opts);return g.ok?g.item:null})}
+/* 4차: 상자 ID. 64비트 해시가 이미 쓰인 상자 ID(저장의 상자·원장 개봉 기록)와 겹치면 번호를 붙여 다시 만든다 → 서로 다른 지급이 한 상자로 합쳐져 유실되지 않음 */
+function boxIdOf(k,d,hf){hf=hf||LG.hash64;const L0=LG.ledOf(d);const used=b=>(d.drops||[]).some(x=>x&&x.bid===b)||(L0&&LG.hasId(L0.opened,b,'O')===true);
+ for(let i=0;i<16;i++){const b='k'+hf(i?k+'#'+i:k);if(!used(b))return b;if(i>0&&hf(k+'#'+i)===hf(k))break}
+ for(let i=1;i<1000;i++){const b='k'+LG.hash64(k+'#c'+i)+i.toString(36);if(!used(b))return b}return null}
+/* 4차: 상자 내용은 잠금 안에서 다시 읽은 본 저장으로 만든다 (잠금 전에 읽은 상자·직업이 그 사이 바뀌어도 그 값으로 만들지 않음) */
+async function openBox(L,bid){const env=await L.ledger();const d0=read(L);if(!d0||!d0.drops.some(x=>x&&x.bid===bid))return {ok:false,why:'no-box'};
+ return LG.openBox(env,bid,b=>{const d=read(L);const dr=d&&d.drops.find(x=>x&&x.bid===b);if(!dr)return null;const g=genBox(dr,b,d.cls,L.opts);return g.ok?g.item:null})}
 async function sell(L,uid){const env=await L.ledger();const d=read(L);const it=d&&EQ.findItem(d,uid);if(!it)return {ok:false,why:'not-in-bag'};
  const cs=EB.canSell(d,uid);if(!cs.ok)return cs;return LG.sell(env,uid)}
-async function sellLogged(L,uid){const r=await sell(L,uid);if(r.ok&&r.rec)await L.SAVE.tx('lab-gold-log',d=>{KD.log(d,{id:'sell:'+uid,kind:'sell',amount:r.rec.gold|0});return true});return r}
+/* 판매 골드와 왕국 수입 기록은 원장 반영과 같은 본 저장 쓰기 (onApply) — 사이 강제 종료로 어긋나지 않음 */
+const sellLogged=sell;
 /* 왕국 건물 (후보표, 효과 미연결). reqId 로 같은 요청 한 번만 */
 function build(L,id,reqId){return L.SAVE.tx('lab-build',d=>KD.upgrade(d,id,reqId))}
 /* 전직 (시험): 자리표시 노드 허용·퀘스트는 시험 완료 표시로. 기본 직업(cls)은 그대로 */
 function advanceJob(L,toId,questDone){return L.SAVE.tx('lab-job',d=>{if(inBattle(d))return {ok:false,why:'battle'};const r=JB.advance(d,toId,null,{allowDraft:true,questDone:new Set(questDone||[])});if(!r.ok)return r;d.job=r.job;return {ok:true,job:r.job}})}
 const boxOpened=(d,bid)=>{const Lg=LG.ledOf(d);return !!Lg&&LG.hasId(Lg.opened,bid,'O')===true};
 
-const API={PREFIX,IDB,MV,LAB_POLICY,MYTHIC_HOLD,PRICE_MULT,price,SOURCE_OF,allowedGrades,pickGrade,genBox,nsStorage,nsLocks,cfg,superId,registerSuper,bonusOf,battleSnap,
+const API={boxIdOf,PREFIX,IDB,MV,LAB_POLICY,MYTHIC_HOLD,PRICE_MULT,price,SOURCE_OF,allowedGrades,pickGrade,genBox,nsStorage,nsLocks,cfg,superId,registerSuper,bonusOf,battleSnap,
  open,read,newChar,rebuild,startBattle,act,battleView,endBattle,kingdom,equip,unequip,openBox,sell,sellLogged,build,advanceJob,boxOpened};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).LAB=API;
 })(typeof window!=='undefined'?window:globalThis);
