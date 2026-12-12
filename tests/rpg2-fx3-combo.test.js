@@ -80,5 +80,7 @@ for(const [nm,g,pre] of [['보호막',G('s','special','최대HP 90% 보호막 3�
   ['같은 부위 신화 2개',pack([{id:'my:u1:e',kind:'mythic',uid:'u1',slot:'weapon',effects:[]},{id:'my:u2:e',kind:'mythic',uid:'u2',slot:'weapon',effects:[]}]),'slot'],
   ['정책 상태',Object.assign(pack([]),{policy:Object.assign({},P,{status:'live'})}),'policy']];
  for(const [nm,p,why] of bad){const r=await LAB.setFxPack(L,p);check(!r.ok&&r.why===why,'효과 묶음 '+nm+' 어긋남 → 거부 ('+(r.why||'통과됨')+')')}
- check((await LAB.setFxPack(L,pack([G('a','passive','공격력 +20%')]))).ok,'정상 묶음은 통과')}
+ check((await LAB.setFxPack(L,pack([G('a','passive','공격력 +20%')]))).ok,'정상 묶음은 통과')
+ /* 회귀: 효과 생성기가 넣는 설명 문자열(event·k 등)은 정상 — 신화 피격 크리 회복(event:'max1') 묶음이 거부되던 결함 */
+ check((await LAB.setFxPack(L,pack([{id:'my:u9:e',kind:'mythic',uid:'u9',slot:'ring',effects:[{src:'x',name:'x',type:'critTakenHeal',p:20,pct:50,budget:'passive',event:'max1'}]}]))).ok,'신화 효과 설명 문자열(event) 묶음 통과')}
 done('6차 복합 효과·전투 결함 재현')})();

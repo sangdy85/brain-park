@@ -21,7 +21,7 @@ const FRAC=new Set(['mythicEcho','mythicDisc','maxHpMul','maxMpMul','extraEvade'
 const INT_F=new Set(['dur','turns','uses','max','min']);
 function rangeOf(type,k){if(INT_F.has(k))return [0,99,true];if(k==='ratio')return [0,1];if(k==='p')return FRAC.has(type)||type==='winRegen'||type==='procPen'?[0,1]:[0,100];
  if(k==='v')return FRAC.has(type)?[0,1]:[-100,300];if(['pct','rollPct','hp','mp','rate'].includes(k))return [0,100];return [-100,300]}
-function checkEffect(e){if(!e||typeof e!=='object'||typeof e.type!=='string')return 'effect';for(const [k,v] of Object.entries(e)){if(['type','src','name','clause','note','round','target','cond','on','res','budget','needs'].includes(k))continue;
+function checkEffect(e){if(!e||typeof e!=='object'||typeof e.type!=='string')return 'effect';for(const [k,v] of Object.entries(e)){if(['type','src','name','clause','note','round','target','cond','on','res','budget','needs','event','k','kind','stat','mode','why','status'].includes(k))continue;
   if(v==null||typeof v==='object'||typeof v==='boolean')continue;if(typeof v!=='number'||!Number.isFinite(v))return 'effect';const [a,b,int]=rangeOf(e.type,k);if(v<a||v>b||(int&&!Number.isInteger(v)))return 'range'}return null}
 function checkPack(p){if(!p||!Array.isArray(p.groups)||!p.policy||!p.policy.total)return {ok:false,why:'pack'};if(p.policy.status!=='test')return {ok:false,why:'policy'};
  const ids=new Set(),slots=new Set();for(const g of p.groups){if(!g||!g.id||ids.has(g.id)||!Array.isArray(g.effects))return {ok:false,why:'group'};ids.add(g.id);
