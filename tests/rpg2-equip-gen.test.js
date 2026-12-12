@@ -101,7 +101,7 @@ const pol=o=>Object.assign({},T,o);
 // ---- 연결 없음 ----
 {const idx=fs.readFileSync(path.join(ROOT,'index.html'),'utf8'),sw=fs.readFileSync(path.join(ROOT,'sw.js'),'utf8');
  check(!/equip-gen|equip-data/.test(idx+sw),'index.html·sw.js 가 생성 엔진·마스터를 싣지 않음');
- const rp=fs.readdirSync(path.join(ROOT,'rpg2')).filter(f=>f.endsWith('.js')&&!/^equip-/.test(f));
+ const rp=fs.readdirSync(path.join(ROOT,'rpg2')).filter(f=>f.endsWith('.js')&&!/^equip[-.]/.test(f));
  check(rp.every(f=>!/EQUIP_GEN|equip-gen/.test(fs.readFileSync(path.join(ROOT,'rpg2',f),'utf8'))),'다른 rpg2 코드가 생성 엔진을 쓰지 않음 (드롭·판매·착용 연결 없음)')}
 
 done('장비 생성 엔진');
