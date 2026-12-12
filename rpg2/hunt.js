@@ -14,7 +14,7 @@ const newId=(r,p)=>(p||'h')+Date.now().toString(36)+Math.floor(r()*1e9).toString
 
 /* 몬스터 한 마리: 체력은 범위 안에서 정하고, 실제 공격 피해만큼 줄어든다 */
 function spawn(id,r,uid){const m=D.MONSTERS[id];if(!m)throw new Error('monster '+id);const hp=int(r,m.hp[0],m.hp[1]);return {uid:uid||id+'_'+(uidSeq++),id,hp,maxHp:hp}}
-const poolLv=(lo,hi)=>Object.values(D.MONSTERS).filter(m=>m.lv>=lo&&m.lv<=hi&&!m.boss).map(m=>m.id);
+const poolLv=(lo,hi)=>Object.values(D.MONSTERS).filter(m=>m.lv>=lo&&m.lv<=hi&&!m.boss&&m.lab!==true).map(m=>m.id);
 
 /* ---------- 기본형: 확정 5회 전투, 총 7마리 ---------- */
 function createBasic(r){r=r||RNG.sys;

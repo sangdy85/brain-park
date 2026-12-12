@@ -1,0 +1,48 @@
+/* 두뇌 RPG · 4차 시험 환경 실제 플레이 경로 (lab/rpg2-lab.html 전용, 운영 화면에서 싣지 않음)
+   - 공격·강화·필살·초필살기는 기존 신규 미니게임 15종(BP2.MG2·MG2UI)을 그대로 쓴다. 출제·난이도(스킬 등급 × 연령)·결과(성공·실패·시간 초과)는 기존 규칙 그대로.
+     초필살기는 필살기 등급(ult) 미니게임.
+   - 몬스터 턴은 기존 타이밍 방어 게이지(BP2.DEF·DEFUI) 그대로 (몬스터 레벨별 게이지).
+   - 문제·진행 스냅숏·결과는 시험 저장의 전투 기록(labBattle.pend)에 정해지는 순간 남긴다 → 이탈·재접속 때 같은 문제를 이어 하거나 정해진 결과로 판정.
+   - 판정은 LAB.act(L,{fromPend:true},n,bid) — 저장된 결과에서만 꺼낸다. 실제 플레이 캐릭터는 결과를 직접 받는 진단 경로를 쓰지 못한다 (lab.js 'real-only').
+   BP2.LAB_PLAY.attack(L, host, {kind:'atk'|'super', skill}) / defend(L, host) / resume(L, host) → Promise<{ok, ...}> */
+(function(root){
+'use strict';
+const BP2=root.BP2,LAB=BP2.LAB,MG2=BP2.MG2,D=BP2.DATA,DEF=BP2.DEF;
+/* 문제 만들기 (저장 거래 안에서, 최신 저장의 출제 이력 d.hist 로): 기존 전투와 같은 MG2.pick → MG2.prepare(게임, 연령, 등급) */
+function makeProblem(d,cat){if(!d.hist||typeof d.hist!=='object')d.hist={};const pool=root.__labMgPool||null;
+ const id=MG2.pick(Object.assign({hist:d.hist,commit:false},pool?{pool}:{}));if(!id)throw new Error('no game');
+ const o=MG2.prepare(id,d.labAge||7,cat,{hist:d.hist});return {kind:'mg2',game:id,tier:cat,age:d.labAge||7,problem:o.problem}}
+/* 스냅숏 저장은 순서대로 하나씩 (늦게 끝난 앞선 저장이 뒤 저장을 덮지 않게) */
+function queue(){let p=Promise.resolve();return f=>(p=p.then(f,f))}
+const status=v=>({player:{hp:v.B.player.hp,maxHp:v.B.player.maxHp,mp:v.B.player.mp,maxMp:v.B.player.maxMp},mons:v.B.mons.map(m=>({n:m.n,lv:m.lv,hp:m.hp,maxHp:m.maxHp,dead:m.dead,target:m.uid===v.B.target}))});
+const TEST=()=>root.__R2TEST===true;
+async function attack(L,host,o){const v=LAB.battleView(L);if(!v||v.missing||v.rec.end)return {ok:false,why:v&&v.missing?'master-missing':'no-battle'};
+ const key={n:v.n,bid:v.rec.bid};const r=await LAB.prepPend(L,Object.assign({kind:o.kind,skill:o.skill},key),makeProblem);if(!r.ok)return r;
+ if(r.cur.result==null){const P=r.prep,s=D.SKILL[r.cur.skill];let cf,rules;
+  try{cf=MG2.config(P.game,P.age,P.tier);rules=MG2.rulesOf(P.game,cf,P.problem)}catch(e){return {ok:false,why:'config',err:String(e.message||e)}}
+  const q=queue();let resSaved=null;const mk=Object.assign({iid:r.cur.iid,game:P.game},key);
+  const out=await BP2.MG2UI.play(host,{id:P.game,cfg:cf,problem:P.problem,rules,skill:s,status:()=>status(LAB.battleView(L)||v),restore:r.cur.state||null,
+   onCheckpoint:snap=>{q(()=>LAB.savePend(L,mk,{state:snap}))},
+   onResult:res=>{resSaved=q(()=>LAB.savePend(L,mk,{result:MG2.toBattle(res)}))},
+   autoStart:TEST()&&root.__labAuto===true,fast:TEST()&&!root.__labSlow,timeScale:TEST()&&root.__labMgScale>0?root.__labMgScale:1});
+  if(out&&out.cancelled){await q(()=>null);return {ok:false,why:'cancelled'}}   // 안내 화면에서 취소 (시작 전): 판정 없음, 같은 문제가 남음
+  let sv=resSaved?await resSaved:out&&out.battle?await q(()=>LAB.savePend(L,mk,{result:out.battle})):null;
+  if(sv&&sv.ok===false)return sv}   // 다른 창이 미니게임을 바꿨으면 이 결과는 반영하지 않음 (stale-mg)
+ return LAB.act(L,{fromPend:true},key.n,key.bid)}
+async function defend(L,host){const v=LAB.battleView(L);if(!v||v.missing||v.rec.end||v.B.phase!=='monster')return {ok:false,why:'phase'};
+ const key={n:v.n,bid:v.rec.bid};const r=await LAB.prepPend(L,Object.assign({kind:'def'},key),null);if(!r.ok)return r;
+ if(!r.cur.done){const cfg=LAB.cfg(),attackers=v.B.alive().filter(m=>!m.frozen).length;const g=attackers&&DEF.gaugeReady(cfg)?DEF.gaugeFor(r.cur.lv,cfg):null;
+  if(!g)await LAB.savePend(L,key,{tier:null});   // 얼어서 공격 없음·게이지 값 없음: 방어 없이 (기존 전투와 같음)
+  else{const q=queue();let resSaved=null;const dk=Object.assign({iid:r.cur.iid},key);const el0=r.cur.state?r.cur.state.elapsed:0;
+   const d=await BP2.DEFUI.play(host,g,{count:attackers,elapsed:el0,gate:!!r.cur.state,fast:TEST()&&!root.__labSlow,
+    onCheckpoint:st=>{q(()=>LAB.savePend(L,dk,{state:st}))},onResult:x=>{resSaved=q(()=>LAB.savePend(L,dk,{tier:x.tier,timeout:x.timeout}))}});
+   if(d&&d.cancelled){await q(()=>null);return {ok:false,why:'cancelled'}}
+   const sv=resSaved?await resSaved:await q(()=>LAB.savePend(L,dk,{tier:d.tier,timeout:d.timeout}));if(sv&&sv.ok===false)return sv}}
+ return LAB.act(L,{fromPend:true},key.n,key.bid)}
+/* 이어 하기: 저장된 진행이 있으면 그대로 (결과가 정해졌으면 판정만), 몬스터 턴이면 방어 */
+async function resume(L,host){const v=LAB.battleView(L);if(!v||v.missing||v.rec.end)return {ok:false,why:v&&v.missing?'master-missing':'no-battle'};const P=LAB.pendOf(L),cur=P&&P.cur;
+ if(cur&&cur.kind!=='def'&&(cur.result!=null||cur.state!=null))return attack(L,host,{kind:cur.kind,skill:cur.skill});
+ if(v.B.phase==='monster')return defend(L,host);return {ok:true,idle:true}}
+const API={makeProblem,attack,defend,resume};
+(root.BP2=root.BP2||{}).LAB_PLAY=API;
+})(window);

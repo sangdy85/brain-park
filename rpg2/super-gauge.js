@@ -33,7 +33,7 @@ function canStart(s){if(!check(s)&&!check2(s))return {ok:false,why:'state'};retu
    시험 정책 GAIN_TEST (운영 아님): 공격 미니게임 성공 +10, 크리 +5(공격 턴당 1번), 방어 성공 +8, 완전 회피 +12(방어 성공과 중복 없음), 실패 0, 초필살기 자체 0.
    판정 중복 방지 (v2 상태):
    - done: 최근 KEEP(60)개 판정 ID.
-   - battles: 최근 BATTLE_KEEP 개 전투의 {bid, n(마지막 반영 판정 번호), t(전투 ID 시각)}. 같은 전투의 판정 번호는 늘어나기만 한다 → n 이하이면 중복.
+   - battles: 최근 BATTLE_KEEP 개 전투의 {bid, n(마지막 반영 판정 번호), t(전투 ID 시각, 기록용), seq(저장 안 전투 순번)}. 같은 전투는 n+1 만 받는다 (n 이하 중복, 건너뜀 거부).
    - 목록에 없는 전투는 전투 ID 시각이 목록 가장 오래된 전투보다 이르면 '오래된 판정'으로 거부 (60개 창 밖의 재실행 차단).
    상태는 JSON 저장·복원해도 같은 결과. 입력 상태는 바꾸지 않는다. */
 const GAIN_TEST=Object.freeze({id:'sg-test-1',testOnly:true,atkSuccess:10,crit:5,defGreat:8,evade:12,fail:0,super:0});
@@ -51,16 +51,22 @@ function gainOf(ev,G){if(ev.kind==='atk'){if(ev.result!=='success')return G.fail
  return G.super}
 function event(s,ev,G){G=G||GAIN_TEST;if(!check2(s))return {ok:false,why:'state'};
  if(!isObj(ev)||typeof ev.bid!=='string'||bidTime(ev.bid)==null||!Number.isInteger(ev.n)||ev.n<1||!['atk','def','super'].includes(ev.kind))return {ok:false,why:'event'};
+ // 4차: 전투 순서는 저장 안의 전투 순번(seq)으로 판단한다. 전투 ID 시각은 기록용 — 기기 시계가 뒤로 가도 새 전투 획득이 막히지 않는다
+ if(!Number.isInteger(ev.seq)||ev.seq<1)return {ok:false,why:'seq-missing'};
  const id=ev.bid+':'+ev.n;if(!ID_RE.test(id))return {ok:false,why:'id'};
  const t=bidTime(ev.bid),bi=s.battles.findIndex(b=>b.bid===ev.bid);
  if(s.done.includes(id))return {ok:true,dup:true,state:s,delta:0};
  if(bi>=0&&s.battles[bi].n>=ev.n)return {ok:true,dup:true,why:'seq',state:s,delta:0};
- if(bi<0&&s.battles.length>=BATTLE_KEEP&&t<Math.min(...s.battles.map(b=>b.t)))return {ok:true,dup:true,why:'old',state:s,delta:0};
+ const seqs=s.battles.map(b=>Number.isInteger(b.seq)?b.seq:0);
+ if(bi<0&&seqs.length&&ev.seq<=Math.max(...seqs))return {ok:true,dup:true,why:'old',state:s,delta:0};   // 기록에 없는 전투인데 순번이 이미 지난 것 → 창 밖 오래된 전투
+ if(bi>=0&&s.battles[bi].seq!=null&&s.battles[bi].seq!==ev.seq)return {ok:false,why:'seq-mismatch'};
+ // 4차: 판정 누락 금지 — 같은 전투는 바로 다음 번호만, 새 전투는 1번부터
+ if((bi>=0&&ev.n!==s.battles[bi].n+1)||(bi<0&&ev.n!==1))return {ok:false,why:'gap'};
  let g=s.g,delta=0,used=0;
  if(ev.kind==='super'){const kind=RESULT[ev.result];if(!kind)return {ok:false,why:'result'};if(s.g<MAX)return {ok:false,why:'gauge'};used=Math.min(g,COST[kind]);g-=used;delta=-used}
  else{const add=gainOf(ev,G);const ng=Math.min(MAX,g+add);delta=ng-g;g=ng}
  const done=s.done.concat(id);if(done.length>KEEP)done.splice(0,done.length-KEEP);
- const battles=s.battles.filter(b=>b.bid!==ev.bid).concat({bid:ev.bid,n:ev.n,t});battles.sort((a,b)=>a.t-b.t);if(battles.length>BATTLE_KEEP)battles.splice(0,battles.length-BATTLE_KEEP);
+ const battles=s.battles.filter(b=>b.bid!==ev.bid).concat({bid:ev.bid,n:ev.n,t,seq:ev.seq});battles.sort((a,b)=>(a.seq||0)-(b.seq||0));if(battles.length>BATTLE_KEEP)battles.splice(0,battles.length-BATTLE_KEEP);
  return {ok:true,dup:false,state:{v:2,g,done,battles},delta,used}}
 /* 왕국 복귀: 게이지 0 (판정 기록은 유지 → 복귀 뒤 옛 판정 재실행도 막힘) */
 function kingdom(s){if(!check2(s))return {ok:false,why:'state'};return {ok:true,state:{v:2,g:0,done:s.done.slice(),battles:s.battles.map(b=>Object.assign({},b))}}}

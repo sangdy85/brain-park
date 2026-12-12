@@ -1,0 +1,67 @@
+// RPG2 EP1 그림 일괄 생성·검사·등록 도구 (사용자 PC 의 로컬 ComfyUI 전용. 유료 API·외부 서비스 없음)
+//   1) 작업 목록 만들기:  node tools/rpg2-ep1-assets.js <EP1 원본 JSON> > ep1-assets-tasks.json
+//   2) 계획 보기(생성 안 함): node tools/rpg2-ep1-gen.js plan  ep1-assets-tasks.json [--only 몬스터] [--limit 5]
+//   3) 생성:                node tools/rpg2-ep1-gen.js run   ep1-assets-tasks.json [--only 몬스터] [--limit 5] [--seed 1234]
+//        → <작업 폴더>/ep1/<그룹>/<파일> 에 '후보' 그림 + .json 기록 (assets/ 에는 넣지 않는다). 이미 있으면 건너뜀 (이어 하기)
+//   4) 검사:                node tools/rpg2-ep1-gen.js check ep1-assets-tasks.json   (크기·PNG·투명 배경)
+//   5) 사람이 보고 고른 것만 등록: node tools/rpg2-ep1-gen.js install ep1-assets-tasks.json <id 또는 파일명> ...
+//        → manifest 규격이 있는 그림: 저장소 assets/<경로> 로 복사한 뒤 node tools/assets.js 로 present.js 자동 갱신 (앱이 바로 씀)
+//        → 새 규격 초안(EP1 전용 경로): manifest 에 아직 없어 assets/ 에 넣지 않고 <작업 폴더>/ep1/approved/ 에만 모음 (규격 확정 뒤 등록)
+//        등록 기록: <작업 폴더>/ep1/registered.json. 실제 파일이 있고 검사를 통과한 것만 '완료'.
+// 대상 고르기: --set first (1차 우선: 직업 4·기존 몬스터 6·첫 지역 배경·기본 장비 아이콘) | --only <그룹> | --limit N
+//   --set first 는 작업 목록 파일 없이도 됨: node tools/rpg2-ep1-gen.js plan --set first
+// 저사양 GPU(4GB): 한 번에 하나, 긴 변 512(배경 768) 근처로 생성 후 규격 크기로 줄임. 메모리 부족·서버 꺼짐이면 멈추고, 다시 실행하면 이어서 함.
+// ComfyUI 주소는 localhost/127.0.0.1 만 (tools/ai-assets/config.js 와 같은 규칙). 작업 폴더·체크포인트·워크플로는 tools/ai-assets 설정을 그대로 쓴다.
+'use strict';
+const fs=require('fs'),path=require('path');
+const AI=path.join(__dirname,'ai-assets');const config=require(path.join(AI,'config.js')),WF=require(path.join(AI,'workflow.js')),IO=require(path.join(AI,'image-ops.js')),PNG=require(path.join(AI,'png.js')),PR=require(path.join(AI,'prompts.js'));
+const ROOT=process.env.BP_AI_REPO||path.join(__dirname,'..');const MF=JSON.parse(fs.readFileSync(path.join(ROOT,'assets/manifest.json'),'utf8'));const SPEC=Object.fromEntries(MF.assets.map(a=>[a.id,a]));
+function args(a){const o={_:[]};for(let i=0;i<a.length;i++){if(a[i].startsWith('--')){const k=a[i].slice(2);o[k]=a[i+1]&&!a[i+1].startsWith('--')?a[++i]:true}else o._.push(a[i])}return o}
+const idOf=t=>t.spec||(t.path?path.basename(t.path,'.png'):t.need);
+const genSize=t=>{const [w,h]=t.size||[512,512];const L=t.transparent===false?768:512;const s=L/Math.max(w,h);const r=v=>Math.max(256,Math.round(v*s/64)*64);return [r(w),r(h)]};   // 4GB VRAM: 긴 변 512 근처
+// 1차 우선 묶음: 엔진 기존 몬스터 6종(slime·goblin·skeleton·golem·orc·goblinKing)은 manifest 의 가장 가까운 규격을 쓴다
+const FIRST=[['직업',['hero.sword','hero.mage','hero.archer','hero.tao']],['몬스터',['mon.slime','mon.goblin','mon.skeletonSoldier','mon.rockGolem','mon.orc','mon.goblinKing']],
+ ['배경',['bg.forest']],/* 현재 엔진 첫 지역(초보자의 숲). EP1 첫 지역(새벽골 마을)은 아래 초안으로 따로 추가 */['장비 아이콘',['item.weapon.sword.0','item.weapon.mage.0','item.weapon.archer.0','item.weapon.tao.0','item.armor.0','item.helm.0','item.gloves.0','item.boots.0','item.ring.0','item.neck.0']]];
+function firstSet(){const t=[];for(const [g,ids] of FIRST)for(const id of ids){const s=SPEC[id];if(!s)throw new Error('manifest 에 규격이 없어요: '+id);t.push({group:g,need:s.name||id,spec:id,path:s.path,size:s.size,transparent:s.transparent,prompt:s.prompt})}
+ t.splice(11,0,{group:'배경',need:'EP1 첫 지역 새벽골 마을 (새 규격 초안)',spec:null,path:'assets/backgrounds/ep1-1.png',size:[1920,880],transparent:false,
+  prompt:`${MF.style} Wide battle background for the region "새벽골 마을" (Dawn Valley Village) of a kids' RPG: a peaceful farming village at dawn with small cottages, wooden fences and soft morning light, gentle and bright. Empty flat ground area across the bottom third for characters. No characters, no text.`});return t}
+function tasksOf(file,o){let t;if(o.set==='first')t=firstSet();else{if(!file)throw new Error('작업 목록 파일이 필요해요 (또는 --set first)');const J=JSON.parse(fs.readFileSync(file,'utf8'));t=J.tasks||[]}
+ t=t.filter(x=>x.status!=='skipped'&&x.prompt&&x.path);
+ if(o.only)t=t.filter(x=>x.group===o.only);if(o.limit)t=t.slice(0,+o.limit);return t}
+function outPath(cfg,t){return path.join(cfg.root,'ep1',t.group,path.basename(t.path))}
+function checkFile(f,t){if(!fs.existsSync(f))return {ok:false,errors:['파일 없음']};const buf=fs.readFileSync(f);if(!PNG.isPng(buf))return {ok:false,errors:['PNG 아님']};const img=PNG.decode(buf);const errors=[];
+ if(t.size&&(img.width!==t.size[0]||img.height!==t.size[1]))errors.push(`크기 ${img.width}x${img.height} (규격 ${t.size.join('x')})`);
+ let alpha=null;if(t.transparent!==false){alpha=IO.validateAlpha(img);errors.push(...alpha.errors)}return {ok:!errors.length,errors,warnings:alpha?alpha.warnings:[],width:img.width,height:img.height}}
+
+async function main(argv){const o=args(argv||process.argv.slice(2));const cmd=o._[0],file=o._[1];
+ if(!cmd||(!file&&o.set!=='first')){console.log(fs.readFileSync(__filename,'utf8').split('\n').slice(0,17).join('\n'));return 1}
+ const cfg=config.load();const T=tasksOf(file,o);
+ if(cmd==='plan'){for(const t of T){const [w,h]=genSize(t);console.log(`${t.group}\t${idOf(t)}\t${t.path}\t${(t.size||[]).join('x')}\t생성 ${w}x${h}\t${t.transparent===false?'배경 있음':'투명'}\t${fs.existsSync(outPath(cfg,t))?'후보 있음':'없음'}`)}
+  console.log(`\n${T.length}건 · 작업 폴더 ${path.join(cfg.root,'ep1')} · ComfyUI ${cfg.comfyUrl} · 체크포인트 ${cfg.checkpoint}`);return 0}
+ if(cmd==='check'){let ok=0,bad=0,miss=0;for(const t of T){const f=outPath(cfg,t);if(!fs.existsSync(f)){miss++;continue}const r=checkFile(f,t);if(r.ok)ok++;else{bad++;console.log(`✗ ${idOf(t)}: ${r.errors.join(' / ')}`)}}
+  console.log(`후보 통과 ${ok} · 실패 ${bad} · 아직 없음 ${miss} (전체 ${T.length})`);return bad?1:0}
+ if(cmd==='install'){const want=new Set(o._.slice(o.set==='first'?1:2).concat(o.set==='first'&&o.all?T.map(idOf):[]));if(!want.size){console.error('등록할 id 또는 파일명을 적어 주세요 (사람이 눈으로 본 것만)');return 1}
+  const REG=path.join(cfg.root,'ep1','registered.json');const reg=fs.existsSync(REG)?JSON.parse(fs.readFileSync(REG,'utf8')):{};let n=0,toAssets=0;
+  for(const t of T){if(!want.has(idOf(t))&&!want.has(path.basename(t.path)))continue;const f=outPath(cfg,t);const r=checkFile(f,t);if(!r.ok){console.log(`✗ ${idOf(t)} 등록 안 함: ${r.errors.join(' / ')}`);continue}
+   const inMf=!!(t.spec&&SPEC[t.spec]&&SPEC[t.spec].path===t.path);const dst=inMf?path.join(ROOT,t.path):path.join(cfg.root,'ep1','approved',t.group,path.basename(t.path));
+   fs.mkdirSync(path.dirname(dst),{recursive:true});fs.copyFileSync(f,dst);if(inMf)toAssets++;reg[idOf(t)]={dst,inManifest:inMf,size:[r.width,r.height],at:new Date().toISOString()};n++;console.log(`✓ ${idOf(t)} → ${dst}${inMf?'':' (새 규격 초안: assets 에 넣지 않음)'}`)}
+  fs.mkdirSync(path.dirname(REG),{recursive:true});fs.writeFileSync(REG,JSON.stringify(reg,null,1));
+  if(toAssets){const cp=require('child_process').spawnSync(process.execPath,[path.join(ROOT,'tools/assets.js')],{stdio:'inherit',env:{...process.env,BP_ROOT:ROOT}});if(cp.status){console.error('tools/assets.js 검사 실패 — present.js 를 확인해 주세요');return 1}}
+  console.log(`등록 ${n}건 (assets ${toAssets}건 → present.js 갱신)`);return 0}
+ if(cmd==='run'){const {ComfyClient}=require(path.join(AI,'comfy-client.js'));const client=new ComfyClient({url:cfg.comfyUrl,client:cfg.client});
+  const h=await client.health();if(!h.ok){console.error(`ComfyUI 에 연결할 수 없어요 (${cfg.comfyUrl}): ${h.error}. ComfyUI 를 켠 뒤 다시 실행해 주세요.`);return 2}
+  const wf=WF.loadWorkflow(config.workflowPath(cfg,'txt2img.api.json'));const G=cfg.generation||{};let done=0,skip=0,fail=0;
+  for(const t of T){const f=outPath(cfg,t);if(fs.existsSync(f)&&!o.force){skip++;continue}fs.mkdirSync(path.dirname(f),{recursive:true});
+   const [w,h2]=genSize(t);const seed=o.seed!=null?+o.seed:Math.abs([...idOf(t)].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7));
+   const neg=t.transparent===false?PR.NEGATIVE['stage-background']:PR.NEGATIVE.default;
+   try{const {graph}=WF.apply(wf,{positive:t.prompt,negative:neg,seed,width:w,height:h2,checkpoint:cfg.checkpoint,steps:G.steps,cfg:G.cfg,sampler:G.sampler,scheduler:G.scheduler,filenamePrefix:'bp-ep1/'+path.basename(t.path,'.png')});
+    const sub=await client.submitPrompt(graph);const res=await client.waitForJob(sub.promptId);const im=res.images[0];const raw=Buffer.from(await client.view(im));
+    let img=PNG.decode(raw);const [W,H]=t.size||[img.width,img.height];
+    if(t.transparent!==false){img=IO.removeBackground(img).image;img=IO.normalize(img,{width:W,height:H,anchor:t.group==='장비 아이콘'?'center':'bottom'}).image}else img=IO.resize(img,W,H);
+    fs.writeFileSync(f,PNG.encode(img));const r=checkFile(f,t);fs.writeFileSync(f+'.json',JSON.stringify({task:t,seed,promptId:sub.promptId,checkpoint:cfg.checkpoint,check:r,at:new Date().toISOString()},null,1));
+    console.log(`${r.ok?'✓':'△'} ${idOf(t)} → ${f}${r.ok?'':' ('+r.errors.join(' / ')+')'}`);done++}
+   catch(e){fail++;console.error(`✗ ${idOf(t)}: ${e.code||''} ${e.message}`);if(e.code==='SERVER_DOWN'||e.code==='OOM')break}}
+  console.log(`생성 ${done} · 건너뜀(이미 있음) ${skip} · 실패 ${fail}. 다음: check → 눈으로 확인 → install`);return fail?1:0}
+ console.error('명령: plan | run | check | install');return 1}
+if(require.main===module)main().then(c=>{process.exitCode=c},e=>{console.error('오류:',e.message);process.exitCode=1});
+module.exports={main,genSize,checkFile,idOf,FIRST};

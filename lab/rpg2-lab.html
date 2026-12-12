@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<link rel="stylesheet" href="../rpg2/rpg2.css">
 <title>두뇌 RPG 시험 화면 (운영과 분리)</title>
 <style>
-:root{--ink:#2b2140;--line:#d9d2ea;--bg:#f7f4fc;--card:#fff}
+:root{--ink:#2b2140;--line:#d9d2ea;--bg:#f7f4fc;--card:#fff;--paper:#fff;--muted:#6c6485;--sun:#ffcf4a}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:var(--bg);font-size:15px}
 header{background:#2b2140;color:#fff;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 header b{font-size:16px}.warn{background:#ffe9a8;color:#5a4300;padding:6px 14px;font-size:13px}
@@ -23,7 +24,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px
 </head>
 <body>
 <header><b>두뇌 RPG 시험 화면</b><span class="muted" style="color:#d9d2ea">저장 이름 공간 bp2lab: · IndexedDB brainpark-rpg2-lab-ledger · 운영 저장과 분리</span><button id="reset" class="dng">시험 자료 지우기</button></header>
-<div class="warn">시험 정책 lab-1 (등급 75/20/4/1, 신화 보류, 판매가 Lv×2/4/8/16)과 초필살기 시험 획득값으로 동작합니다. 운영 정책이 아니며 실제 게임과 연결되지 않습니다. 미니게임은 결과 버튼(성공·실패)으로 대신합니다.</div>
+<div class="warn">시험 정책 lab-1 (등급 75/20/4/1, 신화 보류, 판매가 Lv×2/4/8/16)과 초필살기 시험 획득값으로 동작합니다. 운영 정책이 아니며 실제 게임과 연결되지 않습니다. 기본은 실제 플레이(기존 미니게임 15종·타이밍 방어 게이지)이고, 주소 끝 <code>#diag</code> 는 개발 진단용 결과 버튼 화면입니다 (저장도 따로).</div>
 <main>
 <section id="s-char"><h2>캐릭터</h2><div id="char"></div></section>
 <section id="s-battle"><h2>전투</h2><div id="battle"></div><div id="log"></div></section>
@@ -31,13 +32,22 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px
 <section id="s-bag"><h2>장비 가방</h2><div class="row"><select id="sort"><option value="recent">최근 획득</option><option value="slot">부위</option><option value="grade">등급</option><option value="level">요구 레벨</option><option value="wearable">착용 가능 먼저</option></select><select id="filter"><option value="">전체</option></select><label class="muted"><input type="checkbox" id="wearOnly">착용 가능만</label></div><div id="bag"></div><div id="detail"></div></section>
 <section id="s-eq"><h2>착용 장비</h2><div id="eq"></div></section>
 <section id="s-kingdom"><h2>왕국</h2><div id="kingdom"></div></section>
+<section id="s-shop"><h2>상점·물약 (시험 후보)</h2><div id="shop"></div></section>
 <section id="s-job"><h2>직업·전직 (자리표시 시험 트리)</h2><div id="job"></div></section>
 </main>
+<div class="r2-mghost" id="mghost"></div>
 <div id="confirm"><div><p id="cmsg"></p><div class="row"><button id="cyes" class="pri">확인</button><button id="cno">취소</button></div></div></div>
 <script>window.__BP2_LAB=true;</script>
 <script src="../rpg2/rng.js"></script>
 <script src="../rpg2/rules.js"></script>
 <script src="../rpg2/data.js"></script>
+<script src="../rpg2/minigames.js"></script>
+<script src="../rpg2/mg2-core.js"></script>
+<script src="../rpg2/mg2-puzzles.js"></script>
+<script src="../rpg2/mg2-memory.js"></script>
+<script src="../rpg2/mg2-physics.js"></script>
+<script src="../rpg2/mg2-words.js"></script>
+<script src="../rpg2/mg2-lang.js"></script>
 <script src="../rpg2/mana.js"></script>
 <script src="../rpg2/growth.js"></script>
 <script src="../rpg2/damage.js"></script>
@@ -48,15 +58,25 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px
 <script src="../rpg2/save.js"></script>
 <script src="../rpg2/recovery.js"></script>
 <script src="../rpg2/ledger.js"></script>
+<script src="../rpg2/minigame-ui.js"></script>
+<script src="../rpg2/mg2-ui.js"></script>
+<script src="../rpg2/mg2-puzzle-views.js"></script>
+<script src="../rpg2/mg2-memory-views.js"></script>
+<script src="../rpg2/mg2-physics-views.js"></script>
+<script src="../rpg2/mg2-lang-views.js"></script>
+<script src="../rpg2/defense-ui.js"></script>
 <script src="../rpg2/equip-data.js"></script>
 <script src="../rpg2/equip-gen.js"></script>
 <script src="../rpg2/equip.js"></script>
 <script src="../rpg2/equip-bag.js"></script>
 <script src="../rpg2/super-gauge.js"></script>
 <script src="../rpg2/lab-kingdom.js"></script>
+<script src="../rpg2/lab-shop.js"></script>
 <script src="../rpg2/lab-jobs.js"></script>
 <script src="../rpg2/lab-world.js"></script>
+<script src="../rpg2/lab-master.js"></script>
 <script src="../rpg2/lab.js"></script>
+<script src="../rpg2/lab-play.js"></script>
 <script src="../rpg2/lab-ui.js"></script>
 </body>
 </html>

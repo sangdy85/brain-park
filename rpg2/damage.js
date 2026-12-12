@@ -34,8 +34,8 @@ const critOf=(skill,r,c)=>!!skill.crit&&chance(r,c.crit);
    반환 {hits:[{uid,dmg,raw,crit,miss,shot}], pending:Set} */
 function normalHits(skill,targets,primary,o){const r=o.r,c=o.cfg||RU.cfg(),w=o.weaponAtk||0,pend=o.pending||new Set(),hits=[];
  const n=Math.min(3,targets.length),crit=()=>o.noCrit?false:o.crit!=null?(!!o.crit&&!!skill.crit):critOf(skill,r,c);
- const S=multOf(o),F=o.flatAtk||0,CP=o.critDmgPct||0;   // 3차 시험 연동: F 장갑 공격력(배율 없이 더함, 후보), CP 장비 크리 피해 % (크리 타격만). 둘 다 없으면 기존과 같음
- const W=(base,cr)=>{const x=withWeapon(base,skill,w,c,S)+F;return cr&&CP?x*(1+CP/100):x};
+ const S=multOf(o),F=o.flatAtk||0,CP=o.critDmgPct||0,DP=o.dmgPct||0;   // 4차 시험 연동: DP 특수·패시브 피해 % (없으면 0, 기존과 같음)   // 3차 시험 연동: F 장갑 공격력(배율 없이 더함, 후보), CP 장비 크리 피해 % (크리 타격만). 둘 다 없으면 기존과 같음
+ const W=(base,cr)=>{let x=withWeapon(base,skill,w,c,S)+F;if(cr&&CP)x*=1+CP/100;return DP?x*(1+DP/100):x};
  if(skill.volley){// 연속 활: 몬스터 수에 따라 발 수가 정해져 있다. 타격마다 크리 판정
   const plan=skill.volley.shots[n],dR=n===3?skill.volley.dmg3:skill.dmg,cR=n===3?skill.volley.crit3:skill.crit;let shot=0;
   plan.forEach((cnt,ti)=>{for(let k=0;k<cnt;k++){const cr=crit(),raw=W(roll(r,cr?cR:dR),cr);hits.push({uid:targets[ti].uid,raw,dmg:Math.round(raw),crit:cr,miss:false,shot:shot++})}})}

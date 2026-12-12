@@ -10,7 +10,7 @@ function mkRoot(){const r=fs.mkdtempSync(path.join(os.tmpdir(),'e4-'));
  for(const f of ['rng','rules','data','mana','store'])fs.writeFileSync(path.join(r,'old/rpg2',f+'.js'),execSync(`git show ${OLD}:rpg2/${f}.js`,{cwd:ROOT}));
  fs.writeFileSync(path.join(r,'old/e4.html'),`<!DOCTYPE html><meta charset="utf-8"><title>old</title>
 <script src="rpg2/rng.js"></script><script src="rpg2/rules.js"></script><script src="rpg2/data.js"></script><script src="rpg2/mana.js"></script><script src="rpg2/store.js"></script>
-<script>const ls=localStorage,P='bp2lab:';window.NS={getItem:k=>ls.getItem(P+k),setItem:(k,v)=>ls.setItem(P+k,v),removeItem:k=>ls.removeItem(P+k)};
+<script>const ls=localStorage,P='bp2lab-diag:';window.NS={getItem:k=>ls.getItem(P+k),setItem:(k,v)=>ls.setItem(P+k,v),removeItem:k=>ls.removeItem(P+k)};
 // 예전 ui.js 와 같은 방식: 메모리의 G 를 불러 두었다가 나중에 통째로 저장
 window.G=null;window.oldLoad=()=>{window.G=BP2.STORE.load(NS);return {gold:G.gold,bag:(G.bag||[]).length,led:!!G.led}};window.oldSave=()=>BP2.STORE.save(NS,window.G);
 window.oldPay=(k,g)=>{const r=BP2.STORE.pay?BP2.STORE.pay(G,k,{gold:g}):null;return r};window.ready=true</script>`);
@@ -19,7 +19,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{const root=mkRoot();const srv=await serve(PORT,root);const br=await chromium.launch();const errs=[];
 try{const ctx=await br.newContext({serviceWorkers:'block'});
  const B=await ctx.newPage();B.on('pageerror',e=>errs.push('B '+e.message));
- await B.goto(`http://127.0.0.1:${PORT}/lab/rpg2-lab.html`);await B.waitForFunction(()=>window.__labReady===true);
+ await B.goto(`http://127.0.0.1:${PORT}/lab/rpg2-lab.html#diag`);await B.waitForFunction(()=>window.__labReady===true);
  await B.click('[data-c="sword"]');
  // 판매 가능한 장비가 생기고 전투가 끝날 때까지
  const got=await B.evaluate(async()=>{const {L,LAB}=window.__lab;const X=window.BP2;const inB=d=>!!(d.labBattle&&!d.labBattle.end);
@@ -27,7 +27,7 @@ try{const ctx=await br.newContext({serviceWorkers:'block'});
   for(let i=0;i<8000;i++){let d=LAB.read(L);for(const x of d.drops||[])if(x&&x.bid&&!LAB.boxOpened(d,x.bid)){await LAB.openBox(L,x.bid);d=LAB.read(L)}
    const it=!inB(d)&&d.bag.find(x=>x&&x.uid&&!worn(d).has(x.uid)&&X.EQUIP_BAG.canSell(d,x.uid).ok);if(it){if(d.labBattle)await LAB.endBattle(L);return it.uid}
    if(!inB(d)){if(d.labBattle)await LAB.endBattle(L);d=LAB.read(L);if(d.labHunt&&d.labHunt.done||d.hp<=Math.ceil(X.STORE.maxHp(d)*0.3))await LAB.kingdom(L);await LAB.startBattle(L);continue}
-   const v=LAB.battleView(L);if(v.B.phase==='player'){const sk=v.rec.skills.find(s=>s!==LAB.superId(d.cls)&&v.B.canUse(s).ok)||v.rec.skills[0];await LAB.act(L,{kind:'atk',skill:sk,mg:'success'},v.n)}else await LAB.act(L,{kind:'def',tier:'good'},v.n)}
+   const v=LAB.battleView(L);if(v.B.phase==='player'){const sk=v.rec.skills.find(s=>s!==LAB.superId(d.cls)&&v.B.canUse(s).ok)||v.rec.skills[0];await LAB.act(L,{kind:'atk',skill:sk,mg:'success'},v.n,v.rec.bid)}else await LAB.act(L,{kind:'def',tier:'good'},v.n,v.rec.bid)}
   return null});
  check(!!got,'새 빌드: 판매할 장비 확보');
  const A=await ctx.newPage();A.on('pageerror',e=>errs.push('A '+e.message));await A.goto(`http://127.0.0.1:${PORT}/old/e4.html`);await A.waitForFunction(()=>window.ready);
@@ -57,7 +57,7 @@ try{const ctx=await br.newContext({serviceWorkers:'block'});
    for(let k=0;k<4000;k++){let d=LAB.read(L);for(const x of d.drops||[])if(x&&x.bid&&!LAB.boxOpened(d,x.bid)){await LAB.openBox(L,x.bid);d=LAB.read(L)}
     const w=new Set(Object.values(d.eq||{}).filter(v=>typeof v==='string'));const inB=!!(d.labBattle&&!d.labBattle.end);const it=!inB&&d.bag.find(x=>x&&x.uid&&!w.has(x.uid)&&X.EQUIP_BAG.canSell(d,x.uid).ok);if(it)return it.uid;
     if(!inB){if(d.labBattle)await LAB.endBattle(L);d=LAB.read(L);if(d.labHunt&&d.labHunt.done||d.hp<=Math.ceil(X.STORE.maxHp(d)*0.3))await LAB.kingdom(L);await LAB.startBattle(L);continue}
-    const v=LAB.battleView(L);if(v.B.phase==='player'){const sk=v.rec.skills.find(s=>s!==LAB.superId(d.cls)&&v.B.canUse(s).ok)||v.rec.skills[0];await LAB.act(L,{kind:'atk',skill:sk,mg:'success'},v.n)}else await LAB.act(L,{kind:'def',tier:'good'},v.n)}return null});
+    const v=LAB.battleView(L);if(v.B.phase==='player'){const sk=v.rec.skills.find(s=>s!==LAB.superId(d.cls)&&v.B.canUse(s).ok)||v.rec.skills[0];await LAB.act(L,{kind:'atk',skill:sk,mg:'success'},v.n,v.rec.bid)}else await LAB.act(L,{kind:'def',tier:'good'},v.n,v.rec.bid)}return null});
   if(!u)break;runs++;
   await A.evaluate(()=>window.oldLoad());const g0=(await st()).gold;
   const [r1]=await Promise.all([B.evaluate(x=>window.__lab.LAB.sell(window.__lab.L,x).then(r=>({ok:r.ok,gold:r.rec&&r.rec.gold})),u),A.evaluate(ms=>new Promise(res=>setTimeout(()=>res(window.oldSave()),ms)),i%5)]);
