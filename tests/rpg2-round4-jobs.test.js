@@ -40,5 +40,10 @@ const def=async L=>{const v=view(L);return LAB.act(L,{kind:'def',tier:'evade'},v
  const d=LAB.read(L);check(d.labReal===true&&(await LAB.act(L,{kind:'atk',skill:v.rec.skills[0],mg:'success'},v.n,v.rec.bid)).why==='real-only','공격 결과 직접 입력은 여전히 거부')}
 {const {L}=await char({lv:15,tiers:[1]});let v=view(L);await LAB.prepPend(L,{kind:'atk',skill:v.rec.skills[0],n:v.n,bid:v.rec.bid},()=>({game:'x',problem:{}}));
  v=view(L);const r=await LAB.act(L,{kind:'fx',id:'fx-sp1'},v.n,v.rec.bid);check(r.why==='pend-open','미니게임 진행 중에는 특수 사용 불가 (결과가 정해진 판정에 끼어들지 않음)')}
+// 잔여 결함 검증: 두 창이 같은 전투·같은 판정 번호에서 같은 특수를 동시에 누름 → 한 번만 켜짐 (지속 효과 중복 없음)
+{const {L,ls,locks}=await char({lv:15,tiers:[1]});const L2=LAB.open({ls,locks});const v=view(L);
+ const [a,b]=await Promise.all([LAB.act(L,{kind:'fx',id:'fx-sp1'},v.n,v.rec.bid),LAB.act(L2,{kind:'fx',id:'fx-sp1'},v.n,v.rec.bid)]);const w=view(L2);
+ check([a,b].filter(r=>r.ok).length===1&&[a,b].some(r=>r.why==='active')&&w.rec.fx.length===1&&w.B.fx.on.length===1&&w.B.player.dmgPct===20,'두 창 동시 특수 → 1번만 적용, 다른 창은 active 거부, 피해 +20% (중첩 없음) '+JSON.stringify([a,b]));
+ check((await LAB.act(L2,{kind:'fx',id:'fx-sp1'},v.n,'old-battle')).why==='stale-battle','이전 전투 화면의 특수 요청 거부')}
 {const v=JB.fxOf({path:[]});check(v.defs.length===0,'전직 없음 → 효과 없음');check(Object.values(JB.JOB_FX).every(f=>/시험/.test(f.name)),'효과 이름에 시험 자리표시 표시 (실제 전직 효과 아님)')}
 done('4차 전직·특수·패시브')})();
