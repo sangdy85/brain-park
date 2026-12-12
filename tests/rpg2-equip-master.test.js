@@ -174,7 +174,7 @@ function tryWith(mut,o){o=o||{};const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'
 // ---- 장비 기능 연결 없음 ----
 {const idx=fs.readFileSync(path.join(ROOT,'index.html'),'utf8'),sw=fs.readFileSync(path.join(ROOT,'sw.js'),'utf8');
  check(!/equip-data/.test(idx)&&!/equip-data/.test(sw),'index.html·sw.js 가 equip-data.js 를 싣지 않음');
- const rp=fs.readdirSync(path.join(ROOT,'rpg2')).filter(f=>f.endsWith('.js')&&!/^equip-/.test(f));   // equip-gen.js(3B 생성 엔진, 미연결)는 마스터를 읽는 쪽
+ const rp=fs.readdirSync(path.join(ROOT,'rpg2')).filter(f=>f.endsWith('.js')&&!/^equip[-.]/.test(f));   // equip-gen.js(3B 생성 엔진, 미연결)는 마스터를 읽는 쪽
  check(rp.every(f=>!/EQUIP_MASTER|equip-data/.test(fs.readFileSync(path.join(ROOT,'rpg2',f),'utf8'))),'장비 모듈 밖의 rpg2 코드가 장비 마스터를 쓰지 않음 (드롭·판매·착용 연결 없음)')}
 
 done('장비 마스터');
