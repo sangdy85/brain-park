@@ -239,7 +239,9 @@ function build(L,id,reqId){return L.SAVE.tx('lab-build',d=>KD.upgrade(d,id,reqId
 /* 전직 (시험): 자리표시 노드 허용·퀘스트는 시험 완료 표시로. 기본 직업(cls)은 그대로 */
 function advanceJob(L,toId,questDone){return L.SAVE.tx('lab-job',d=>{if(inBattle(d))return {ok:false,why:'battle'};const r=JB.advance(d,toId,null,{allowDraft:true,questDone:new Set(questDone||[])});if(!r.ok)return r;d.job=r.job;return {ok:true,job:r.job}})}
 /* 6차: 원본 v12 직업 60노드 전직 (시험). 원본은 실행 때 useJobs 로 받는다 (저장에는 경로·습득 id 만) */
-function useJobs(L,C,o){o=o||{};if(!C||!C.jobs||!C.attacks)return {ok:false,why:'v12'};L.jobs={C,o,tree:J6.treeFromV12(C,o)};const base=[];for(const cls of Object.keys(C.jobs))base.push(...J6.attacksFor(C,cls,[],1));J6.register(C,D,base);return {ok:true,nodes:L.jobs.tree.length}}
+function useJobs(L,C,o){o=o||{};if(!C||!C.jobs||!C.attacks)return {ok:false,why:'v12'};L.jobs={C,o,tree:J6.treeFromV12(C,o)};const base=[];for(const cls of Object.keys(C.jobs))base.push(...J6.attacksFor(C,cls,[],1));J6.register(C,D,base);
+ /* 다시 열 때: 저장된 v12 경로의 공격 칸도 다시 등록 (등록 안 하면 장착 스킬이 'skill-missing') */const d=read(L);if(d&&d.cls&&d.job&&d.job.src==='v12'&&Array.isArray(d.job.path)){const pn=d.job.path.map(id=>L.jobs.tree.find(n=>n.id===id)).filter(Boolean);J6.register(C,D,J6.attacksFor(C,d.cls,pn,GR.levelOf(d)))}
+ return {ok:true,nodes:L.jobs.tree.length}}
 function jobPreview(L,toId){const d=read(L);if(!L.jobs||!d)return null;return J6.skillDiff(L.jobs.C,D,d,L.jobs.tree,toId)}
 function advanceJob6(L,toId,questDone){if(!L.jobs)return Promise.resolve({ok:false,why:'v12'});const {C,tree,o}=L.jobs;
  return L.SAVE.tx('lab-job6',d=>{if(inBattle(d))return {ok:false,why:'battle'};const r=J6.canAdvance(d,toId,tree,{allowDraft:true,questDone:new Set(questDone||[]),tree:o.tree});if(!r.ok)return r;

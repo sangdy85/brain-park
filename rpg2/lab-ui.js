@@ -6,12 +6,29 @@ const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<
 // 4차: 기본은 실제 플레이 (미니게임·방어 게이지로 판정). #diag 는 개발 진단 (결과 버튼) — 저장 이름 공간·IndexedDB 도 따로라 실제 플레이 저장에 진단 결과가 섞이지 않는다
 const DIAG=/(^|[#&])diag\b/.test(location.hash);if(/(^|[#&])labtest\b/.test(location.hash))window.__R2TEST=true;
 const L=LAB.open(DIAG?{prefix:'bp2lab-diag:',idbName:'brainpark-rpg2-lab-diag-ledger'}:{real:true});window.__lab={L,LAB,DIAG,get busy(){return UI.busy}};const LP=B.LAB_PLAY;
-const UI={sel:null,busy:false,log:[],quest:new Set()};
+const UI={sel:null,busy:false,log:[],quest:new Set(),scr:null,q6:new Set()};
+/* 6차: 플레이 화면(기본) = 한 번에 한 화면 + 큰 버튼. 진단(#diag)·자동 검사(#labtest)는 모든 칸 (#labtest&tabs 면 플레이 화면 검사) */
+const SC=B.LAB_SCREENS,PL=B.LAB_PLAN,ART=window.BP_ASSETS||{};const TABS_ON=!DIAG&&(!/(^|[#&])labtest\b/.test(location.hash)||/(^|[#&])tabs\b/.test(location.hash));if(TABS_ON)document.body.classList.add('tabs');
+/* 그림: 등록된 실제 파일만 (BP_ASSETS). 없거나 못 불러오면 이모지 */
+function art(keys,emo,cls){const p=SC.pick(ART,keys);return p?`<img class="art ${cls||''}" src="${esc(p.url)}" alt="" data-emo="${esc(emo)}" data-cls="${esc(cls||'')}">`:`<span class="emo ${cls||''}" aria-hidden="true">${emo}</span>`}
+document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.dataset&&t.dataset.emo){const x=document.createElement('span');x.className='emo '+(t.dataset.cls||'');x.textContent=t.dataset.emo;(window.__labArtFail=window.__labArtFail||[]).push(t.getAttribute('src'));t.replaceWith(x)}},true);
 /* 4차: EP1 시험 마스터 — 사용자가 고른 원본 JSON 을 이 브라우저의 시험 저장 공간에만 둔다 (저장소·운영 저장과 무관) */
 const LM=B.LAB_MASTER,MKEY='master:ep1';
 function loadMaster(txt,keep){let x;try{x=JSON.parse(txt)}catch(e){return {ok:false,why:'json'}}const b=LM.build(x);if(!b.ok)return {ok:false,why:'형식 오류 '+b.err.slice(0,3).join(',')};
  const sw=LAB.canSwapMaster(L,b.master);if(!sw.ok)return {ok:false,why:'진행 중 전투가 다른 원본(해시)으로 시작됐어요 — 같은 원본을 불러오거나 시험 자료를 지운 뒤 바꾸세요'};if(!LAB.useMaster(L,b.master))return {ok:false,why:'battle-master'};if(keep)try{L.ls.setItem(MKEY,txt)}catch(e){return {ok:true,warn:'저장 공간 부족 (새로고침하면 다시 불러야 해요)'}}return {ok:true}}
 try{const t=L.ls.getItem(MKEY);if(t)loadMaster(t,false)}catch(e){}
+/* 6차: 챕터 전투 편성 CSV (원본 편성표를 CSV 로, lab-plan 검증 통과분만 연결). 원본이 없으면 챕터는 '편성 없음'으로 잠김 — 추정 편성을 만들지 않음 */
+const PKEY='plan:ep1',VKEY='v12:skills';
+function loadPlan(txt,keep){if(!L.master)return {ok:false,why:'master-missing'};const pr=PL.parseCsv(txt);if(!pr.ok)return {ok:false,why:'CSV '+(pr.errors||[]).slice(0,2).join(', ')};
+ const res=PL.build(L.master,pr.rows);if(!res.ok)return {ok:false,why:res.errors.slice(0,3).join(' / ')};const a=PL.attach(L.master,res);const sw=LAB.canSwapMaster(L,a.master);if(!sw.ok||!LAB.useMaster(L,a.master))return {ok:false,why:'battle-master'};
+ if(keep)try{L.ls.setItem(PKEY,txt)}catch(e){return {ok:true,warn:'저장 공간 부족'}}return {ok:true,complete:a.complete,warns:res.warns}}
+try{const t=L.ls.getItem(PKEY);if(t&&L.master)loadPlan(t,false)}catch(e){}
+/* 6차: 스킬 원본 v12 (전직 60노드·습득·장착 시험). 원본은 이 브라우저 시험 저장에만 */
+function loadV12(txt,keep){let J;try{J=JSON.parse(txt)}catch(e){return {ok:false,why:'json'}}const C=B.LAB_V12.convert(J);if(C.errors&&C.errors.length)return {ok:false,why:'형식 오류 '+C.errors.slice(0,2).join(',')};
+ const r=LAB.useJobs(L,C,{});if(!r.ok)return r;if(keep)try{L.ls.setItem(VKEY,txt)}catch(e){return {ok:true,warn:'저장 공간 부족 (새로고침하면 다시 불러야 해요)'}}return {ok:true,nodes:r.nodes}}
+try{const t=L.ls.getItem(VKEY);if(t)loadV12(t,false)}catch(e){}
+function filePick(id,label,acc){return `<label class="tag pick">${esc(label)} <input type="file" id="${id}" accept="${acc}"></label>`}
+function bindFile(id,fn,label){const f=$(id);if(f)f.onchange=()=>{const fl=f.files&&f.files[0];if(!fl)return;fl.text().then(t=>{const r=fn(t,true);say(r.ok?label+' 불러옴'+(r.warn?' · '+r.warn:''):label+' 거부: '+why(r.why));render()})}}
 function masterPicker(label){return `<label class="tag">${esc(label)} <input type="file" id="mfile" accept=".json,application/json"></label>`}
 function bindPicker(){const f=$('mfile');if(f)f.onchange=()=>{const fl=f.files&&f.files[0];if(!fl)return;fl.text().then(t=>{const r=loadMaster(t,true);say(r.ok?'EP1 시험 마스터 불러옴'+(r.warn?' · '+r.warn:''):'시험 마스터 거부: '+r.why);render()})}}
 WHY_EXTRA={'stale':'화면이 바뀌었어요. 다시 확인하고 눌러 주세요','need-n':'화면을 새로고침해 주세요','stock-changed':'진열이 바뀌었어요. 다시 확인해 주세요','mp-off':'지금은 MP 를 쓰지 않아요','master-missing':'EP1 시험 마스터를 다시 불러오세요','pick-region':'사냥 지역을 먼저 고르세요','hunt-active':'진행 중 사냥이 있어요 (왕국에 다녀오면 바꿀 수 있어요)','no-hunt':'이 지역에 해당 사냥이 없어요','no-master-char':'시험 마스터 캐릭터가 아니에요',locked:'아직 잠긴 지역 (앞 지역 보스 처치 필요)',active:'이미 켜져 있음',cooldown:'대기 중',fx:'없는 특수','pend-open':'미니게임 진행 중',carry:'더 들 수 없음',limit:'이번 사냥 사용 횟수 끝',none:'물약 없음',full:'이미 가득',market:'시장 건물 필요',potion:'없는 물약'};
@@ -28,14 +45,51 @@ const gradeChip=g=>{const u=EB.GRADE_UI[g]||{n:g,col:'#888'};return `<span class
 const slotName=s=>(D.EQUIP_SLOTS.find(x=>x[0]===s)||[s,s])[1];
 const statLine=it=>(it.opts||[]).map(o=>`${esc(EB.STAT_UI[o.stat]||o.stat)} ${o.v}${/_pct$/.test(o.stat)?'%':''}`).join(', ');
 
-function render(){const d=LAB.read(L);renderChar(d);renderBattle(d);renderBoxes(d);renderBag(d);renderEq(d);renderKingdom(d);renderShop(d);renderJob(d)}
+function render(){const d=LAB.read(L);renderChar(d);renderBattle(d);renderBoxes(d);renderBag(d);renderEq(d);renderKingdom(d);renderShop(d);renderJob(d);renderAdv(d);renderSkill(d);battleBg(d);applyTabs(d)}
+/* 전투 배경: 지역 이름 → 비슷한 등록 배경 (없으면 기본 색) */
+function battleBg(d){const sec=$('s-battle');if(!sec)return;const v=d&&d.labBattle&&!d.labBattle.end?LAB.battleView(L):null;let p=null;
+ if(v&&v.B&&L.master){const m=D.MONSTERS[v.B.mons[0]&&v.B.mons[0].id]||{};const r=(L.master.regions||[]).find(x=>x.id===m.region);if(r)p=SC.pick(ART,SC.bgKeys(r.name,!!m.boss))}
+ sec.style.backgroundImage=p?`linear-gradient(rgba(255,255,255,.82),rgba(255,255,255,.82)),url("${p.url}")`:'';sec.dataset.bg=p?p.key:''}
+/* 6차: 화면 고르기 (플레이 화면만). 전투 중이면 전투 화면 고정 */
+function applyTabs(d){if(!TABS_ON)return;const scr=SC.screenFor(d,UI.scr);const on=new Set(UI.busy&&scr!=='start'?['s-battle']:SC.sectionsOf(scr));
+ document.querySelectorAll('main>section').forEach(x=>x.classList.toggle('on',on.has(x.id)));const nav=$('tabs');const lock=scr==='start'||scr==='battle'&&d&&d.labBattle&&!d.labBattle.end;
+ nav.style.display=scr==='start'?'none':'';nav.innerHTML=SC.TABS.map(([id,ic,n])=>`<button data-t="${id}" class="${id===scr?'on':''}" ${lock&&id!==scr?'disabled':''}><span class="ic">${ic}</span>${esc(n)}</button>`).join('');
+ nav.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{UI.scr=b.dataset.t;render();window.scrollTo(0,0)})}
+const go=scr=>{UI.scr=scr;if(TABS_ON)render()};
+/* 6차: 모험 — 챕터(편성 원본 연결 시) 진행·이어 하기·다시 하기. 지역 사냥은 전투 화면 */
+function renderAdv(d){const el=$('adv');if(!el)return;if(!d||!d.cls){el.innerHTML='';return}
+ if(!L.master){el.innerHTML='<p>EP1 시험 마스터가 없어요. 지역 사냥(기본형)은 전투 화면에서 할 수 있어요.</p><div class="row"><button class="pri" id="adv-hunt">⚔️ 사냥하러 가기</button></div>';$('adv-hunt').onclick=()=>go('battle');return}
+ const cv=LAB.chapterView(L);const hasPlan=cv&&cv.list.some(c=>c.battles);
+ let h=`<div class="row"><button id="adv-hunt">⚔️ 지역 사냥 (전투 화면)</button></div>`;
+ if(!hasPlan)h+=`<p>챕터 전투 편성 원본이 아직 없어요. 편성표를 CSV(챕터·전투·몬스터·마리)로 고르면 챕터를 순서대로 할 수 있어요. 추정 편성은 만들지 않아요.</p><div class="row">${filePick('pfile','챕터 편성 CSV','.csv,text/csv')}</div>`;
+ if(cv){const nb=cv.list.filter(c=>c.state==='done').length;h+=`<p><b>챕터 ${nb}/${cv.list.length}</b> <span class="muted">편성 ${cv.complete?'전체':'일부'} · 판 ${esc(String(cv.hash).slice(0,8))}</span></p><div class="chs">`+cv.list.map(c=>{const cur=cv.cur&&cv.cur.ch===c.ch;
+   const lab=c.nonBattle?'📖 이야기':c.battles?`⚔️ ${c.battles}전투`:'편성 없음';const st=c.state==='done'?'⭐ 완료':cur?'▶ 진행 중':c.state==='open'?'열림':c.state==='no-plan'?'편성 없음':'🔒';
+   const can=c.state==='done'||c.state==='open';return `<button class="ch ${c.state}${cur?' cur':''}" data-ch="${c.ch}" ${can?'':'disabled'}><b>CH${c.ch}</b><span>${lab}</span><span class="muted">${st}${c.fails?` · 실패 ${c.fails}`:''}${c.boss.length?' · 👑':''}</span></button>`}).join('')+'</div>';
+  if(cv.log.length)h+=`<details><summary>챕터 기록</summary><ul>${cv.log.slice(-8).reverse().map(x=>`<li>CH${x.ch} ${esc(x.ev)}${x.attempt?' (시도 '+x.attempt+')':''}</li>`).join('')}</ul></details>`}
+ el.innerHTML=h;$('adv-hunt').onclick=()=>go('battle');bindFile('pfile',loadPlan,'챕터 편성');
+ el.querySelectorAll('[data-ch]').forEach(b=>b.onclick=async()=>{const r=await run(()=>LAB.startChapter(L,+b.dataset.ch),'챕터 '+b.dataset.ch);if(r&&r.ok&&!r.nonBattle){const r2=await run(()=>LAB.startBattle(L),'전투 시작');if(r2&&r2.ok!==false)go('battle')}})}
+/* 6차: 스킬 — v12 원본 전직(추천 트리 후보)·전직 전후 스킬·습득한 스킬만 장착 */
+function renderSkill(d){const el=$('skill');if(!el)return;if(!d||!d.cls){el.innerHTML='';return}
+ if(!L.jobs){el.innerHTML=`<p class="muted">스킬 원본(v12)을 고르면 원본 직업 60노드로 전직·스킬 습득을 시험할 수 있어요 (부모 관계는 원본에 없어 추천 후보).</p><div class="row">${filePick('vfile','스킬 원본 v12 JSON','.json,application/json')}</div>`;bindFile('vfile',loadV12,'스킬 원본');return}
+ const T=L.jobs.tree,path=(d.job&&d.job.src==='v12'&&d.job.path)||[];const last=path.length?T.find(n=>n.id===path[path.length-1]):T.find(n=>n.id===d.cls);
+ const next=T.filter(n=>n.base===d.cls&&n.tier===path.length+1&&(n.tier===1||!n.parent||n.parent===(last&&last.id)));
+ let h=`<p>지금: <b>${esc(last?last.name:d.cls)}</b> <span class="muted">경로 ${path.length?path.map(id=>esc((T.find(n=>n.id===id)||{}).name||id)).join(' → '):'기본 직업'}</span></p>`;
+ h+=next.length?next.map(n=>{const r=B.LAB_JOBS6.canAdvance(d,n.id,T,{allowDraft:true,questDone:UI.q6,tree:L.jobs.o.tree});return `<div class="jobn"><div class="row"><b>${esc(n.name)}</b><span class="muted">Lv${n.level} · ${esc(n.parentBasis||'')}</span></div><div class="row"><label class="muted"><input type="checkbox" data-q6="${esc(n.quest.id)}" ${UI.q6.has(n.quest.id)?'checked':''}>시험 퀘스트 완료 (조건 미확정)</label><button data-pv="${esc(n.id)}">배울 스킬 보기</button><button class="pri" data-a6="${esc(n.id)}" ${r.ok?'':'disabled'}>전직</button><span class="muted">${r.ok?'':esc(why(r.why))}</span></div><div id="pv-${esc(n.id).replace(/[^\w-]/g,'_')}"></div></div>`}).join(''):'<p class="muted">더 전직할 곳이 없어요.</p>';
+ const own=(d.owned||[]).filter(id=>D.SKILL[id]&&D.SKILL[id].cls===d.cls&&id!==LAB.superId(d.cls));const CAT={sub:'보조',main:'주',power:'강화',ult:'필살기'};
+ h+=`<h3>가진 스킬 (${own.length})</h3><div class="sk">`+own.map(id=>{const k=D.SKILL[id];const on=d.skills.includes(id);return `<button class="${on?'on':''}" data-eqs="${esc(id)}" ${on?'disabled':''}>${art(SC.fxKeys(d.cls,k.cat),{sub:'✨',main:'💥',power:'🔥',ult:'🌟'}[k.cat]||'✨','mini')} ${esc(k.n)} <span class="muted">${esc(CAT[k.cat]||k.cat)}${on?' · 장착':''}</span></button>`}).join('')+'</div><p class="muted">같은 분류 자리와 바꿔요. 전투 중에는 못 바꿔요. 배우지 않은 스킬은 목록에 없어요.</p>';
+ el.innerHTML=h;
+ el.querySelectorAll('[data-q6]').forEach(x=>x.onchange=()=>{x.checked?UI.q6.add(x.dataset.q6):UI.q6.delete(x.dataset.q6);render()});
+ el.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{const p=LAB.jobPreview(L,b.dataset.pv);const box=$('pv-'+b.dataset.pv.replace(/[^\w-]/g,'_'));if(!p||!box)return;
+  box.innerHTML=`<p class="muted">전직 전 공격 칸 ${p.before.length} → 새로 배움 ${p.add.length}${p.unusable.length?` (엔진 미지원 ${p.unusable.length})`:''}</p><ul>${p.add.map(a=>`<li>${esc(a.name)} <span class="muted">${esc(CAT[a.cat]||a.cat)}${a.engine?'':' · 사용 불가(엔진 미지원)'}</span></li>`).join('')}${p.fx.map(f=>`<li>${esc(f.name)} <span class="muted">${esc(f.kind)} · ${esc(f.text)}</span></li>`).join('')}</ul>`});
+ el.querySelectorAll('[data-a6]').forEach(b=>b.onclick=()=>run(()=>LAB.advanceJob6(L,b.dataset.a6,[...UI.q6]),'전직'));
+ el.querySelectorAll('[data-eqs]').forEach(b=>b.onclick=()=>run(()=>LAB.equipSkill(L,b.dataset.eqs),'스킬 장착'))}
 function renderChar(d){const el=$('char');
  if(!d||!d.cls){el.innerHTML='<p>기본 직업을 고르세요 (처음 한 번만, 바꿀 수 없음).</p><div class="row"><label>나이 (미니게임 난이도) <select id="age">'+[6,7,8,9,10].map(a=>`<option value="${a}" ${a===7?'selected':''}>${a}살</option>`).join('')+'</select></label></div>'+
   `<div class="row">${L.master?`<label><input type="checkbox" id="usem" checked> EP1 시험 마스터로 시작 (몬스터 ${L.master.count.monsters} · 지역 ${L.master.count.regions}, 시험값)</label><label><input type="checkbox" id="bset" checked> 기본 스킬 4종으로 시작 (v2 모델 가정, 시험)</label>`:masterPicker('EP1 시험 마스터 (선택, 원본 JSON)')}</div>`+
   '<div class="row">'+D.CLASS_ORDER.map(c=>`<button data-c="${c}">${esc(D.CLASSES[c].n)}</button>`).join('')+'</div>';bindPicker();
   el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>run(()=>LAB.newChar(L,b.dataset.c,{age:+$('age').value,master:$('usem')&&$('usem').checked?L.master.id:null,baseSet:!!($('bset')&&$('bset').checked)}),'직업 선택'));return}
  const c=LAB.cfg(),mh=ST.maxHp(d),mm=ST.maxMp(d,c),f=EQ.finalStats(d,c),g=d.sg?d.sg.g:0;
- el.innerHTML=`<div class="row"><b>${esc(D.CLASSES[d.cls].n)}</b><span>Lv ${GR.levelOf(d)}</span><span class="muted">${d.labAge||7}살 난이도 · ${d.labReal?'실제 플레이':'진단'}${d.labMaster?' · EP1 시험 마스터':''}</span><span>💰 ${d.gold} 골드</span></div>
+ el.innerHTML=`<div class="row">${art(SC.heroKeys(d.cls),SC.CLASS_EMO[d.cls]||'🧒','hero')}<b>${esc(D.CLASSES[d.cls].n)}</b><span>Lv ${GR.levelOf(d)}</span><span class="muted">${d.labAge||7}살 난이도 · ${d.labReal?'실제 플레이':'진단'}${d.labMaster?' · EP1 시험 마스터':''}</span><span>💰 ${d.gold} 골드</span></div>
  <div class="row">HP ${d.hp}/${mh}<div class="bar"><i style="width:${Math.round(100*(d.hp||0)/Math.max(1,mh))}%"></i></div></div>
  <div class="row">MP ${mm==null?'미정':(d.mp+'/'+mm)}</div>
  <div class="row">초필살기 ${g}/100<div class="bar"><i id="sgbar" style="width:${g}%;background:#f08a24"></i></div></div>
@@ -49,10 +103,10 @@ function renderBattle(d){const el=$('battle');if(!d||!d.cls){el.innerHTML='<p cl
   if($('hset'))$('hset').onclick=()=>run(()=>LAB.setHunt(L,{region:$('region').value,kind:$('hkind').value}),'사냥 지역');
   $('bstart').onclick=()=>run(async()=>{if(v&&v.rec.end)await LAB.endBattle(L);return LAB.startBattle(L)},'전투 시작');if($('bclose'))$('bclose').onclick=()=>run(()=>LAB.endBattle(L),'결과 닫기');return}
  const Bt=v.B,ph=Bt.phase,n=v.n;
- const mons=Bt.mons.map(m=>`<div class="row"><span>${esc(m.n)} Lv${m.lv}</span><div class="bar"><i style="width:${Math.round(100*m.hp/m.maxHp)}%;background:#e5484d"></i></div><span>${m.hp}/${m.maxHp}</span></div>`).join('');
+ const mons=Bt.mons.map(m=>{const dm=D.MONSTERS[m.id]||{};return `<div class="row mon${m.dead?' dead':''}">${art(SC.monKeys(dm),SC.RANK_EMO[dm.rank]||(dm.boss?'😈':'👾'),'mon')}<span>${esc(m.n)} Lv${m.lv}</span><div class="bar"><i style="width:${Math.round(100*m.hp/m.maxHp)}%;background:#e5484d"></i></div><span>${m.hp}/${m.maxHp}</span></div>`}).join('');
  let ctl='';
  if(!DIAG){const can=SG.canUse2(d.sg);
-  if(ph==='player')ctl=v.rec.skills.filter(s=>s!==LAB.superId(d.cls)).map(s=>{const k=D.SKILL[s];const u=Bt.canUse(s);const mp=LAB.cfg().skillMp&&LAB.cfg().skillMp[k.cat];return `<button class="use" data-use="${s}" ${u.ok&&!UI.busy?'':'disabled'}>${esc(k.n)} <span class="muted">${esc(k.cat)}${mp!=null&&Bt.manaOn?' · MP '+mp:''}</span></button>`}).join('')+
+  if(ph==='player')ctl=v.rec.skills.filter(s=>s!==LAB.superId(d.cls)).map(s=>{const k=D.SKILL[s];const u=Bt.canUse(s);const mp=LAB.cfg().skillMp&&LAB.cfg().skillMp[k.cat];return `<button class="use" data-use="${s}" ${u.ok&&!UI.busy?'':'disabled'}>${art(SC.fxKeys(d.cls,k.cat),{sub:'✨',main:'💥',power:'🔥',ult:'🌟'}[k.cat]||'✨','mini')} ${esc(k.n)} <span class="muted">${esc(k.cat)}${mp!=null&&Bt.manaOn?' · MP '+mp:''}</span></button>`}).join('')+
    `<button class="pri" id="sup" ${can&&!UI.busy?'':'disabled'}>초필살기 (${can?'사용 가능':'게이지 100 필요'})</button><p class="muted">스킬을 누르면 미니게임이 열려요. 결과로 공격이 정해져요.</p>`;
   else if(ph==='monster')ctl='<p class="muted">몬스터 차례 — 방어 게이지가 열려요.</p><button id="defgo">방어하기</button>'}
  else{
@@ -91,7 +145,7 @@ function renderBag(d){const el=$('bag'),dt=$('detail');if(!d||!d.cls){el.innerHT
  const f=$('filter');if(f.options.length<2)D.EQUIP_SLOTS.forEach(([s,n])=>f.add(new Option(n,s)));
  let bag=EB.sortBag(d.bag.filter(x=>x&&x.uid),$('sort').value,d);bag=EB.filterBag(bag,{slot:f.value||null,wearable:$('wearOnly').checked},d);
  const worn=new Set(Object.values(d.eq||{}).filter(v=>typeof v==='string'));
- el.innerHTML=bag.length?bag.map(it=>`<div class="item ${UI.sel===it.uid?'sel':''}" data-u="${it.uid}" style="border-left-color:${(EB.GRADE_UI[it.grade]||{}).col}">${gradeChip(it.grade)}<span>${esc(slotName(it.slot))} Lv${it.lv}${it.cls?' · '+esc(D.CLASSES[it.cls].n):''}</span>${worn.has(it.uid)?'<span class="tag">착용</span>':''}</div>`).join(''):'<p class="muted">장비가 없어요.</p>';
+ el.innerHTML=bag.length?bag.map(it=>`<div class="item ${UI.sel===it.uid?'sel':''}" data-u="${it.uid}" style="border-left-color:${(EB.GRADE_UI[it.grade]||{}).col}">${art(SC.itemKeys(it,d.cls),SC.SLOT_EMO[it.slot]||'📦','mini')}${gradeChip(it.grade)}<span>${esc(slotName(it.slot))} Lv${it.lv}${it.cls?' · '+esc(D.CLASSES[it.cls].n):''}</span>${worn.has(it.uid)?'<span class="tag">착용</span>':''}</div>`).join(''):'<p class="muted">장비가 없어요.</p>';
  el.querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>{UI.sel=x.dataset.u;render()});
  const it=UI.sel&&EQ.findItem(d,UI.sel);if(!it){dt.innerHTML='';return}
  const de=EB.detail(it,d),cmp=EQ.compare(d,it.uid,LAB.cfg()),ce=EQ.canEquip(d,it.uid,{allowTest:true,battleKey:d.labBattle&&!d.labBattle.end?'b':null}),cs=EB.canSell(d,it.uid),pr=LAB.price(it);
@@ -104,13 +158,13 @@ function renderBag(d){const el=$('bag'),dt=$('detail');if(!d||!d.cls){el.innerHT
   if(await ask(`${strong?'<b>영웅 이상 장비예요.</b><br>':''}${esc(EB.GRADE_UI[it.grade].n)} ${esc(slotName(it.slot))} Lv${it.lv} 을(를) ${pr} 골드에 팔까요?`,strong))run(()=>LAB.sellLogged(L,it.uid),'판매')}}
 function renderEq(d){const el=$('eq');if(!d||!d.cls){el.innerHTML='';return}
  el.innerHTML='<table>'+D.EQUIP_SLOTS.map(([s,n])=>{const it=EQ.itemAt(d,s);const v=d.eq[s];const lab=it&&it.uid?`${gradeChip(it.grade)} Lv${it.lv} ${esc(statLine(it))}`:(v&&v.base?esc(v.n)+' (견습)':'<span class="muted">비어 있음</span>');
-  return `<tr><td>${esc(n)}</td><td>${lab}</td><td>${it&&it.uid?`<button data-x="${s}">해제</button>`:''}</td></tr>`}).join('')+'</table>';
+  return `<tr><td>${art(SC.itemKeys(it&&it.uid?it:{slot:s},d.cls),SC.SLOT_EMO[s]||'📦','mini')} ${esc(n)}</td><td>${lab}</td><td>${it&&it.uid?`<button data-x="${s}">해제</button>`:''}</td></tr>`}).join('')+'</table>';
  el.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>run(()=>LAB.unequip(L,b.dataset.x),'해제'))}
 function renderKingdom(d){const el=$('kingdom');if(!d||!d.cls){el.innerHTML='';return}const k=KD.check(d.kingdom)||KD.create();const s=KD.summary(d);
  el.innerHTML=`<div class="row"><button class="pri" id="kret">왕국 복귀 (HP·MP 100%, 게이지 0)</button></div><p class="muted">골드 기록: 획득 ${s.earn} · 사용 ${s.spend} (후보표, 효과 미연결)</p><table>`+
   KD.CANDIDATES.map(c=>{const lv=KD.levelOf(k,c.id),cost=KD.costOf(k,c.id),u=KD.canUpgrade(d,c.id);return `<tr><td>${esc(c.name)} Lv${lv}/${c.max}</td><td class="muted">${esc(c.effect)}</td><td>${cost==null?'최대':`<button data-k="${c.id}" ${u.ok?'':'disabled'}>${cost} 골드</button>`}</td></tr>`}).join('')+'</table>';
  $('kret').onclick=()=>run(()=>LAB.kingdom(L),'왕국 복귀');el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>run(()=>LAB.build(L,b.dataset.k,'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),'건설'))}
-function renderJob(d){const el=$('job');if(!d||!d.cls){el.innerHTML='';return}const cur=JB.current(d),ch=JB.choices(d);
+function renderJob(d){const el=$('job');if(!d||!d.cls){el.innerHTML='';return}if(d.job&&d.job.src==='v12'){el.innerHTML='<p class="muted">원본 v12 전직을 쓰는 캐릭터예요. 전직·스킬은 아래 칸에서 해요. (자리표시 시험 트리는 쓰지 않아요)</p>';return}const cur=JB.current(d),ch=JB.choices(d);if(!cur){el.innerHTML='<p class="muted">전직 경로를 이 트리에서 찾을 수 없어요.</p>';return}
  el.innerHTML=`<p>지금: <b>${esc(cur.name)}</b> <span class="muted">(기본 직업 ${esc(D.CLASSES[d.cls].n)} 유지)</span></p>`+(ch.length?ch.map(n=>{const r=JB.canAdvance(d,n.id,null,{allowDraft:true,questDone:UI.quest});
   return `<div class="row"><span>${esc(n.name)} (Lv${n.level})</span><label class="muted"><input type="checkbox" data-q="${n.quest.id}" ${UI.quest.has(n.quest.id)?'checked':''}>시험 퀘스트 완료</label><button data-j="${n.id}" ${r.ok?'':'disabled'}>전직</button><span class="muted">${r.ok?'':esc(why(r.why))}</span></div>`}).join(''):'<p class="muted">더 이상 전직 없음</p>')+'<p class="muted">전직 이름·분기·퀘스트는 미확정이라 자리표시입니다.</p>';
  el.querySelectorAll('[data-q]').forEach(x=>x.onchange=()=>{x.checked?UI.quest.add(x.dataset.q):UI.quest.delete(x.dataset.q);render()});

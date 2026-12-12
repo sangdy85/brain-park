@@ -1,0 +1,38 @@
+/* 두뇌 RPG · 6차 시험: 실제 플레이 화면 구성과 그림 연결 (BP2.LAB_SCREENS, lab/rpg2-lab.html 전용, 운영 화면에서 싣지 않음)
+   - 플레이 화면(기본)은 한 번에 한 화면: 왕국·건설 / 모험(지역·챕터) / 전투 / 내 정보 / 가방 / 상점 / 직업·스킬. 캐릭터가 없으면 시작(직업 선택)만.
+     전투가 진행 중이면 전투 화면으로 고정한다 (다른 화면으로 가도 전투 기록은 그대로).
+   - 진단 화면(#diag)은 지금처럼 모든 칸을 한 번에 보인다 (저장 이름 공간도 따로).
+   - 그림: assets/present.js(BP_ASSETS, tools/assets.js 가 실제 파일만 올림)에 있는 키만 쓴다. 없거나 못 불러오면 이모지로 대신한다.
+     키 대응(몬스터 원본 id → mon.ep1-<id>, 지역 이름 → 비슷한 배경, 스킬 분류 → 효과 번호)은 후보이며, 등록 규격이 정해지면 바꾼다. */
+(function(root){
+'use strict';
+const TABS=Object.freeze([
+ ['kingdom','🏰','왕국·건설',['s-kingdom']],['adv','🗺️','모험',['s-adv']],['battle','⚔️','전투',['s-battle']],
+ ['me','🧍','내 정보',['s-char','s-eq']],['bag','🎒','가방',['s-box','s-bag']],['shop','🛒','상점',['s-shop']],['job','📜','직업·스킬',['s-job','s-skill']]]);
+const START=Object.freeze(['s-char']);
+const CLASS_EMO=Object.freeze({sword:'🗡️',mage:'🔮',archer:'🏹',tao:'☯️'});
+const RANK_EMO=Object.freeze({'일반':'👾','상급':'👹','중간 보스':'😈','군단장':'👺','최종 보스':'🐲'});
+const SLOT_EMO=Object.freeze({weapon:'⚔️',top:'👕',bottom:'👖',hat:'🎩',gloves:'🧤',shoes:'👟',ring:'💍',necklace:'📿'});
+const SLOT_KEY=Object.freeze({top:'item.armor',hat:'item.helm',gloves:'item.gloves',shoes:'item.boots',ring:'item.ring',necklace:'item.neck'});   // 하의는 manifest 규격 없음 → 이모지
+const REG_BG=Object.freeze([[/숲/,'bg.forest'],[/협곡|바위/,'bg.canyon'],[/용암|화염|화산/,'bg.volcano'],[/성채|마족|어둠/,'bg.demon'],[/동굴|묘지|무덤/,'bg.graveyard'],[/사막|모래/,'bg.desert'],[/얼음|눈/,'bg.ice'],[/바다|해안|항구/,'bg.sea'],[/하늘|구름/,'bg.sky']]);
+const FX_NO=Object.freeze({sub:1,main:2,power:3,ult:4});   // 스킬 분류 → 효과 번호 (후보)
+const heroKeys=cls=>['hero.'+cls];
+/* m: D.MONSTERS 항목 (시험 마스터 몬스터는 srcId·art.look 이 있다). 원본 전용 그림 → 엔진 같은 몸 그림 순 */
+function monKeys(m){const id=String(m&&m.id||''),k=['mon.'+id];if(m&&m.srcId)k.push('mon.ep1-'+String(m.srcId).toLowerCase());if(m&&m.art&&m.art.look)k.push('mon.'+m.art.look);return [...new Set(k)]}
+function itemKeys(it,cls){if(!it)return [];if(it.slot==='weapon')return ['item.weapon.'+(it.cls||cls)+'.0'];return SLOT_KEY[it.slot]?[SLOT_KEY[it.slot]+'.0']:[]}
+function bgKeys(region,boss){const hit=REG_BG.find(([re])=>re.test(String(region||'')));return hit?(boss?[hit[1]+'Boss',hit[1]]:[hit[1]]):[]}
+function fxKeys(cls,cat){const n=FX_NO[cat];return n?['fx.'+cls+'.'+n]:[]}
+const pick=(A,keys)=>{A=A||{};for(const k of keys||[])if(A[k])return {key:k,url:A[k]};return null};
+/* 보여 줄 화면: 캐릭터 없음 → 시작, 전투 진행 중 → 전투, 그 밖에는 고른 화면 (처음엔 왕국) */
+function screenFor(d,cur){if(!d||!d.cls)return 'start';if(d.labBattle&&!d.labBattle.end)return 'battle';return TABS.some(t=>t[0]===cur)?cur:'kingdom'}
+function sectionsOf(scr){if(scr==='start')return START.slice();const t=TABS.find(x=>x[0]===scr);return t?t[3].slice():[]}
+/* 그림 연결 현황: 지금 화면에 필요한 키와 실제 파일 유무 (없으면 이모지로 대신) */
+function coverage(A,need){const rows=need.map(n=>{const p=pick(A,n.keys);return {what:n.what,keys:n.keys,file:p?p.key:null,fallback:p?null:n.emo}});return {rows,have:rows.filter(r=>r.file).length,total:rows.length}}
+function needFor(d,M){const out=[];if(d&&d.cls)out.push({what:'직업 '+d.cls,keys:heroKeys(d.cls),emo:CLASS_EMO[d.cls]});
+ if(M&&Array.isArray(M.monsters))for(const m of M.monsters)out.push({what:'몬스터 '+(m.n||m.id),keys:monKeys(m),emo:RANK_EMO[m.rank]||'👾'});
+ if(M&&Array.isArray(M.regions))for(const r of M.regions)out.push({what:'배경 '+r.name,keys:bgKeys(r.name),emo:'🌄'});
+ for(const [s,e] of Object.entries(SLOT_EMO))out.push({what:'장비 '+s,keys:itemKeys({slot:s},d&&d.cls||'sword'),emo:e});
+ for(const [c,n] of Object.entries(FX_NO))out.push({what:'효과 '+c,keys:fxKeys(d&&d.cls||'sword',c),emo:'💥'});return out}
+const API={TABS,START,CLASS_EMO,RANK_EMO,SLOT_EMO,heroKeys,monKeys,itemKeys,bgKeys,fxKeys,pick,screenFor,sectionsOf,coverage,needFor};
+if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.BP2=root.BP2||{};root.BP2.LAB_SCREENS=API}
+})(typeof self!=='undefined'?self:this);
