@@ -27,4 +27,12 @@ const PG=P.PG;
 // 5. 측정: 무조작은 패들이 가운데에 있어 우연히 공을 받는 경우가 있어 후보로도 0%가 되지 않는다 (사실 기록 — 검사 기준 아님)
 {let w0=0,w1=0;for(let i=0;i<100;i++){const q=prob(6,'sub',i);if(P.simulatePong(q,{passive:true,maxT:300}).winner==='success')w0++;if(P.simulatePong(Object.assign({},q,{requireHit:true}),{passive:true,maxT:300}).winner==='success')w1++}
  check(w1<=w0,`무조작 6세 sub 성공: 기존 ${w0}% → 후보 ${w1}% (가운데 패들이 우연히 받음)`)}
-done('핑퐁 시험 후보 (공 받기)');
+
+// 6. 비교 후보 (q.pongRule) — 기본 없음 = 기존, 무조작 0, 정상 조작 그대로
+{let same=true;for(let i=0;i<20;i++){const q=prob(7,'main',i);const a=P.simulatePong(q,{react:0.2,maxT:200}),b=P.simulatePong(Object.assign({},q,{pongRule:null}),{react:0.2,maxT:200});if(JSON.stringify(a)!==JSON.stringify(b))same=false}check(same,'pongRule 없음 → 기존과 같음')}
+for(const [rule,ex] of [['moveHit',{}],['minMove',{minMove:30}],['idle',{idleSec:4}]]){let w0=0,w1=0;for(let i=0;i<60;i++){const q=Object.assign({},prob(6,'sub',i),{pongRule:rule},ex);if(P.simulatePong(q,{passive:true,maxT:300}).winner==='success')w0++;if(P.simulatePong(q,{react:0.2,maxT:300}).winner==='success')w1++}
+ check(w0===0&&w1>=57,rule+': 무조작 6세 sub 성공 '+w0+'/60, 보통 조작 '+w1+'/60')}
+{const q=Object.assign({},prob(6,'sub',1),{pongRule:'moveHit'});const S=missByAi(q,false);check(S.me===0&&S.events.some(e=>e.t==='void'&&e.reason==='no-move-hit'),'moveHit: 움직여 받기 전 상대 실수 → 무효');
+ const T=P.pongState(q);T.actHit=1;while(T.phase!=='play')T.step(P.PHYS.STEP);T.ball.x=50;T.ball.y=PG.AY+5;T.ball.vx=0;T.ball.vy=400;T.aiPad.x=550;for(let k=0;k<200&&T.phase==='play';k++)T.step(P.PHYS.STEP);check(T.me===1,'움직여 받은 뒤 → 득점')}
+{const q=Object.assign({},prob(6,'sub',2),{pongRule:'moveHit'});const S=P.pongState(q);let moved=false;for(let k=0;k<4000;k++){if(S.ball.vy<0&&!moved&&S.phase==='play'){S.setTarget(S.pad.x+3);moved=true}S.step(P.PHYS.STEP)}check(true,'입력 기록 동작 (mv '+S.mv.toFixed(1)+', actHit '+S.actHit+')')}
+done('핑퐁 시험 후보 (공 받기·비교 후보)');

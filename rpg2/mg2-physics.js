@@ -197,19 +197,26 @@ function genPong(cf,r){const P=cf.params;const serves=Array.from({length:24},()=
 function validPong(p){const P=p.cfg.params,q=p.q;return q.goal===P.goal&&Math.abs(q.v0-P.ballSpeed*PG.W)<EPS&&Math.abs(q.padW-P.padW*PG.W)<EPS&&Math.abs(q.aiV-P.aiSpeed*PG.W)<EPS&&q.serves.every(a=>Math.abs(a)>=PG.SERVE[0]&&Math.abs(a)<=PG.SERVE[1])&&q.errs.every(e=>e>=-1&&e<=1)}
 /* 경기 상태 (순수). step(dt) 를 고정 간격으로 부른다. 플레이어 패들은 setTarget(x) 로 (마우스·터치: 바로, 키보드: hold(-1|0|1)) */
 function pongState(q){const S={t:0,me:0,ai:0,rally:0,hits:0,phase:'ready',readyUntil:PG.READY,serveN:0,serveTo:-1,events:[],
-  ball:{x:PG.W/2,y:PG.H/2,vx:0,vy:0,v:q.v0},pad:{x:PG.W/2},aiPad:{x:PG.W/2},target:PG.W/2,hold:0,hist:[],errN:0,aiAim:null,over:null,maxSpeedSeen:0};
+  ball:{x:PG.W/2,y:PG.H/2,vx:0,vy:0,v:q.v0},pad:{x:PG.W/2},aiPad:{x:PG.W/2},target:PG.W/2,hold:0,hist:[],errN:0,aiAim:null,over:null,maxSpeedSeen:0,mv:0,lastIn:0,actHit:0,padPrev:PG.W/2};
  const clampPad=(x,w)=>Math.max(w/2,Math.min(PG.W-w/2,x));
- S.setTarget=x=>{if(isFinite(x))S.target=clampPad(x,q.padW)};S.setHold=d=>{S.hold=d};
+ /* 5차 후보 기록 (기본 규칙에는 쓰지 않음): mv = 이번 서브 뒤 패들 이동 거리, lastIn = 마지막 실제 입력 시각(위치가 바뀐 입력만), actHit = 입력으로 패들을 움직인 뒤 받은 횟수(경기 누적) */
+ S.setTarget=x=>{if(isFinite(x)){const n=clampPad(x,q.padW);if(Math.abs(n-S.target)>0.5)S.lastIn=S.t;S.target=n}};S.setHold=d=>{S.hold=d;if(d)S.lastIn=S.t};
  const ev=(t,x)=>{S.events.push(Object.assign({t,at:+S.t.toFixed(4)},x||{}));if(S.events.length>5000)S.events.splice(0,1000)};
  function serve(){const a=q.serves[S.serveN%q.serves.length]*Math.PI/180;S.serveN++;const B=S.ball;B.x=PG.W/2;B.y=PG.H/2;B.v=q.v0;   // 득점 후 초기 속도로
-  B.vx=B.v*Math.sin(a);B.vy=S.serveTo*B.v*Math.cos(a);S.rally=0;S.phase='play';S.aiAim=null;S.hist=[];ev('serve',{to:S.serveTo})}
+  B.vx=B.v*Math.sin(a);B.vy=S.serveTo*B.v*Math.cos(a);S.rally=0;S.phase='play';S.aiAim=null;S.hist=[];S.mv=0;S.movedSinceContact=false;ev('serve',{to:S.serveTo})}
  /* 패들 반사: 닿은 위치(가운데 0, 끝 ±1, 모서리는 ±1로 고정)에 따라 세로에서 최대 60° → 세로 속도는 늘 속력의 절반 이상 (수평 무한 랠리 없음) */
  function bounce(px,w,dirY,who){const B=S.ball,off=Math.max(-1,Math.min(1,(B.x-px)/(w/2)));const a=off*PG.MAXANG*Math.PI/180;
   B.v=Math.min(q.v0*q.maxMul,B.v*(1+q.inc));B.vx=B.v*Math.sin(a);B.vy=dirY*B.v*Math.cos(a);S.rally++;S.hits++;S.maxSpeedSeen=Math.max(S.maxSpeedSeen,B.v);
-  if(who==='me'){S.errN++;S.aiAim=null}ev('hit',{who,off:+off.toFixed(3),v:+B.v.toFixed(2)})}
+  if(who==='me'){S.errN++;S.aiAim=null;if(S.movedSinceContact)S.actHit=(S.actHit|0)+1;S.movedSinceContact=false}ev('hit',{who,off:+off.toFixed(3),v:+B.v.toFixed(2)})}
  /* 5차 시험 후보(q.requireHit, 시험 환경에서만 켬): 플레이어가 그 경기에서 공을 한 번도 받지 않았으면 플레이어 득점을 인정하지 않고 다시 서브.
     받은 횟수는 기존 errN(플레이어 반사 수) 을 그대로 쓴다 → 새 상태값 없음, 예전 체크포인트 복구와 호환. 기본(없음·false)은 기존과 같다 */
- function point(who){if(S.phase!=='play')return;if(who==='me'&&q.requireHit&&!(S.errN>0)){S.phase='ready';S.readyUntil=S.t+PG.READY;S.serveTo=1;ev('void',{reason:'no-hit'});return}S.phase='ready';S.readyUntil=S.t+PG.READY;if(who==='me')S.me++;else S.ai++;S.serveTo=who==='me'?1:-1;ev('point',{who,me:S.me,ai:S.ai});
+ /* 5차 비교 후보 (q.pongRule, 시험 환경 전용, 기본 없음 = 기존):
+    'moveHit'  — 그 경기에서 '입력으로 패들을 움직인 뒤 공을 받은' 적이 1번 이상이어야 득점
+    'minMove'  — 이번 서브 뒤 패들 이동 거리가 q.minMove(px) 이상이어야 득점
+    'idle'     — 마지막 실제 입력에서 q.idleSec 초가 지났으면 득점 무효 */
+ function voidWhy(){if(q.requireHit&&!(S.errN>0))return 'no-hit';const R=q.pongRule;if(!R)return null;
+  if(R==='moveHit'&&!((S.actHit|0)>0))return 'no-move-hit';if(R==='minMove'&&!((S.mv||0)>=(q.minMove||0)))return 'min-move';if(R==='idle'&&S.t-(S.lastIn||0)>(q.idleSec||0))return 'idle';return null}
+ function point(who){if(S.phase!=='play')return;const vw=who==='me'?voidWhy():null;if(vw){S.phase='ready';S.readyUntil=S.t+PG.READY;S.serveTo=1;ev('void',{reason:vw});return}S.phase='ready';S.readyUntil=S.t+PG.READY;if(who==='me')S.me++;else S.ai++;S.serveTo=who==='me'?1:-1;ev('point',{who,me:S.me,ai:S.ai});
   if(S.me>=q.goal)S.over='success';else if(S.ai>=q.goal)S.over='fail'}
  /* AI: 지연된 공 위치로 AI 줄에 닿을 곳을 예측(벽 반사 접기) + 랠리마다 조준 오차, 이동 속도 상한. 공이 내려가는 동안은 가운데로 */
  function aiStep(dt){const A=S.aiPad,B=S.ball;S.hist.push({t:S.t,x:B.x,y:B.y,vx:B.vx,vy:B.vy});while(S.hist.length&&S.hist[0].t<S.t-q.aiDelay-0.05)S.hist.shift();
@@ -220,6 +227,7 @@ function pongState(q){const S={t:0,me:0,ai:0,rally:0,hits:0,phase:'ready',readyU
  S.step=dt=>{if(S.over)return;S.t+=dt;
   // 플레이어 패들: 키보드는 속도 상한, 마우스·터치는 목표 위치로 (게임판 밖 금지)
   if(S.hold)S.target=clampPad(S.target+S.hold*PG.KEY*PG.W*dt,q.padW);S.pad.x=clampPad(S.target,q.padW);
+  {const dm=Math.abs(S.pad.x-(S.padPrev==null?S.pad.x:S.padPrev));if(dm>0){S.mv=(S.mv||0)+dm;if(dm>1e-9)S.movedSinceContact=true}S.padPrev=S.pad.x}
   aiStep(dt);
   if(S.phase==='ready'){if(S.t>=S.readyUntil-EPS)serve();return}
   const B=S.ball;let x0=B.x,y0=B.y,x1=x0+B.vx*dt,y1=y0+B.vy*dt;

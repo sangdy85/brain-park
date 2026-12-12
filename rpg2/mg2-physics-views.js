@@ -158,7 +158,7 @@ function viewStack(ctx){const p=ctx.problem,q=p.q,S=ctx.S,ST=PH.ST,VW=ST.W,VH=70
 function viewPong(ctx){const p=ctx.problem,q=p.q,S=ctx.S,PG=PH.PG;
  const G=PH.pongState(q);let ended=false,seen={me:0,ai:0},bot=null,lastHit=0,trail=[],lastEv=0;
  /* 복구: 공 위치·속도(가속 포함)·점수·랠리·서브 순서·AI 상태 그대로. 점수는 이미 세션에 반영됐으므로 seen 도 같은 값 (다시 득점 처리 안 함) */
- const PK=['t','me','ai','rally','hits','phase','readyUntil','serveN','serveTo','target','errN','aiAim','over','maxSpeedSeen'];
+ const PK=['t','me','ai','rally','hits','phase','readyUntil','serveN','serveTo','target','errN','aiAim','over','maxSpeedSeen','mv','lastIn','actHit','padPrev','movedSinceContact'];   // 뒤 5개: 5차 비교 후보 기록 (옛 체크포인트엔 없음 → 기본값)
  const rs=ctx.restore;
  if(rs&&rs.G){const z=rs.G;PK.forEach(k=>{if(z[k]!==undefined)G[k]=z[k]});['ball','pad','aiPad'].forEach(k=>{if(z[k])Object.assign(G[k],z[k])});G.hist=Array.isArray(z.hist)?z.hist.map(h=>Object.assign({},h)):[];G.hold=0;seen={me:G.me,ai:G.ai}}
  ctx.track(()=>{const z={};PK.forEach(k=>z[k]=G[k]);z.ball=Object.assign({},G.ball);z.pad=Object.assign({},G.pad);z.aiPad=Object.assign({},G.aiPad);z.hist=G.hist.map(h=>Object.assign({},h));z.simT=+stepper.simT.toFixed(4);return {G:z}});
@@ -178,7 +178,7 @@ function viewPong(ctx){const p=ctx.problem,q=p.q,S=ctx.S,PG=PH.PG;
    if(e.t==='hit'){burst(G.ball.x,G.ball.y,'pg-hit');ctx.sfx('flip');(e.who==='me'?me:ai).classList.remove('bump');(e.who==='me'?me:ai).getBoundingClientRect();(e.who==='me'?me:ai).classList.add('bump')}
    else if(e.t==='wall')ctx.sfx('tap');
    else if(e.t==='serve'){big.textContent='';msg.textContent=''}
-   else if(e.t==='void'){big.textContent='공을 받아야 점수!';msg.textContent='상대가 놓쳤지만, 내가 공을 한 번 받아야 점수가 나요.';testLog(ctx,'void',{gt:G.t})}}
+   else if(e.t==='void'){big.textContent=e.reason==='no-hit'?'공을 받아야 점수!':'패들을 움직여 받아야 점수!';msg.textContent=e.reason==='no-hit'?'상대가 놓쳤지만, 내가 공을 한 번 받아야 점수가 나요.':e.reason==='no-move-hit'?'상대가 놓쳤지만, 패들을 직접 움직여 공을 받아야 점수가 나요.':e.reason==='min-move'?'패들을 더 움직여야 점수가 나요.':'한동안 움직이지 않으면 점수가 나지 않아요.';testLog(ctx,'void',{gt:G.t,reason:e.reason})}}
   // 점수: 바뀐 만큼 한 번씩만 반영 (한 번 실점에 두 번 오르지 않음)
   if(G.me>seen.me){seen.me=G.me;big.textContent='득점!';ctx.sfx('ok');testLog(ctx,'point',{who:'me',me:G.me,ai:G.ai,gt:G.t});S.answerCorrect();ctx.hud()}
   if(G.ai>seen.ai){seen.ai=G.ai;big.textContent='실점…';ctx.sfx('bad');testLog(ctx,'point',{who:'ai',me:G.me,ai:G.ai,gt:G.t});if(G.ai>=q.goal)S.fail('ai')}
@@ -203,7 +203,7 @@ function viewPong(ctx){const p=ctx.problem,q=p.q,S=ctx.S,PG=PH.PG;
  // 앱 전환·포커스 잃음: 누르고 있던 방향키·끌기 상태를 버린다 (keyup 이 오지 않아도 돌아왔을 때 패들이 혼자 움직이지 않게)
  const release=()=>{keys.clear();drag=false;hold();testLog(ctx,'release',{})};ctx.scope.on(root,'blur',release);ctx.scope.on(document,'visibilitychange',()=>{if(document.hidden)release()});
  ctx.onEnd=res=>{ended=true;big.textContent=res==='success'?'승리!':res==='fail'?'아쉬워요':'';testLog(ctx,'end',{res,me:G.me,ai:G.ai})};
- score();msg.textContent=q.requireHit?'공이 곧 출발해요. 패들로 공을 받아야 점수가 나요!':'공이 곧 출발해요. 패들을 좌우로 움직여요!';
+ score();msg.textContent=q.pongRule==='moveHit'?'공이 곧 출발해요. 패들을 움직여 공을 받아야 점수가 나요!':q.requireHit?'공이 곧 출발해요. 패들로 공을 받아야 점수가 나요!':'공이 곧 출발해요. 패들을 좌우로 움직여요!';
  ctx.test={get frames(){return stepper.frames},get manual(){return loop.manual},get held(){return {keys:[...keys],drag,hold:G.hold}},run:loop.run,gap:loop.gap,to:loop.to,
   setTarget:x=>G.setTarget(x),autoplay:o=>{bot=o?PH.pongBot(G,q,o===true?{}:o):null},events:()=>G.events.slice(-60),
   state:()=>({t:+G.t.toFixed(4),phase:G.phase,me:G.me,ai:G.ai,rally:G.rally,hits:G.hits,ball:{x:+G.ball.x.toFixed(2),y:+G.ball.y.toFixed(2),vx:+G.ball.vx.toFixed(2),vy:+G.ball.vy.toFixed(2),v:+G.ball.v.toFixed(2)},

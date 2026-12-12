@@ -45,8 +45,8 @@ try{const ctx=await br.newContext({viewport:process.env.QA_MOBILE?{width:390,hei
  // 전투 중 물약 거부
  check((await p.evaluate(()=>window.__lab.LAB.usePotion(window.__lab.L,'hp-m','qa-b',{n:window.__lab.LAB.read(window.__lab.L).labShopN|0}))).why==='battle','전투 중 물약 거부');
  // 6. 핑퐁 후보 규칙이 시험 화면 문제에 들어감
- await p.evaluate(()=>{window.__labMgPool=['mg2:pong']});await p.click('[data-use]:not([disabled])');await p.waitForSelector('.m2');const pr=await p.evaluate(()=>({req:!!(__m2.problem&&__m2.problem.q&&__m2.problem.q.requireHit),id:(()=>{const r=window.__lab.LAB.read(window.__lab.L).labBattle;return r&&r.pend&&r.pend.cur&&r.pend.cur.game})()}));
- check(pr.id==='mg2:pong'&&pr.req,'핑퐁: 시험 후보 규칙(공 받기) 적용');await p.click('.m2-start');await p.waitForTimeout(400);check(/받아야 점수/.test(await p.evaluate(()=>document.querySelector('.m2').innerText)),'핑퐁 시작 안내에 후보 규칙 표시');await shot(p,'pong-rule');
+ await p.evaluate(()=>{window.__labMgPool=['mg2:pong']});await p.click('[data-use]:not([disabled])');await p.waitForSelector('.m2');const pr=await p.evaluate(()=>({req:!!(__m2.problem&&__m2.problem.q&&__m2.problem.q.pongRule==='moveHit'),id:(()=>{const r=window.__lab.LAB.read(window.__lab.L).labBattle;return r&&r.pend&&r.pend.cur&&r.pend.cur.game})()}));
+ check(pr.id==='mg2:pong'&&pr.req,'핑퐁: 시험 후보 규칙(움직여 받기) 적용');await p.click('.m2-start');await p.waitForTimeout(400);check(/움직여 공을 받아야 점수/.test(await p.evaluate(()=>document.querySelector('.m2').innerText)),'핑퐁 시작 안내에 후보 규칙 표시');await shot(p,'pong-rule');
  check(errs.length===0,'페이지 오류 없음 '+errs.slice(0,3).join(' / '));
 }catch(e){check(false,'예외: '+e.message)}finally{await br.close();srv.kill()}
 done('5차 통합 실제 플레이 QA')})();
