@@ -43,9 +43,74 @@ const EQUIP_RULES=[
 /* 장비 효과 하나: {effect, roll(아이템 롤 %), p, pct, ratio} → 묶음. 원본에 비율이 없으면 needs 로 남아 계산 0 */
 function equipGroup(uid,eff){const r=EQUIP_RULES.find(([re])=>re.test(eff.effect));if(!r)return {id:'eq:'+uid+':'+eff.effect,kind:'equip',effects:[],unsupported:[{clause:eff.effect,why:'회복 v3 목록에 없는 장비 효과'}],status:'unsupported'};
  const e=r[1](eff);return {id:'eq:'+uid+':'+eff.effect,kind:'equip',uid,effects:[e],unsupported:e.needs?[{clause:eff.effect,why:'원본에 비율 없음 (needs '+e.needs+')'}]:[],status:e.needs?'partial':'parsed'}}
-/* 신화 특수: 정책 파일(brainpark_mythic_special_policy_v1.json)이 오면 같은 구조로 읽는다. 지금은 자료 없음 → 빈 목록 + 사유 */
-function mythicGroups(policy){if(!policy)return {groups:[],missing:'brainpark_mythic_special_policy_v1.json 없음'};const list=policy.specials||policy.effects||policy.special_effects||[];
- return {groups:list.map((x,i)=>{const t=x.text||x.effect||x.description||'';const c=FX2.classify(t);return {id:'my:'+(x.id||i),kind:'mythic',src:x.id||i,effects:c.effects,unsupported:c.unsupported,status:c.status,draft:true}}),missing:null}}
+/* ---------- 신화 특수 (brainpark_mythic_special_policy_v1.json, 설계 초안 → 시험 정책만) ----------
+   칸마다 후보 3개 {id, trigger, stat, value_range, proc_chance_range}. 획득 때 한 번 굴려 저장(다시 굴림 없음). 실제 드롭 확률은 원본 null → 드롭은 만들지 않는다. */
+const MY_MAP={
+ 'successful_primary_hit|actual_primary_damage_ratio':(v,p)=>({type:'mythicEcho',ratio:v,p}),
+ 'paid_success_then_victory|max_mp_ratio':(v,p)=>({type:'winRegen',res:'mp',rollPct:v*100,p,cond:'paidHit',budget:'passive'}),
+ 'passive|mp_cost_discount':v=>({type:'mythicDisc',v}),
+ 'victory|max_mp_ratio':v=>({type:'winRegen',res:'mp',rollPct:v*100,budget:'passive'}),
+ 'critical_received_then_victory|actual_incoming_damage_ratio':(v,p)=>({type:'critTakenHeal',p:p*100,pct:v*100,budget:'passive',event:'max1'}),
+ 'victory|max_hp_ratio':v=>({type:'winRegen',res:'hp',rollPct:v*100,budget:'passive'}),
+ 'passive|max_hp_increase':v=>({type:'maxHpMul',v}),
+ 'passive|max_mp_increase':v=>({type:'maxMpMul',v}),
+ 'normal_evade_failed|extra_evade':(v,p)=>({type:'extraEvade',p}),
+ 'incoming_hit|damage_reduction':(v,p)=>({type:'procReduce',v,p}),
+ 'passive|damage_reduction':v=>({type:'eqReduce',v}),
+ 'passive|accuracy_add':v=>({type:'accPp',v:v*100}),
+ 'passive|crit_chance_add':v=>({type:'critPp',v:v*100}),
+ 'passive|crit_damage_add':v=>({type:'critDmgPct',v:v*100}),
+ 'successful_primary_attack|defense_penetration':(v,p)=>({type:'procPen',v:v*100,p}),
+ 'passive|evasion_add':v=>({type:'evadePp',v:v*100}),
+ 'evade_success|next_hit_reduction':(v,p)=>({type:'shadowStep',v,p}),
+ 'passive|status_resist_add':v=>({type:'mythicResist',v:v*100}),
+ 'successful_paid_attack|mp_free':(v,p)=>({type:'freeChance',p})};
+/* 정수 %p 포함 균등 굴림 (원본 'integer percentage points inclusive, uniform proposed') */
+const ppRoll=(r,rng)=>{if(!r)return null;const a=Math.round(r[0]*100),b=Math.round(r[1]*100);return (a+Math.floor(rng()*(b-a+1)))/100};
+/* 획득 때 한 번: 특수 부여 확률 → 후보 3개 중 균등 → 값·발동 확률 굴림. 시험 전용 (opt.test 필수) */
+function mythicRoll(pol,slot,rng,opt){if(!(opt&&opt.test))throw new Error('신화 특수 굴림은 시험 전용');const G=pol.generation||{};const list=(pol.slots||{})[slot];if(!list)return {ok:false,why:'slot'};
+ if(!(rng()<G.special_probability))return {ok:true,special:null};const c=list[Math.floor(rng()*list.length)];return {ok:true,special:{slot,id:c.id,value:ppRoll(c.value_range,rng),p:ppRoll(c.proc_chance_range,rng)}}}
+/* 저장된 신화 특수(굴림 결과) → 효과 묶음. 모르는 trigger|stat 은 unsupported */
+function mythicGroup(pol,inst,uid){const c=((pol.slots||{})[inst.slot]||[]).find(x=>x.id===inst.id);const id='my:'+(uid||inst.slot)+':'+inst.id;
+ if(!c)return {id,kind:'mythic',effects:[],unsupported:[{clause:inst.id,why:'정책에 없는 신화 특수'}],status:'unsupported'};
+ const f=MY_MAP[c.trigger+'|'+c.stat];if(!f)return {id,kind:'mythic',effects:[],unsupported:[{clause:c.id,why:'규칙 없음 ('+c.trigger+'|'+c.stat+')'}],status:'unsupported'};
+ const e=Object.assign({src:c.id,name:c.name_ko},f(inst.value,inst.p));return {id,kind:'mythic',slot:inst.slot,uid,effects:[e],unsupported:[],status:'parsed',draft:true}}
+/* 정책 전체 분류 (후보 24개) */
+function mythicReport(pol){const rows=[];for(const [slot,list] of Object.entries(pol.slots||{}))for(const c of list){const f=MY_MAP[c.trigger+'|'+c.stat];rows.push({slot,id:c.id,name:c.name_ko,trigger:c.trigger,stat:c.stat,status:f?'parsed':'unsupported',type:f?f(1,1).type:null})}
+ return {total:rows.length,parsed:rows.filter(r=>r.status==='parsed').length,rows}}
+/* 신화 시험 규칙: 원본 new_proposed_rules 의 수치를 읽는다 (키 값·문장 안 숫자). 못 읽으면 null → 해당 상한 없음으로 두고 보고 */
+function mythicRules(pol){const R=pol.new_proposed_rules||{};const num=(t,re)=>{const m=String(t||'').match(re);return m?+m[1]:null};
+ return {status:'test',from:'mythic_special_policy '+(pol.version||''),grant:pol.generation&&pol.generation.special_probability,drop:pol.generation&&pol.generation.drop_probability,
+  discSoft:R.mythic_cost_discount_soft_cap!=null?+R.mythic_cost_discount_soft_cap:null,discHard:R.system_cost_discount_hard_cap!=null?+R.system_cost_discount_hard_cap:null,minPaid:/minimum 1 if paid/.test(R.cost_rounding||''),
+  eqReduceCap:num(R.damage_reduction,/capped at (\d+)%/)!=null?num(R.damage_reduction,/capped at (\d+)%/)/100:null,penCap:num(R.penetration,/cap (\d+)%/)!=null?num(R.penetration,/cap (\d+)%/)/100:null,
+  resistCap:num(R.status_resist,/\+(\d+) percentage/),freeCap:num(R.free_mp,/<=\s*([\d.]+)/)}}
+function mythicGroups(policy){if(!policy)return {groups:[],missing:'brainpark_mythic_special_policy_v1.json 없음'};return {groups:[],missing:null,report:mythicReport(policy)}}
+/* --- 신화 규칙 처리 (시험) --- */
+/* 추가 피해(연속 공격·화염·천둥): 플레이어 턴당 1회, 성공한 실제 주 피해만, 대상 생존 시, floor(실제 피해×비율), 남은 HP 까지. 새 방어·크리 굴림·재지정·연쇄 없음 */
+function mythicEcho(groups,st,o,rng){const key='echo@'+o.turn;st.echo=st.echo||{};if(st.echo[key]!=null)return st.echo[key];let out=0;
+ if(o.success&&o.actual>0&&o.targetHpLeft>0&&!o.fromProc){for(const g of groups)for(const e of g.effects)if(e.type==='mythicEcho'&&!out){if(rng()<e.p)out=Math.min(Math.floor(o.actual*e.ratio),o.targetHpLeft)}}
+ st.echo[key]=out;return out}
+/* MP 비용 (신화 포함): 신화 할인 합은 소프트 상한, 전체는 하드 상한, 올림, 유료면 최소 1 (무료 발동 아니면) */
+function mpCostMy(base,otherDiscPcts,groups,R,free){if(!(base>0))return {cost:base,disc:0};if(free)return {cost:0,disc:1,free:true};
+ const my=groups.flatMap(g=>g.effects.filter(e=>e.type==='mythicDisc').map(e=>e.v)).reduce((a,b)=>a+b,0);const myC=R.discSoft!=null?Math.min(my,R.discSoft):my;
+ const other=(otherDiscPcts||[]).reduce((a,b)=>a+Math.abs(b),0)/100;const tot=R.discHard!=null?Math.min(other+myC,R.discHard):other+myC;
+ let cost=Math.ceil(base*(1-tot)-1e-9);if(R.minPaid)cost=Math.max(1,cost);return {cost,disc:tot,myRaw:my,myCapped:myC}}
+/* 받는 피해: 장비(신화) 감소는 곱으로 합치고 한 번에 상한, 그 뒤 기존 스킬 감소 규칙은 그대로(absorb) */
+function eqReduce(groups,R,rng,st){let keep=1;for(const g of groups)for(const e of g.effects){if(e.type==='eqReduce')keep*=1-e.v;else if(e.type==='procReduce'&&rng()<e.p)keep*=1-e.v}
+ if(st&&st.shadow){keep*=1-st.shadow;st.shadow=0;st.shadowUsed=(st.shadowUsed|0)+1}
+ const red=1-keep;return R.eqReduceCap!=null?Math.min(red,R.eqReduceCap):red}
+/* 회피 실패 뒤 위기 회피: 한 번 굴림 (피할 수 있는 공격만) */
+function extraEvade(groups,o,rng){if(!o.normalFailed||!o.avoidable)return false;for(const g of groups)for(const e of g.effects)if(e.type==='extraEvade')return rng()<e.p;return false}
+/* 그림자 걸음: 대기 1개까지, 회피 성공 때 굴림, 대기 중에는 새로 걸리지 않음, 다음 피해 때 소비, 전투 끝 소멸 */
+function shadowOnEvade(groups,st,rng){if(st.shadow)return false;for(const g of groups)for(const e of g.effects)if(e.type==='shadowStep'&&rng()<e.p){st.shadow=e.v;return true}return false}
+/* 관통: 기존 스킬 관통 + 신화(발동 시) 합, 상한 */
+function penTotal(skillPen,groups,R,rng,o){let my=0;if(o&&o.success&&o.primary)for(const g of groups)for(const e of g.effects)if(e.type==='procPen'&&rng()<e.p)my+=e.v;const t=skillPen+my;return R.penCap!=null?Math.min(t,R.penCap*100):t}
+/* 상태 이상 저항: 신화 기여 상한 */
+function resistMy(groups,R){const v=groups.flatMap(g=>g.effects.filter(e=>e.type==='mythicResist').map(e=>e.v)).reduce((a,b)=>a+b,0);return R.resistCap!=null?Math.min(v,R.resistCap):v}
+/* 무료 발동 확률: 신화 반지 + 다른 출처 → 회복 v3 확률 합 상한은 mpFree 에서 */
+const freeChances=groups=>groups.flatMap(g=>g.effects.filter(e=>e.type==='freeChance').map(e=>e.p*100));
+/* 장비 잠금: 전투 안에서는 장착 목록 고정 (원본 'lock loadout within encounter') */
+function lockLoadout(enc,uids){const k=[...uids].sort().join(',');if(enc.loadout==null){enc.loadout=k;return {ok:true}}return enc.loadout===k?{ok:true}:{ok:false,why:'loadout-locked'}}
 /* ---------- 정책 (회복 v3 원본을 실행 때 읽음) ---------- */
 function policyFromV3(j){const P=j&&j.policy;if(!P)throw new Error('회복 v3 policy 없음');const f=x=>({battle:+x.battle,chapter:+x.chapter});
  return {status:'test',from:'recovery_policy_v3 '+(j.version||''),basis:P.basis,total:{hp:f(P.total.hp),mp:f(P.total.mp)},passive:{hp:f(P.passive.hp),mp:f(P.passive.mp)},
@@ -103,7 +168,7 @@ function winItems(groups,sum,rng){const items=[];const snap={maxHp:sum.maxHp,max
  for(const g of groups){const act=sum.activated&&sum.activated.has(g.id);for(const e of g.effects){
   if(e.type==='postWinHeal'){const one=FX2.afterWin([Object.assign({},g,{effects:[e]})],sum);if(one.hp)items.push({src:g.id,res:'hp',amount:one.hp,budget:'passive',event:true});if(one.mp)items.push({src:g.id,res:'mp',amount:one.mp,budget:'passive',event:true})}
   else if(e.type==='postWinHealFromDmg'){const one=FX2.afterWin([Object.assign({},g,{effects:[e]})],sum);if(one.hp)items.push({src:g.id,res:'hp',amount:one.hp,budget:'passive',event:true})}
-  else if(e.type==='winRegen'&&e.rollPct>0)items.push({src:g.id,res:e.res,amount:Math.floor((e.res==='hp'?snap.maxHp:snap.maxMp)*e.rollPct/100),budget:'passive',event:true});
+  else if(e.type==='winRegen'&&e.rollPct>0&&(e.cond!=='paidHit'||((sum.paidHits|0)>0&&rng()<e.p)))items.push({src:g.id,res:e.res,amount:Math.floor((e.res==='hp'?snap.maxHp:snap.maxMp)*e.rollPct/100),budget:'passive',event:true});
   else if(e.type==='critTakenHeal'&&(sum.critTaken||[]).length){let mx=0;for(const d of sum.critTaken){if(rng()<e.p/100)mx=Math.max(mx,d)}if(mx)items.push({src:g.id,res:'hp',amount:Math.floor(mx*e.pct/100),budget:'passive',event:true})}}}
  return items}
 /* ---------- 남용 점검 (원본에 상한이 없는 합은 위험 표시만) ---------- */
@@ -116,7 +181,7 @@ function audit(groups,P,ctx){ctx=ctx||{};const all=new Set(groups.map(g=>g.id));
  const shields=groups.flatMap(g=>g.effects.filter(e=>e.type==='shield'));f.push({k:'shield',risk:shields.some(e=>e.dur==null),detail:'보호막 '+shields.length+'개 '+(shields.some(e=>e.dur==null)?'— 지속 턴 없는 보호막 있음':'— 모두 지속 턴 있음')+', 같은 묶음 재사용은 수명 관리(재사용 대기·중첩 상한)로'});
  f.push({k:'boss-stack',risk:m.dmgPct+m.atkPct>=200,detail:'최종 보스 상대 피해·공격 가산 합 +'+(m.dmgPct+m.atkPct)+'%'});
  return {mods:m,findings:f}}
-const API={SUPER_CL,classifySuper,equipGroup,mythicGroups,policyFromV3,lifeNew,lifeUse,lifeTick,lifeActive,mods,mpCost,mpFree,ledgerNew,ledgerChapter,ledgerEnter,ledgerDirect,ledgerSettle,winItems,audit,
+const API={SUPER_CL,classifySuper,equipGroup,mythicGroups,MY_MAP,mythicRoll,mythicGroup,mythicReport,mythicRules,mythicEcho,mpCostMy,eqReduce,extraEvade,shadowOnEvade,penTotal,resistMy,freeChances,lockLoadout,policyFromV3,lifeNew,lifeUse,lifeTick,lifeActive,mods,mpCost,mpFree,ledgerNew,ledgerChapter,ledgerEnter,ledgerDirect,ledgerSettle,winItems,audit,
  superGroups(conv,cls,jobs){const want=jobs?new Set(jobs):null;return conv.supers.filter(x=>(!cls||x.cls===cls)&&(!want||want.has(x.job))).map(x=>{const c=classifySuper(x.effect);
   const dur=Math.max(1,...c.effects.map(e=>e.dur||1));return {id:'sup:'+x.id,src:x.id,kind:'super',job:x.job,cls:x.cls,effects:c.effects,unsupported:c.unsupported,status:c.status,life:{dur,cd:0,maxStack:1},draft:true}})},
  superReport(conv){const rows=conv.supers.map(x=>{const c=classifySuper(x.effect);return {id:x.id,cls:x.cls,job:x.job,text:x.effect,status:c.status,types:[...new Set(c.effects.map(e=>e.type))],unsupported:c.unsupported}});

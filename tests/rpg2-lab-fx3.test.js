@@ -21,9 +21,43 @@ check(X.mods([sup],{active:new Set(['sup:a']),hpPct:20}).dmgPct===20&&X.mods([su
 const eq=X.equipGroup('u1',{effect:'HP 자동회복',roll:4});check(eq.status==='parsed'&&eq.effects[0].type==='winRegen','장비 HP 자동회복 (승리 뒤, 아이템 롤 %)');
 const eqA=X.equipGroup('u2',{effect:'자동 HP/MP 흡수'});check(eqA.status==='partial'&&eqA.unsupported[0].why.includes('비율'),'흡수 비율 없음 → partial (값 만들지 않음)');
 check(X.equipGroup('u3',{effect:'번개 소환'}).status==='unsupported','목록에 없는 장비 효과 → unsupported');
-const my=X.mythicGroups(null);check(my.groups.length===0&&/없음/.test(my.missing),'신화 정책 파일 없음 → 빈 목록 + 사유');
-const my2=X.mythicGroups({specials:[{id:'m1',text:'크리 +5%p'},{id:'m2',text:'알 수 없는 신화 힘'}]});check(my2.groups[0].status==='parsed'&&my2.groups[1].status==='unsupported','신화 특수: 같은 분류기 재사용, 모르는 효과는 unsupported');
-check(X.mods(my2.groups,{}).critPp===5,'신화 특수는 상시 보정으로 합산 (시험)');
+
+// 신화 (합성 정책, 원본과 같은 모양·다른 값)
+const MP={version:'syn',generation:{special_probability:.6,count_if_granted:1,drop_probability:null},slots:{
+ weapon:[{id:'w1',trigger:'successful_primary_hit',stat:'actual_primary_damage_ratio',value_range:[.3,.3],proc_chance_range:[.1,.2]},{id:'w2',trigger:'successful_primary_hit',stat:'actual_primary_damage_ratio',value_range:[.6,.6],proc_chance_range:[.1,.1]},{id:'w3',trigger:'odd',stat:'thing',value_range:[1,1],proc_chance_range:null}],
+ hat:[{id:'h1',trigger:'passive',stat:'mp_cost_discount',value_range:[.06,.12],proc_chance_range:null}],ring:[{id:'r1',trigger:'passive',stat:'mp_cost_discount',value_range:[.08,.08],proc_chance_range:null},{id:'r2',trigger:'successful_paid_attack',stat:'mp_free',value_range:[1,1],proc_chance_range:[.1,.3]}],
+ bottom:[{id:'b1',trigger:'passive',stat:'damage_reduction',value_range:[.2,.2],proc_chance_range:null},{id:'b2',trigger:'incoming_hit',stat:'damage_reduction',value_range:[.25,.25],proc_chance_range:[1,1]},{id:'b3',trigger:'normal_evade_failed',stat:'extra_evade',value_range:[1,1],proc_chance_range:[.1,.1]}],
+ shoes:[{id:'s1',trigger:'evade_success',stat:'next_hit_reduction',value_range:[.2,.2],proc_chance_range:[1,1]},{id:'s2',trigger:'passive',stat:'status_resist_add',value_range:[.15,.15],proc_chance_range:null}],
+ gloves:[{id:'g1',trigger:'successful_primary_attack',stat:'defense_penetration',value_range:[.3,.3],proc_chance_range:[1,1]},{id:'g2',trigger:'passive',stat:'crit_chance_add',value_range:[.04,.04],proc_chance_range:null}]},
+ new_proposed_rules:{mythic_cost_discount_soft_cap:.15,system_cost_discount_hard_cap:.4,cost_rounding:'ceil(...); minimum 1 if paid and not free',damage_reduction:'combine multiplicatively, equipment contribution capped at 35% per incoming hit',penetration:'additive, proposed total cap 45%; only primary target',status_resist:'mythic contribution cap +25 percentage points',free_mp:'total chance<=0.35'}};
+const R=X.mythicRules(MP);check(R.discSoft===.15&&R.discHard===.4&&R.minPaid&&R.eqReduceCap===.35&&R.penCap===.45&&R.resistCap===25&&R.grant===.6&&R.drop===null,'신화 규칙은 정책 파일에서 읽음 '+JSON.stringify(R));
+const rep=X.mythicReport(MP);check(rep.total===13&&rep.parsed===12&&rep.rows.find(r=>r.id==='w3').status==='unsupported','후보 분류, 모르는 trigger|stat → unsupported');
+let thr=false;try{X.mythicRoll(MP,'weapon',()=>0)}catch(e){thr=true}check(thr,'신화 굴림은 시험 표시 없으면 거부 (실제 드롭 없음)');
+const seqr=a=>{let i=0;return ()=>a[i++%a.length]};
+check(X.mythicRoll(MP,'weapon',seqr([.7]),{test:true}).special===null,'부여 확률 60% 밖 → 특수 없음');
+const ins=X.mythicRoll(MP,'weapon',seqr([.1,.0,.99,.99]),{test:true}).special;check(ins.id==='w1'&&ins.value===.3&&ins.p===.2,'후보 균등 → 정수 %p 포함 굴림 (발동 10~20 → 20) '+JSON.stringify(ins));
+const myW=X.mythicGroup(MP,ins,'u9');check(myW.effects[0].type==='mythicEcho'&&myW.effects[0].p===.2,'굴림 결과 → 효과 묶음');
+// 추가 피해: 턴당 1회, 생존 대상, 남은 HP 까지, 연쇄 없음
+const est={};check(X.mythicEcho([myW],est,{turn:1,success:true,actual:50,targetHpLeft:8},()=>0)===8,'추가 피해 = min(floor(50×0.3)=15, 남은 HP 8)');
+check(X.mythicEcho([myW],est,{turn:1,success:true,actual:50,targetHpLeft:99},()=>0)===8,'같은 턴 다시 → 첫 결과 (턴당 1회·새로고침 중복 없음)');
+check(X.mythicEcho([myW],est,{turn:2,success:true,actual:50,targetHpLeft:0},()=>0)===0&&X.mythicEcho([myW],est,{turn:3,success:false,actual:50,targetHpLeft:9},()=>0)===0&&X.mythicEcho([myW],est,{turn:4,success:true,actual:50,targetHpLeft:99,fromProc:true},()=>0)===0,'죽은 대상·실패·추가 피해에서 다시 → 0');
+// MP: 신화 소프트 상한·하드 상한·최소 1
+const gD=[X.mythicGroup(MP,{slot:'hat',id:'h1',value:.12}),X.mythicGroup(MP,{slot:'ring',id:'r1',value:.08})];
+let mc=X.mpCostMy(10,[-30],gD,R,false);check(mc.myRaw===.2&&mc.myCapped===.15&&mc.disc===.4&&mc.cost===6,'신화 할인 20% → 15%, 전체 45% → 하드 40% → 6 '+JSON.stringify(mc));
+check(X.mpCostMy(1,[-90],gD,R,false).cost===1&&X.mpCostMy(10,[],gD,R,true).cost===0,'유료는 최소 1, 무료 발동만 0');
+// 피해 감소: 곱, 장비 상한
+const gR=[X.mythicGroup(MP,{slot:'bottom',id:'b1',value:.2}),X.mythicGroup(MP,{slot:'bottom',id:'b2',value:.25,p:1})];const red=X.eqReduce(gR,R,()=>0,{});check(Math.abs(red-.35)<1e-9,'0.8×0.75 → 40% 감소 → 장비 상한 35%');
+// 그림자 걸음: 대기 1개
+const gS=[X.mythicGroup(MP,{slot:'shoes',id:'s1',value:.2,p:1})];const sst={};check(X.shadowOnEvade(gS,sst,()=>0)&&!X.shadowOnEvade(gS,sst,()=>0)&&sst.shadow===.2,'그림자 걸음 대기 1개, 대기 중 갱신 없음');
+X.eqReduce(gS,{eqReduceCap:null},()=>0,sst);check(!sst.shadow&&sst.shadowUsed===1,'다음 피해에 소비');
+// 위기 회피·관통·저항
+const gE=[X.mythicGroup(MP,{slot:'bottom',id:'b3',value:1,p:.1})];check(X.extraEvade(gE,{normalFailed:true,avoidable:true},()=>0.05)&&!X.extraEvade(gE,{normalFailed:false,avoidable:true},()=>0)&&!X.extraEvade(gE,{normalFailed:true,avoidable:false},()=>0),'위기 회피: 일반 회피 실패 + 피할 수 있는 공격만');
+check(X.penTotal(30,[X.mythicGroup(MP,{slot:'gloves',id:'g1',value:.3,p:1})],R,()=>0,{success:true,primary:true})===45,'관통 30 + 30 → 상한 45');
+check(X.resistMy([X.mythicGroup(MP,{slot:'shoes',id:'s2',value:.15}),X.mythicGroup(MP,{slot:'shoes',id:'s2',value:.15})],R)===25,'신화 저항 기여 상한 25%p');
+check(X.freeChances([X.mythicGroup(MP,{slot:'ring',id:'r2',value:1,p:.3})])[0]===30,'신화 무료 발동 확률 → mpFree 합 상한으로');
+check(X.mods([X.mythicGroup(MP,{slot:'gloves',id:'g2',value:.04})],{}).critPp===4,'신화 상시 크리 보정');
+// 장비 잠금
+const encL={};check(X.lockLoadout(encL,['a','b']).ok&&X.lockLoadout(encL,['b','a']).ok&&X.lockLoadout(encL,['a','c']).why==='loadout-locked','전투 안 장착 목록 고정');
 // 수명: 재사용 대기·중첩·같은 판정 멱등
 const L=X.lifeNew(),g={id:'sp1',life:{dur:2,cd:3,maxStack:1}};
 check(X.lifeUse(L,g,5).ok&&X.lifeUse(L,g,5).replay&&X.lifeUse(L,g,6).why==='cooldown','같은 판정 다시 → 같은 결과(replay), 다음 판정은 대기');
@@ -63,5 +97,7 @@ const g2=[{id:'x',kind:'passive',effects:F.classify('성공 공격 100% 확률 �
 // 원본 (선택)
 if(process.env.V12_SRC&&process.env.V3_SRC&&fs.existsSync(process.env.V12_SRC)&&fs.existsSync(process.env.V3_SRC)){const V=require('../rpg2/lab-v12.js');const C=V.convert(JSON.parse(fs.readFileSync(process.env.V12_SRC,'utf8')));
  const rep=X.superReport(C);const RP=X.policyFromV3(JSON.parse(fs.readFileSync(process.env.V3_SRC,'utf8')));check(rep.total===32,'원본 초필살기 32개 '+JSON.stringify(rep.byStatus));
- if(process.env.FX3_OUT)fs.writeFileSync(process.env.FX3_OUT,JSON.stringify({note:'원본 v12 초필살기 효과 분류 + 회복 v3 시험 정책 (실행 때 읽음)',supers:rep,policy:RP},null,1))}
+ let MYP=null,MYR=null;if(process.env.MYTHIC_SRC&&fs.existsSync(process.env.MYTHIC_SRC)){MYP=JSON.parse(fs.readFileSync(process.env.MYTHIC_SRC,'utf8'));MYR=X.mythicReport(MYP);check(MYR.total===24&&MYR.parsed===24,'원본 신화 후보 24개 분류 '+MYR.parsed);
+  check(JSON.stringify(MYP.existing_recovery_policy)===JSON.stringify(JSON.parse(fs.readFileSync(process.env.V3_SRC,'utf8')).policy),'신화 정책 안의 회복 정책 = 회복 v3')}
+ if(process.env.FX3_OUT)fs.writeFileSync(process.env.FX3_OUT,JSON.stringify({note:'원본 v12 초필살기 효과 분류 + 회복 v3·신화 시험 정책 (실행 때 읽음)',supers:rep,policy:RP,mythic:MYR,mythicRules:MYP&&X.mythicRules(MYP)},null,1))}
 done('효과 통합 계층 (lab-fx3)')
