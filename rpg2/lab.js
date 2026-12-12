@@ -202,9 +202,9 @@ function build(L,id,reqId){return L.SAVE.tx('lab-build',d=>KD.upgrade(d,id,reqId
 function advanceJob(L,toId,questDone){return L.SAVE.tx('lab-job',d=>{if(inBattle(d))return {ok:false,why:'battle'};const r=JB.advance(d,toId,null,{allowDraft:true,questDone:new Set(questDone||[])});if(!r.ok)return r;d.job=r.job;return {ok:true,job:r.job}})}
 /* 4차 후속: 상점·물약 (시험 후보, lab-shop.js) */
 const shopStock=L=>{const d=read(L);return d&&d.cls?SH.stock(d,LAB_POLICY):[]};
-function buyPotion(L,pid,reqId){return L.SAVE.tx('lab-potion-buy',d=>SH.buyPotion(d,pid,reqId))}
-function usePotion(L,pid,reqId){return L.SAVE.tx('lab-potion',d=>SH.usePotion(d,pid,reqId,cfg()))}
-function buyItem(L,slot,reqId){return L.SAVE.tx('lab-shop',d=>SH.buyItem(d,slot,reqId,LAB_POLICY))}
+function buyPotion(L,pid,reqId,ex){return L.SAVE.tx('lab-potion-buy',d=>SH.buyPotion(d,pid,reqId,ex))}
+function usePotion(L,pid,reqId,ex){return L.SAVE.tx('lab-potion',d=>SH.usePotion(d,pid,reqId,cfg(),ex))}
+function buyItem(L,slot,reqId,ex){return L.SAVE.tx('lab-shop',d=>SH.buyItem(d,slot,reqId,LAB_POLICY,ex,()=>LG.newUid('shop')))}
 const boxOpened=(d,bid)=>{const Lg=LG.ledOf(d);return !!Lg&&LG.hasId(Lg.opened,bid,'O')===true};
 
 const API={prepPend,savePend,pendOf,boxIdOf,PREFIX,IDB,MV,LAB_POLICY,MYTHIC_HOLD,PRICE_MULT,price,SOURCE_OF,allowedGrades,pickGrade,genBox,nsStorage,nsLocks,cfg,superId,registerSuper,bonusOf,battleSnap,
