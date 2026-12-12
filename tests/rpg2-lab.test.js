@@ -81,7 +81,7 @@ async function fight(L,o){o=o||{};for(let i=0;i<120;i++){const v=LAB.battleView(
 // ---- 새로고침·다중 탭·복구 ----
 {const raw=mkLs(),locks=mkLocks();const A=LAB.open({ls:raw,locks});await LAB.newChar(A,'archer');await LAB.startBattle(A);
  const v=LAB.battleView(A);const sub=v.rec.skills.find(s=>D.SKILL[s].cat==='sub');
- const [x,y]=await Promise.all([LAB.act(A,{kind:'atk',skill:sub,mg:'success'},1),LAB.act(LAB.open({ls:raw,locks}),{kind:'atk',skill:sub,mg:'success'},1)]);
+ const [x,y]=await Promise.all([LAB.act(A,{kind:'atk',skill:sub,mg:'success'},1,v.rec.bid),LAB.act(LAB.open({ls:raw,locks}),{kind:'atk',skill:sub,mg:'success'},1,v.rec.bid)]);
  const n=LAB.read(A).labBattle.acts.length;check([x.ok,y.ok].filter(Boolean).length===1&&(x.why==='stale'||y.why==='stale')&&n===1,'다중 탭: 같은 판정은 한 창만 반영 (다른 창 stale)');
  const g1=LAB.read(A).sg.g;const B=LAB.open({ls:raw,locks});const v2=LAB.battleView(B);
  check(v2.n===2&&J(v2.B.mons.map(m=>m.hp))===J(LAB.battleView(A).B.mons.map(m=>m.hp)),'새로고침(새 환경): 같은 전투 상태로 이어짐');

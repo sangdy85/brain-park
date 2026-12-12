@@ -22,8 +22,8 @@ const PLAY=async(p,until,max)=>p.evaluate(async([until,max])=>{const {L,LAB}=win
   if(stop(d))return {ok:true,i};
   if(!inB(d)){if(d.labBattle)await LAB.endBattle(L);d=LAB.read(L);if(d.labHunt&&d.labHunt.done||d.hp<=Math.ceil(B.STORE.maxHp(d)*0.3))await LAB.kingdom(L);const s=await LAB.startBattle(L);if(!s.ok)return {ok:false,why:s.why};continue}
   const v=LAB.battleView(L);const ph=v.B.phase;
-  if(ph==='player'){const sk=v.rec.skills.find(s=>s!==LAB.superId(d.cls)&&v.B.canUse(s).ok)||v.rec.skills[0];await LAB.act(L,{kind:'atk',skill:sk,mg:'success'},v.n)}
-  else await LAB.act(L,{kind:'def',tier:'good'},v.n)}
+  if(ph==='player'){const sk=v.rec.skills.find(s=>s!==LAB.superId(d.cls)&&v.B.canUse(s).ok)||v.rec.skills[0];await LAB.act(L,{kind:'atk',skill:sk,mg:'success'},v.n,v.rec.bid)}
+  else await LAB.act(L,{kind:'def',tier:'good'},v.n,v.rec.bid)}
  return {ok:false,why:'max'}},[until,max]);
 const reload=async p=>{await p.reload();await p.waitForFunction(()=>window.__labReady===true)};
 const state=p=>p.evaluate(()=>{const {L,LAB}=window.__lab;const d=LAB.read(L);return d&&{cls:d.cls,gold:d.gold,hp:d.hp,bag:(d.bag||[]).filter(x=>x&&x.uid).map(x=>x.uid),eq:d.eq,sg:d.sg&&d.sg.g,battle:d.labBattle&&{bid:d.labBattle.bid,n:d.labBattle.acts.length,end:d.labBattle.end},boxes:(d.drops||[]).filter(x=>x&&x.bid).map(x=>({bid:x.bid,open:LAB.boxOpened(d,x.bid)})),klog:d.kingdom&&d.kingdom.log.length}});
@@ -105,7 +105,7 @@ try{
  let s5;
  s5=await state(p);
  if(!s5.battle||s5.battle.end){await p.evaluate(async()=>{const {L,LAB}=window.__lab;const d=LAB.read(L);if(d.labBattle)await LAB.endBattle(L);await LAB.startBattle(L)})}
- await p.evaluate(async()=>{const {L,LAB}=window.__lab;for(let i=0;i<20;i++){const v=LAB.battleView(L);if(v.B.phase==='player')return;await LAB.act(L,{kind:'def',tier:'good'},v.n)}});
+ await p.evaluate(async()=>{const {L,LAB}=window.__lab;for(let i=0;i<20;i++){const v=LAB.battleView(L);if(v.B.phase==='player')return;await LAB.act(L,{kind:'def',tier:'good'},v.n,v.rec.bid)}});
  await p.reload();await p.waitForFunction(()=>window.__labReady===true);
  s5=await state(p);
  if(s5.battle&&!s5.battle.end&&s5.sg>=100){
@@ -113,7 +113,7 @@ try{
   const n0=s5.battle.n;await p.click('#sup-s');await p.waitForFunction(n=>{const {L,LAB}=window.__lab;return LAB.read(L).labBattle.acts.length>n},n0);
   const s6=await state(p);check(s6.sg===0,'초필살기 성공 → 게이지 -100 (0, 사용 자체 획득 0): '+s6.sg);
   // 복구: 같은 판정을 다시 보내면 거부, 새로고침 뒤 게이지 그대로
-  const again=await p.evaluate(n=>window.__lab.LAB.act(window.__lab.L,{kind:'super',mg:'success'},n),n0+1);
+  const again=await p.evaluate(([n,b])=>window.__lab.LAB.act(window.__lab.L,{kind:'super',mg:'success'},n,b),[n0+1,s5.battle.bid]);
   check(again.ok===false,'같은 판정 재전송 거부 (중복 소모 없음): '+again.why);
   await p.reload();await p.waitForFunction(()=>window.__labReady===true);const s7=await state(p);check(s7.sg===s6.sg&&s7.battle.n===s6.battle.n,'초필살기 뒤 새로고침: 게이지·판정 수 그대로');
  }else check(false,'초필살기 사용 시점 만들기 실패 '+JSON.stringify(s5));
@@ -121,13 +121,13 @@ try{
  await p.evaluate(async()=>{const {L,LAB}=window.__lab;const d=LAB.read(L);if(!d.labBattle||d.labBattle.end){if(d.labBattle)await LAB.endBattle(L);await LAB.startBattle(L)}});
  await p2.reload();await p2.waitForFunction(()=>window.__labReady===true);
  const n2=await p.evaluate(()=>window.__lab.LAB.battleView(window.__lab.L).n);
- const mk=q=>q.evaluate(n=>{const {L,LAB}=window.__lab;const v=LAB.battleView(L);const d=LAB.read(L);const a=v.B.phase==='player'?{kind:'atk',skill:v.rec.skills.find(s=>v.B.canUse(s).ok&&s!==LAB.superId(d.cls)),mg:'success'}:{kind:'def',tier:'good'};return LAB.act(L,a,n).then(r=>({ok:r.ok,why:r.why}))},n2);
+ const mk=q=>q.evaluate(n=>{const {L,LAB}=window.__lab;const v=LAB.battleView(L);const d=LAB.read(L);const a=v.B.phase==='player'?{kind:'atk',skill:v.rec.skills.find(s=>v.B.canUse(s).ok&&s!==LAB.superId(d.cls)),mg:'success'}:{kind:'def',tier:'good'};return LAB.act(L,a,n,v.rec.bid).then(r=>({ok:r.ok,why:r.why}))},n2);
  const [m1,m2]=await Promise.all([mk(p),mk(p2)]);
  const nAfter=(await state(p)).battle.n;
  check([m1,m2].filter(x=>x.ok).length===1&&[m1,m2].some(x=>x.why==='stale')&&nAfter===n2,'다중 탭 같은 판정: 한 창만 반영, 다른 창 stale ('+JSON.stringify([m1,m2])+')');
  // 왕국 복귀: 전투 중이면 거부, 끝난 뒤 HP 100%·게이지 0
  const kb=await p.evaluate(()=>window.__lab.LAB.kingdom(window.__lab.L));check(kb.ok===false,'전투 중 왕국 복귀 거부');
- await p.evaluate(async()=>{const {L,LAB}=window.__lab;for(let i=0;i<400;i++){const d=LAB.read(L);if(!d.labBattle||d.labBattle.end)break;const v=LAB.battleView(L);if(v.B.phase==='player'){const sk=v.rec.skills.find(s=>v.B.canUse(s).ok&&s!==LAB.superId(d.cls));await LAB.act(L,{kind:'atk',skill:sk,mg:'success'},v.n)}else await LAB.act(L,{kind:'def',tier:'good'},v.n)}const d=LAB.read(L);if(d.labBattle)await LAB.endBattle(L)});
+ await p.evaluate(async()=>{const {L,LAB}=window.__lab;for(let i=0;i<400;i++){const d=LAB.read(L);if(!d.labBattle||d.labBattle.end)break;const v=LAB.battleView(L);if(v.B.phase==='player'){const sk=v.rec.skills.find(s=>v.B.canUse(s).ok&&s!==LAB.superId(d.cls));await LAB.act(L,{kind:'atk',skill:sk,mg:'success'},v.n,v.rec.bid)}else await LAB.act(L,{kind:'def',tier:'good'},v.n,v.rec.bid)}const d=LAB.read(L);if(d.labBattle)await LAB.endBattle(L)});
  await p.reload();await p.waitForFunction(()=>window.__labReady===true);
  await p.click('#kret');await p.waitForFunction(()=>{const {L,LAB}=window.__lab;const d=LAB.read(L);return d.sg.g===0&&d.hp===window.BP2.STORE.maxHp(d)});
  s=await state(p);check(s.sg===0,'화면 왕국 복귀: HP 100%·게이지 0');

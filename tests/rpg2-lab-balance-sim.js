@@ -31,12 +31,12 @@ async function run(cls,succ,def,gear,rep){const r=seedMath((ST.hash([cls,succ,de
   m.battles++;let n=0,res=null;const early=GR.levelOf(LAB.read(L))<=5;const mh0=m.monHits,z0=m.zeroHits,su0=m.super;
   for(let k=0;k<300;k++){const v=LAB.battleView(L);if(v.rec.end){res=v.rec.end;break}d=LAB.read(L);
    if(v.B.phase==='player'){let out;
-    if(SG.canUse2(d.sg)){m.gaugeFull++;const ok=r()<succ;out=await LAB.act(L,{kind:'super',mg:ok?'success':'fail'},v.n);m.super++;if(ok)m.superOk++;if(out.ok&&out.res)m.superDmg+=(out.res.hits||[]).reduce((s,h)=>s+(h.dmg||0),0)}
+    if(SG.canUse2(d.sg)){m.gaugeFull++;const ok=r()<succ;out=await LAB.act(L,{kind:'super',mg:ok?'success':'fail'},v.n,v.rec.bid);m.super++;if(ok)m.superOk++;if(out.ok&&out.res)m.superDmg+=(out.res.hits||[]).reduce((s,h)=>s+(h.dmg||0),0)}
     else{const ids=v.rec.skills.filter(id=>id!==LAB.superId(cls)&&v.B.canUse(id).ok);const by=c=>ids.find(id=>D.SKILL[id].cat===c);const sid=by('ult')||by('power')||by('main')||by('sub')||ids[0];
-     out=await LAB.act(L,{kind:'atk',skill:sid,mg:r()<succ?'success':'fail'},v.n)}
+     out=await LAB.act(L,{kind:'atk',skill:sid,mg:r()<succ?'success':'fail'},v.n,v.rec.bid)}
     if(out&&out.ok){for(const h of (out.res.hits||[])){if(h.miss)continue;m.playerHits++;if((h.dmg|0)===0)m.playerZero++}for(const p of out.pays||[])m.goldHunt+=p.gold|0}
     n++}
-   else{const hp0=v.B.player.hp;const tier=pickTier(r,DEFW[def]);const out=await LAB.act(L,{kind:'def',tier},v.n);
+   else{const hp0=v.B.player.hp;const tier=pickTier(r,DEFW[def]);const out=await LAB.act(L,{kind:'def',tier},v.n,v.rec.bid);
     if(out.ok){const v2=LAB.battleView(L);const dm=hp0-(v2.rec.end==='lose'?0:v2.B.player.hp);m.dmgTaken+=Math.max(0,dm);if(tier!=='evade'){m.monHits++;if(dm<=0)m.zeroHits++}}}
    m.acts++}
   d=LAB.read(L);
