@@ -10,7 +10,8 @@ const isNode=typeof module!=='undefined'&&module.exports;
 const M=(n,g)=>isNode?require('./'+n):root.BP2[g];
 const ST=M('store.js','STORE'),SAVEK=M('save.js','SAVEK'),LG=M('ledger.js','LEDGER'),EG=M('equip-gen.js','EQUIP_GEN'),EQ=M('equip.js','EQUIP'),
  EB=M('equip-bag.js','EQUIP_BAG'),EQM=M('equip-data.js','EQUIP_MASTER'),D=M('data.js','DATA'),RU=M('rules.js','RULES'),BT=M('battle.js','BATTLE'),
- HU=M('hunt.js','HUNT'),GR=M('growth.js','GROWTH'),SG=M('super-gauge.js','SUPER_GAUGE'),RNG=M('rng.js','RNG'),REC=M('recovery.js','REC');
+ HU=M('hunt.js','HUNT'),GR=M('growth.js','GROWTH'),SG=M('super-gauge.js','SUPER_GAUGE'),RNG=M('rng.js','RNG'),REC=M('recovery.js','REC'),
+ KD=M('lab-kingdom.js','LAB_KINGDOM'),JB=M('lab-jobs.js','LAB_JOBS');
 const PREFIX='bp2lab:',IDB='brainpark-rpg2-lab-ledger',MV=1;
 
 /* ---------- 저장 경로 분리 ---------- */
@@ -74,7 +75,7 @@ function open(o){o=o||{};const w=root;const ls=nsStorage(o.ls||w.localStorage,o.
 /* ---------- 캐릭터 ---------- */
 const read=L=>{const r=ST.loadSafe(L.ls,{noWrite:true});return r&&r.d&&r.status!=='broken'?r.d:null};
 function newChar(L,cls){return L.SAVE.tx('lab-new',d=>{if(d.cls)return {ok:false,why:'has-class'};const c=cfg();if(!ST.chooseClass(d,cls,c))return {ok:false,why:'cls'};
- d.lab=true;d.sg=SG.create2();d.job={base:cls,path:[],bonus:{}};d.kingdom=d.kingdom&&typeof d.kingdom==='object'?d.kingdom:{};d.labBattle=null;d.labHunt=null;return {ok:true}})}
+ d.lab=true;d.sg=SG.create2();d.job={base:cls,path:[],bonus:{}};d.kingdom=KD.create();d.labBattle=null;d.labHunt=null;return {ok:true}})}
 
 /* ---------- 사냥·전투 (판정마다 한 번의 잠금 저장: 전투 기록·보상·게이지를 같은 저장에 → 새로고침·다중 탭·복구에서 중복 없음) ---------- */
 function rebuild(rec){const c=cfg();const p=rec.p0;
@@ -108,7 +109,7 @@ function act(L,a,expectN){return L.SAVE.tx('lab-act',d=>{const rec=d.labBattle;i
  const out={res,gauge:{g:d.sg.g,delta:g.delta},pays:[]};
  if(res.killed&&res.killed.length){const lv0=GR.levelOf(d);d.hp=B.player.hp;if(B.manaOn)d.mp=B.player.mp;
   const pays=HU.rollKills(res.killed.map(uid=>({uid,id:B.mons.find(m=>m.uid===uid).id})),d,{key:rec.bid+':'+n,seedOf:REC.seedOf,rv:B.rv});
-  for(const [k,rw] of pays){const nd=d.drops.length;if(ST.pay(d,k,rw,c)){if(d.drops.length>nd){const dr=d.drops[d.drops.length-1];dr.bid='k'+LG.hash64(k);dr.lab=true}out.pays.push({k,gold:rw.gold,exp:rw.exp,drop:rw.drop?rw.drop.kind:null})}}
+  for(const [k,rw] of pays){const nd=d.drops.length;if(ST.pay(d,k,rw,c)){if(rw.gold)KD.log(d,{id:'hunt:'+LG.hash64(k),kind:'hunt',amount:rw.gold|0});if(d.drops.length>nd){const dr=d.drops[d.drops.length-1];dr.bid='k'+LG.hash64(k);dr.lab=true}out.pays.push({k,gold:rw.gold,exp:rw.exp,drop:rw.drop?rw.drop.kind:null})}}
   if(GR.levelOf(d)>lv0)out.levelUp=GR.levelOf(d)}
  else{d.hp=B.player.hp;if(B.manaOn)d.mp=B.player.mp}
  if(B.phase==='win'&&ST.recoverWin(d,'win:'+rec.bid,c))out.winHeal=true;
@@ -131,9 +132,14 @@ async function openBox(L,bid){const env=await L.ledger();const d=read(L);const d
  return LG.openBox(env,bid,b=>{const g=genBox(dr,b,d.cls,L.opts);return g.ok?g.item:null})}
 async function sell(L,uid){const env=await L.ledger();const d=read(L);const it=d&&EQ.findItem(d,uid);if(!it)return {ok:false,why:'not-in-bag'};
  const cs=EB.canSell(d,uid);if(!cs.ok)return cs;return LG.sell(env,uid)}
+async function sellLogged(L,uid){const r=await sell(L,uid);if(r.ok&&r.rec)await L.SAVE.tx('lab-gold-log',d=>{KD.log(d,{id:'sell:'+uid,kind:'sell',amount:r.rec.gold|0});return true});return r}
+/* 왕국 건물 (후보표, 효과 미연결). reqId 로 같은 요청 한 번만 */
+function build(L,id,reqId){return L.SAVE.tx('lab-build',d=>KD.upgrade(d,id,reqId))}
+/* 전직 (시험): 자리표시 노드 허용·퀘스트는 시험 완료 표시로. 기본 직업(cls)은 그대로 */
+function advanceJob(L,toId,questDone){return L.SAVE.tx('lab-job',d=>{if(inBattle(d))return {ok:false,why:'battle'};const r=JB.advance(d,toId,null,{allowDraft:true,questDone:new Set(questDone||[])});if(!r.ok)return r;d.job=r.job;return {ok:true,job:r.job}})}
 const boxOpened=(d,bid)=>{const Lg=LG.ledOf(d);return !!Lg&&LG.hasId(Lg.opened,bid,'O')===true};
 
 const API={PREFIX,IDB,MV,LAB_POLICY,MYTHIC_HOLD,PRICE_MULT,price,SOURCE_OF,allowedGrades,pickGrade,genBox,nsStorage,nsLocks,cfg,superId,registerSuper,bonusOf,battleSnap,
- open,read,newChar,rebuild,startBattle,act,battleView,endBattle,kingdom,equip,unequip,openBox,sell,boxOpened};
+ open,read,newChar,rebuild,startBattle,act,battleView,endBattle,kingdom,equip,unequip,openBox,sell,sellLogged,build,advanceJob,boxOpened};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).LAB=API;
 })(typeof window!=='undefined'?window:globalThis);
