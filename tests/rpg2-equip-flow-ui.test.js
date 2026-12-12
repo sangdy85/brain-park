@@ -9,7 +9,7 @@ const PORT=+process.env.PORT||8816,N=+process.env.N||1,J=x=>JSON.stringify(x);
 const url=`http://127.0.0.1:${PORT}/index.html#bptest`;
 const HELP=`window.J=JSON.stringify;window.__F={
  PRICE:{common:3,uncommon:5,rare:9,epic:20,legendary:40,mythic:80},
- async env(db){const h=await BP2.LEDGER.open(indexedDB,db);return {SAVE:BP2.SAVE,idb:h,state:null,price:it=>__F.PRICE[it.grade],itemCheck:it=>BP2.EQUIP_GEN.checkItem(it),hook:s=>window.__lhook?window.__lhook(s):null}},
+ async env(db){const h=await BP2.LEDGER.open(indexedDB,db);return {SAVE:BP2.SAVE,idb:h,state:null,allowTest:true,price:it=>__F.PRICE[it.grade],itemCheck:it=>BP2.EQUIP_GEN.checkItem(it),hook:s=>window.__lhook?window.__lhook(s):null}},
  gen(pol){return bid=>{const r=BP2.EQUIP_BAG.boxItem({lv:12,kind:'armor',from:'orc',at:1},bid,'mage',1,pol||BP2.EQUIP_GEN.TEST_POLICY);return r.ok?r.item:null}},
  main(){return JSON.parse(localStorage.getItem('brainpark-rpg2-v1'))},
  prep(){const ST=BP2.STORE,c=BP2.RULES.cfg();localStorage.clear();const d=ST.defaults();ST.chooseClass(d,'mage',c);d.lv=12;d.gold=0;d.bag=[];ST.saveSafe(localStorage,d)},
@@ -84,6 +84,16 @@ try{const ctx=await b.newContext({serviceWorkers:'block'});const p=await page(ct
      const env2=await __F.env(DB);const rc=await BP2.LEDGER.reconcile(env2,{full:true});const s2=await BP2.LEDGER.sell(env2,'e:box:b:e3');const q=await BP2.LEDGER.quarList(env2.idb);BP2.LEDGER.close(env2.idb);
      return {rc0:rc0.ok,sameSession,rc:rc.ok?'ok':rc.why,s2:s2.ok?'ok':s2.why,quar:q.length,gold:__F.main().gold}},DB);
    tally('E3-same-session-record-damage',r.rc0&&r.rc!=='ok'&&r.s2!=='ok'&&r.quar>0,r);if(i===0)console.log('E3 '+J(r))}
+  //    E3b (3차 보완): fullEvery=1 이면 같은 세션 다음 거래에서 전체 검증 → 손상 검출·격리, 거래 거부
+  {const DB='f-e3b';const r=await p.evaluate(async DB=>{await __F.fresh(DB);const env=await __F.env(DB);env.fullEvery=1;await BP2.LEDGER.openBox(env,'b:x1',__F.gen());await BP2.LEDGER.openBox(env,'b:x2',__F.gen());
+     await new Promise((ok,no)=>{const t=env.idb.db.transaction(['rec'],'readwrite');const s=t.objectStore('rec');const g=s.get('box:b:x1');g.onsuccess=()=>{const x=g.result;x.item=Object.assign({},x.item,{grade:'mythic'});s.put(x)};t.oncomplete=ok;t.onerror=no});
+     const s=await BP2.LEDGER.sell(env,'e:box:b:x2');const q=await BP2.LEDGER.quarList(env.idb);BP2.LEDGER.close(env.idb);return {s:s.ok?'ok':s.why,quar:q.length,gold:__F.main().gold}},DB);
+   tally('E3b-in-session-detect',r.s!=='ok'&&r.quar>0&&r.gold===0,r);if(i===0)console.log('E3b '+J(r))}
+  // 시험 장비 차단: 시험 환경 표시(allowTest)가 없는 정산 경로는 시험 장비 개봉·판매를 거부
+  {const DB='f-testitem';const r=await p.evaluate(async DB=>{await __F.fresh(DB);const env=await __F.env(DB);env.allowTest=false;const o=await BP2.LEDGER.openBox(env,'b:t1',__F.gen());
+     env.allowTest=true;await BP2.LEDGER.openBox(env,'b:t2',__F.gen());env.allowTest=false;const s=await BP2.LEDGER.sell(env,'e:box:b:t2');BP2.LEDGER.close(env.idb);const d=__F.main();
+     return {o:o.ok?'ok':o.why,s:s.ok?'ok':s.why,bag:d.bag.length,gold:d.gold}},DB);
+   tally('test-item-blocked',r.o==='test-item'&&r.s==='test-item'&&r.bag===1&&r.gold===0,r)}
  }
  const errs=p.errs.filter(e=>!/favicon/.test(e));check(errs.length===0,'페이지 오류 없음: '+errs.slice(0,3).join(' | '))
 }catch(e){console.log(e);check(false,'예외 '+e.message)}finally{await b.close();srv.kill()}

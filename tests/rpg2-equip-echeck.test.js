@@ -27,7 +27,10 @@ const base=()=>{const d=ST.defaults();ST.chooseClass(d,'mage',cfg);return d};
   let stale=null;try{ctxRef.saveMain(d=>{d.gold=999999;return true})}catch(e){stale=e.why||e.message}
   check(stale==='stale'&&ST.loadSafe(ls).d.gold!==999999,'E2: 해제 뒤 늦은 콜백의 본 저장 쓰기는 거부');
   const r2=await S.settle('after',async ctx=>{const d=ctx.readMain();return {ok:!!d}});
-  check(r2.ok,'E2: 해제 뒤 다음 거래 정상')}
+  check(r2.ok,'E2: 해제 뒤 일반 저장 거래는 정상');
+  const LG=require('../rpg2/ledger.js');const env={SAVE:S,idb:{ok:true,closed:false,name:'x'},price:()=>1};
+  const s1=await LG.sell(env,'e:k:00000001');const b1=await LG.openBox(env,'b1',()=>null);
+  check(s1.why==='drain-stuck'&&b1.why==='drain-stuck','E2 (3차): drainStuck 뒤 같은 세션의 판매·개봉(위험 거래)은 거부 '+JSON.stringify([s1.why,b1.why]))}
  // E2-2 오류 거래 + 늦게 끝나는 트랜잭션: 상한 안에 끝나면 끝날 때까지 기다린 뒤 해제 (drainStuck 없음)
  {const ls=mkLs();ST.saveSafe(ls,base());const L=mkLocks();const S=SK.create({ls,locks:L,drainMs:2000});
   const t=stuckTx();setTimeout(()=>t.fire('abort'),150);
