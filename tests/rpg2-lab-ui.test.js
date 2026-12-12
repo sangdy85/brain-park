@@ -2,7 +2,7 @@
 // 획득→착용→전투→판매→왕국 복귀, 전투 중 이탈(새로고침), 초필살기 사용·복구, 상자 중복 개봉, 다중 탭, 저장 공간 부족, 과거 백업 복원, 운영 저장 무접촉.
 // 미니게임은 시험 화면의 결과 버튼(성공·실패)으로 대신한다.
 const {chromium}=require('playwright');const {serve,check,done}=require('./_util');const fs=require('fs');
-const PORT=8841,URL=`http://127.0.0.1:${PORT}/lab/rpg2-lab.html`;
+const PORT=8841,URL=`http://127.0.0.1:${PORT}/lab/rpg2-lab.html#diag`;
 const SHOT=process.env.LAB_SHOT_DIR||null;
 const PROD={'brainpark-rpg2-v1':'{"prod":1}','brainpark-v2':'{"prod":2}'};
 async function page(ctx,errs){const p=await ctx.newPage();p.on('pageerror',e=>errs.push('PAGEERR '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push('CONSOLE '+m.text())});
@@ -86,7 +86,7 @@ try{
  r=await PLAY(p,'sell',6000);check(r.ok,'판매 가능 장비 확보: '+JSON.stringify(r));
  await reload(p);
  s=await state(p);const worn=new Set(Object.values(s.eq).filter(v=>typeof v==='string'));const su=await p.evaluate(()=>{const {L,LAB}=window.__lab;const B=window.BP2;const d=LAB.read(L);const w=new Set(Object.values(d.eq||{}).filter(v=>typeof v==='string'));const it=d.bag.find(x=>x&&x.uid&&!w.has(x.uid)&&B.EQUIP_BAG.canSell(d,x.uid).ok);return it&&it.uid});
- if(su){const raw0=await p.evaluate(()=>localStorage.getItem('bp2lab:brainpark-rpg2-v1'));
+ if(su){const raw0=await p.evaluate(()=>localStorage.getItem('bp2lab-diag:brainpark-rpg2-v1'));
   await p.click(`[data-u="${su}"]`);await p.waitForSelector('#d-sell:not([disabled])');
   await p.click('#d-sell');await p.waitForSelector('#confirm',{state:'visible'});
   if(SHOT)await p.screenshot({path:SHOT+'/lab-pc-sell-confirm.png'});
@@ -95,7 +95,7 @@ try{
   await p.waitForFunction(u=>{const {L,LAB}=window.__lab;return !LAB.read(L).bag.some(x=>x&&x.uid===u)},su);
   const sY=await state(p);const hasLog=await p.evaluate(u=>{const {L,LAB}=window.__lab;return LAB.read(L).kingdom.log.some(e=>e.id==='sell:'+u)},su);check(sY.gold>sNo.gold&&hasLog,'화면 판매: 골드 증가·왕국 골드 기록 ('+sNo.gold+'→'+sY.gold+')');
   // 과거 백업 복원: 판매 전 저장을 되돌려 놓으면 원장이 판매를 다시 반영 (장비 부활·골드 중복 없음)
-  await p.evaluate(r=>localStorage.setItem('bp2lab:brainpark-rpg2-v1',r),raw0);await p.reload();await p.waitForFunction(()=>window.__labReady===true);
+  await p.evaluate(r=>localStorage.setItem('bp2lab-diag:brainpark-rpg2-v1',r),raw0);await p.reload();await p.waitForFunction(()=>window.__labReady===true);
   const rc=await p.evaluate(async()=>{const {L}=window.__lab;const env=await L.ledger();const r=await window.BP2.LEDGER.reconcile(env,{full:true});return {ok:r.ok,state:r.state,why:r.why}});check(rc.ok,'복원 뒤 원장 대조(시작·왕국 진입 경로) '+JSON.stringify(rc));
   const sR=await state(p);check(!sR.bag.includes(su)&&sR.gold===sY.gold,'판매 전 백업 복원 → 원장이 판매 다시 반영 (장비 없음, 골드 '+sR.gold+'='+sY.gold+')');
  }else check(false,'판매할 장비가 없음');
@@ -134,18 +134,18 @@ try{
  if(SHOT)await p.screenshot({path:SHOT+'/lab-pc.png',fullPage:true});
  // 운영 저장 무접촉
  const k=await keys(p);check(k['brainpark-rpg2-v1']===PROD['brainpark-rpg2-v1']&&k['brainpark-v2']===PROD['brainpark-v2'],'운영 저장 키 값 그대로');
- const other=Object.keys(k).filter(x=>!x.startsWith('bp2lab:')&&!(x in PROD));check(other.length===0,'시험 화면이 쓴 키는 모두 bp2lab: ('+other.join(',')+')');
- const idb1=await idbs(p);if(idb1){const nw=idb1.filter(x=>!(idb0||[]).includes(x));check(nw.every(x=>x==='brainpark-rpg2-lab-ledger'),'새 IndexedDB는 시험용 하나만 ('+nw.join(',')+')');check(!idb1.includes('brainpark-rpg2-ledger'),'운영 원장 IndexedDB 만들지 않음')}
+ const other=Object.keys(k).filter(x=>!x.startsWith('bp2lab-diag:')&&!(x in PROD));check(other.length===0,'진단 화면이 쓴 키는 모두 bp2lab-diag: ('+other.join(',')+')');
+ const idb1=await idbs(p);if(idb1){const nw=idb1.filter(x=>!(idb0||[]).includes(x));check(nw.every(x=>x==='brainpark-rpg2-lab-diag-ledger'),'새 IndexedDB는 진단용 하나만 ('+nw.join(',')+')');check(!idb1.includes('brainpark-rpg2-ledger'),'운영 원장 IndexedDB 만들지 않음')}
  // 저장 공간 부족: 작은 한도로 연 시험 저장에서 상자 열기 거부, 장비·골드 그대로
  const low=await p.evaluate(async()=>{const {LAB,L}=window.__lab;const d=LAB.read(L);const x=(d.drops||[]).find(z=>z&&z.bid&&!LAB.boxOpened(d,z.bid));
-  const L2=LAB.open({lsLimit:1000});if(!x)return {skip:true};const n0=LAB.read(L2).bag.length;const r=await LAB.openBox(L2,x.bid);const n1=LAB.read(L2).bag.length;L2.close();return {ok:r.ok,why:r.why,same:n0===n1}});
- if(low.skip){r=await PLAY(p,'box',3000);const low2=await p.evaluate(async()=>{const {LAB,L}=window.__lab;const d=LAB.read(L);const x=d.drops.find(z=>z&&z.bid&&!LAB.boxOpened(d,z.bid));const L2=LAB.open({lsLimit:1000});const n0=LAB.read(L2).bag.length;const r=await LAB.openBox(L2,x.bid);const n1=LAB.read(L2).bag.length;L2.close();return {ok:r.ok,why:r.why,same:n0===n1}});Object.assign(low,low2,{skip:false})}
+  const L2=LAB.open({prefix:'bp2lab-diag:',idbName:'brainpark-rpg2-lab-diag-ledger',lsLimit:1000});if(!x)return {skip:true};const n0=LAB.read(L2).bag.length;const r=await LAB.openBox(L2,x.bid);const n1=LAB.read(L2).bag.length;L2.close();return {ok:r.ok,why:r.why,same:n0===n1}});
+ if(low.skip){r=await PLAY(p,'box',3000);const low2=await p.evaluate(async()=>{const {LAB,L}=window.__lab;const d=LAB.read(L);const x=d.drops.find(z=>z&&z.bid&&!LAB.boxOpened(d,z.bid));const L2=LAB.open({prefix:'bp2lab-diag:',idbName:'brainpark-rpg2-lab-diag-ledger',lsLimit:1000});const n0=LAB.read(L2).bag.length;const r=await LAB.openBox(L2,x.bid);const n1=LAB.read(L2).bag.length;L2.close();return {ok:r.ok,why:r.why,same:n0===n1}});Object.assign(low,low2,{skip:false})}
  check(low.ok===false&&/space/.test(low.why||'')&&low.same,'저장 공간 부족: 상자 열기 거부, 가방 그대로 ('+JSON.stringify(low)+')');
  // 시험 자료 지우기: bp2lab 키와 시험 IDB만
  p.on('dialog',dl=>dl.accept());
  await p2.close();
  await p.click('#reset');await p.click('#cyes');await p.waitForTimeout(800);await p.waitForFunction(()=>window.__labReady===true,null,{timeout:8000});
- const k2=await keys(p);check(k2['brainpark-rpg2-v1']===PROD['brainpark-rpg2-v1']&&!Object.keys(k2).some(x=>x.startsWith('bp2lab:')&&/rpg2-v1$/.test(x)&&JSON.parse(k2[x]||'{}').cls),'시험 자료 지우기: 운영 키는 남고 시험 캐릭터는 지워짐');
+ const k2=await keys(p);check(k2['brainpark-rpg2-v1']===PROD['brainpark-rpg2-v1']&&!Object.keys(k2).some(x=>x.startsWith('bp2lab-diag:')&&/rpg2-v1$/.test(x)&&JSON.parse(k2[x]||'{}').cls),'시험 자료 지우기: 운영 키는 남고 시험 캐릭터는 지워짐');
  await ctx.close();
  // ---------- 모바일 390 ----------
  const mctx=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});

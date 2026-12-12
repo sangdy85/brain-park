@@ -1,7 +1,7 @@
 // 4차 2절 위험 후보 (Chromium, 실제 IndexedDB·Web Locks): 상자 개봉 잠금 전 읽기, 판매 골드·왕국 수입 기록 사이 강제 종료, 화면 요청의 전투 ID 확인
 'use strict';
 const {chromium}=require('playwright');const {serve,check,done}=require('./_util');
-const PORT=8871,URL=`http://127.0.0.1:${PORT}/lab/rpg2-lab.html`;
+const PORT=8871,URL=`http://127.0.0.1:${PORT}/lab/rpg2-lab.html#diag`;
 async function page(ctx,errs){const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(URL);await p.waitForFunction(()=>window.__labReady===true);return p}
 // 상자(또는 판매 가능 장비)가 생길 때까지 시험 API 로 전투
 const PLAY=(p,until)=>p.evaluate(async until=>{const {L,LAB}=window.__lab;const B=window.BP2;const inB=d=>!!(d.labBattle&&!d.labBattle.end);
@@ -18,11 +18,11 @@ try{const ctx=await br.newContext({serviceWorkers:'block'});const p=await page(c
  const R2=mode=>p.evaluate(async mode=>{const {L,LAB}=window.__lab;const LG=window.BP2.LEDGER;await L.ledger();const d=LAB.read(L);const x=d.drops.find(z=>z&&z.bid&&!LAB.boxOpened(d,z.bid));const n0=d.bag.length;
   // 3차 개봉 경로(재현용 사본): 잠금 전에 읽은 상자·직업으로 장비를 만든다
   const oldOpen=async bid=>{const env=await L.ledger();const d0=LAB.read(L);const dr=d0.drops.find(z=>z&&z.bid===bid);return LG.openBox(env,bid,b=>{const g=LAB.genBox(dr,b,d0.cls,L.opts);return g.ok?g.item:null})};
-  let release;const held=new Promise(r=>release=r);let got;const lockP=navigator.locks.request('bp2lab:brainpark-rpg2-save',()=>{got=true;return held});
+  let release;const held=new Promise(r=>release=r);let got;const lockP=navigator.locks.request('bp2lab-diag:brainpark-rpg2-save',()=>{got=true;return held});
   while(!got)await new Promise(r=>setTimeout(r,5));
   const op=mode==='old'?oldOpen(x.bid):LAB.openBox(L,x.bid);await new Promise(r=>setTimeout(r,150));   // 개봉은 잠금 전에 상자를 읽고 잠금을 기다림
   // 잠금을 쥔 다른 창: 상자가 없는 저장으로 바꿈
-  const raw=JSON.parse(localStorage.getItem('bp2lab:brainpark-rpg2-v1'));raw.drops=raw.drops.filter(z=>z.bid!==x.bid);
+  const raw=JSON.parse(localStorage.getItem('bp2lab-diag:brainpark-rpg2-v1'));raw.drops=raw.drops.filter(z=>z.bid!==x.bid);
   window.BP2.STORE.saveSafe(L.ls,raw);release();await lockP;
   const r=await op;const d2=LAB.read(L);return {ok:r.ok,why:r.why,n0,n1:d2.bag.length,has:d2.bag.some(i=>i&&i.uid==='e:box:'+x.bid)}},mode);
  check(await PLAY(p,'box'),'상자 확보');const old=await R2('old');
@@ -35,7 +35,7 @@ try{const ctx=await br.newContext({serviceWorkers:'block'});const p=await page(c
   const it=d.bag.find(x=>x&&x.uid&&!w.has(x.uid)&&B.EQUIP_BAG.canSell(d,x.uid).ok);return {uid:it.uid,gold:d.gold,price:LAB.price(it)}});
  for(const step of ['pend-after','main-after']){
   const q=await page(ctx,errs);
-  await q.evaluate(async([uid,step])=>{const {LAB}=window.__lab;const L2=LAB.open({hook:s=>{if(s===step){window.__hit=1;return new Promise(()=>{})}}});window.__pr=LAB.sell(L2,uid)},[prep.uid,step]);
+  await q.evaluate(async([uid,step])=>{const {LAB}=window.__lab;const L2=LAB.open({prefix:'bp2lab-diag:',idbName:'brainpark-rpg2-lab-diag-ledger',hook:s=>{if(s===step){window.__hit=1;return new Promise(()=>{})}}});window.__pr=LAB.sell(L2,uid)},[prep.uid,step]);
   await q.waitForFunction(()=>window.__hit===1,null,{timeout:10000});await q.close({runBeforeUnload:false});
   await p.reload();await p.waitForFunction(()=>window.__labReady===true);
   const r3=await p.evaluate(async uid=>{const {L,LAB}=window.__lab;const env=await L.ledger();const rc=await window.BP2.LEDGER.reconcile(env,{full:true});const d=LAB.read(L);

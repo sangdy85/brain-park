@@ -10,7 +10,7 @@ function mkRoot(){const r=fs.mkdtempSync(path.join(os.tmpdir(),'e4-'));
  for(const f of ['rng','rules','data','mana','store'])fs.writeFileSync(path.join(r,'old/rpg2',f+'.js'),execSync(`git show ${OLD}:rpg2/${f}.js`,{cwd:ROOT}));
  fs.writeFileSync(path.join(r,'old/e4.html'),`<!DOCTYPE html><meta charset="utf-8"><title>old</title>
 <script src="rpg2/rng.js"></script><script src="rpg2/rules.js"></script><script src="rpg2/data.js"></script><script src="rpg2/mana.js"></script><script src="rpg2/store.js"></script>
-<script>const ls=localStorage,P='bp2lab:';window.NS={getItem:k=>ls.getItem(P+k),setItem:(k,v)=>ls.setItem(P+k,v),removeItem:k=>ls.removeItem(P+k)};
+<script>const ls=localStorage,P='bp2lab-diag:';window.NS={getItem:k=>ls.getItem(P+k),setItem:(k,v)=>ls.setItem(P+k,v),removeItem:k=>ls.removeItem(P+k)};
 // 예전 ui.js 와 같은 방식: 메모리의 G 를 불러 두었다가 나중에 통째로 저장
 window.G=null;window.oldLoad=()=>{window.G=BP2.STORE.load(NS);return {gold:G.gold,bag:(G.bag||[]).length,led:!!G.led}};window.oldSave=()=>BP2.STORE.save(NS,window.G);
 window.oldPay=(k,g)=>{const r=BP2.STORE.pay?BP2.STORE.pay(G,k,{gold:g}):null;return r};window.ready=true</script>`);
@@ -19,7 +19,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{const root=mkRoot();const srv=await serve(PORT,root);const br=await chromium.launch();const errs=[];
 try{const ctx=await br.newContext({serviceWorkers:'block'});
  const B=await ctx.newPage();B.on('pageerror',e=>errs.push('B '+e.message));
- await B.goto(`http://127.0.0.1:${PORT}/lab/rpg2-lab.html`);await B.waitForFunction(()=>window.__labReady===true);
+ await B.goto(`http://127.0.0.1:${PORT}/lab/rpg2-lab.html#diag`);await B.waitForFunction(()=>window.__labReady===true);
  await B.click('[data-c="sword"]');
  // 판매 가능한 장비가 생기고 전투가 끝날 때까지
  const got=await B.evaluate(async()=>{const {L,LAB}=window.__lab;const X=window.BP2;const inB=d=>!!(d.labBattle&&!d.labBattle.end);
