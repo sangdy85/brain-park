@@ -107,6 +107,7 @@ jobs:
       # 4차 위험 후보 재현·수정 (전투 ID 확인, 상자 잠금 전 읽기, 판매·왕국 기록 같은 쓰기, ID 충돌, 초필살기 순번·누락·순서, 격리, 운영 규칙 유입 없음)
       - run: node tests/rpg2-round4-risks.test.js
       - run: node tests/rpg2-lab-master.test.js
+      - run: node tests/rpg2-round4-kingdom.test.js
       - run: node tests/rpg2-round4-risks-ui.test.js
       # 4차 실제 플레이 경로: 기존 미니게임 15종·방어 게이지를 실제 입력으로 (15종 전체는 LAB_PLAY_ALL=1 로컬)
       - run: node tests/rpg2-lab-play-ui.test.js
