@@ -30,6 +30,8 @@ try{
  await p.selectOption('#age','8');await p.click('[data-c="sword"]');await p.waitForSelector('#region');
  let s=await st(p);check(s.master==='ep1-v2-test'&&s.skills.length===4,'마스터 캐릭터 (기본 스킬 4종 시작 선택)');
  await p.click('#bstart');await p.waitForFunction(()=>!window.__lab.busy);check(/사냥 지역을 먼저/.test(await p.textContent('#log'))&&!(await st(p)).battle,'지역을 안 고르고 시작하면 안내, 전투 없음');
+ const lockInfo=await p.evaluate(()=>({dis:document.querySelectorAll('#region option[disabled]').length,all:document.querySelectorAll('#region option').length,ch:document.querySelectorAll('#chapters tr[data-ch]').length,nch:window.__lab.L.master.chapters.length}));
+ check(lockInfo.dis===lockInfo.all-1&&lockInfo.ch===lockInfo.nch,'지역 잠금 표시(첫 지역만 열림) · 챕터 진행 표 '+JSON.stringify(lockInfo));
  const regs=await p.$$eval('#region option',o=>o.map(x=>x.value));await p.selectOption('#region',regs[0]);await p.click('#hset');await idle(p);
  await p.click('#bstart');await p.waitForFunction(()=>{const d=window.__lab.LAB.read(window.__lab.L);return d.labBattle&&!d.labBattle.end});s=await st(p);
  check(s.battle.spawn.every(id=>/^ep1t_/.test(id)),'첫 전투: 시험 마스터 몬스터 ('+s.battle.spawn.length+'마리)');await shot(p,'m2-battle.png');
@@ -42,6 +44,13 @@ try{
  await p.evaluate(()=>window.__lab.L.ls.removeItem('master:ep1'));await p.reload();await p.waitForFunction(()=>window.__labReady===true);
  check(!!(await p.$('#battle #mfile'))&&/다시 불러오세요/.test(await p.textContent('#battle')),'원본이 없으면 전투 칸에 다시 불러오기 안내 (기록 보존)');
  await p.setInputFiles('#battle #mfile',SRC);await p.waitForSelector('#bstart');s=await st(p);check(s.loaded&&s.master==='ep1-v2-test'&&!!s.battle,'다시 불러오면 같은 캐릭터·전투 기록으로 이어서');
+ // 전직 특수 버튼 (시험 자리표시): Lv15 + 1차 전직 뒤 새 전투에서 행동 없이 사용
+ await p.evaluate(async()=>{const {L,LAB}=window.__lab,B=window.BP2;await L.SAVE.tx('t',d=>{if(d.labBattle&&!d.labBattle.end)d.labBattle.end='win';d.exp=B.GROWTH.totalExpForLevel(15);B.GROWTH.syncLevel(d,LAB.cfg());return {ok:true}});
+  await LAB.endBattle(L);await LAB.kingdom(L);const ch=B.LAB_JOBS.choices(LAB.read(L));await LAB.advanceJob(L,ch[0].id,B.LAB_JOBS.TEST_TREE.filter(n=>n.quest).map(n=>n.quest.id))});
+ await p.reload();await p.waitForFunction(()=>window.__labReady===true);await p.evaluate(f=>{window.__labMgPool=f},FAST);await p.click('#hset');await idle(p);await p.click('#bstart');await p.waitForSelector('[data-fx]:not([disabled])');
+ const n0=await p.evaluate(()=>window.__lab.LAB.battleView(window.__lab.L).n);await p.click('[data-fx]');await idle(p);
+ const fx=await p.evaluate(()=>{const v=window.__lab.LAB.battleView(window.__lab.L);return {n:v.n,pct:v.B.player.dmgPct,txt:document.querySelector('[data-fx]').textContent,dis:document.querySelector('[data-fx]').disabled}});
+ check(fx.n===n0&&fx.pct===20&&fx.dis&&/지속 3턴/.test(fx.txt),'특수 버튼: 행동 소모 없이 피해 +20%, 지속 3턴 표시 '+JSON.stringify(fx));await shot(p,'m5-special.png');
  // 모바일
  const m=await br.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block',deviceScaleFactor:SHOT?3:1});const q=await open(m,errs);
  await q.setInputFiles('#mfile',SRC);await q.waitForSelector('#usem');await q.click('[data-c="tao"]');await q.waitForSelector('#region');await q.click('#hset');await q.click('#bstart');

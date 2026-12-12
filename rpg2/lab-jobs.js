@@ -67,6 +67,12 @@ function modsOf(st,defs,passives){const m={atkPct:0,defPct:0,dmgPct:0};const by=
  for(const x of st.on){const d=by.get(x.id);if(d)for(const k of Object.keys(m))m[k]+=d.effect[k]|0}
  for(const id of passives||[]){const d=by.get(id);if(d&&d.kind==='passive')for(const k of Object.keys(m))m[k]+=d.effect[k]|0}return m}
 
-const API={BASES,TEST_TREE,buildTestTree,validateTree,nodeOf,current,choices,canAdvance,advance,TEST_FX,fxState,canFx,useFx,tickFx,modsOf};
+/* 4차: 전직 단계별 특수·패시브 (시험 자리표시 — v12 초안의 모양만: 1·2차 특수 = MP·행동·미니게임 없음, 지속/대기 턴, 3차 = 상시 패시브).
+   실제 전직별 효과·수치는 미확정. 전투 시작 때 전직 경로로 정해 전투 기록에 고정한다 */
+const JOB_FX=Object.freeze({1:Object.freeze({id:'fx-sp1',kind:'special',name:'1차 특수 (시험 자리표시)',effect:Object.freeze({atkPct:20}),dur:3,cd:3}),
+ 2:Object.freeze({id:'fx-sp2',kind:'special',name:'2차 특수 (시험 자리표시)',effect:Object.freeze({dmgPct:15}),dur:3,cd:4}),
+ 3:Object.freeze({id:'fx-pas3',kind:'passive',name:'3차 패시브 (시험 자리표시)',effect:Object.freeze({dmgPct:10})})});
+function fxOf(job,tree){const defs=[],passives=[];for(const id of (job&&Array.isArray(job.path)?job.path:[])){const n=nodeOf(tree||TEST_TREE,id);const f=n&&JOB_FX[n.tier];if(!f||defs.some(x=>x.id===f.id))continue;defs.push(f);if(f.kind==='passive')passives.push(f.id)}return {defs,passives}}
+const API={JOB_FX,fxOf,BASES,TEST_TREE,buildTestTree,validateTree,nodeOf,current,choices,canAdvance,advance,TEST_FX,fxState,canFx,useFx,tickFx,modsOf};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).LAB_JOBS=API;
 })(typeof window!=='undefined'?window:globalThis);

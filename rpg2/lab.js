@@ -65,7 +65,7 @@ function battleSnap(d,o){o=o||{};const c=cfg();const s=EQ.snapshot(d,c,D.RULE_VE
 /* ---------- 환경 ---------- */
 function open(o){o=o||{};const w=root;const ls=nsStorage(o.ls||w.localStorage,o.prefix);const locks=nsLocks(o.locks||(w.navigator&&w.navigator.locks),o.prefix);
  const SAVE=SAVEK.create({ls,locks,settleMs:o.settleMs});
- const L={real:o.real===true,idbName:o.idbName||IDB,ls,locks,SAVE,opts:{earlyCommon:o.earlyCommon!==false,glovesFlat:o.glovesFlat!==false,critOpt:o.critOpt!==false},led:null,master:null};
+ const L={real:o.real===true,idbName:o.idbName||IDB,ls,locks,SAVE,opts:{unlock:o.unlock!==false,earlyCommon:o.earlyCommon!==false,glovesFlat:o.glovesFlat!==false,critOpt:o.critOpt!==false},led:null,master:null};
  L.ledger=async()=>{if(L.led&&L.led.idb&&!L.led.idb.closed)return L.led;const h=await LG.open(o.idb||w.indexedDB,o.idbName||IDB);
   L.led={SAVE,idb:h,ls,state:null,onApply:(d,r)=>{if(r&&r.kind==='sell')KD.log(d,{id:'sell:'+r.uid,kind:'sell',amount:r.gold|0})},allowTest:true,price,itemCheck:it=>EG.checkItem(it),fullEvery:o.fullEvery==null?20:o.fullEvery,hook:o.hook||null,lsLimit:o.lsLimit||undefined};
   const b=await LG.bind(L.led);L.led.bound=b;return L.led};
@@ -82,16 +82,21 @@ const spawnOk=rec=>!rec||!Array.isArray(rec.spawn)||rec.spawn.every(m=>!!D.MONST
 function setHunt(L,pick){return L.SAVE.tx('lab-hunt',d=>{if(!d.labMaster)return {ok:false,why:'no-master-char'};if(!masterOk(L,d))return {ok:false,why:'master-missing'};
  if(d.labBattle&&!d.labBattle.end)return {ok:false,why:'battle'};if(d.labHunt&&!d.labHunt.done&&d.labHunt.at>0)return {ok:false,why:'hunt-active'};
  pick={region:String(pick&&pick.region||''),kind:pick&&pick.kind==='boss'?'boss':'region'};if(!L.master.regions.some(r=>r.id===pick.region))return {ok:false,why:'region'};
+ if(L.opts.unlock!==false&&!LM.unlocked(L.master,d.kills).includes(pick.region))return {ok:false,why:'locked'};   // 시험 정책 P2 (opts.unlock:false 면 모두 열림)
  if(!LM.hunt(L.master,pick,()=>0))return {ok:false,why:'no-hunt'};d.labPick=pick;d.labHunt=null;return {ok:true}})}
 function newChar(L,cls,o){o=o||{};if(o.master&&!(L.master&&L.master.id===o.master))return Promise.resolve({ok:false,why:'master-missing'});
  return L.SAVE.tx('lab-new',d=>{if(d.cls)return {ok:false,why:'has-class'};const c=cfg();if(!ST.chooseClass(d,cls,c))return {ok:false,why:'cls'};
  d.lab=true;if(o.master)d.labMaster=o.master;if(o.master&&o.baseSet){const ids=Object.keys(D.SKILL).filter(id=>D.SKILL[id].cls===cls&&['sub','main','power','ult'].includes(D.SKILL[id].cat)&&id!==superId(cls));d.skills=ids.slice();d.owned=ids.slice();d.labBaseSet=true}d.labAge=Math.max(6,Math.min(10,Math.floor(+o.age||7)));if(L.real)d.labReal=true;d.sg=SG.create2();d.job={base:cls,path:[],bonus:{}};d.kingdom=KD.create();d.labBattle=null;d.labHunt=null;return {ok:true}})}
 
 /* ---------- 사냥·전투 (판정마다 한 번의 잠금 저장: 전투 기록·보상·게이지를 같은 저장에 → 새로고침·다중 탭·복구에서 중복 없음) ---------- */
-function rebuild(rec){const c=cfg();const p=rec.p0;
+function rebuild(rec){const c=cfg();const p=rec.p0;const defs=rec.fxDefs||[],pas=rec.fxPas||[],fxs=rec.fx||[];let st=JB.fxState();
  const B=BT.createBattle({rng:RNG.seeded(REC.seedOf(rec.bid)),cfg:c,rv:rec.rv,player:{cls:p.cls,lv:p.lv,hp:p.hp,maxHp:p.maxHp,mp:p.mp,maxMp:p.maxMp,weaponAtk:rec.snap.weaponAtk,def:rec.snap.def,flatAtk:rec.snap.flatAtk,critDmgPct:rec.snap.critDmgPct},
   skills:rec.skills,owned:rec.skills,monsters:rec.spawn});
- for(const a of rec.acts){step(B,a);if(a.p)Object.assign(B.player,a.p)}return B}
+ // 4차: 특수는 판정 번호를 쓰지 않고 '몇 번째 판정 앞'(at) 에 기록 → 다시 만들 때 같은 자리에서 켜고, 몬스터 차례가 지날 때 1턴 줄임 (새로고침·이탈 뒤에도 같음)
+ const fire=i=>{for(const f of fxs)if(f.at===i){const u=JB.useFx(st,defs.find(x=>x.id===f.id));if(u.ok)st=u.state}};
+ const mods=()=>{const m=JB.modsOf(st,defs,pas);B.player.dmgPct=(m.atkPct|0)+(m.dmgPct|0)};
+ rec.acts.forEach((a,i)=>{fire(i);mods();step(B,a);if(a.p)Object.assign(B.player,a.p);if(a.kind==='def')st=JB.tickFx(st)});
+ fire(rec.acts.length);mods();B.fx=st;B.fxDefs=defs;B.fxPas=pas;return B}
 function step(B,a){if(a.kind==='def')return B.monsterTurn(a.tier);const sid=a.skill;if(B.phase==='player'){const s=B.begin(sid);if(!s||!s.ok)return null}return B.playerAttack(sid,a.mg)}
 function startBattle(L){return L.SAVE.tx('lab-battle',d=>{if(!d.lab||!d.cls)return {ok:false,why:'no-char'};if(!masterOk(L,d)||!spawnOk(d.labBattle))return {ok:false,why:'master-missing'};
  if(d.labBattle&&!d.labBattle.end)return {ok:true,resumed:true,bid:d.labBattle.bid};
@@ -99,9 +104,10 @@ function startBattle(L){return L.SAVE.tx('lab-battle',d=>{if(!d.lab||!d.cls)retu
  const c=cfg();if(!d.labHunt||d.labHunt.done){const r=RNG.seeded(REC.seedOf(REC.newId()));if(d.labMaster){if(!d.labPick)return {ok:false,why:'pick-region'};d.labHunt=LM.hunt(L.master,d.labPick,r);if(!d.labHunt)return {ok:false,why:'no-hunt'}}else d.labHunt=HU.createBasic(r);d.labHunt.lab=true}
  const enc=HU.basicNext(d.labHunt);if(!enc)return {ok:false,why:'hunt-done'};
  const bid=REC.newId();const r=RNG.seeded(REC.seedOf(bid+':spawn'));const spawn=enc.ids.map((id,i)=>HU.spawn(id,r,'m'+i));
- const snap=battleSnap(d,L.opts);const skills=d.skills.slice();skills.push(superId(d.cls));
+ const snap=battleSnap(d,L.opts);const skills=d.skills.slice();skills.push(superId(d.cls));const jf=JB.fxOf(d.job);
  const mh=snap.maxHp,mm=snap.maxMp;if(d.hp==null)d.hp=mh;
  d.labSeq=(d.labSeq|0)+1;d.labBattle={v:1,bid,seq:d.labSeq,rv:D.RULE_VERSION,stage:d.labHunt.at,spawn,snap,skills,p0:{cls:d.cls,lv:GR.levelOf(d),hp:Math.min(d.hp,mh),maxHp:mh,mp:mm==null?null:Math.min(d.mp==null?mm:d.mp,mm),maxMp:mm},acts:[],end:null,at:Date.now()};
+ if(jf.defs.length){d.labBattle.fxDefs=jf.defs.map(x=>JSON.parse(JSON.stringify(x)));d.labBattle.fxPas=jf.passives.slice();d.labBattle.fx=[]}
  return {ok:true,bid}})}
 /* 행동: {kind:'atk', skill, mg} | {kind:'def', tier} | {kind:'super', mg}. expectN: 화면이 본 판정 번호 (다른 창이 먼저 반영했으면 거부) */
 function act(L,a,expectN,expectBid){return L.SAVE.tx('lab-act',d=>{const rec=d.labBattle;
@@ -115,6 +121,9 @@ function act(L,a,expectN,expectBid){return L.SAVE.tx('lab-act',d=>{const rec=d.l
  if(a&&a.fromPend){const P=rec.pend,cur=P&&P.cur;if(!cur||P.n!==n)return {ok:false,why:'no-pend'};
   if(cur.kind==='def'){if(!cur.done)return {ok:false,why:'pend-open'};a={kind:'def',tier:cur.tier}}
   else{if(cur.result==null)return {ok:false,why:'pend-open'};a={kind:cur.kind,skill:cur.skill,mg:cur.result}}}
+ else if(a&&a.kind==='fx'){const B=rebuild(rec);if(B.phase!=='player')return {ok:false,why:'phase'};if(rec.pend&&rec.pend.cur&&rec.pend.n===n)return {ok:false,why:'pend-open'};
+  const def=(rec.fxDefs||[]).find(x=>x.id===a.id&&x.kind==='special');if(!def)return {ok:false,why:'fx'};const cf=JB.canFx(B.fx,def);if(!cf.ok)return cf;
+  rec.fx.push({at:rec.acts.length,id:def.id});return {ok:true,fx:def.id,n}}   // 특수: MP·행동·미니게임 없음 (실제 플레이에서도 바로), 판정 번호 그대로
  else if(d.labReal===true)return {ok:false,why:'real-only'};
  const c=cfg();const B=rebuild(rec);const x={n,kind:a.kind,at:Date.now()};
  if(a.kind==='def'){if(B.phase!=='monster')return {ok:false,why:'phase'};x.tier=a.tier}

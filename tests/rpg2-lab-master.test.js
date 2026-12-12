@@ -58,6 +58,15 @@ const b=LM.build(FX);const M=b.master;
 {const L=LAB.open({ls:mkLs(),locks:mkLocks()});LAB.useMaster(L,M);await LAB.newChar(L,'tao',{master:'ep1-v2-test',baseSet:true});const d=LAB.read(L);
  check(d.skills.length===4&&d.skills.every(id=>D.SKILL[id].cls==='tao')&&d.labBaseSet===true,'기본 스킬 4종 시작은 마스터 캐릭터 선택 사항 (표시 labBaseSet)');
  const L3=LAB.open({ls:mkLs(),locks:mkLocks()});await LAB.newChar(L3,'tao',{baseSet:true});check(LAB.read(L3).skills.length===1,'일반 시험 캐릭터는 기본 스킬 지급 없음 (기존 그대로)')}
+// ---- 지역 해금·챕터 진행 (시험 정책 P2) ----
+{check(J(LM.unlocked(M,{}))==='["r1"]','처음엔 첫 지역만');check(J(LM.clearOf(M,M.regions[0]))==='["ep1t_SYN_A4"]'&&J(LM.clearOf(M,M.regions[1]))==='["ep1t_SYN_B4"]','돌파 조건: 군단장, 없으면 중간 보스 모두');
+ check(J(LM.unlocked(M,{'ep1t_SYN_A4':1}))==='["r1","r2"]','첫 지역 중간 보스 처치 → 다음 지역');
+ const L=LAB.open({ls:mkLs(),locks:mkLocks()});LAB.useMaster(L,M);await LAB.newChar(L,'mage',{master:'ep1-v2-test'});
+ check((await LAB.setHunt(L,{region:'r2'})).why==='locked','잠긴 지역 사냥 거부');
+ await L.SAVE.tx('t-k',d=>{d.kills['ep1t_SYN_A4']=1;return {ok:true}});check((await LAB.setHunt(L,{region:'r2'})).ok,'돌파 뒤 다음 지역 사냥');
+ const L2=LAB.open({ls:mkLs(),locks:mkLocks(),unlock:false});LAB.useMaster(L2,M);await LAB.newChar(L2,'mage',{master:'ep1-v2-test'});check((await LAB.setHunt(L2,{region:'r2'})).ok,'시험 옵션 unlock:false 면 모두 열림');
+ const ch=LM.chapters(M,1,{});check(ch.find(c=>c.ch===1).state==='open'&&ch.find(c=>c.ch===3).state==='locked','챕터 상태: 1 진입 가능, 3 잠김(후보 지역 잠김)');
+ const ch2=LM.chapters(M,12,{'ep1t_SYN_A4':1});check(ch2.find(c=>c.ch===1).state==='passed-lv'&&ch2.find(c=>c.ch===3).state==='passed-lv'&&LM.chapters(M,9,{'ep1t_SYN_A4':1}).find(c=>c.ch===3).state==='open','레벨 통과·진입 가능 계산 (완료 판정은 편성 확정 뒤)')}
 // ---- 장비 등급 후보: 출처 대응 ----
 {check(J(LAB.allowedGrades(10,'ep1t_SYN_A1'))==='["common"]','일반 몬스터 → Lv10 에서도 일반만 (고급 끔)');
  check(LAB.allowedGrades(10,'ep1t_SYN_B2').includes('rare')&&!LAB.allowedGrades(10,'ep1t_SYN_B2').includes('epic'),'상급 → 희귀 가능, 영웅 불가');

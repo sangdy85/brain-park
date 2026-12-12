@@ -70,6 +70,14 @@ function hunt(master,pick,r){if(!master||!pick)return null;const reg=master.regi
   {stage:'fourth',ids:[pk(r,nz(S)),pk(r,N)]},{stage:'final',ids:[pk(r,nz(MB)),pk(r,N)]}]}
  return {version:2,mode:'basic',id:'h'+Math.floor(r()*1e9).toString(36),encounters:enc,at:0,done:false,pending:[],lab:true,master:master.id,region:reg.id,kind:pick.kind==='boss'?'boss':'region'}}
 
-const API={PFX,RANKS,RANK_DROP,RANK_SRC,check,build,install,uninstall,installed,hunt};
+/* 지역 해금·챕터 진행 (시험 정책 후보 P2 — 원본에 해금 정보 없음):
+   지역을 '돌파' = 그 지역 군단장·최종 보스를 한 번 처치 (없으면 중간 보스를 모두 한 번씩). 첫 지역은 열려 있고, 앞 지역을 돌파하면 다음 지역이 열린다.
+   챕터는 원본 결과표의 레벨 범위와 후보 지역만 있으므로 상태만 계산한다: 잠김(후보 지역이 모두 잠김) / 진입 가능(시작 Lv 이상) / 레벨 미달 / 레벨 통과(끝 Lv 이상). 챕터 완료 판정은 편성(P1) 확정 뒤 */
+function clearOf(master,reg){const ms=reg.mons.map(id=>master.monsters[id]);const top=ms.filter(m=>m.rank==='군단장'||m.rank==='최종 보스');return (top.length?top:ms.filter(m=>m.rank==='중간 보스')).map(m=>m.id)}
+function cleared(master,kills,reg){const need=clearOf(master,reg);kills=kills||{};return need.length>0&&(need.some(id=>master.monsters[id].rank!=='중간 보스')?need.some(id=>(kills[id]|0)>0):need.every(id=>(kills[id]|0)>0))}
+function unlocked(master,kills){const out=[];for(let i=0;i<master.regions.length;i++){if(i===0||cleared(master,kills,master.regions[i-1]))out.push(master.regions[i].id);else break}return out}
+function chapters(master,lv,kills){const open=new Set(unlocked(master,kills));return master.chapters.map(c=>({ch:c.ch,lv:c.lv,battles:c.battles,cand:c.candRegions,
+ state:!c.candRegions.some(r=>open.has(r))?'locked':lv>=c.lv[1]&&c.lv[1]>c.lv[0]?'passed-lv':lv>=c.lv[0]?'open':'under-lv'}))}
+const API={clearOf,cleared,unlocked,chapters,PFX,RANKS,RANK_DROP,RANK_SRC,check,build,install,uninstall,installed,hunt};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else (root.BP2=root.BP2||{}).LAB_MASTER=API;
 })(typeof window!=='undefined'?window:globalThis);

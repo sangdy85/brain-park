@@ -20,8 +20,9 @@ const GEAR={progressive:{n:'점진 (나으면 착용)',ok:()=>true},common:{n:'�
 const score=c=>c?(c.weaponAtk||0)*3+(c.def||0)*3+(c.maxHp||0)*0.2+(c.maxMp||0)*0.1+(c.glovesAtkPending||0)*2:0;
 function seedMath(s){const r=RNG.seeded(s);Math.random=r;return r}
 const h32=s=>s.split('').reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)||1;
-const regionFor=lv=>{let best=M.regions[0];for(const r of M.regions)if(lv>=r.lv[0])best=r;return best};
+const regionFor=(lv,kills)=>{const op=LM.unlocked(M,kills);let best=M.regions[0];for(const r of M.regions)if(op.includes(r.id)&&lv>=r.lv[0])best=r;return best};   // 해금 시험 정책 P2 + 레벨
 const bossOf=r=>r.mons.map(id=>M.monsters[id]).find(m=>m.rank==='군단장'||m.rank==='최종 보스')||null;
+const openNext=(kills)=>LM.unlocked(M,kills).length;
 
 async function fightOne(L,r,succ,m){let res=null;
  for(let k=0;k<400;k++){const v=LAB.battleView(L);if(v.rec.end){res=v.rec.end;break}const d=LAB.read(L);
@@ -51,15 +52,16 @@ async function progress(cls,succ,gear,rep){const r=seedMath(h32([cls,succ,gear,r
  const m={battles:0,wins:0,hunts:0,huntDeaths:0,kingdom:0,super:0,goldHunt:0,goldSell:0,sold:0,boxes:0,boxFail:0,kept:0,equips:0,grades:{},boxByReg:{},lvAt:{},regAt:{},reg:{},boss:{}};const opened=new Set();
  const bossDone=new Set();
  for(let b=0;b<BATTLES;b++){let d=LAB.read(L);const lv=GR.levelOf(d);
-  if(!d.labHunt||d.labHunt.done){await LAB.kingdom(L);m.kingdom++;const reg=regionFor(lv);const bo=bossOf(reg);
-   const kind=bo&&!bossDone.has(bo.id)&&lv>=bo.lv?'boss':'region';const s=await LAB.setHunt(L,{region:reg.id,kind});if(!s.ok)throw new Error('hunt '+s.why);m.hunts++;if(m.regAt[reg.id]==null)m.regAt[reg.id]=m.battles}
+  if(!d.labHunt||d.labHunt.done){await LAB.kingdom(L);m.kingdom++;const reg=regionFor(lv,d.kills);const bo=bossOf(reg);
+   // 아직 다음 지역이 잠겨 있고 이 지역 군단장 Lv 이상이면 보스 도전 (돌파), 아니면 지역 사냥
+   const kind=bo&&!bossDone.has(bo.id)&&lv>=bo.lv-2?'boss':'region';const s=await LAB.setHunt(L,{region:reg.id,kind});if(!s.ok)throw new Error('hunt '+s.why);m.hunts++;if(m.regAt[reg.id]==null)m.regAt[reg.id]=m.battles}
   const s=await LAB.startBattle(L);if(!s.ok)throw new Error('start '+s.why);d=LAB.read(L);const rid=d.labHunt.region,kind=d.labHunt.kind;
   const res=await fightOne(L,r,succ,m);m.battles++;const R0=(m.reg[rid]=m.reg[rid]||{battles:0,wins:0,hunts:0,deaths:0});R0.battles++;
   if(kind==='boss'){const id=d.labBattle.spawn[0].id;const B0=(m.boss[id]=m.boss[id]||{tries:0,wins:0,lvFirstWin:null});B0.tries++;if(res==='win'){B0.wins++;bossDone.add(id);if(B0.lvFirstWin==null)B0.lvFirstWin=lv}}
   if(res==='win'){m.wins++;R0.wins++}else{m.huntDeaths++;R0.deaths++}
   await LAB.endBattle(L);await handleLoot(L,cls,gear,opened,m);
   const lv2=GR.levelOf(LAB.read(L));if(m.lvAt[lv2]==null)m.lvAt[lv2]=m.battles}
- const d=LAB.read(L);m.lvEnd=GR.levelOf(d);m.goldEnd=d.gold;const f=EQ.finalStats(d,LAB.cfg());m.final={weaponAtk:f.weaponAtk,def:f.def,maxHp:f.maxHp};return m}
+ const d=LAB.read(L);m.lvEnd=GR.levelOf(d);m.unlocked=LM.unlocked(M,d.kills).length;m.goldEnd=d.gold;const f=EQ.finalStats(d,LAB.cfg());m.final={weaponAtk:f.weaponAtk,def:f.def,maxHp:f.maxHp};return m}
 
 /* B. 챕터 후보 측정: 챕터 시작 Lv·완전 회복, 레벨 겹치는 후보 지역의 사냥 전투를 챕터 전투 수만큼 연속 (사이 회복 없음, 승리 회복 10% 만).
    장비: 없음 / 그 레벨 일반 장비 한 벌 (직업 무기 + 방어구·장신구). 실제 챕터 편성이 아니라 후보 지역 전투로 잰 근사다. */
@@ -83,7 +85,7 @@ const mean=a=>a.length?+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2):null;
   const boss={};for(const x of ms)for(const [k,v] of Object.entries(x.boss)){const a=(boss[k]=boss[k]||{name:M.monsters[k].n,lv:M.monsters[k].lv,tries:0,wins:0,lvFirstWin:[]});a.tries+=v.tries;a.wins+=v.wins;if(v.lvFirstWin!=null)a.lvFirstWin.push(v.lvFirstWin)}
   const grades=ms.reduce((o,x)=>{for(const [k,v] of Object.entries(x.grades))o[k]=(o[k]||0)+v;return o},{});
   out.progress.push({cls,gear,succ:.7,winRate:+(S('wins')/S('battles')*100).toFixed(1),deathsPer100:+(S('huntDeaths')/S('battles')*100).toFixed(1),kingdomPer100:+(S('kingdom')/S('battles')*100).toFixed(1),
-   lvEnd:mean(ms.map(x=>x.lvEnd)),lvAt:Object.fromEntries([5,10,15,20,25,30].map(l=>[l,mean(ms.map(x=>x.lvAt[l]).filter(v=>v!=null))])),regAt:Object.fromEntries(M.regions.map(r=>[r.id,mean(ms.map(x=>x.regAt[r.id]).filter(v=>v!=null))])),
+   lvEnd:mean(ms.map(x=>x.lvEnd)),unlocked:mean(ms.map(x=>x.unlocked)),lvAt:Object.fromEntries([5,10,15,20,25,30].map(l=>[l,mean(ms.map(x=>x.lvAt[l]).filter(v=>v!=null))])),regAt:Object.fromEntries(M.regions.map(r=>[r.id,mean(ms.map(x=>x.regAt[r.id]).filter(v=>v!=null))])),
    regions:Object.fromEntries(Object.entries(regs).map(([k,v])=>[k,{battles:v.battles,winRate:+(v.wins/v.battles*100).toFixed(1)}])),boss:Object.values(boss).map(b=>({name:b.name,lv:b.lv,tries:b.tries,winRate:+(b.wins/b.tries*100).toFixed(1),lvFirstWin:mean(b.lvFirstWin)})),
    boxesPer100:+(S('boxes')/S('battles')*100).toFixed(2),boxFail:S('boxFail'),grades,goldHuntPer100:+(S('goldHunt')/S('battles')*100).toFixed(1),goldSellPer100:+(S('goldSell')/S('battles')*100).toFixed(1),goldEnd:mean(ms.map(x=>x.goldEnd)),
    equips:mean(ms.map(x=>x.equips)),final:{weaponAtk:mean(ms.map(x=>x.final.weaponAtk)),def:mean(ms.map(x=>x.final.def)),maxHp:mean(ms.map(x=>x.final.maxHp))}})}
