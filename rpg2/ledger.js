@@ -305,6 +305,8 @@ async function commitIn(ctx,env,o){const h=env.idb;
 /* 판매 (검사 전용 경로): 가방에 있고, 사본·정산 기록에 없는 장비. 금액은 호출 쪽 price(item) (검사용 고정 값) */
 function sell(env,uid,o){o=o||{};return env.SAVE.settle('ledger-sell',ctx=>commitIn(ctx,env,{id:sellId(uid),pre:(d,L)=>{
   const it=(d.bag||[]).find(x=>x&&x.uid===uid);if(!it)return {ok:false,why:'not-in-bag'};
+  if(d.eq&&Object.values(d.eq).includes(uid))return {ok:false,why:'equipped'};                 // 설계서 9.3: 착용 중 판매 불가 (3E 보완)
+  if(env.itemCheck){const bad=env.itemCheck(it);if(bad)return {ok:false,why:'item-'+bad}}           // 설계서 9.3: 손상·모르는 버전 판매 불가
   const s=hasId(L.sold,uid,'S');if(s==null)return {ok:false,why:'copy-corrupt'};if(s)return {ok:false,why:'dup-sold'};
   const g=env.price(it);if(!Number.isInteger(g)||g<0)return {ok:false,why:'price'};
   return {ok:true,rec:{kind:'sell',uid,gold:g,mv:it.mv==null?null:it.mv}}}}),o)}
