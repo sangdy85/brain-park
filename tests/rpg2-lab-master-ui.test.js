@@ -64,6 +64,10 @@ try{
  const n0=await p.evaluate(()=>window.__lab.LAB.battleView(window.__lab.L).n);await p.click('[data-fx]');await idle(p);
  const fx=await p.evaluate(()=>{const v=window.__lab.LAB.battleView(window.__lab.L);return {n:v.n,pct:v.B.player.dmgPct,txt:document.querySelector('[data-fx]').textContent,dis:document.querySelector('[data-fx]').disabled}});
  check(fx.n===n0&&fx.pct===20&&fx.dis&&/지속 3턴/.test(fx.txt),'특수 버튼: 행동 소모 없이 피해 +20%, 지속 3턴 표시 '+JSON.stringify(fx));await shot(p,'m5-special.png');
+ // 상점·물약 (시험 후보): 전투 중 '쓰기' 막힘, 사기는 화면 버튼
+ await p.evaluate(()=>window.__lab.L.SAVE.tx('t-g',d=>{d.gold=(d.gold|0)+100;return true}));await p.reload();await p.waitForFunction(()=>window.__labReady===true);
+ await p.click('[data-pb="hp-s"]');await idle(p);const pot=await p.evaluate(()=>({n:(window.__lab.LAB.read(window.__lab.L).labPotions||{})['hp-s']|0,useDis:document.querySelector('[data-pu="hp-s"]').disabled,inb:!!document.querySelector('[data-use]')}));
+ check(pot.n===1&&(pot.inb?pot.useDis:true)&&(await p.$$('[data-shop]')).length===8,'상점 화면: 물약 사기, 전투 중 쓰기 막힘, 장비 진열 8 '+JSON.stringify(pot));
  // 모바일
  const m=await br.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block',deviceScaleFactor:SHOT?3:1});const q=await open(m,errs);
  await q.setInputFiles('#mfile',SRC);await q.waitForSelector('#usem');await q.click('[data-c="tao"]');await q.waitForSelector('#region');await q.click('#hset');await q.click('#bstart');

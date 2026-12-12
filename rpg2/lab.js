@@ -11,7 +11,7 @@ const M=(n,g)=>isNode?require('./'+n):root.BP2[g];
 const ST=M('store.js','STORE'),SAVEK=M('save.js','SAVEK'),LG=M('ledger.js','LEDGER'),EG=M('equip-gen.js','EQUIP_GEN'),EQ=M('equip.js','EQUIP'),
  EB=M('equip-bag.js','EQUIP_BAG'),EQM=M('equip-data.js','EQUIP_MASTER'),D=M('data.js','DATA'),RU=M('rules.js','RULES'),BT=M('battle.js','BATTLE'),
  HU=M('hunt.js','HUNT'),GR=M('growth.js','GROWTH'),SG=M('super-gauge.js','SUPER_GAUGE'),RNG=M('rng.js','RNG'),REC=M('recovery.js','REC'),
- KD=M('lab-kingdom.js','LAB_KINGDOM'),JB=M('lab-jobs.js','LAB_JOBS'),LM=M('lab-master.js','LAB_MASTER');
+ KD=M('lab-kingdom.js','LAB_KINGDOM'),SH=M('lab-shop.js','LAB_SHOP'),JB=M('lab-jobs.js','LAB_JOBS'),LM=M('lab-master.js','LAB_MASTER');
 const PREFIX='bp2lab:',IDB='brainpark-rpg2-lab-ledger',MV=1;
 
 /* ---------- 저장 경로 분리 ---------- */
@@ -179,7 +179,7 @@ function battleView(L){const d=read(L);if(!d||!d.labBattle)return null;if(!spawn
 function endBattle(L){return L.SAVE.tx('lab-end',d=>{if(d.labBattle&&!d.labBattle.end)return {ok:false,why:'active'};d.labBattle=null;return {ok:true}})}
 /* 왕국 복귀: 100% 회복 (기존), 초필살기 게이지 0, 사냥 끝. 진행 중 전투가 있으면 거부 */
 function kingdom(L){return L.SAVE.tx('lab-kingdom',d=>{if(d.labBattle&&!d.labBattle.end)return {ok:false,why:'battle'};const c=cfg();
- ST.restoreAll(d,c);const k=SG.kingdom(d.sg);if(k.ok)d.sg=k.state;d.labHunt=null;d.labBattle=null;return {ok:true}})}
+ ST.restoreAll(d,c);d.labPotionUse=0;const k=SG.kingdom(d.sg);if(k.ok)d.sg=k.state;d.labHunt=null;d.labBattle=null;return {ok:true}})}
 
 /* ---------- 장비 ---------- */
 const inBattle=d=>!!(d.labBattle&&!d.labBattle.end);
@@ -200,9 +200,14 @@ const sellLogged=sell;
 function build(L,id,reqId){return L.SAVE.tx('lab-build',d=>KD.upgrade(d,id,reqId))}
 /* 전직 (시험): 자리표시 노드 허용·퀘스트는 시험 완료 표시로. 기본 직업(cls)은 그대로 */
 function advanceJob(L,toId,questDone){return L.SAVE.tx('lab-job',d=>{if(inBattle(d))return {ok:false,why:'battle'};const r=JB.advance(d,toId,null,{allowDraft:true,questDone:new Set(questDone||[])});if(!r.ok)return r;d.job=r.job;return {ok:true,job:r.job}})}
+/* 4차 후속: 상점·물약 (시험 후보, lab-shop.js) */
+const shopStock=L=>{const d=read(L);return d&&d.cls?SH.stock(d,LAB_POLICY):[]};
+function buyPotion(L,pid,reqId){return L.SAVE.tx('lab-potion-buy',d=>SH.buyPotion(d,pid,reqId))}
+function usePotion(L,pid,reqId){return L.SAVE.tx('lab-potion',d=>SH.usePotion(d,pid,reqId,cfg()))}
+function buyItem(L,slot,reqId){return L.SAVE.tx('lab-shop',d=>SH.buyItem(d,slot,reqId,LAB_POLICY))}
 const boxOpened=(d,bid)=>{const Lg=LG.ledOf(d);return !!Lg&&LG.hasId(Lg.opened,bid,'O')===true};
 
 const API={prepPend,savePend,pendOf,boxIdOf,PREFIX,IDB,MV,LAB_POLICY,MYTHIC_HOLD,PRICE_MULT,price,SOURCE_OF,allowedGrades,pickGrade,genBox,nsStorage,nsLocks,cfg,superId,registerSuper,bonusOf,battleSnap,
- useMaster,canSwapMaster,setHunt,open,read,newChar,rebuild,startBattle,act,battleView,endBattle,kingdom,equip,unequip,openBox,sell,sellLogged,build,advanceJob,boxOpened};
+ shopStock,buyPotion,usePotion,buyItem,useMaster,canSwapMaster,setHunt,open,read,newChar,rebuild,startBattle,act,battleView,endBattle,kingdom,equip,unequip,openBox,sell,sellLogged,build,advanceJob,boxOpened};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).LAB=API;
 })(typeof window!=='undefined'?window:globalThis);

@@ -14,7 +14,7 @@ function loadMaster(txt,keep){let x;try{x=JSON.parse(txt)}catch(e){return {ok:fa
 try{const t=L.ls.getItem(MKEY);if(t)loadMaster(t,false)}catch(e){}
 function masterPicker(label){return `<label class="tag">${esc(label)} <input type="file" id="mfile" accept=".json,application/json"></label>`}
 function bindPicker(){const f=$('mfile');if(f)f.onchange=()=>{const fl=f.files&&f.files[0];if(!fl)return;fl.text().then(t=>{const r=loadMaster(t,true);say(r.ok?'EP1 시험 마스터 불러옴'+(r.warn?' · '+r.warn:''):'시험 마스터 거부: '+r.why);render()})}}
-WHY_EXTRA={'master-missing':'EP1 시험 마스터를 다시 불러오세요','pick-region':'사냥 지역을 먼저 고르세요','hunt-active':'진행 중 사냥이 있어요 (왕국에 다녀오면 바꿀 수 있어요)','no-hunt':'이 지역에 해당 사냥이 없어요','no-master-char':'시험 마스터 캐릭터가 아니에요',locked:'아직 잠긴 지역 (앞 지역 보스 처치 필요)',active:'이미 켜져 있음',cooldown:'대기 중',fx:'없는 특수','pend-open':'미니게임 진행 중'};
+WHY_EXTRA={'master-missing':'EP1 시험 마스터를 다시 불러오세요','pick-region':'사냥 지역을 먼저 고르세요','hunt-active':'진행 중 사냥이 있어요 (왕국에 다녀오면 바꿀 수 있어요)','no-hunt':'이 지역에 해당 사냥이 없어요','no-master-char':'시험 마스터 캐릭터가 아니에요',locked:'아직 잠긴 지역 (앞 지역 보스 처치 필요)',active:'이미 켜져 있음',cooldown:'대기 중',fx:'없는 특수','pend-open':'미니게임 진행 중',carry:'더 들 수 없음',limit:'이번 사냥 사용 횟수 끝',none:'물약 없음',full:'이미 가득',market:'시장 건물 필요',potion:'없는 물약'};
 const WHY={level:'레벨 부족',quest:'퀘스트 미완료',draft:'미확정',battle:'전투 중',gauge:'게이지 부족',stale:'다른 창에서 먼저 반영',equipped:'착용 중',broken:'손상','test-item':'시험 장비','not-in-bag':'가방에 없음','space-ls':'저장 공간 부족','space-idb':'저장 공간 부족',gold:'골드 부족',hall:'왕궁 레벨 필요',max:'최대 레벨',cls:'다른 직업 장비','drain-stuck':'저장 대기 중 문제 (다시 열기)','no-grade':'나올 수 있는 등급 없음'};
 var WHY_EXTRA;const why=w=>WHY[w]||WHY_EXTRA[w]||w;
 const say=m=>{UI.log.unshift(new Date().toLocaleTimeString()+' '+m);UI.log=UI.log.slice(0,40);$('log').innerHTML=UI.log.map(esc).join('<br>')};
@@ -28,7 +28,7 @@ const gradeChip=g=>{const u=EB.GRADE_UI[g]||{n:g,col:'#888'};return `<span class
 const slotName=s=>(D.EQUIP_SLOTS.find(x=>x[0]===s)||[s,s])[1];
 const statLine=it=>(it.opts||[]).map(o=>`${esc(EB.STAT_UI[o.stat]||o.stat)} ${o.v}${/_pct$/.test(o.stat)?'%':''}`).join(', ');
 
-function render(){const d=LAB.read(L);renderChar(d);renderBattle(d);renderBoxes(d);renderBag(d);renderEq(d);renderKingdom(d);renderJob(d)}
+function render(){const d=LAB.read(L);renderChar(d);renderBattle(d);renderBoxes(d);renderBag(d);renderEq(d);renderKingdom(d);renderShop(d);renderJob(d)}
 function renderChar(d){const el=$('char');
  if(!d||!d.cls){el.innerHTML='<p>기본 직업을 고르세요 (처음 한 번만, 바꿀 수 없음).</p><div class="row"><label>나이 (미니게임 난이도) <select id="age">'+[6,7,8,9,10].map(a=>`<option value="${a}" ${a===7?'selected':''}>${a}살</option>`).join('')+'</select></label></div>'+
   `<div class="row">${L.master?`<label><input type="checkbox" id="usem" checked> EP1 시험 마스터로 시작 (몬스터 ${L.master.count.monsters} · 지역 ${L.master.count.regions}, 시험값)</label><label><input type="checkbox" id="bset" checked> 기본 스킬 4종으로 시작 (v2 모델 가정, 시험)</label>`:masterPicker('EP1 시험 마스터 (선택, 원본 JSON)')}</div>`+
@@ -72,6 +72,16 @@ function chapterTable(d){if(!L.master)return '';const lv=GR.levelOf(d);const row
  return `<details id="chapters"><summary>챕터 진행 (후보, ${rows.filter(r=>r.state!=='locked').length}/${rows.length} 열림)${esc(miss)}</summary><table><tr><th>챕터</th><th>Lv</th><th>전투</th><th>후보 지역</th><th>상태</th></tr>${rows.map(r=>`<tr data-ch="${r.ch}" data-st="${r.state}"><td>${r.ch}</td><td>${r.lv[0]}~${r.lv[1]}</td><td>${r.nonBattle?'없음':r.battles==null?'-':r.battles}</td><td>${esc(r.cand.map(id=>(L.master.regions.find(x=>x.id===id)||{}).name).join(', '))}</td><td>${CH_STATE[r.state]}</td></tr>`).join('')}</table><p class="muted">챕터 몬스터 편성은 원본 편성 파일이 없어 미확정 — 완료 판정 없음</p></details>`}
 function fxBar(v){const B=v.B;if(!B.fxDefs||!B.fxDefs.length)return '';return '<div class="row">'+B.fxDefs.map(f=>{if(f.kind==='passive')return `<span class="tag">상시 ${esc(f.name)}</span>`;
  const on=B.fx.on.find(x=>x.id===f.id),cd=B.fx.cd[f.id]|0;return `<button data-fx="${f.id}" ${!on&&!cd&&B.phase==='player'&&!UI.busy?'':'disabled'}>${esc(f.name)} ${on?'· 지속 '+on.left+'턴':cd?'· 대기 '+cd+'턴':'(행동 없음)'}</button>`}).join('')+'</div>'}
+const rid=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function renderShop(d){const el=$('shop');if(!el)return;if(!d||!d.cls){el.innerHTML='';return}const SH=B.LAB_SHOP;const inb=!!(d.labBattle&&!d.labBattle.end);const pots=d.labPotions||{};
+ const mk=KD.levelOf(d.kingdom,'market');
+ el.innerHTML=`<p class="muted">모든 값은 미확정 후보입니다. 물약은 전투가 끝난 뒤(비전투)에만, 사냥 한 번에 ${SH.POTION_RULE.usePerHunt}번 (사용 ${d.labPotionUse|0}).</p>`+
+  SH.POTIONS.map(p=>`<div class="row" data-pot="${p.id}"><span style="min-width:170px">${esc(p.name)} · ${pots[p.id]|0}개</span><button data-pb="${p.id}" ${d.gold>=p.price?'':'disabled'}>사기 ${p.price} 골드</button><button data-pu="${p.id}" ${!inb&&(pots[p.id]|0)>0?'':'disabled'}>쓰기${inb?' (전투 중 불가)':''}</button></div>`).join('')+
+  `<h3 style="margin:8px 0 4px">일반 장비 상점 ${mk>=SH.SHOP.needMarket?'':'<span class="muted">(시장 Lv'+SH.SHOP.needMarket+' 필요)</span>'}</h3>`+
+  LAB.shopStock(L).map(it=>`<div class="row" data-shop="${it.slot}">${gradeChip(it.grade)}<span>${esc(slotName(it.slot))} Lv${it.lv} · ${esc(statLine(it))}</span><button data-si="${it.slot}" ${mk>=SH.SHOP.needMarket&&d.gold>=it.shopPrice?'':'disabled'}>${it.shopPrice} 골드</button></div>`).join('');
+ el.querySelectorAll('[data-pb]').forEach(b=>b.onclick=()=>run(()=>LAB.buyPotion(L,b.dataset.pb,rid()),'물약 사기'));
+ el.querySelectorAll('[data-pu]').forEach(b=>b.onclick=()=>run(()=>LAB.usePotion(L,b.dataset.pu,rid()),'물약'));
+ el.querySelectorAll('[data-si]').forEach(b=>b.onclick=()=>run(()=>LAB.buyItem(L,b.dataset.si,rid()),'장비 사기'))}
 function renderBoxes(d){const el=$('boxes');if(!d||!d.cls){el.innerHTML='';return}
  const list=(d.drops||[]).filter(x=>x&&x.bid);if(!list.length){el.innerHTML='<p class="muted">상자가 없어요. 몬스터를 잡으면 나와요 (기존 드롭률).</p>';return}
  el.innerHTML=list.map(x=>{const op=LAB.boxOpened(d,x.bid);return `<div class="row"><span>🎁 ${esc(x.kind)} Lv${x.lv} · ${esc(D.MONSTERS[x.from]?D.MONSTERS[x.from].n:x.from)}</span>${op?'<span class="muted">열림</span>':`<button data-b="${x.bid}">열기</button>`}</div>`}).join('');
