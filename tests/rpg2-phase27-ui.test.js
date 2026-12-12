@@ -22,10 +22,12 @@ async function useSkill(p,id,ok){await p.evaluate(id=>{const x=window.__r2battle
 async function winBattle(p,skill){for(let t=0;t<40;t++){const st=await p.evaluate(()=>{const B=window.__r2battle&&window.__r2battle.B;if(B&&B.phase==='player')B.player.hp=B.player.maxHp;return B&&B.phase});if(st==='win'||!(await p.$('.r2-battle')))return true;
   await useSkill(p,skill,true);await p.waitForFunction(()=>{const B=window.__r2battle&&window.__r2battle.B;return !document.querySelector('.r2-battle')||(B&&(B.phase==='win'||B.phase==='lose'))||document.querySelector('.r2-use:not([disabled])')},null,{timeout:30000})}
  return false}
-const G=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('brainpark-rpg2-v1')));
+// A0: 저장은 공통 저장 잠금(비동기)으로 하므로, 진행 중인 저장이 끝난 뒤 읽는다 (판정 기준은 그대로)
+const G=p=>p.evaluate(()=>(window.BP2&&BP2.SAVE&&BP2.SAVE.idle?BP2.SAVE.idle():Promise.resolve()).then(()=>JSON.parse(localStorage.getItem('brainpark-rpg2-v1'))));
 /* [P26] 새 캐릭터는 보조 스킬만 가진다. 흐름 검사는 테스트 데이터로 직업 스킬 4개를 지급한 뒤 진행한다 (일반 플레이 지급 아님) */
 const grantAll=p=>p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('brainpark-rpg2-v1'));d.owned=BP2.DATA.SKILLS.filter(s=>s.cls===d.cls).map(s=>s.id);localStorage.setItem('brainpark-rpg2-v1',JSON.stringify(d));BPX.go(BP2.UI.skillPick)});
-const S=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('brainpark-rpg2-v1')));
+// A0: 저장은 공통 저장 잠금(비동기)으로 하므로, 진행 중인 저장이 끝난 뒤 읽는다 (판정 기준은 그대로)
+const S=p=>p.evaluate(()=>(window.BP2&&BP2.SAVE&&BP2.SAVE.idle?BP2.SAVE.idle():Promise.resolve()).then(()=>JSON.parse(localStorage.getItem('brainpark-rpg2-v1'))));
 const put=(p,f,arg)=>p.evaluate(([src,arg])=>{const d=JSON.parse(localStorage.getItem('brainpark-rpg2-v1'));(new Function('d','arg',src))(d,arg);localStorage.setItem('brainpark-rpg2-v1',JSON.stringify(d))},[f,arg]);
 const setNow=(p,t)=>p.evaluate(t=>{window.__r2huntNow=t},t);
 const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
@@ -147,7 +149,7 @@ async function startExplore(p){await p.click('[data-nav="map"]');await p.click('
 
  /* 11. 서비스워커: 새 버전 캐시에 Phase 27 파일 */
  {const sw=fs.readFileSync(path.join(ROOT,'sw.js'),'utf8'),html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
-  const ver=(sw.match(/VERSION='([^']+)'/)||[])[1]||'';check(/phase27|phase28-7-1|phase28-7-2/.test(ver),'서비스워커 버전 갱신 ('+ver+')');
+  const ver=(sw.match(/VERSION='([^']+)'/)||[])[1]||'';check(/phase27|phase28-7-1|phase28-7-2|phase28-7-3a0/.test(ver),'서비스워커 버전 갱신 ('+ver+')');
   const srcs=[...html.matchAll(/(?:src|href)="((?:rpg2|rpg|learn|assets)\/[^"?#]+)"/g)].map(x=>x[1]);check(srcs.length>40&&srcs.every(x=>sw.includes(`'${x}'`)),'index.html이 쓰는 파일 모두 캐시 목록에 있음');
   const ctx=await b.newContext({serviceWorkers:'allow'});const w=await ctx.newPage();await w.goto(`http://127.0.0.1:${PORT}/index.html`);
   const r=await w.evaluate(async v=>{await navigator.serviceWorker.ready;for(let i=0;i<50&&!(await caches.has(v));i++)await new Promise(z=>setTimeout(z,100));const c=await caches.open(v);const res=await c.match('rpg2/hunt.js');return {has:await caches.has(v),hunt:res?(await res.text()).includes('exTick'):false,keys:await caches.keys()}},ver);

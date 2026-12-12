@@ -33,7 +33,7 @@ async function defend(p){await p.waitForFunction(()=>document.querySelector('.r2
 if(await p.$('.r2-defpause:not([hidden]) .r2-defgo:not([hidden])'))await p.click('.r2-defgo');
  await p.waitForFunction(()=>window.__r2def&&document.querySelector('.r2-def'),null,{timeout:10000});await p.evaluate(()=>{const S=__r2def;S.press(S.t0+S.windowMs*0.5);S.onTest()});
  await p.waitForFunction(()=>__r2battle.B.phase==='player'&&document.querySelector('button.r2-use:not([disabled])'),null,{timeout:20000})}
-const G=p=>p.evaluate(()=>{const d=BP2.STORE.load(localStorage);return {lv:BP2.GROWTH.levelOf(d),exp:d.exp,hp:d.hp,mp:d.mp,owned:d.owned.slice(),skills:d.skills.slice(),kills:Object.assign({},d.kills),paid:Object.keys(d.paid).length}});
+const G=p=>p.evaluate(async()=>{if(BP2.SAVE&&BP2.SAVE.idle)await BP2.SAVE.idle();const d=BP2.STORE.load(localStorage);return {lv:BP2.GROWTH.levelOf(d),exp:d.exp,hp:d.hp,mp:d.mp,owned:d.owned.slice(),skills:d.skills.slice(),kills:Object.assign({},d.kills),paid:Object.keys(d.paid).length}});
 
 (async()=>{const srv=await serve(PORT);const b=await chromium.launch();const allErrs=[];
  const SECT=process.env.SECT?new RegExp(process.env.SECT):null,on=k=>!SECT||SECT.test(k);

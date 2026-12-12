@@ -60,7 +60,10 @@ try{
    await p.click(`button.r2-use[data-s="${sid}"]`);await p.waitForSelector('.m2 .m2-start')};
   const stage=k=>p.waitForFunction(k=>window.__r2battle&&__r2battle.stage===k,k,{timeout:20000});
   const R={};
-  const run=async(name,how,fn)=>{await startBasic();const d0=await save(p);let ctxv={};try{ctxv=await fn(d0)||{}}catch(e){R[name]={err:e.message};return}await leave(how);const a=await after(how);const d1=await save(p);R[name]={a,d0,d1,ctxv}};
+  // A0 진단: 시점마다 공통 저장 요청(이름@전투 단계)을 기록해 실패 메시지에 붙인다 (판정 변경 없음)
+  const txWatch=()=>p.evaluate(()=>{window.__txl=[];if(window.BP2&&BP2.SAVE&&!BP2.SAVE.__w){BP2.SAVE.__w=1;const t=BP2.SAVE.tx,r=BP2.SAVE.run;const st=()=>(window.__r2battle&&__r2battle.stage)||'-';
+   BP2.SAVE.tx=(n,c)=>{__txl.push(n+'@'+st());return t(n,c)};BP2.SAVE.run=(n,f)=>{__txl.push(n+'@'+st());return r(n,f)}}}).catch(()=>{});
+  const run=async(name,how,fn)=>{await startBasic();await txWatch();const d0=await save(p);let ctxv={};try{ctxv=await fn(d0)||{}}catch(e){R[name]={err:e.message};return}await leave(how);const a=await after(how);const d1=await save(p);const tx=await p.evaluate(()=>window.__txl||null).catch(()=>null);R[name]={a,d0,d1,ctxv,tx}};
   // 1 안내 중
   await run('1-intro','go',async()=>{await use('mage_fireball')});
   // 2 기억 단계 중 / 3 풀이 단계 중 (기억 게임 고정)
@@ -70,7 +73,10 @@ try{
   // 4 결과 연출 중
   await run('4-result','go',async()=>{await use('mage_fireball');await force(p,'success');await p.waitForFunction(()=>__m2.S.result)});
   // 5 공격 연출 중
-  await run('5-attack','go',async()=>{await use('mage_fireball');await force(p,'success');await stage('attack');return {mp:await p.evaluate(()=>__r2battle.B.player.mp)}});
+  // Phase 28.7-3A0 (D2): 처치 없음으로 고정 (몬스터 HP·최대 HP 999). 무작위 처치 때의 승리 회복(최대 MP 10%)이 소모량과 같아 50→45→50 이 되는 정상 동작을
+  // 실패로 보던 기대값 오류를 없앤다. 승리 회복·레벨업 회복은 tests/rpg2-a0-mp-leave-ui.test.js 의 B·C 가 따로 검사한다
+  await run('5-attack','go',async()=>{const k=await p.evaluate(()=>{const X=__r2battle;X.B.mons.forEach(m=>{m.hp=999;m.maxHp=999});X.refresh();const c=BP2.RULES.cfg();return BP2.MANA.spend(BP2.DATA.SKILLS.find(s=>s.id==='mage_fireball'),'success',c,undefined,X.B.player.lv)});
+   const mp0=await p.evaluate(()=>__r2battle.B.player.mp);await use('mage_fireball');await force(p,'success');await stage('attack');return {mp:await p.evaluate(()=>__r2battle.B.player.mp),mp0,cost:k,alive:await p.evaluate(()=>__r2battle.B.mons.every(m=>m.hp>0))}});
   // 6 처치 연출 중 / 7 보상 지급 연출 중 (몬스터 HP 1로 두어 처치)
   const kill=async st=>{await p.evaluate(()=>{__r2battle.B.mons.forEach(m=>m.hp=1)});await use('mage_meteor');await force(p,'success');await stage(st);return {mp:await p.evaluate(()=>__r2battle.B.player.mp),hp:await p.evaluate(()=>__r2battle.B.player.hp)}};
   await run('6-die','go',()=>kill('die'));await run('7-reward','go',()=>kill('reward'));await run('6r-die-reload','reload',()=>kill('die'));
@@ -90,7 +96,7 @@ try{
   // 결과가 정해지기 전(1~4): MP·HP·보상·사냥 진행 변화 없음
   for(const k of ['1-intro','2-memorize','3-play','3r-play-reload','4-result'])if(ok(k)){const {d0,d1}=R[k];check(d1.mp===d0.mp&&d1.hp===d0.hp&&d1.gold===d0.gold&&J(d1.paid)===J(d0.paid)&&d1.hunt&&d1.hunt.at===d0.hunt.at,`이탈 ${k}: 결과 전 → MP·HP·골드·보상·사냥 진행 그대로 (턴 취소)`)}
   // 공격 결정 뒤(5): MP 1번 차감 저장, 사냥 진행 그대로
-  if(ok('5-attack')){const {d0,d1,ctxv}=R['5-attack'];check(d1.mp===ctxv.mp&&d1.mp<d0.mp&&d1.hunt.at===d0.hunt.at,`이탈 5-attack: MP 차감 1번 저장 (${d0.mp}→${d1.mp}), 사냥 진행 그대로`)}
+  if(ok('5-attack')){const {d0,d1,ctxv}=R['5-attack'];check(ctxv.alive&&ctxv.cost>0&&d1.mp===ctxv.mp&&d1.mp===ctxv.mp0-ctxv.cost&&d1.hunt.at===d0.hunt.at,`이탈 5-attack(처치 없음): MP 정확히 소모량 ${ctxv.cost} 만큼 1번 차감 저장 (공격 시작 ${ctxv.mp0}→${d1.mp}), 사냥 진행 그대로 `+J({ctx:ctxv.mp,d0:d0.mp,h0:d0.hunt&&d0.hunt.id,h1:d1.hunt&&d1.hunt.id,tx:R['5-attack'].tx})+``)}
   // 처치·보상·승리(6·7·10·12, 새로고침 포함): 보상 1번, 승리 기록(사냥 진행 +1, 회복 1번) 이미 저장
   for(const k of ['6-die','7-reward','6r-die-reload','10-win','10r-win-reload','12-finish'])if(ok(k)){const {d0,d1}=R[k];const key=d0.hunt.id+':'+d0.hunt.at;const paid=Object.keys(d1.paid).filter(x=>x.startsWith(key+':')).length;const ids=d0.hunt.encounters[d0.hunt.at].ids.length;
    check(paid===ids&&d1.gold>d0.gold&&d1.hunt.at===d0.hunt.at+1&&Object.keys(d1.rec).filter(x=>x==='win:'+key).length===1,`이탈 ${k}: 처치 보상 ${paid}/${ids}번, 사냥 진행 +1, 승리 회복 1번 저장`)}
