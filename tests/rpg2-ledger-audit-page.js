@@ -241,5 +241,39 @@ C.M7b=async db=>{let env=await T.setup(db,2);await L().sell(env,'e:k:0');const s
 // M8 initMeta 직접: 레코드가 남은 원장에서 메타를 만드는가 (bind 밖 경로)
 C.M8=async db=>{let env=await T.setup(db,2);await L().sell(env,'e:k:0');const sid=T.main().led.sid;await T.mutate(db,['meta'],t=>t.objectStore('meta').delete('meta'));
  const im=await L().initMeta(env.idb,sid);const raw=await fin(env,db);return {v:im.ok&&im.created?'DEFECT':'SAFE',d:{initMeta:im.ok?(im.created?'created':'existed'):im.why,seq:raw.meta&&raw.meta.seq,recs:raw.recs.length}}};
+
+/* ================= 확정 정책 (3A-1 보완 뒤에만 의미가 있는 사례: 예전 코드에는 기능이 없어 ERROR/DEFECT) ================= */
+const toV1=(str,tag)=>{const p=str.split(';');const body=p.slice(4).join(';');return tag+'1;'+p[1]+';'+L().hash64(body)+';'+p[3]+';'+body};
+// Q1a 손상된 판매 사본: 차단·격리 → 확인 없는 복구 거부 → 확인 뒤 복구 (원래 본 저장 보존, 골드·가방 그대로, 격리 해제 기록 추가) → 거래 재개
+C.Q1a=async db=>{if(!L().repairCopy)return {v:'DEFECT',d:'repairCopy 없음'};let env=await T.setup(db,3);await L().sell(env,'e:k:0');await L().sell(env,'e:k:1');L().close(env.idb);
+ tamperSold(x=>x.slice(0,-1)+(x.slice(-1)==='A'?'B':'A'));const g0=T.main().gold,bag0=T.main().bag.length;localStorage.removeItem('brainpark-rpg2-corrupt-v1');
+ env=await T.env(db);const rc=await L().reconcile(env);const no=await L().repairCopy(env);const yes=await L().repairCopy(env,{confirm:true});const d=T.main();
+ const kept=!!localStorage.getItem('brainpark-rpg2-corrupt-v1');const rc2=await L().reconcile(env);const s=await L().sell(env,'e:k:2');const raw=await fin(env,db);const fv=await T.full(db);
+ const safe=!rc.ok&&no.why==='confirm'&&yes.ok&&yes.repaired&&d.gold===g0&&d.bag.length===bag0&&kept&&rc2.ok&&s.ok&&T.main().gold===g0+102&&fv==='ok'&&raw.quar.length===2&&raw.recs.length===3;
+ return {v:safe?'SAFE':'DEFECT',d:{rc:rc.why,noConfirm:no.why,repair:yes.ok?'ok':yes.why,gold:[g0,d.gold],kept,after:rc2.state,sell:s.ok?'ok':s.why,quar:raw.quar.length,full:fv}}};
+// Q1b 사본 손상 + 정산 원본(레코드)도 손상 → 사본 복구 거부, 계속 차단 (Q2), 원본 그대로
+C.Q1b=async db=>{if(!L().repairCopy)return {v:'DEFECT',d:'repairCopy 없음'};let env=await T.setup(db,3);await L().sell(env,'e:k:0');await L().sell(env,'e:k:1');L().close(env.idb);
+ const raw0=await T.raw(db);await T.mutate(db,['rec'],t=>t.objectStore('rec').put(Object.assign({},raw0.recs[0],{gold:99999})));tamperSold(x=>x.slice(0,-1)+(x.slice(-1)==='A'?'B':'A'));const main0=localStorage.getItem(K);
+ env=await T.env(db);const rc=await L().reconcile(env);const yes=await L().repairCopy(env,{confirm:true});const rc2=await L().reconcile(env);const s=await L().sell(env,'e:k:2');const raw=await fin(env,db);
+ const safe=!rc.ok&&!yes.ok&&!rc2.ok&&!s.ok&&localStorage.getItem(K)===main0&&raw.recs.length===2&&raw.recs[0].gold===99999;
+ return {v:safe?'SAFE':'DEFECT',d:{rc:rc.why,repair:yes.ok?'ok':yes.why,after:rc2.why,sell:s.why}}};
+// L1 형식 1(S1) 사본이 정산 원본과 맞음 → 전체 대조 뒤 형식 2 로 변환, 거래 계속
+C.L1=async db=>{let env=await T.setup(db,3);await L().sell(env,'e:k:0');L().close(env.idb);const d0=T.main();d0.led.sold=toV1(d0.led.sold,'S');T.setMain(d0);
+ env=await T.env(db);const rc=await L().reconcile(env);const ver=T.main().led.sold.slice(0,2);const s=await L().sell(env,'e:k:1');await fin(env,db);const fv=await T.full(db);
+ return {v:rc.ok&&ver==='S2'&&s.ok&&fv==='ok'?'SAFE':'DEFECT',d:{rc:rc.state+':'+(rc.why||''),ver,sell:s.ok?'ok':s.why,full:fv}}};
+// L2 형식 1 사본이 정산 원본과 다름(1건 빠짐) → 변환·정상화 없이 차단, 사본 원문 그대로
+C.L2=async db=>{let env=await T.setup(db,3);await L().sell(env,'e:k:0');await L().sell(env,'e:k:1');L().close(env.idb);const d0=T.main();d0.led.sold=toV1(L().encodeIds(['e:k:1'],'S'),'S');T.setMain(d0);const before=T.main().led.sold;
+ env=await T.env(db);const rc=await L().reconcile(env);const after=T.main().led.sold;const raw=await fin(env,db);
+ return {v:!rc.ok&&after===before&&raw.quar.length>0?'SAFE':'DEFECT',d:{rc:rc.state+':'+(rc.why||''),unchanged:after===before,quar:raw.quar.length}}};
+// S1 저장 공간 단계 안내 70·85·95% (한도를 줄여 결정적으로), 판매 5,000건·가방 500개 안내 유지
+C.S1=async db=>{if(!L().spaceInfo)return {v:'DEFECT',d:'spaceInfo 없음'};T.prep(1);const d=T.main();const m=JSON.stringify(d).length;const lv=[];
+ for(const f of [0.5,0.72,0.86,0.96]){const lim=Math.ceil((3*m+ (()=>{let u=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);u+=k.length+(localStorage.getItem(k)||'').length}return u-(localStorage.getItem(K)||'').length-(localStorage.getItem('brainpark-rpg2-backup-v1')||'').length})())/f);lv.push(L().spaceInfo({lsLimit:lim},d).level)}
+ const n=L().notices(Object.assign({},d,{bag:Array(500).fill({uid:'x'})}),{lsLimit:1e7});
+ return {v:JSON.stringify(lv)==='[0,70,85,95]'&&n.bag===true&&typeof n.space==='number'?'SAFE':'DEFECT',d:{levels:lv,notice:n}}};
+// S2 공간 부족(안전한 정산 여유 없음, 안내 단계 95% 미만이어도) → 판매 차단, 기록·골드 그대로, 그 밖의 저장은 유지
+C.S2=async db=>{let env=await T.setup(db,3);await L().sell(env,'e:k:0');const g0=T.main().gold;const m=JSON.stringify(T.main()).length;
+ env.storage={estimate:async()=>({quota:1e7,usage:1e7-1000})};const sp=L().spaceInfo(env,T.main());   /* localStorage 는 여유(안내 단계 낮음), IDB 정산 여유만 부족 */const s=await L().sell(env,'e:k:1');
+ const sv=await BP2.SAVE.tx('probe',dd=>{dd.gold+=1;return true});const raw=await fin(env,db);
+ return {v:!s.ok&&/space/.test(s.why)&&sp.level<95&&T.main().gold===g0+1&&sv.ok&&raw.recs.length===1?'SAFE':'DEFECT',d:{level:sp.level,u:sp.u,sell:s.why,otherSave:sv.ok,gold:T.main().gold}}};
 window.__C=C;
 })();
