@@ -86,6 +86,9 @@ jobs:
       - run: node tests/rpg2-ledger.test.js
       - run: node tests/rpg2-ledger-ui.test.js
       - run: node tests/rpg2-ledger-defects.test.js
+      # Phase 28.7-3A-2: 장비 마스터 (원본 v1.2.0 SHA-256·400행 전체 비교·등급·반지/목걸이 구조·보존 이상값·미확정, 결과물 재생성 바이트 동일, 장비 기능 연결 없음)
+      - run: node tools/equip-master.js --check
+      - run: node tests/rpg2-equip-master.test.js
       # 미니게임 브라우저 검사가 실패하면 진단(씨앗·서명·세션·물리 상태·프레임 시간·입력·콘솔·스크린샷·Playwright trace)을 올린다
       - if: failure()
         uses: actions/upload-artifact@v4
