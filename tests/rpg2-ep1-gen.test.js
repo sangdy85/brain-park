@@ -12,12 +12,16 @@ async function cli(a){const {main}=require('../tools/rpg2-ep1-gen.js');const L=[
 (async()=>{
  const aiRoot=path.join(tmp,'ai');process.env.BP_AI_CONFIG=cfgFile;process.env.BP_AI_ROOT=aiRoot;process.env.BP_AI_REPO=fakeRepo;
  // 서버 꺼짐: 멈추고 종료 코드 2, 아무 파일도 안 만듦
- process.env.BP_COMFY_URL='http://127.0.0.1:1';let r=await cli(['run','--set','first','--limit','1']);ok(r.code===2&&/연결할 수 없어요/.test(r.out),'서버 꺼짐 → 2 '+r.out);
+ process.env.BP_COMFY_URL='http://127.0.0.1:1';let r=await cli(['run','--set','first','--limit','1']);ok(r.code===2&&/연결 안 됨/.test(r.out)&&/생성하지 않았어요/.test(r.out),'서버 꺼짐 → 점검 실패, 생성 안 함 (2) '+r.out);
  ok(!fs.existsSync(path.join(aiRoot,'ep1')),'서버 꺼짐이면 파일 없음');
  // 계획: 1차 우선 22건 (직업 4·몬스터 6·배경 2·장비 10)
  r=await cli(['plan','--set','first']);ok(r.code===0&&/22건/.test(r.out),'plan 22건 '+r.out.slice(-200));
  ok(/hero\.sword/.test(r.out)&&/mon\.goblinKing/.test(r.out)&&/ep1-1/.test(r.out)&&/item\.neck\.0/.test(r.out),'plan 항목');
+ // 체크포인트가 없는 서버: 점검 실패, 생성 안 함
+ {const s0=await mock.start({models:['Other_model.safetensors']});process.env.BP_COMFY_URL=s0.url;r=await cli(['doctor','--set','first']);ok(r.code===2&&/체크포인트 DreamShaper_8_pruned.safetensors 없음/.test(r.out),'doctor: 체크포인트 없음 '+r.out);
+  r=await cli(['run','--set','first','--limit','1']);ok(r.code===2&&s0.mock.submits.length===0,'체크포인트 없으면 제출 0');await new Promise(x=>s0.close(x))}
  const srv=await mock.start();process.env.BP_COMFY_URL=srv.url;
+ r=await cli(['doctor','--set','first']);ok(r.code===0&&/✓ ComfyUI 연결/.test(r.out)&&/✓ 체크포인트/.test(r.out)&&/✓ 워크플로/.test(r.out)&&/✓ 한 번에 한 장/.test(r.out),'doctor 통과 '+r.out);
  try{
   r=await cli(['run','--set','first','--only','몬스터','--limit','2']);ok(r.code===0&&/생성 2/.test(r.out),'run 2건 '+r.out);
   const f=path.join(aiRoot,'ep1','몬스터','mon-slime.png');ok(fs.existsSync(f)&&fs.existsSync(f+'.json'),'후보 + 기록 파일');
@@ -32,7 +36,7 @@ async function cli(a){const {main}=require('../tools/rpg2-ep1-gen.js');const L=[
   r=await cli(['install','--set','first']);ok(r.code===1,'이름 없이 등록 거부');
   const passed=JSON.parse(fs.readFileSync(f+'.json','utf8')).check.ok;
   r=await cli(['install','--set','first','mon.slime','hero.mage']);
-  if(passed){ok(fs.existsSync(path.join(fakeRepo,'assets/monsters/mon-slime.png')),'assets 로 복사 '+r.out);ok(/mon-slime/.test(fs.readFileSync(path.join(fakeRepo,'assets/present.js'),'utf8')),'present.js 자동 갱신')}
+  if(passed){ok(fs.existsSync(path.join(fakeRepo,'assets/monsters/mon-slime.png')),'assets 로 복사 '+r.out);ok(/mon-slime/.test(fs.readFileSync(path.join(fakeRepo,'assets/present.js'),'utf8'))&&/'mon\.slime'|"mon\.slime"/.test(fs.readFileSync(path.join(fakeRepo,'assets/present.js'),'utf8')),'present.js 자동 갱신 (게임이 mon.slime 키로 씀)')}
   else ok(/등록 안 함/.test(r.out)&&!fs.existsSync(path.join(fakeRepo,'assets/monsters/mon-slime.png')),'검사 실패 후보는 등록 안 함 '+r.out);
   ok(/hero\.mage 등록 안 함: 파일 없음/.test(r.out),'파일 없는 것은 완료 아님');
   ok(!fs.existsSync(path.join(ROOT,'assets/monsters/mon-slime.png')),'진짜 저장소 assets 는 그대로');

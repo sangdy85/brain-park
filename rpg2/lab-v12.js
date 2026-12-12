@@ -58,6 +58,22 @@ function engineDefs(C,cls,jobNames){const defs=[],skipped=[];const want=new Set(
   if(x.engine!=='full'){skipped.push({id:x.id,why:'unsupported',text:x.text});continue}
   defs.push(Object.freeze(Object.assign({id:'v12:'+x.id,kind:x.kind,name:x.name+' (v12 초안·시험)',effect:Object.freeze(Object.assign({},x.effect))},x.kind==='special'?{dur:x.dur,cd:x.cd}:{})))}
  return {defs,passives:defs.filter(d=>d.kind==='passive').map(d=>d.id),skipped}}
-const API={tagsOf,CLASS_MAP,SLOT_CAT,STAGE_LV,EXPECT,parseFx,convert,validate,engineDefs};
+/* 5차: 전직 노드 (기본 4 + 전직 56 = 60) */
+function jobNodes(C){const out=[];for(const [c,J] of Object.entries(C.jobs||{}))J.stages.forEach((jobs,s)=>jobs.forEach(job=>out.push({cls:c,stage:s,job,level:STAGE_LV[s],base:s===0,parents:null})));return out}
+/* 5차: 전직 경로로 실제 쓸 수 있는 스킬·효과 조회 (시험). path = [1차 직업, 2차 직업, 3차 직업] 이름 (앞에서부터, 레벨이 되는 만큼)
+   부모 관계가 원본에 없어 '어느 1차에서 어느 2차' 는 검사하지 않고 parentCheck:'미확정' 으로 표시. 초필살기 시점 후보: 'v12'(3차 전직 Lv45) | 'lab'(시험: Lv1 부터 필살기 ×2) */
+function skillsFor(C,cls,path,lv,o){o=o||{};const E=[];const J=C.jobs&&C.jobs[cls];if(!J)return {ok:false,errors:['직업 없음 '+cls]};path=(path||[]).filter(Boolean);
+ path.forEach((job,i)=>{const s=i+1;if(!J.stages[s]||!J.stages[s].includes(job))E.push(`${s}차 직업 아님: ${job}`);if((lv|0)<STAGE_LV[s])E.push(`${job}: Lv${STAGE_LV[s]} 필요 (지금 Lv${lv})`)});
+ if(path.length>3)E.push('전직은 3차까지');if(E.length)return {ok:false,errors:E};
+ const jobs=[J.stages[0][0]].concat(path);const atk=C.attacks.filter(a=>a.cls===cls&&jobs.includes(a.job)&&a.stage<=path.length);
+ const base=atk.filter(a=>a.stage===0).map((a,i)=>Object.assign({set:i<4?1:2},a));
+ const sp=C.specials.filter(x=>x.cls===cls&&path.includes(x.job)),pa=C.passives.filter(x=>x.cls===cls&&path.includes(x.job));
+ const sup=C.supers.filter(x=>x.cls===cls&&path.includes(x.job));const superAt=o.superAt||'v12';
+ const superOut=superAt==='v12'?{rule:'v12: 3차 전직 직업 전용 (Lv45)',skills:sup.map(x=>x.id),available:sup.length>0}:{rule:'시험: Lv1 부터, 필살기 위력 ×2 (게이지 100)',skills:['lab-super'],available:true};
+ return {ok:true,cls,lv,path,parentCheck:path.length>=2?'미확정 (원본에 부모 관계 없음)':'해당 없음',attacks:{base,job:atk.filter(a=>a.stage>0)},uniqueAttackIds:new Set(atk.map(a=>a.id)).size,
+  specials:sp.map(x=>x.id),passives:pa.map(x=>x.id),super:superOut,draft:true}}
+/* 5차: 공격 칸 256 vs 고유 id 253 차이 (같은 스킬이 기본 1·2세트에 모두 있는 경우) */
+function duplicates(C){const m={};for(const a of C.attacks)(m[a.id]=m[a.id]||[]).push(a.entry);return Object.entries(m).filter(([,v])=>v.length>1).map(([id,entries])=>{const a=C.attacks.find(x=>x.id===id);return {id,entries,cls:a.cls,stage:a.stage,cat:a.cat}})}
+const API={jobNodes,skillsFor,duplicates,tagsOf,CLASS_MAP,SLOT_CAT,STAGE_LV,EXPECT,parseFx,convert,validate,engineDefs};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.BP2=root.BP2||{};root.BP2.LAB_V12=API}
 })(typeof self!=='undefined'?self:this);

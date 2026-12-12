@@ -20,22 +20,32 @@ const SHOP=Object.freeze({buyMult:4,needMarket:1,status:'candidate'});
 const potionOf=id=>POTIONS.find(p=>p.id===id)||null;
 const inBattle=d=>!!(d.labBattle&&!d.labBattle.end);
 function req(d,id){if(typeof id!=='string'||!REQ_RE.test(id))return {ok:false,why:'req'};if(!Array.isArray(d.labShopReq))d.labShopReq=[];if(d.labShopReq.includes(id))return {ok:true,dup:true};return null}
-function done(d,id){d.labShopReq.push(id);if(d.labShopReq.length>REQ_KEEP)d.labShopReq.splice(0,d.labShopReq.length-REQ_KEEP)}
+/* 5차 안전: 화면이 본 상점 상태 번호(d.labShopN). 구매·사용이 성공할 때마다 1 오른다. 요청은 그 화면의 번호를 함께 보내야 하고, 다르면 거부(stale).
+   → 요청 기록(200개)에서 밀려난 오래된 요청을 다시 보내도, 진열이 바뀐 뒤 이전 화면에서 눌러도 반영되지 않는다. 같은 요청 ID 의 두 번 누름은 먼저 dup 으로 처리 */
+/* 캐릭터 식별자(d.labCid): 요청에 cid 가 있으면 같아야 함 (다른 캐릭터·옛 저장 화면의 요청 거부) */
+function fresh(d,ex){if(!ex||!Number.isInteger(ex.n))return {ok:false,why:'need-n'};if(ex.cid!=null&&ex.cid!==(d.labCid||null))return {ok:false,why:'other-char'};if(ex.n!==(d.labShopN|0))return {ok:false,why:'stale',n:d.labShopN|0};return null}
+function done(d,id){d.labShopN=(d.labShopN|0)+1;d.labShopReq.push(id);if(d.labShopReq.length>REQ_KEEP)d.labShopReq.splice(0,d.labShopReq.length-REQ_KEEP)}
 /* 물약 사기 (d 를 바꿈, SAVE.tx 안에서) */
-function buyPotion(d,pid,reqId){const r=req(d,reqId);if(r)return r;const p=potionOf(pid);if(!p)return {ok:false,why:'potion'};
+function buyPotion(d,pid,reqId,ex){const r=req(d,reqId);if(r)return r;const f=fresh(d,ex);if(f)return f;const p=potionOf(pid);if(!p)return {ok:false,why:'potion'};
  if(!d.labPotions||typeof d.labPotions!=='object')d.labPotions={};const have=d.labPotions[pid]|0;if(have>=POTION_RULE.carryMax)return {ok:false,why:'carry'};
  if((d.gold|0)<p.price)return {ok:false,why:'gold'};d.gold-=p.price;d.labPotions[pid]=have+1;done(d,reqId);KD.log(d,{id:'shop:'+reqId,kind:'shop',amount:-p.price,ref:pid});return {ok:true,left:d.labPotions[pid]}}
 /* 물약 쓰기: 전투 중 금지 (비전투 상태만), 사냥 한 번에 횟수 제한, 왕국 복귀 때 횟수 초기화는 lab.kingdom 에서 */
-function usePotion(d,pid,reqId,c){const r=req(d,reqId);if(r)return r;const p=potionOf(pid);if(!p)return {ok:false,why:'potion'};
+function usePotion(d,pid,reqId,c,ex){const r=req(d,reqId);if(r)return r;const f=fresh(d,ex);if(f)return f;const p=potionOf(pid);if(!p)return {ok:false,why:'potion'};
  if(inBattle(d))return {ok:false,why:'battle'};if(!(d.labPotions&&(d.labPotions[pid]|0)>0))return {ok:false,why:'none'};
  const used=d.labPotionUse|0;if(used>=POTION_RULE.usePerHunt)return {ok:false,why:'limit'};
  const mh=ST.maxHp(d),mm=ST.maxMp(d,c);if((d.hp==null?mh:d.hp)>=mh&&p.mp===0)return {ok:false,why:'full'};
+ // 5차: MP 물약 — MP 가 꺼져 있으면(최대 MP 없음) 거부, MP 가 가득이면 거부 (물약만 사라지지 않게)
+ if(p.mp>0&&p.hp===0){if(mm==null||!Number.isFinite(mm))return {ok:false,why:'mp-off'};if((d.mp==null?mm:d.mp)>=mm)return {ok:false,why:'full'}}
  const hp0=d.hp,mp0=d.mp;ST.heal(d,p.hp,p.mp,c);d.labPotions[pid]--;d.labPotionUse=used+1;done(d,reqId);return {ok:true,hp:[hp0,d.hp],mp:[mp0,d.mp],used:d.labPotionUse}}
 /* 상점 진열 (결정적: 캐릭터 상점 순번 d.labShopSeq) — 부위마다 자기 레벨 일반 장비 하나. 구매하면 순번이 올라 진열이 바뀌고 uid 가 겹치지 않는다 */
-function stockItem(d,slot,pol){const lv=GR.levelOf(d),seq=d.labShopSeq|0;const g=EG.generate({mv:1,slot,lv,grade:'common',cls:/ring|necklace/.test(slot)?undefined:d.cls,playerCls:d.cls,seed:'shop:'+seq+':'+slot,from:{src:'shop',lv}},pol);
+function stockItem(d,slot,pol,uid){const lv=GR.levelOf(d),seq=d.labShopSeq|0;const g=EG.generate({mv:1,uid,slot,lv,grade:'common',cls:/ring|necklace/.test(slot)?undefined:d.cls,playerCls:d.cls,seed:'shop:'+seq+':'+lv+':'+slot,from:{src:'shop',lv}},pol);
  return g.ok?Object.assign(g.item,{shopPrice:g.item.lv*2*SHOP.buyMult}):null}
 function stock(d,pol){return D.EQUIP_SLOTS.map(([slot])=>stockItem(d,slot,pol)).filter(Boolean)}
-function buyItem(d,slot,reqId,pol){const r=req(d,reqId);if(r)return r;const item=stockItem(d,slot,pol);if(!item)return {ok:false,why:'item'};
+/* 구매: 화면이 본 진열(미리보기 uid)과 지금 진열이 같아야 함 (레벨업 등으로 바뀌면 stock-changed).
+   실제 장비 uid 는 구매 때 무작위(ledger newUid) → 다른 캐릭터·예전 저장 복원 뒤 같은 진열을 다시 사도 판매 원장 ID('sell:'+uid)가 겹치지 않는다 */
+function buyItem(d,slot,reqId,pol,ex,newUid){const r=req(d,reqId);if(r)return r;const f=fresh(d,ex);if(f)return f;let item=stockItem(d,slot,pol);if(!item)return {ok:false,why:'item'};
+ if(ex.item!=null&&ex.item!==item.uid)return {ok:false,why:'stock-changed'};if(typeof newUid!=='function')return {ok:false,why:'uid'};
+ const real=stockItem(d,slot,pol,newUid());if(!real||real.lv!==item.lv||JSON.stringify(real.opts)!==JSON.stringify(item.opts))return {ok:false,why:'item'};item=real;
  if(KD.levelOf(d.kingdom,'market')<SHOP.needMarket)return {ok:false,why:'market'};
  const price=item.shopPrice;if((d.gold|0)<price)return {ok:false,why:'gold'};delete item.shopPrice;
  d.gold-=price;d.bag.push(item);d.labShopSeq=(d.labShopSeq|0)+1;done(d,reqId);KD.log(d,{id:'shop:'+reqId,kind:'shop',amount:-price,ref:item.uid});return {ok:true,price,uid:item.uid}}

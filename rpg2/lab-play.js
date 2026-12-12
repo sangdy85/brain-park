@@ -11,7 +11,12 @@ const BP2=root.BP2,LAB=BP2.LAB,MG2=BP2.MG2,D=BP2.DATA,DEF=BP2.DEF;
 /* 문제 만들기 (저장 거래 안에서, 최신 저장의 출제 이력 d.hist 로): 기존 전투와 같은 MG2.pick → MG2.prepare(게임, 연령, 등급) */
 function makeProblem(d,cat){if(!d.hist||typeof d.hist!=='object')d.hist={};const pool=root.__labMgPool||null;
  const id=MG2.pick(Object.assign({hist:d.hist,commit:false},pool?{pool}:{}));if(!id)throw new Error('no game');
- const o=MG2.prepare(id,d.labAge||7,cat,{hist:d.hist});return {kind:'mg2',game:id,tier:cat,age:d.labAge||7,problem:o.problem}}
+ const o=MG2.prepare(id,d.labAge||7,cat,{hist:d.hist});let problem=o.problem;
+ /* 5차 시험 후보 (P17, 시험 환경에서만): 비교한 후보 3종 중 추천 '입력으로 패들을 움직인 뒤 공을 받아야 득점'(moveHit).
+    ('공을 한 번 받기' 후보는 무조작 성공을 줄이지 못해 바꿈.) 문제에 넣어 저장 → 이탈·복구 뒤에도 같은 규칙. d.labOpts.pongRule 로 바꿀 수 있고 'off' 면 기존 규칙 */
+ const pr=d.labOpts&&d.labOpts.pongRule!=null?d.labOpts.pongRule:(d.labOpts&&d.labOpts.pongRequireHit===false?'off':'moveHit');
+ if(id==='mg2:pong'&&pr!=='off')problem=Object.assign({},problem,{q:Object.assign({},problem.q,pr==='requireHit'?{requireHit:true}:{pongRule:pr}),rule:'pong-'+pr+' (시험 후보)'});
+ return {kind:'mg2',game:id,tier:cat,age:d.labAge||7,problem}}
 /* 스냅숏 저장은 순서대로 하나씩 (늦게 끝난 앞선 저장이 뒤 저장을 덮지 않게) */
 function queue(){let p=Promise.resolve();return f=>(p=p.then(f,f))}
 const status=v=>({player:{hp:v.B.player.hp,maxHp:v.B.player.maxHp,mp:v.B.player.mp,maxMp:v.B.player.maxMp},mons:v.B.mons.map(m=>({n:m.n,lv:m.lv,hp:m.hp,maxHp:m.maxHp,dead:m.dead,target:m.uid===v.B.target}))});

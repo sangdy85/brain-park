@@ -11,6 +11,12 @@
 4. 작업 폴더 기본값: `C:\AI\BrainPark` (환경변수 `BP_AI_ROOT` 로 변경). 생성 후보는 `<작업 폴더>\ep1\` 에 쌓여요.
 5. 워크플로: `tools/ai-assets/workflows/txt2img.api.json` (기본 제공). 직접 만든 워크플로를 쓰려면 `<작업 폴더>\workflows\` 에 같은 이름으로 넣으면 그쪽을 써요.
 
+## 먼저 점검
+```
+node tools/rpg2-ep1-gen.js doctor --set first
+```
+ComfyUI 연결, GPU 메모리(4GB면 --lowvram 안내), 한 번에 한 장 설정, 체크포인트 설치, 워크플로 노드·샘플러, 프롬프트 공통 스타일을 확인해요. `run` 도 시작 전에 같은 점검을 하고, 통과하지 못하면 한 장도 보내지 않아요.
+
 ## 1차 우선 묶음 (22장)
 직업 4종, 엔진 기존 몬스터 6종(슬라임·고블린·해골 병사·바위 골렘·오크·고블린 왕), 첫 지역 배경 2장(현재 엔진 첫 지역 '초보자의 숲' + EP1 첫 지역 '새벽골 마을' 초안), 기본 장비 아이콘 10종(무기 0단계 4종·상의·모자·장갑·신발·반지·목걸이).
 
@@ -47,5 +53,8 @@ node tools/rpg2-ep1-gen.js run  ep1-assets-tasks.json --only 몬스터 --limit 1
 - 투명 그림: 테두리 98% 이상 투명, 대상이 화면의 4~92%, 반투명 25% 넘으면 경고.
 - 자동 검사를 통과해도 아이 대상 화풍·무섭지 않음·글자 없음은 사람이 봐야 해요.
 
+## 게임 화면 표시
+`install` 로 `assets/` 에 들어간 그림은 `tools/assets.js` 가 `assets/present.js` 목록에 넣고, 게임(`index.html`)의 `assets/loader.js` 가 같은 키(예: `mon.slime`)로 불러와 캔버스 임시 그림 대신 그려요. 시험 화면(`lab/rpg2-lab.html`)은 아직 그림 목록을 쓰지 않아요.
+
 ## 검사
-`node tests/rpg2-ep1-gen.test.js` (가짜 ComfyUI 서버로 계획 → 생성 → 이어 하기 → 실패 → 검사 → 등록 흐름 19개 확인. 실제 그림 생성은 아님).
+`node tests/rpg2-ep1-gen.test.js` (가짜 ComfyUI 서버로 계획 → 생성 → 이어 하기 → 실패 → 검사 → 등록 흐름 22개 확인 (점검 실패 시 제출 0 포함). 실제 그림 생성은 아님).
