@@ -1,0 +1,51 @@
+# EP1 그림 일괄 생성: 내 PC에서 실행하는 방법
+
+이 저장소의 개발 환경(클라우드)에는 GPU와 ComfyUI가 없어서 **그림을 한 장도 만들지 않았어요.**
+아래 순서는 사용자 PC(Windows, RTX 2050 4GB 기준)에서 실행하는 방법이에요. 유료 서비스나 외부 API는 쓰지 않아요.
+
+## 준비 (한 번만)
+1. ComfyUI 를 설치하고 켜 둡니다 (기본 주소 `http://127.0.0.1:8188`). 다른 컴퓨터 주소는 도구가 거부해요.
+2. 체크포인트 `DreamShaper_8_pruned.safetensors` 를 ComfyUI `models/checkpoints` 에 넣습니다.
+   다른 모델을 쓰려면 `tools/ai-assets/config.local.json` 의 `checkpoint` 또는 환경변수 `BP_AI_CHECKPOINT`.
+3. Node.js 18 이상. 설치할 패키지는 없어요.
+4. 작업 폴더 기본값: `C:\AI\BrainPark` (환경변수 `BP_AI_ROOT` 로 변경). 생성 후보는 `<작업 폴더>\ep1\` 에 쌓여요.
+5. 워크플로: `tools/ai-assets/workflows/txt2img.api.json` (기본 제공). 직접 만든 워크플로를 쓰려면 `<작업 폴더>\workflows\` 에 같은 이름으로 넣으면 그쪽을 써요.
+
+## 1차 우선 묶음 (22장)
+직업 4종, 엔진 기존 몬스터 6종(슬라임·고블린·해골 병사·바위 골렘·오크·고블린 왕), 첫 지역 배경 2장(현재 엔진 첫 지역 '초보자의 숲' + EP1 첫 지역 '새벽골 마을' 초안), 기본 장비 아이콘 10종(무기 0단계 4종·상의·모자·장갑·신발·반지·목걸이).
+
+```
+node tools/rpg2-ep1-gen.js plan  --set first        # 무엇을 만들지 표로 보기 (생성 안 함)
+node tools/rpg2-ep1-gen.js run   --set first        # 생성 (한 장씩, 이미 있는 것은 건너뜀)
+node tools/rpg2-ep1-gen.js check --set first        # 크기·PNG·투명 배경 검사
+```
+그다음 `<작업 폴더>\ep1\` 의 그림을 **눈으로 보고** 쓸 것만 등록해요:
+```
+node tools/rpg2-ep1-gen.js install --set first mon.slime hero.sword item.ring.0
+```
+- manifest 규격이 있는 그림은 저장소 `assets/` 의 정해진 경로로 복사되고, `tools/assets.js` 가 `assets/present.js` 를 자동으로 새로 만들어 앱이 바로 그 그림을 써요.
+- EP1 새 규격 초안(예: 새벽골 마을 배경)은 manifest 에 아직 없어서 `assets/` 에 넣지 않고 `<작업 폴더>\ep1\approved\` 에만 모아요. 규격(이름·외형)이 확정되면 manifest 에 추가한 뒤 등록합니다.
+- 검사에 실패했거나 파일이 없는 그림은 등록되지 않고, 완료로 세지 않아요.
+
+## 전체 134장
+```
+node tools/rpg2-ep1-assets.js <EP1 원본 JSON> > ep1-assets-tasks.json
+node tools/rpg2-ep1-gen.js plan ep1-assets-tasks.json --only 몬스터
+node tools/rpg2-ep1-gen.js run  ep1-assets-tasks.json --only 몬스터 --limit 10
+```
+그룹: 직업, 몬스터, 배경, 장비 아이콘, 이펙트, 왕국 건물, UI. 새 규격 초안 88장은 이름만으로 만든 프롬프트라 외형 설명이 확정된 뒤 다시 만드는 것을 권해요.
+
+## 저사양 GPU·중단·재개
+- 동시에 한 장만 생성해요 (`maxConcurrentJobs` 1 고정).
+- 긴 변 512px(배경은 768px) 근처로 만든 뒤 규격 크기로 줄이거나 늘려요. 배경(1920×880)은 확대라 흐릴 수 있어요. 품질이 모자라면 ComfyUI 업스케일 워크플로를 따로 쓰세요.
+- 메모리 부족이나 서버 꺼짐이면 그 자리에서 멈춰요. 같은 명령을 다시 실행하면 이미 있는 후보는 건너뛰고 이어서 만들어요. 다시 만들려면 `--force`.
+- 씨앗(seed)은 그림 이름에서 정해져서 같은 명령은 같은 그림을 만들어요. 다른 후보를 원하면 `--seed 숫자` 또는 후보 파일을 지우고 다시 실행해요.
+- 각 후보 옆 `.json` 에 프롬프트·씨앗·체크포인트·검사 결과가 남아요.
+
+## 검수 기준 (자동)
+- PNG 형식, 규격 크기와 정확히 같음.
+- 투명 그림: 테두리 98% 이상 투명, 대상이 화면의 4~92%, 반투명 25% 넘으면 경고.
+- 자동 검사를 통과해도 아이 대상 화풍·무섭지 않음·글자 없음은 사람이 봐야 해요.
+
+## 검사
+`node tests/rpg2-ep1-gen.test.js` (가짜 ComfyUI 서버로 계획 → 생성 → 이어 하기 → 실패 → 검사 → 등록 흐름 19개 확인. 실제 그림 생성은 아님).

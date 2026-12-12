@@ -35,6 +35,7 @@ jobs:
       - run: node tests/combat-fx.test.js
       - run: node tests/economy.test.js
       - run: node tests/ai-assets.test.js
+      - run: node tests/rpg2-ep1-gen.test.js
       - run: node tests/ai-game.test.js
       - run: node tests/rpg2-logic.test.js
       - run: node tests/rpg2-phase26.test.js
