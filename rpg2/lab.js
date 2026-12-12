@@ -67,7 +67,7 @@ function open(o){o=o||{};const w=root;const ls=nsStorage(o.ls||w.localStorage,o.
  const SAVE=SAVEK.create({ls,locks,settleMs:o.settleMs});
  const L={ls,locks,SAVE,opts:{earlyCommon:o.earlyCommon!==false,glovesFlat:o.glovesFlat!==false,critOpt:o.critOpt!==false},led:null};
  L.ledger=async()=>{if(L.led&&L.led.idb&&!L.led.idb.closed)return L.led;const h=await LG.open(o.idb||w.indexedDB,o.idbName||IDB);
-  L.led={SAVE,idb:h,ls,state:null,allowTest:true,price,itemCheck:it=>EG.checkItem(it),fullEvery:o.fullEvery==null?20:o.fullEvery,hook:o.hook||null};
+  L.led={SAVE,idb:h,ls,state:null,allowTest:true,price,itemCheck:it=>EG.checkItem(it),fullEvery:o.fullEvery==null?20:o.fullEvery,hook:o.hook||null,lsLimit:o.lsLimit||undefined};
   const b=await LG.bind(L.led);L.led.bound=b;return L.led};
  L.close=()=>{if(L.led&&L.led.idb)LG.close(L.led.idb);L.led=null};
  return L}
