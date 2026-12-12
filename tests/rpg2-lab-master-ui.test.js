@@ -38,6 +38,19 @@ try{
  const g0=s.gold;let end=null;for(let i=0;i<30;i++){s=await st(p);if(s.battle.end){end=s.battle.end;break}await turn(p,SOLVE)}
  check(end==='win'||end==='lose','실제 미니게임·방어 게이지로 전투 끝 ('+end+')');s=await st(p);if(end==='win')check(s.gold>g0&&s.exp>0,'승리 보상 (골드 '+g0+'→'+s.gold+', 경험치 '+s.exp+')');
  await shot(p,'m3-after.png');
+ // 보스 도전 (실제 미니게임): 첫 지역 돌파를 시험 설정으로 기록(처치 수) → 다음 지역 열림 → 보스 도전 1전투
+ await p.evaluate(()=>{const {L,LAB}=window.__lab;const M=L.master;const ids=window.BP2.LAB_MASTER.clearOf(M,M.regions[0]);return L.SAVE.tx('t-clear',d=>{if(d.labBattle&&!d.labBattle.end)d.labBattle.end='lose';d.labHunt=null;ids.forEach(id=>{d.kills[id]=(d.kills[id]|0)+1});return true})});
+ await p.reload();await p.waitForFunction(()=>window.__labReady===true);await p.evaluate(f=>{window.__labMgPool=f},FAST);if(await p.$('#bclose')){await p.click('#bclose');await idle(p)}
+ const r2=await p.evaluate(()=>{const M=window.__lab.L.master;const op=window.BP2.LAB_MASTER.unlocked(M,window.__lab.LAB.read(window.__lab.L).kills);const r=M.regions.find(x=>op.includes(x.id)&&x.mons.some(id=>/군단장|최종/.test(M.monsters[id].rank)));return r&&r.id});
+ check(!!r2&&!(await p.$(`#region option[value="${r2}"][disabled]`)),'첫 지역 돌파 뒤 다음 지역 선택 가능 ('+r2+')');
+ await p.selectOption('#region',r2);await p.selectOption('#hkind','boss');await p.click('#hset');await idle(p);await p.click('#bstart');
+ await p.waitForFunction(()=>{const d=window.__lab.LAB.read(window.__lab.L);return d.labBattle&&!d.labBattle.end});
+ const boss=await p.evaluate(()=>{const {L,LAB}=window.__lab;const d=LAB.read(L);return d.labBattle.spawn.map(m=>L.master.monsters[m.id].rank)});check(boss.length===1&&/군단장|최종 보스/.test(boss[0]),'보스 도전: '+boss.join(','));
+ await p.evaluate(()=>window.__lab.L.SAVE.tx('t-boss-hp',d=>{d.labBattle.spawn.forEach(m=>{m.hp=m.maxHp=Math.min(m.maxHp,6)});return true}));   // 시험 설정: 레벨 1 캐릭터가 끝까지 갈 수 있게 보스 HP 6
+ await p.reload();await p.waitForFunction(()=>window.__labReady===true);await p.evaluate(f=>{window.__labMgPool=f},FAST);
+ let bend=null;for(let i=0;i<20;i++){const x=await st(p);if(x.battle.end){bend=x.battle.end;break}await turn(p,SOLVE)}
+ const after=await p.evaluate(r=>{const {L,LAB}=window.__lab;const d=LAB.read(L);const LMx=window.BP2.LAB_MASTER;return {cleared:LMx.cleared(L.master,d.kills,L.master.regions.find(x=>x.id===r)),open:LMx.unlocked(L.master,d.kills).length,regions:L.master.regions.length,done:d.labHunt&&d.labHunt.done}},r2);
+ check(bend==='win'?after.cleared&&after.done&&after.open===Math.min(after.regions,3):bend==='lose','보스 전투 끝 ('+bend+'), 승리면 그 지역 돌파 (다음 지역이 있으면 열림) '+JSON.stringify(after));await shot(p,'m6-boss.png');
  // 새로고침: 마스터 다시 설치, 같은 캐릭터 이어서
  await p.reload();await p.waitForFunction(()=>window.__labReady===true);s=await st(p);check(s.loaded&&s.master==='ep1-v2-test','새로고침 뒤 시험 마스터 자동으로 다시 불러옴');
  // 마스터 원본을 지우면: 기록은 그대로, 진행 막고 다시 불러오라고 안내

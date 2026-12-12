@@ -53,9 +53,14 @@ function build(x){const err=check(x);if(err.length)return {ok:false,err};
  const rows=(x.chapter_results||[]).map(c=>({ch:c.chapter,lv:[c.start_level,c.end_level],battles:Number.isInteger(c.battle_count)?c.battle_count:null,xp:Number.isInteger(c.xp)?c.xp:null,
   target:typeof c.target_clear_rate==='number'?c.target_clear_rate:null,clear:typeof c.clear_rate==='number'?c.clear_rate:null,
   candRegions:regions.filter(r=>r.lv[0]<=c.end_level&&r.lv[1]>=c.start_level).map(r=>r.id),monsters:null})).sort((a,b)=>a.ch-b.ch);
- const nums=rows.map(r=>r.ch),max=nums.length?Math.max(...nums):0,missing=[];for(let i=1;i<=max;i++)if(!nums.includes(i))missing.push(i);
- return {ok:true,master:{id:'ep1-v2-test',hash:hashOf({monsters:x.monsters,chapter_results:x.chapter_results||null}),status:'test',src:typeof x.version==='string'?x.version:(x.version!=null?String(x.version):null),regions,monsters,chapters:rows,missing,
-  count:{monsters:Object.keys(monsters).length,regions:regions.length,chapters:rows.length,maxChapter:max}}}}
+ // 원본 노트의 'CHnn 전투 없음' 은 비전투 챕터로 보존 (전투·몬스터를 만들지 않음). 노트에도 없는 빈 번호만 missing
+ const noteTxt=JSON.stringify(x.model_notes||x.notes||'');const nb=new Set();noteTxt.replace(/CH0*(\d+)\s*전투\s*없음/g,(_,n)=>{nb.add(+n);return _});
+ const nums=rows.map(r=>r.ch),max=Math.max(nums.length?Math.max(...nums):0,...[...nb]),missing=[],nonBattle=[];
+ for(let i=1;i<=max;i++)if(!nums.includes(i)){if(nb.has(i)){nonBattle.push(i);const prev=rows.filter(r=>r.ch<i).pop(),next=rows.find(r=>r.ch>i);
+   rows.push({ch:i,nonBattle:true,lv:prev&&next?[prev.lv[1],next.lv[0]]:null,battles:0,xp:null,target:null,clear:null,candRegions:[],monsters:null,note:'원본 노트: 전투 없음'})}else missing.push(i)}
+ rows.sort((a,b)=>a.ch-b.ch);
+ return {ok:true,master:{id:'ep1-v2-test',hash:hashOf({monsters:x.monsters,chapter_results:x.chapter_results||null,notes:x.model_notes||x.notes||null}),status:'test',src:typeof x.version==='string'?x.version:(x.version!=null?String(x.version):null),regions,monsters,chapters:rows,missing,nonBattle,
+  count:{monsters:Object.keys(monsters).length,regions:regions.length,chapters:rows.length,battleChapters:rows.filter(r=>!r.nonBattle).length,maxChapter:max}}}}
 
 /* 설치: 시험 환경(시험 페이지·Node 시뮬레이션)의 몬스터 표에만 넣는다. 같은 마스터를 다시 넣어도 같다 */
 function install(master,D){if(!master||!D||!D.MONSTERS)return false;for(const [id,m] of Object.entries(master.monsters))D.MONSTERS[id]=m;return true}
@@ -79,7 +84,7 @@ function hunt(master,pick,r){if(!master||!pick)return null;const reg=master.regi
 function clearOf(master,reg){const ms=reg.mons.map(id=>master.monsters[id]);const top=ms.filter(m=>m.rank==='군단장'||m.rank==='최종 보스');return (top.length?top:ms.filter(m=>m.rank==='중간 보스')).map(m=>m.id)}
 function cleared(master,kills,reg){const need=clearOf(master,reg);kills=kills||{};return need.length>0&&(need.some(id=>master.monsters[id].rank!=='중간 보스')?need.some(id=>(kills[id]|0)>0):need.every(id=>(kills[id]|0)>0))}
 function unlocked(master,kills){const out=[];for(let i=0;i<master.regions.length;i++){if(i===0||cleared(master,kills,master.regions[i-1]))out.push(master.regions[i].id);else break}return out}
-function chapters(master,lv,kills){const open=new Set(unlocked(master,kills));return master.chapters.map(c=>({ch:c.ch,lv:c.lv,battles:c.battles,cand:c.candRegions,
+function chapters(master,lv,kills){const open=new Set(unlocked(master,kills));return master.chapters.map(c=>c.nonBattle?{ch:c.ch,lv:c.lv,battles:0,cand:[],nonBattle:true,state:'story'}:({ch:c.ch,lv:c.lv,battles:c.battles,cand:c.candRegions,
  state:!c.candRegions.some(r=>open.has(r))?'locked':lv>=c.lv[1]&&c.lv[1]>c.lv[0]?'passed-lv':lv>=c.lv[0]?'open':'under-lv'}))}
 const API={hashOf,clearOf,cleared,unlocked,chapters,PFX,RANKS,RANK_DROP,RANK_SRC,check,build,install,uninstall,installed,hunt};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else (root.BP2=root.BP2||{}).LAB_MASTER=API;

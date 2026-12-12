@@ -58,6 +58,10 @@ const b=LM.build(FX);const M=b.master;
 {const L=LAB.open({ls:mkLs(),locks:mkLocks()});LAB.useMaster(L,M);await LAB.newChar(L,'tao',{master:'ep1-v2-test',baseSet:true});const d=LAB.read(L);
  check(d.skills.length===4&&d.skills.every(id=>D.SKILL[id].cls==='tao')&&d.labBaseSet===true,'기본 스킬 4종 시작은 마스터 캐릭터 선택 사항 (표시 labBaseSet)');
  const L3=LAB.open({ls:mkLs(),locks:mkLocks()});await LAB.newChar(L3,'tao',{baseSet:true});check(LAB.read(L3).skills.length===1,'일반 시험 캐릭터는 기본 스킬 지급 없음 (기존 그대로)')}
+{const y=JSON.parse(J(FX));y.model_notes=[['목표','x','CH02 전투 없음']];const Mb=LM.build(y).master;const c2=Mb.chapters.find(c=>c.ch===2);
+ check(J(Mb.missing)==='[]'&&J(Mb.nonBattle)==='[2]'&&c2&&c2.nonBattle&&c2.battles===0&&c2.monsters===null&&J(c2.lv)==='[2,9]','원본 노트 "CH02 전투 없음" → 비전투 챕터로 보존 (전투·몬스터 만들지 않음, 앞뒤 챕터 사이 Lv)');
+ check(Mb.count.chapters===3&&Mb.count.battleChapters===2&&Mb.hash!==M.hash,'챕터 수 3 (전투 2 + 비전투 1), 노트도 해시에 포함');
+ check(LM.chapters(Mb,1,{}).find(c=>c.ch===2).state==='story','비전투 챕터 상태 = story')}
 // ---- 지역 해금·챕터 진행 (시험 정책 P2) ----
 {check(J(LM.unlocked(M,{}))==='["r1"]','처음엔 첫 지역만');check(J(LM.clearOf(M,M.regions[0]))==='["ep1t_SYN_A4"]'&&J(LM.clearOf(M,M.regions[1]))==='["ep1t_SYN_B4"]','돌파 조건: 군단장, 없으면 중간 보스 모두');
  check(J(LM.unlocked(M,{'ep1t_SYN_A4':1}))==='["r1","r2"]','첫 지역 중간 보스 처치 → 다음 지역');
