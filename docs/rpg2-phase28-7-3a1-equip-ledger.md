@@ -1,5 +1,8 @@
 # Phase 28.7-3A-1 장비 정산 저장 기반
 
+
+> **2026-12-12 최종 수정 반영:** 결함 수정 F1~F4·정책 S1·S2·Q1~Q3 은 `docs/rpg2-phase28-7-3a1-final.md`. 사본 형식은 형식 2(S2·O2, 머리말 포함 해시)로 바뀌었고, 이 문서의 'S1·O1' 설명은 형식 1(예전) 기준이다. 형식 1 은 정산 원본과 전체 대조가 맞을 때만 형식 2 로 변환된다.
+
 작성: 2026-12-12. 브랜치 `claude/phase28-7-3a1-equip-ledger` (PR #26 브랜치 기반, PR 대상도 PR #26 브랜치). 사용자 구현 승인: 2026-12-12 카드 "지시서대로 구현 시작".
 
 설계 기준: `docs/rpg2-phase28-7-3-equipment-design.md`(20.4), `docs/rpg2-phase28-7-3a0-save-safety.md`, `docs/rpg2-phase28-7-3a0-d1-storage-options.md`(13·14절). P1~P8, N1~N10, D1~D7 유지. 이전 설계의 localStorage 정산 저널 서술과 충돌하는 곳은 D1~D7 을 따랐다.
