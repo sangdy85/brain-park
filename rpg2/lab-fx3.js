@@ -116,19 +116,31 @@ function policyFromV3(j){const P=j&&j.policy;if(!P)throw new Error('회복 v3 po
  return {status:'test',from:'recovery_policy_v3 '+(j.version||''),basis:P.basis,total:{hp:f(P.total.hp),mp:f(P.total.mp)},passive:{hp:f(P.passive.hp),mp:f(P.passive.mp)},
   mpDiscountCap:+P.mp_discount_cap,mpFree:{battle:+P.mp_free.battle_count,chapter:+P.mp_free.chapter_count,chanceCap:+P.mp_free.stacked_chance_cap,perSkillRoll:+P.mp_free.per_skill_roll},
   noLossHeal:!!P.no_recovery_on_loss,onceVictory:!!P.victory_once_per_encounter,persistOnResume:!!P.persist_on_resume,eventMax1:/maximum_single/.test(P.event_based_passive||''),rollRange:P.equipment_roll_pct_range||null}}
-/* ---------- 수명 관리: 지속·재사용 대기·중첩 상한·판정 번호 멱등 ---------- */
+/* ---------- 수명 관리: 지속·재사용 대기·중첩 상한·판정 번호 멱등 ----------
+   효과마다 따로(초필살기: 보호막 3턴·피해 감소 2턴·회피 1회 등): on[묶음 id] = {stack, eff:[{left, uses}]}. 무한 지속은 left:-1 (JSON 저장·복구 안전, Infinity 쓰지 않음) */
+const INF=-1;
 function lifeNew(){return {on:{},cd:{},seen:{}}}
+function effLife(g,L){return (g.effects||[]).map(e=>({left:e.dur!=null?e.dur:(L.dur==null?INF:L.dur),uses:e.uses!=null?e.uses:INF}))}
 /* use: 판정 번호 n 에 묶음 g 를 켠다. 같은 n 다시 → 같은 결과 (새로고침·복구 중복 없음) */
 function lifeUse(S,g,n){const key=g.id+'@'+n;if(S.seen[key])return Object.assign({},S.seen[key],{replay:true});const L=g.life||{};let r;
  if((S.cd[g.id]|0)>0)r={ok:false,why:'cooldown',left:S.cd[g.id]};
  else{const cur=S.on[g.id];const max=L.maxStack||1;if(cur&&cur.stack>=max&&!L.refresh)r={ok:false,why:'active'};
-  else{S.on[g.id]={left:L.dur==null?Infinity:L.dur,stack:Math.min(max,(cur?cur.stack:0)+1)};if(L.cd)S.cd[g.id]=L.cd;r={ok:true,stack:S.on[g.id].stack}}}
+  else{S.on[g.id]={stack:Math.min(max,(cur?cur.stack:0)+1),eff:effLife(g,L)};if(L.cd)S.cd[g.id]=L.cd;r={ok:true,stack:S.on[g.id].stack}}}
  S.seen[key]=r;return r}
-/* tick: 판정 번호 n 의 턴 끝. 같은 n 두 번 → 한 번만 */
-function lifeTick(S,n){const key='tick@'+n;if(S.seen[key])return false;S.seen[key]=true;for(const k of Object.keys(S.on)){S.on[k].left--;if(S.on[k].left<=0)delete S.on[k]}for(const k of Object.keys(S.cd)){S.cd[k]--;if(S.cd[k]<=0)delete S.cd[k]}return true}
+const effOn=x=>x&&(x.left===INF||x.left>0)&&(x.uses===INF||x.uses>0);
+/* tick: 판정 번호 n 의 턴 끝. 같은 n 두 번 → 한 번만. 효과마다 따로 줄이고, 모든 효과가 끝나면 묶음이 꺼진다 */
+function lifeTick(S,n){const key='tick@'+n;if(S.seen[key])return false;S.seen[key]=true;
+ for(const k of Object.keys(S.on)){const o=S.on[k];o.eff.forEach(x=>{if(x.left>0)x.left--});if(!o.eff.some(effOn))delete S.on[k]}
+ for(const k of Object.keys(S.cd)){S.cd[k]--;if(S.cd[k]<=0)delete S.cd[k]}return true}
+/* 사용 횟수가 있는 효과 소비 (예: 다음 피격 회피 1회). 같은 판정 번호 두 번 → 한 번만 */
+function lifeConsume(S,gid,idx,n){const key='use@'+gid+':'+idx+'@'+n;if(S.seen[key])return false;S.seen[key]=true;const o=S.on[gid];if(!o||!effOn(o.eff[idx])||o.eff[idx].uses===INF)return false;o.eff[idx].uses--;if(!o.eff.some(effOn))delete S.on[gid];return true}
 const lifeActive=S=>new Set(Object.keys(S.on));
+/* 켜진 묶음에서 지금 살아 있는 효과만 남긴 묶음 목록 (효과별 지속·횟수 반영) */
+function lifeView(S,groups){return groups.map(g=>{const o=S.on[g.id];if(!o||!o.eff)return g;return Object.assign({},g,{effects:g.effects.filter((e,i)=>effOn(o.eff[i]))})})}
+/* JSON 저장·복구 (무한 지속 포함) */
+const lifeSave=S=>JSON.stringify(S);const lifeLoad=t=>{const S=JSON.parse(t);for(const o of Object.values(S.on||{}))for(const x of o.eff||[]){if(x.left==null||!Number.isFinite(x.left))x.left=INF;if(x.uses==null||!Number.isFinite(x.uses))x.uses=INF}return S};
 /* ---------- 효과 모으기: 활성·조건 반영 보정 합 (fx2 statMods 재사용 + 초필살기 조건·지속 효과) ---------- */
-function mods(groups,ctx){ctx=ctx||{};const base=FX2.statMods(groups.filter(g=>g.kind!=='super'&&g.kind!=='equip'&&g.kind!=='mythic').concat(groups.filter(g=>g.kind==='mythic').map(g=>Object.assign({},g,{kind:'passive'}))),ctx);
+function mods(groups,ctx){ctx=ctx||{};if(ctx.life)groups=lifeView(ctx.life,groups);const base=FX2.statMods(groups.filter(g=>g.kind!=='super'&&g.kind!=='equip'&&g.kind!=='mythic').concat(groups.filter(g=>g.kind==='mythic').map(g=>Object.assign({},g,{kind:'passive'}))),ctx);
  for(const g of groups)if(g.kind==='super'&&ctx.active&&ctx.active.has(g.id))for(const e of g.effects){
   if(e.cond&&e.cond.hpBelow!=null&&!(ctx.hpPct<=e.cond.hpBelow))continue;if(e.cond&&e.cond.mpAbove!=null&&!(ctx.mpPct>=e.cond.mpAbove))continue;
   if(['atkPct','dmgPct','critPp','takenPct','defPenPct','evadePp'].includes(e.type))base[e.type]+=e.v;else if(e.type==='rankDmgPct'&&ctx.rank&&e.ranks.includes(ctx.rank))base.dmgPct+=e.v}
@@ -143,13 +155,17 @@ function mpFree(B,chances,P,o,rng){const key='free@'+o.n;if(B.seen&&B.seen[key])
  else{const p=Math.min((chances||[]).reduce((a,b)=>a+b,0)/100,P.mpFree.chanceCap);const x=rng();r={free:x<p,p,roll:x};if(r.free){B.free=(B.free|0)+1;B.chFree=(B.chFree|0)+1}}
  B.seen[key]=r;return r}
 /* ---------- 회복 장부 ---------- */
-function ledgerNew(chapterId){return {chapter:chapterId,ch:{hp:0,mp:0,php:0,pmp:0,free:0},enc:{},cur:null}}
-function ledgerChapter(Lg,chapterId){if(Lg.chapter===chapterId)return false;Lg.chapter=chapterId;Lg.ch={hp:0,mp:0,php:0,pmp:0,free:0};Lg.cur=null;return true}
+/* 챕터 입장 최대치 스냅숏(chSnap)은 챕터 한도에, 전투 입장 스냅숏(snap)은 전투 한도에 — 서로 따로 고정 */
+function ledgerNew(chapterId,chSnap){return {chapter:chapterId,chSnap:chSnap?{maxHp:chSnap.maxHp|0,maxMp:chSnap.maxMp|0}:null,ch:{hp:0,mp:0,php:0,pmp:0,free:0},enc:{},cur:null}}
+function ledgerChapter(Lg,chapterId,chSnap){if(Lg.chapter===chapterId)return false;Lg.chapter=chapterId;Lg.chSnap=chSnap?{maxHp:chSnap.maxHp|0,maxMp:chSnap.maxMp|0}:null;Lg.ch={hp:0,mp:0,php:0,pmp:0,free:0};Lg.cur=null;return true}
+const chMax=(Lg,e,res)=>{const s=Lg.chSnap||e.snap;return res==='hp'?s.maxHp:s.maxMp};
 /* 전투 입장: 최대치 스냅숏 (장비를 바꿔도 이 전투 한도는 입장 값). 같은 전투 id 로 다시 들어오면(복구) 그대로 이어 감 */
-function ledgerEnter(Lg,encId,snap){if(Lg.enc[encId])return Lg.enc[encId];const e={id:encId,snap:{maxHp:snap.maxHp|0,maxMp:snap.maxMp|0},b:{hp:0,mp:0,php:0,pmp:0},direct:{hp:0,mp:0},free:0,settled:null};Lg.enc[encId]=e;Lg.cur=encId;return e}
+function ledgerEnter(Lg,encId,snap){if(Lg.enc[encId])return Lg.enc[encId];if(!Lg.chSnap)Lg.chSnap={maxHp:snap.maxHp|0,maxMp:snap.maxMp|0};const e={id:encId,snap:{maxHp:snap.maxHp|0,maxMp:snap.maxMp|0},b:{hp:0,mp:0,php:0,pmp:0},direct:{hp:0,mp:0},dseen:{},free:0,settled:null};Lg.enc[encId]=e;Lg.cur=encId;return e}
 /* 전투 중 직접 회복(피해 비례 능동 회복): 총한도 안에서 바로. 실제 회복량만 */
-function ledgerDirect(Lg,encId,res,want,cur,P){const e=Lg.enc[encId];if(!e||e.settled)return 0;const mx=res==='hp'?e.snap.maxHp:e.snap.maxMp;
- const room=Math.min(Math.floor(P.total[res].battle*mx)-e.b[res],Math.floor(P.total[res].chapter*mx)-Lg.ch[res],mx-cur);const g=Math.max(0,Math.min(Math.floor(want),room));e.b[res]+=g;Lg.ch[res]+=g;e.direct[res]+=g;return g}
+/* key(판정 번호 등)가 같으면 다시 회복하지 않고 첫 결과 (새로고침·복구 중복 없음) */
+function ledgerDirect(Lg,encId,res,want,cur,P,key){const e=Lg.enc[encId];if(!e||e.settled)return 0;const k=key!=null?res+'@'+key:null;if(k!=null&&e.dseen&&e.dseen[k]!=null)return e.dseen[k];
+ const mx=res==='hp'?e.snap.maxHp:e.snap.maxMp,cm=chMax(Lg,e,res);
+ const room=Math.min(Math.floor(P.total[res].battle*mx)-e.b[res],Math.floor(P.total[res].chapter*cm)-Lg.ch[res],mx-cur);const g=Math.max(0,Math.min(Math.floor(want),room));e.b[res]+=g;Lg.ch[res]+=g;e.direct[res]+=g;if(k!=null){e.dseen=e.dseen||{};e.dseen[k]=g}return g}
 /* 승리 정산: req = {won, cur:{hp,mp}, items:[{src, res, amount, budget:'passive'|'total', event:true}]}
    - 같은 전투 id 두 번째 정산 → 첫 결과 그대로 (재시도·복구 중복 없음). 패배 → 0.
    - 이벤트형 출처(event:true)는 출처별 가장 큰 1건만 (합산 아님).
@@ -158,9 +174,9 @@ function ledgerSettle(Lg,encId,req,P){const e=Lg.enc[encId];if(!e)return {ok:fal
  const out={ok:true,hp:0,mp:0,detail:[]};if(!req.won&&P.noLossHeal){e.settled=out;return out}
  const best={};let ix=0;for(const it of req.items||[]){ix++;const k=it.src+'|'+it.res;if(it.event){if(!best[k]||best[k].amount<it.amount)best[k]=it}else{best[k+'|#'+ix]=it}}
  const cur={hp:req.cur.hp|0,mp:req.cur.mp|0};
- for(const it of Object.values(best)){const res=it.res,mx=res==='hp'?e.snap.maxHp:e.snap.maxMp;let g=Math.floor(it.amount);
-  if(it.budget==='passive'){const pk=res==='hp'?'php':'pmp';g=Math.min(g,Math.floor(P.passive[res].battle*mx)-e.b[pk],Math.floor(P.passive[res].chapter*mx)-Lg.ch[pk])}
-  g=Math.min(g,Math.floor(P.total[res].battle*mx)-e.b[res],Math.floor(P.total[res].chapter*mx)-Lg.ch[res],mx-(cur[res]+out[res]));g=Math.max(0,g);
+ for(const it of Object.values(best)){const res=it.res,mx=res==='hp'?e.snap.maxHp:e.snap.maxMp,cm=chMax(Lg,e,res);if(it.direct){out.detail.push({src:it.src,res,want:Math.floor(it.amount),got:0,why:'direct-already-in-battle'});continue}let g=Math.floor(it.amount);
+  if(it.budget==='passive'){const pk=res==='hp'?'php':'pmp';g=Math.min(g,Math.floor(P.passive[res].battle*mx)-e.b[pk],Math.floor(P.passive[res].chapter*cm)-Lg.ch[pk])}
+  g=Math.min(g,Math.floor(P.total[res].battle*mx)-e.b[res],Math.floor(P.total[res].chapter*cm)-Lg.ch[res],mx-(cur[res]+out[res]));g=Math.max(0,g);
   if(it.budget==='passive'){const pk=res==='hp'?'php':'pmp';e.b[pk]+=g;Lg.ch[pk]+=g}e.b[res]+=g;Lg.ch[res]+=g;out[res]+=g;out.detail.push({src:it.src,res,want:Math.floor(it.amount),got:g})}
  e.settled=out;return out}
 /* 승리 정산 요청 만들기: 묶음 + 전투 요약 → items. fx2 afterWin 조건을 그대로 쓰고, 장비 자동회복·피격 크리 회복을 더함 */
@@ -181,9 +197,9 @@ function audit(groups,P,ctx){ctx=ctx||{};const all=new Set(groups.map(g=>g.id));
  const shields=groups.flatMap(g=>g.effects.filter(e=>e.type==='shield'));f.push({k:'shield',risk:shields.some(e=>e.dur==null),detail:'보호막 '+shields.length+'개 '+(shields.some(e=>e.dur==null)?'— 지속 턴 없는 보호막 있음':'— 모두 지속 턴 있음')+', 같은 묶음 재사용은 수명 관리(재사용 대기·중첩 상한)로'});
  f.push({k:'boss-stack',risk:m.dmgPct+m.atkPct>=200,detail:'최종 보스 상대 피해·공격 가산 합 +'+(m.dmgPct+m.atkPct)+'%'});
  return {mods:m,findings:f}}
-const API={SUPER_CL,classifySuper,equipGroup,mythicGroups,MY_MAP,mythicRoll,mythicGroup,mythicReport,mythicRules,mythicEcho,mpCostMy,eqReduce,extraEvade,shadowOnEvade,penTotal,resistMy,freeChances,lockLoadout,policyFromV3,lifeNew,lifeUse,lifeTick,lifeActive,mods,mpCost,mpFree,ledgerNew,ledgerChapter,ledgerEnter,ledgerDirect,ledgerSettle,winItems,audit,
+const API={INF,lifeConsume,lifeView,lifeSave,lifeLoad,SUPER_CL,classifySuper,equipGroup,mythicGroups,MY_MAP,mythicRoll,mythicGroup,mythicReport,mythicRules,mythicEcho,mpCostMy,eqReduce,extraEvade,shadowOnEvade,penTotal,resistMy,freeChances,lockLoadout,policyFromV3,lifeNew,lifeUse,lifeTick,lifeActive,mods,mpCost,mpFree,ledgerNew,ledgerChapter,ledgerEnter,ledgerDirect,ledgerSettle,winItems,audit,
  superGroups(conv,cls,jobs){const want=jobs?new Set(jobs):null;return conv.supers.filter(x=>(!cls||x.cls===cls)&&(!want||want.has(x.job))).map(x=>{const c=classifySuper(x.effect);
-  const dur=Math.max(1,...c.effects.map(e=>e.dur||1));return {id:'sup:'+x.id,src:x.id,kind:'super',job:x.job,cls:x.cls,effects:c.effects,unsupported:c.unsupported,status:c.status,life:{dur,cd:0,maxStack:1},draft:true}})},
+  const dur=Math.max(1,...c.effects.map(e=>e.dur||1));/* 지속 턴이 원본에 없는 효과는 묶음 지속(그 초필살기의 가장 긴 지속)을 따른다 — 새 값을 만들지 않음 */return {id:'sup:'+x.id,src:x.id,kind:'super',job:x.job,cls:x.cls,effects:c.effects,unsupported:c.unsupported,status:c.status,life:{dur,cd:0,maxStack:1},draft:true}})},
  superReport(conv){const rows=conv.supers.map(x=>{const c=classifySuper(x.effect);return {id:x.id,cls:x.cls,job:x.job,text:x.effect,status:c.status,types:[...new Set(c.effects.map(e=>e.type))],unsupported:c.unsupported}});
   const byStatus={parsed:0,partial:0,unsupported:0};rows.forEach(r=>byStatus[r.status]++);return {total:rows.length,byStatus,rows}}};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.BP2=root.BP2||{};root.BP2.LAB_FX3=API}

@@ -94,6 +94,31 @@ const groups=[{id:'a',kind:'passive',effects:F.classify('MP 비용 -40%(올림)'
 const au=X.audit(groups,P);const k=x=>au.findings.find(f=>f.k===x);check(!k('mp-zero').risk&&k('evade').risk&&/55/.test(k('evade').detail),'할인 80%는 상한으로 막힘, 회피 합 55%p 위험 표시 '+JSON.stringify(au.findings.map(f=>f.k+':'+f.risk)));
 // 추가 피해 깊이 1: onSuccess 는 성공 공격 1회 입력으로만 불리고 추가 피해 결과를 다시 넣는 경로가 없음
 const g2=[{id:'x',kind:'passive',effects:F.classify('성공 공격 100% 확률 총 피해 10% 추가').effects}];const o=F.onSuccess(g2,{},()=>0,{});check(o.extraPct===10&&o.rolls.length===1,'확률 추가 피해 100% 여도 공격 1회당 1번 (연쇄 없음)');
+
+// --- 최종 보완 ---
+// 5. 챕터 입장 스냅숏 ↔ 전투 스냅숏 분리
+const Lc=X.ledgerNew('c1',{maxHp:100,maxMp:50});X.ledgerEnter(Lc,'b1',{maxHp:200,maxMp:50});
+const sc=X.ledgerSettle(Lc,'b1',{won:true,cur:{hp:0,mp:0},items:[{src:'a',res:'hp',amount:999,budget:'total'}]},P);
+check(sc.hp===70&&Lc.chSnap.maxHp===100&&Lc.enc.b1.snap.maxHp===200,'전투 한도는 전투 입장 200×0.4=80, 챕터 한도는 챕터 입장 100×0.7=70 → 70 '+sc.hp);
+X.ledgerEnter(Lc,'b2',{maxHp:500,maxMp:50});check(X.ledgerSettle(Lc,'b2',{won:true,cur:{hp:0,mp:0},items:[{src:'a',res:'hp',amount:999,budget:'total'}]},P).hp===0&&Lc.chSnap.maxHp===100,'챕터 중 최대 HP 가 늘어도 챕터 스냅숏 고정 (레벨업·장비)');
+check(!X.ledgerChapter(Lc,'c1',{maxHp:999,maxMp:9})&&Lc.chSnap.maxHp===100,'같은 챕터 다시 입장 → 스냅숏 그대로');
+// 6. 직접 회복 ↔ 승리 회복 중복 정산 방지
+const Ld=X.ledgerNew('c2',{maxHp:100,maxMp:50});X.ledgerEnter(Ld,'d1',{maxHp:100,maxMp:50});
+const k1=X.ledgerDirect(Ld,'d1','hp',12,20,P,7),k2=X.ledgerDirect(Ld,'d1','hp',12,20,P,7);check(k1===12&&k2===12&&Ld.enc.d1.b.hp===12,'같은 판정의 직접 회복 두 번 → 한 번만');
+const sd=X.ledgerSettle(Ld,'d1',{won:true,cur:{hp:32,mp:0},items:[{src:'sup',res:'hp',amount:12,direct:true},{src:'eq',res:'hp',amount:3,budget:'passive',event:true}]},P);
+check(sd.hp===3&&sd.detail[0].why==='direct-already-in-battle','승리 정산에 직접 회복을 다시 넣으면 0 (이미 전투 중 반영)');
+check(X.ledgerDirect(Ld,'d1','hp',10,35,P,8)===0,'정산 뒤 직접 회복 없음');
+// 7. 초필살기 효과별 지속·횟수
+const SG=X.superGroups({supers:[{id:'k',cls:'s',job:'j',effect:'최대HP 10% 보호막 3턴, 받는 피해 -20% 2턴'},{id:'w',cls:'s',job:'j',effect:'다음 피격 회피 +20%p 1회'}]});
+const Ls=X.lifeNew();X.lifeUse(Ls,SG[0],1);X.lifeTick(Ls,1);X.lifeTick(Ls,2);let v=X.lifeView(Ls,SG)[0].effects.map(e=>e.type).join();check(v==='shield','2턴 뒤 피해 감소 끝, 보호막 남음 ('+v+')');
+X.lifeTick(Ls,3);check(!X.lifeActive(Ls).has(SG[0].id),'3턴 뒤 묶음 꺼짐');
+X.lifeUse(Ls,SG[1],4);check(X.mods(SG,{active:X.lifeActive(Ls),life:Ls}).evadePp===20,'회피 1회 켜짐');check(X.lifeConsume(Ls,SG[1].id,0,5)&&!X.lifeConsume(Ls,SG[1].id,0,5),'피격 때 1회 소비 (같은 판정 중복 없음)');
+check(X.mods(SG,{active:X.lifeActive(Ls),life:Ls}).evadePp===0,'소비 뒤 회피 0');
+// 8. 무한 지속 JSON 저장·복구
+const Li=X.lifeNew();X.lifeUse(Li,{id:'inf',life:{},effects:[{type:'atkPct',v:5}]},1);const txt=X.lifeSave(Li);const Lr=X.lifeLoad(txt);
+check(!/Infinity|null/.test(txt)&&Lr.on.inf.eff[0].left===X.INF,'무한 지속은 -1 로 저장 (JSON 에 Infinity·null 없음)');X.lifeTick(Lr,2);X.lifeTick(Lr,3);check(X.lifeActive(Lr).has('inf'),'복구 뒤에도 무한 지속 유지');
+const bad=X.lifeLoad(JSON.stringify({on:{a:{stack:1,eff:[{left:null,uses:null}]}},cd:{},seen:{}}));check(bad.on.a.eff[0].left===X.INF,'옛 저장(Infinity→null) 복구 → 무한으로');
+const LJ=X.ledgerNew('c9',{maxHp:100,maxMp:50});X.ledgerEnter(LJ,'j1',{maxHp:100,maxMp:50});X.ledgerDirect(LJ,'j1','hp',5,0,P,1);const LJ2=JSON.parse(JSON.stringify(LJ));check(X.ledgerDirect(LJ2,'j1','hp',5,0,P,1)===5&&LJ2.enc.j1.b.hp===5,'회복 장부도 JSON 복구 뒤 멱등');
 // 원본 (선택)
 if(process.env.V12_SRC&&process.env.V3_SRC&&fs.existsSync(process.env.V12_SRC)&&fs.existsSync(process.env.V3_SRC)){const V=require('../rpg2/lab-v12.js');const C=V.convert(JSON.parse(fs.readFileSync(process.env.V12_SRC,'utf8')));
  const rep=X.superReport(C);const RP=X.policyFromV3(JSON.parse(fs.readFileSync(process.env.V3_SRC,'utf8')));check(rep.total===32,'원본 초필살기 32개 '+JSON.stringify(rep.byStatus));
