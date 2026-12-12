@@ -315,6 +315,14 @@ function openBox(env,bid,gen,o){o=o||{};return env.SAVE.settle('ledger-box',asyn
    const d=ctx.readMain();return hasId(ledOf(d).opened,bid,'O')?{ok:true,already:true,rec:ex}:{ok:false,why:'unapplied'}}
   return commitIn(ctx,env,{id:boxId(bid),pre:(d,L)=>{const item=gen(bid);if(!item||item.uid!==boxUid(bid))return {ok:false,why:'gen'};
    return {ok:true,rec:{kind:'box',uid:item.uid,gold:null,mv:item.mv==null?null:item.mv,item}}}})},o)}
+/* 잠금 밖 사전 검증 (F3 성능 보완, 선택): 한 읽기 트랜잭션으로 전체 검증을 미리 하고 그 지점(메타·본 저장 표시)을 '후보'로 둔다.
+   잠금 안 대조(gate)는 메타 seq·h·last 와 본 저장 표시 seq·h 가 후보와 같을 때만 받아들이고, 다르면 잠금 안에서 다시 검증한다.
+   검증을 생략하지 않으며, 긴 전체 검증 동안 공통 잠금을 쥐지 않아 일반 저장이 기다리지 않게 한다. 결과로 상태(env.state)는 바꾸지 않는다 */
+async function preverify(env){const h=env.idb;if(!h||!h.ok||h.closed)return {ok:false,why:'idb'};const ST=(root.BP2&&root.BP2.STORE)||null;
+ let d=null;try{const r=ST?ST.loadSafe(env.ls||root.localStorage,{noWrite:true}):null;d=r&&r.status!=='broken'?r.d:null}catch(e){d=null}
+ const L=ledOf(d);if(!L)return {ok:false,why:'unbound'};const fv=await fullVerify(h,d);if(!fv.ok)return {ok:false,why:'full',bad:fv.bad.slice(0,3)};
+ if(L.sid!==fv.meta.sid)return {ok:false,why:'sid'};
+ env.verified={ok:true,db:h.name,sid:fv.meta.sid,seq:fv.meta.seq,h:fv.meta.h,last:fv.meta.last,Lseq:L.seq,Lh:L.h,how:'pre',at:Date.now(),legacy:fv.legacy};return {ok:true,n:fv.n}}
 /* 대조만 (시작·왕국 진입 때 쓸 경로. 이번 단계는 검사에서만) */
 const reconcile=(env,o)=>env.SAVE.settle('ledger-reconcile',ctx=>reconcileIn(ctx,env,o).then(s=>Object.assign({ok:s.state==='ok'},s)),o&&o.settle);
 /* 연결 (검사 전용): 본 저장에 d.led 가 없고 정산 기록도 없을 때만 새 sid 로 묶는다. 기록이 있으면 sid 누락을 새 캐릭터로 보지 않고 차단.
@@ -357,6 +365,6 @@ async function persistOnce(env){const sto=env.storage||(root.navigator&&root.nav
   return {ok:!!sv.ok,asked:true,granted}})}
 
 const API={V,CV,DB,GENESIS,NOTICE,LS_LIMIT,SPACE_LEVELS,ID_RE,hash64,canonJSON,sumOf,chainOf,rand128,newSid,newUid,sellId,boxId,boxUid,encodeIds,decodeIds,checkIds,hasId,appendId,ledOf,bindNew,applyRec,verifyChain,plan,notices,spaceInfo,snap,unresolvedQ,resolveQuar,repairCopy,isCopyQ,
- open,close,readMeta,getRec,pendList,pendCount,range,allRecs,count,initMeta,appendPend,markDone,quarantine,quarList,fullVerify,canChange,reconcileIn,space,commitIn,sell,openBox,reconcile,bind,persistOnce};
+ open,close,readMeta,getRec,pendList,pendCount,range,allRecs,count,initMeta,appendPend,markDone,quarantine,quarList,fullVerify,canChange,reconcileIn,space,commitIn,sell,openBox,reconcile,bind,persistOnce,preverify};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).LEDGER=API;
 })(typeof window!=='undefined'?window:globalThis);

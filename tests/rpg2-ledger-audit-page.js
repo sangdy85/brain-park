@@ -275,5 +275,15 @@ C.S2=async db=>{let env=await T.setup(db,3);await L().sell(env,'e:k:0');const g0
  env.storage={estimate:async()=>({quota:1e7,usage:1e7-1000})};const sp=L().spaceInfo(env,T.main());   /* localStorage 는 여유(안내 단계 낮음), IDB 정산 여유만 부족 */const s=await L().sell(env,'e:k:1');
  const sv=await BP2.SAVE.tx('probe',dd=>{dd.gold+=1;return true});const raw=await fin(env,db);
  return {v:!s.ok&&/space/.test(s.why)&&sp.level<95&&T.main().gold===g0+1&&sv.ok&&raw.recs.length===1?'SAFE':'DEFECT',d:{level:sp.level,u:sp.u,sell:s.why,otherSave:sv.ok,gold:T.main().gold}}};
+// P1 잠금 밖 사전 검증: 손상된 원장이면 후보를 만들지 않고, 잠금 안 대조가 다시 검증해 차단
+C.P1=async db=>{if(!L().preverify)return {v:'DEFECT',d:'preverify 없음'};let env=await T.setup(db,3);await L().sell(env,'e:k:0');await L().sell(env,'e:k:1');L().close(env.idb);
+ const raw0=await T.raw(db);await T.mutate(db,['rec'],t=>t.objectStore('rec').put(Object.assign({},raw0.recs[0],{gold:99999})));
+ env=await T.env(db);const pv=await L().preverify(env);const rc=await L().reconcile(env);const s=await L().sell(env,'e:k:2');await fin(env,db);
+ return {v:!pv.ok&&!env.verified&&!rc.ok&&!s.ok?'SAFE':'DEFECT',d:{pre:pv.ok?'ok':pv.why,rc:rc.why,sell:s.why}}};
+// P2 사전 검증 통과 → 잠금 안에서는 같은 지점 확인만('same'). 그 사이 다른 창의 판매로 메타가 움직이면 이어진 기록만 확인('inc')
+C.P2=async db=>{if(!L().preverify)return {v:'DEFECT',d:'preverify 없음'};let env=await T.setup(db,4);await L().sell(env,'e:k:0');L().close(env.idb);
+ env=await T.env(db);const pv=await L().preverify(env);const rc=await L().reconcile(env);const other=await T.env(db);await L().sell(other,'e:k:1');L().close(other.idb);
+ const rc2=await L().reconcile(env);const s=await L().sell(env,'e:k:2');await fin(env,db);const fv=await T.full(db);
+ return {v:pv.ok&&rc.ok&&rc.verify==='same'&&rc2.ok&&rc2.verify==='inc'&&s.ok&&T.main().gold===303&&fv==='ok'?'SAFE':'DEFECT',d:{pre:pv.ok,rc:rc.verify,rc2:rc2.verify,sell:s.ok,gold:T.main().gold,full:fv}}};
 window.__C=C;
 })();
