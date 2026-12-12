@@ -55,10 +55,12 @@ const isObj=x=>x!=null&&typeof x==='object'&&!Array.isArray(x),nn=x=>typeof x===
 const jdOk=j=>j==null||(isObj(j)&&typeof j.b==='string'&&Array.isArray(j.ids)&&j.ids.every(x=>typeof x==='string'));
 /* 자료형 검사 (fill 전에 원본에 대해): 있는 필드가 잘못된 자료형이면 손상. 없는 필드(구버전 저장)는 fill 이 채운다.
    fill 이 잘못된 자료형을 고치려다 예외를 내거나(eq:null 등), 조용히 덮어써 손상을 숨기는 것(skills:"문자열" 등)을 막는다 */
+/* 3차 시험 환경 (C25): 시험 저장(d.lab===true)에서만 착용 칸에 가방 장비 uid('e:…') 를 둘 수 있다. 운영 저장 형식은 그대로 (sf 1) */
+const labUid=(d,v)=>d.lab===true&&typeof v==='string'&&/^e:[A-Za-z0-9:_.-]{1,96}$/.test(v)&&Array.isArray(d.bag)&&d.bag.some(it=>it&&it.uid===v);
 function shape(d){const A=['skills','owned','bag','drops'],O=['paid','hist','kills','rec','eq','kingdom'];
  for(const k of A)if(d[k]!==undefined&&!Array.isArray(d[k]))return k;
  for(const k of O)if(d[k]!==undefined&&!isObj(d[k]))return k;
- if(isObj(d.eq))for(const k in d.eq)if(d.eq[k]!=null&&!isObj(d.eq[k]))return 'eq';
+ if(isObj(d.eq))for(const k in d.eq)if(d.eq[k]!=null&&!isObj(d.eq[k])&&!labUid(d,d.eq[k]))return 'eq';
  if(d.skills!==undefined&&!d.skills.every(x=>typeof x==='string'))return 'skills';if(d.owned!==undefined&&!d.owned.every(x=>typeof x==='string'))return 'owned';
  if(d.sf!==undefined&&!(Number.isInteger(d.sf)&&d.sf>=0))return 'sf';if(d.hunt!=null&&!isObj(d.hunt))return 'hunt';if(d.jd!==undefined&&!jdOk(d.jd))return 'jd';return ''}
 function validate(d){if(!isObj(d))return 'type';if(d.v!==1)return 'version';if(d.cls!=null&&!D.CLASSES[d.cls])return 'cls';
@@ -121,7 +123,9 @@ function futureRaw(raw){if(typeof raw!=='string')return false;const re=/"sf":(\d
  try{const o=JSON.parse(raw);return !!(o&&Number.isInteger(o.sf)&&o.sf>SF)}catch(e){return false}}
 /* 백업 키 {v,data,sum} 의 data(본 저장 원문)가 미래 형식인지 (data 안에서는 따옴표가 \" 로 이스케이프돼 있다) */
 function futureBackup(raw){if(typeof raw!=='string'||!/\\"sf\\":\d/.test(raw))return false;try{const b=JSON.parse(raw);return !!(b&&typeof b.data==='string'&&futureRaw(b.data))}catch(e){return false}}
-function saveSafe(ls,d){if(d&&Number.isInteger(d.sf)&&d.sf>SF)return {ok:false,why:'future'};{let cur=null,bk=null;try{cur=ls.getItem(KEY);bk=ls.getItem(BACKUP_KEY)}catch(e){}
+function saveSafe(ls,d){if(d&&Number.isInteger(d.sf)&&d.sf>SF)return {ok:false,why:'future'};
+ // 3차: 시험 저장·시험 장비는 시험 저장소(ls.__lab, 이름 공간이 분리된 저장소)에만 쓴다. 운영 저장소에는 쓰지 않는다
+ if(d&&typeof d==='object'&&ls&&ls.__lab!==true&&(d.lab===true||(Array.isArray(d.bag)&&d.bag.some(it=>it&&it.test===true))))return {ok:false,why:'lab-only'};{let cur=null,bk=null;try{cur=ls.getItem(KEY);bk=ls.getItem(BACKUP_KEY)}catch(e){}
   // 본 저장 또는 백업이 미래 형식이면 어느 쪽도 쓰지 않는다 (새 버전이 남긴 진행을 예전 코드가 덮지 않게)
   if(futureRaw(cur)||futureBackup(bk))return {ok:false,why:'future'}}if(d&&typeof d==='object')d.sf=SF;const why=validate(d);if(why)return {ok:false,why:'invalid:'+why};let str;try{str=JSON.stringify(d)}catch(e){return {ok:false,why:'json'}}
  try{ls.setItem(KEY,str)}catch(e){return {ok:false,why:'quota',error:String(e&&e.name||e)}}
