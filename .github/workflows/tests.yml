@@ -114,6 +114,7 @@ jobs:
       # 4차 실제 플레이 경로: 기존 미니게임 15종·방어 게이지를 실제 입력으로 (15종 전체는 LAB_PLAY_ALL=1 로컬)
       - run: node tests/rpg2-lab-play-ui.test.js
       - run: node tests/rpg2-lab-master-ui.test.js
+      - run: node tests/rpg2-lab-mg15.test.js
       # 미니게임 브라우저 검사가 실패하면 진단(씨앗·서명·세션·물리 상태·프레임 시간·입력·콘솔·스크린샷·Playwright trace)을 올린다
       - if: failure()
         uses: actions/upload-artifact@v4
