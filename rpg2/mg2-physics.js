@@ -207,7 +207,9 @@ function pongState(q){const S={t:0,me:0,ai:0,rally:0,hits:0,phase:'ready',readyU
  function bounce(px,w,dirY,who){const B=S.ball,off=Math.max(-1,Math.min(1,(B.x-px)/(w/2)));const a=off*PG.MAXANG*Math.PI/180;
   B.v=Math.min(q.v0*q.maxMul,B.v*(1+q.inc));B.vx=B.v*Math.sin(a);B.vy=dirY*B.v*Math.cos(a);S.rally++;S.hits++;S.maxSpeedSeen=Math.max(S.maxSpeedSeen,B.v);
   if(who==='me'){S.errN++;S.aiAim=null}ev('hit',{who,off:+off.toFixed(3),v:+B.v.toFixed(2)})}
- function point(who){if(S.phase!=='play')return;S.phase='ready';S.readyUntil=S.t+PG.READY;if(who==='me')S.me++;else S.ai++;S.serveTo=who==='me'?1:-1;ev('point',{who,me:S.me,ai:S.ai});
+ /* 5차 시험 후보(q.requireHit, 시험 환경에서만 켬): 플레이어가 그 경기에서 공을 한 번도 받지 않았으면 플레이어 득점을 인정하지 않고 다시 서브.
+    받은 횟수는 기존 errN(플레이어 반사 수) 을 그대로 쓴다 → 새 상태값 없음, 예전 체크포인트 복구와 호환. 기본(없음·false)은 기존과 같다 */
+ function point(who){if(S.phase!=='play')return;if(who==='me'&&q.requireHit&&!(S.errN>0)){S.phase='ready';S.readyUntil=S.t+PG.READY;S.serveTo=1;ev('void',{reason:'no-hit'});return}S.phase='ready';S.readyUntil=S.t+PG.READY;if(who==='me')S.me++;else S.ai++;S.serveTo=who==='me'?1:-1;ev('point',{who,me:S.me,ai:S.ai});
   if(S.me>=q.goal)S.over='success';else if(S.ai>=q.goal)S.over='fail'}
  /* AI: 지연된 공 위치로 AI 줄에 닿을 곳을 예측(벽 반사 접기) + 랠리마다 조준 오차, 이동 속도 상한. 공이 내려가는 동안은 가운데로 */
  function aiStep(dt){const A=S.aiPad,B=S.ball;S.hist.push({t:S.t,x:B.x,y:B.y,vx:B.vx,vy:B.vy});while(S.hist.length&&S.hist[0].t<S.t-q.aiDelay-0.05)S.hist.shift();

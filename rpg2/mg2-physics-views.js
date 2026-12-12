@@ -177,7 +177,8 @@ function viewPong(ctx){const p=ctx.problem,q=p.q,S=ctx.S,PG=PH.PG;
  function onEvents(){for(;lastEv<G.events.length;lastEv++){const e=G.events[lastEv];
    if(e.t==='hit'){burst(G.ball.x,G.ball.y,'pg-hit');ctx.sfx('flip');(e.who==='me'?me:ai).classList.remove('bump');(e.who==='me'?me:ai).getBoundingClientRect();(e.who==='me'?me:ai).classList.add('bump')}
    else if(e.t==='wall')ctx.sfx('tap');
-   else if(e.t==='serve'){big.textContent='';msg.textContent=''}}
+   else if(e.t==='serve'){big.textContent='';msg.textContent=''}
+   else if(e.t==='void'){big.textContent='공을 받아야 점수!';msg.textContent='상대가 놓쳤지만, 내가 공을 한 번 받아야 점수가 나요.';testLog(ctx,'void',{gt:G.t})}}
   // 점수: 바뀐 만큼 한 번씩만 반영 (한 번 실점에 두 번 오르지 않음)
   if(G.me>seen.me){seen.me=G.me;big.textContent='득점!';ctx.sfx('ok');testLog(ctx,'point',{who:'me',me:G.me,ai:G.ai,gt:G.t});S.answerCorrect();ctx.hud()}
   if(G.ai>seen.ai){seen.ai=G.ai;big.textContent='실점…';ctx.sfx('bad');testLog(ctx,'point',{who:'ai',me:G.me,ai:G.ai,gt:G.t});if(G.ai>=q.goal)S.fail('ai')}
@@ -202,7 +203,7 @@ function viewPong(ctx){const p=ctx.problem,q=p.q,S=ctx.S,PG=PH.PG;
  // 앱 전환·포커스 잃음: 누르고 있던 방향키·끌기 상태를 버린다 (keyup 이 오지 않아도 돌아왔을 때 패들이 혼자 움직이지 않게)
  const release=()=>{keys.clear();drag=false;hold();testLog(ctx,'release',{})};ctx.scope.on(root,'blur',release);ctx.scope.on(document,'visibilitychange',()=>{if(document.hidden)release()});
  ctx.onEnd=res=>{ended=true;big.textContent=res==='success'?'승리!':res==='fail'?'아쉬워요':'';testLog(ctx,'end',{res,me:G.me,ai:G.ai})};
- score();msg.textContent='공이 곧 출발해요. 패들을 좌우로 움직여요!';
+ score();msg.textContent=q.requireHit?'공이 곧 출발해요. 패들로 공을 받아야 점수가 나요!':'공이 곧 출발해요. 패들을 좌우로 움직여요!';
  ctx.test={get frames(){return stepper.frames},get manual(){return loop.manual},get held(){return {keys:[...keys],drag,hold:G.hold}},run:loop.run,gap:loop.gap,to:loop.to,
   setTarget:x=>G.setTarget(x),autoplay:o=>{bot=o?PH.pongBot(G,q,o===true?{}:o):null},events:()=>G.events.slice(-60),
   state:()=>({t:+G.t.toFixed(4),phase:G.phase,me:G.me,ai:G.ai,rally:G.rally,hits:G.hits,ball:{x:+G.ball.x.toFixed(2),y:+G.ball.y.toFixed(2),vx:+G.ball.vx.toFixed(2),vy:+G.ball.vy.toFixed(2),v:+G.ball.v.toFixed(2)},
