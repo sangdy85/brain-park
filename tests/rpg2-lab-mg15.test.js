@@ -47,10 +47,15 @@ try{const ctx=await br.newContext({viewport:{width:1280,height:900},serviceWorke
   await p.waitForFunction(()=>!document.querySelector('.m2'),null,{timeout:20000});row.timeoutAct=(await lastAct(p)).mg;await p.evaluate(()=>{window.__labMgScale=0});await defendAll(p);
   // 이탈 → 복구: 시작·체크포인트 뒤 새로고침 → 같은 게임 '이어서 하기' → 풀이 → 판정 1번
   await ensureBattle(p);await prep(p,age);await p.evaluate(x=>{window.__labMgPool=[x]},id);s=await start(p,cat);await p.click('.m2-start');
-  await p.waitForFunction(()=>['memorize','play'].includes(__m2.S.phase),null,{timeout:15000});await p.waitForTimeout(800);
+  await p.waitForFunction(()=>['memorize','play'].includes(__m2.S.phase),null,{timeout:15000});
+  await p.waitForFunction(()=>{const P=window.__lab.LAB.pendOf(window.__lab.L);return P&&P.cur&&P.cur.state},null,{timeout:8000}).catch(()=>{});
   const n0=await p.evaluate(()=>window.__lab.LAB.battleView(window.__lab.L).n);const st0=await p.evaluate(()=>{const P=window.__lab.LAB.pendOf(window.__lab.L);return {iid:P.cur.iid,state:!!P.cur.state,game:P.cur.game}});
-  await p.reload();await p.waitForFunction(()=>window.__labReady===true);await p.waitForSelector('.m2',{timeout:15000});
-  const gate=await p.evaluate(()=>({id:__m2.S.id,gate:!!(__m2.gate&&__m2.gate.on)}));row.leave={checkpoint:st0.state,sameGame:gate.id===id&&st0.game===id,gate:gate.gate};
+  await p.reload();await p.waitForFunction(()=>window.__labReady===true);
+  // 체크포인트 전 이탈이면 저장된 진행이 없어 자동으로 열리지 않는다 → 같은 스킬을 다시 누르면 같은 문제(준비된 문제 재사용)
+  if(!st0.state){await idle(p);await p.evaluate(x=>{window.__labMgPool=[x]},id);await p.click(`[data-use="${s.sid}"]`)}
+  await p.waitForSelector('.m2',{timeout:15000});
+  const gate=await p.evaluate(()=>({id:__m2.S.id,gate:!!(__m2.gate&&__m2.gate.on),iid:window.__lab.LAB.pendOf(window.__lab.L).cur.iid}));row.leave={checkpoint:st0.state,sameGame:gate.id===id&&st0.game===id,sameInstance:gate.iid===st0.iid,gate:gate.gate};
+  if(!st0.state&&await p.$('.m2 .m2-start'))await p.click('.m2-start');
   if(await p.$('.m2-resume'))await p.click('.m2-resume');await p.waitForFunction(()=>['memorize','play','done'].includes(__m2.S.phase)||__m2.S.result,null,{timeout:10000});
   try{await SOLVE[id]()}catch(e){row.resumeErr=e.message}await p.waitForFunction(()=>__m2.S.result,null,{timeout:240000}).catch(()=>{});row.resume=await p.evaluate(()=>__m2.S.result);if(await p.evaluate(()=>__m2.S.phase!=='done'))await p.evaluate(()=>__m2.S.giveUp());
   await p.waitForFunction(()=>!document.querySelector('.m2'),null,{timeout:20000});const n1=await p.evaluate(()=>{const v=window.__lab.LAB.battleView(window.__lab.L);return {n:v.n,acts:v.rec.acts.filter(a=>a.kind!=='def').length}});
@@ -60,7 +65,7 @@ try{const ctx=await br.newContext({viewport:{width:1280,height:900},serviceWorke
   check(row.success==='success'&&row.successAct==='success',`${id}: 실제 입력 풀이 → 성공 판정`);
   check(row.fail==='giveup'||row.fail==='fail',`${id}: 포기 버튼 → ${row.fail}`);check(row.failAct!=='success',`${id}: 포기 → 공격 실패 판정 (${row.failAct})`);
   check(row.timeout!=='success'&&row.timeoutAct!=='success',`${id}: 입력 없음 → ${row.timeout} (판정 ${row.timeoutAct})`);
-  check(row.leave.checkpoint&&row.leave.sameGame&&row.leave.gate&&row.leave.oneJudge&&row.resumeAct===row.resume,`${id}: 이탈 → 같은 게임 이어서 → 판정 1번 (${row.resume})`)}
+  check(row.leave.sameGame&&row.leave.sameInstance&&(row.leave.checkpoint?row.leave.gate:true)&&row.leave.oneJudge&&row.resumeAct===row.resume,`${id}: 이탈 → 같은 게임·인스턴스 ${row.leave.checkpoint?'이어서':'(체크포인트 전) 다시 시작'} → 판정 1번 (${row.resume})`)}
  check(errs.length===0,'페이지 오류 없음 '+errs.slice(0,3).join(' / '));
 }catch(e){check(false,'예외: '+e.message)}finally{if(process.env.LAB_MG15_OUT)fs.writeFileSync(process.env.LAB_MG15_OUT,J(out,null,1));await br.close();srv.kill()}
 done('미니게임 '+(ALL?'15종':'3종')+' 실제 입력 (성공·실패·시간 초과·이탈)')})();

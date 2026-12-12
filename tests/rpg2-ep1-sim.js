@@ -13,7 +13,7 @@ const REP=+process.argv[2]||4,BATTLES=+process.argv[3]||500,CH_TRIALS=+process.a
 function mkLs(){const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),key:i=>[...m.keys()][i]==null?null:[...m.keys()][i],get length(){return m.size}}}
 function mkLocks(){const q=[];let held=false;const L={request(n,o,cb){if(typeof o==='function'){cb=o;o={}}return new Promise((ok,no)=>{q.push({cb,ok,no});pump()})}};
  function pump(){if(held||!q.length)return;const it=q.shift();held=true;Promise.resolve().then(()=>it.cb()).then(r=>{held=false;it.ok(r);pump()},e=>{held=false;it.no(e);pump()})}return L}
-const TIERS=['fail','slight','normal','good','great','evade'];const DEFW={qa:[15,15,25,20,15,10]};
+const TIERS=['fail','slight','normal','good','great','evade'];const DEFW={beginner:[35,25,20,15,5,0],qa:[15,15,25,20,15,10],skilled:[5,10,20,30,20,15]};   // 3차 시뮬레이션과 같은 방어 숙련도 분포
 const pickTier=(r,w)=>{let x=r()*100;for(let i=0;i<6;i++){x-=w[i];if(x<0)return TIERS[i]}return TIERS[5]};
 const GRADE_RANK={common:0,uncommon:1,rare:2,epic:3,legendary:4,mythic:5};
 const GEAR={progressive:{n:'점진 (나으면 착용)',ok:()=>true},common:{n:'일반만 착용',ok:it=>it.grade==='common'},none:{n:'장비 없음 (전부 판매)',ok:()=>false}};
@@ -24,14 +24,15 @@ const regionFor=(lv,kills)=>{const op=LM.unlocked(M,kills);let best=M.regions[0]
 const bossOf=r=>r.mons.map(id=>M.monsters[id]).find(m=>m.rank==='군단장'||m.rank==='최종 보스')||null;
 const openNext=(kills)=>LM.unlocked(M,kills).length;
 
-async function fightOne(L,r,succ,m){let res=null;
+async function fightOne(L,r,succ,m,defw){defw=defw||DEFW.qa;let res=null;
  for(let k=0;k<400;k++){const v=LAB.battleView(L);if(v.rec.end){res=v.rec.end;break}const d=LAB.read(L);
   if(v.B.phase==='player'){let out;
    if(SG.canUse2(d.sg)){out=await LAB.act(L,{kind:'super',mg:r()<succ?'success':'fail'},v.n,v.rec.bid);if(m)m.super++}
    else{const ids=v.rec.skills.filter(id=>id!==LAB.superId(d.cls)&&v.B.canUse(id).ok);const by=c=>ids.find(id=>D.SKILL[id].cat===c);const sid=by('ult')||by('power')||by('main')||by('sub')||ids[0];
     out=await LAB.act(L,{kind:'atk',skill:sid,mg:r()<succ?'success':'fail'},v.n,v.rec.bid)}
    if(m&&out&&out.ok)for(const p of out.pays||[])m.goldHunt+=p.gold|0}
-  else await LAB.act(L,{kind:'def',tier:pickTier(r,DEFW.qa)},v.n,v.rec.bid)}
+  else await LAB.act(L,{kind:'def',tier:pickTier(r,defw)},v.n,v.rec.bid)}
+ if(m){const v=LAB.battleView(L);if(v&&v.B){for(const l of v.B.log){if(l.t==='mon')m.hpLost+=l.dmg|0;if(l.t==='atk'&&l.mp)m.mpSpent+=l.mp.spent|0}m.turns+=v.B.turn}}
  return res||'timeout'}
 async function handleLoot(L,cls,gear,opened,m){let d=LAB.read(L);
  for(const x of d.drops||[]){if(!x||!x.bid||opened.has(x.bid))continue;opened.add(x.bid);const g=LAB.genBox(x,x.bid,cls,L.opts);if(!g.ok){m.boxFail++;continue}m.boxes++;m.grades[g.item.grade]=(m.grades[g.item.grade]||0)+1;
@@ -47,16 +48,16 @@ async function sell(L,uid,m){const it=EQ.findItem(LAB.read(L),uid);if(!it)return
  await L.SAVE.tx('sim-sell',x=>{x.bag=x.bag.filter(y=>!(y&&y.uid===uid));x.gold+=p;KD.log(x,{id:'sell:'+uid,kind:'sell',amount:p});return {ok:true}});m.goldSell+=p;m.sold++}
 
 /* A. 진행 시뮬레이션: Lv1 부터 지역 진행 후보대로 사냥, 보스 Lv 이상이면 보스 도전 */
-async function progress(cls,succ,gear,rep){const r=seedMath(h32([cls,succ,gear,rep].join('|')));
+async function progress(cls,succ,gear,rep,def){def=def||'qa';const r=seedMath(h32([cls,succ,gear,rep,def].join('|')));
  const L=LAB.open({ls:mkLs(),locks:mkLocks()});LAB.useMaster(L,M);await LAB.newChar(L,cls,{master:M.id,baseSet:true});
- const m={battles:0,wins:0,hunts:0,huntDeaths:0,kingdom:0,super:0,goldHunt:0,goldSell:0,sold:0,boxes:0,boxFail:0,kept:0,equips:0,grades:{},boxByReg:{},lvAt:{},regAt:{},reg:{},boss:{}};const opened=new Set();
+ const m={hpLost:0,mpSpent:0,turns:0,battles:0,wins:0,hunts:0,huntDeaths:0,kingdom:0,super:0,goldHunt:0,goldSell:0,sold:0,boxes:0,boxFail:0,kept:0,equips:0,grades:{},boxByReg:{},lvAt:{},regAt:{},reg:{},boss:{}};const opened=new Set();
  const bossDone=new Set();
  for(let b=0;b<BATTLES;b++){let d=LAB.read(L);const lv=GR.levelOf(d);
   if(!d.labHunt||d.labHunt.done){await LAB.kingdom(L);m.kingdom++;const reg=regionFor(lv,d.kills);const bo=bossOf(reg);
    // 아직 다음 지역이 잠겨 있고 이 지역 군단장 Lv 이상이면 보스 도전 (돌파), 아니면 지역 사냥
    const kind=bo&&!bossDone.has(bo.id)&&lv>=bo.lv-2?'boss':'region';const s=await LAB.setHunt(L,{region:reg.id,kind});if(!s.ok)throw new Error('hunt '+s.why);m.hunts++;if(m.regAt[reg.id]==null)m.regAt[reg.id]=m.battles}
   const s=await LAB.startBattle(L);if(!s.ok)throw new Error('start '+s.why);d=LAB.read(L);const rid=d.labHunt.region,kind=d.labHunt.kind;
-  const res=await fightOne(L,r,succ,m);m.battles++;const R0=(m.reg[rid]=m.reg[rid]||{battles:0,wins:0,hunts:0,deaths:0});R0.battles++;
+  const res=await fightOne(L,r,succ,m,DEFW[def]);m.battles++;const R0=(m.reg[rid]=m.reg[rid]||{battles:0,wins:0,hunts:0,deaths:0});R0.battles++;
   if(kind==='boss'){const id=d.labBattle.spawn[0].id;const B0=(m.boss[id]=m.boss[id]||{tries:0,wins:0,lvFirstWin:null});B0.tries++;if(res==='win'){B0.wins++;bossDone.add(id);if(B0.lvFirstWin==null)B0.lvFirstWin=lv}}
   if(res==='win'){m.wins++;R0.wins++}else{m.huntDeaths++;R0.deaths++}
   await LAB.endBattle(L);await handleLoot(L,cls,gear,opened,m);
@@ -80,16 +81,17 @@ const mean=a=>a.length?+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2):null;
 (async()=>{const out={note:'EP1 v2 시험 마스터 · 자동 확률 시뮬레이션 (실제 어린이 결과 아님). 미니게임 성공률·방어 분포는 가정값.',src:path.basename(SRC),REP,BATTLES,CH_TRIALS,defW:DEFW.qa,
   regions:M.regions.map(r=>({id:r.id,name:r.name,lv:r.lv,n:r.mons.length})),missingChapters:M.missing,progress:[],chapters:[],kingdomCost:KD.CANDIDATES.reduce((s,b)=>s+b.cost.reduce((a,c)=>a+c,0),0)};
  const PART=process.env.SIM_PART||'all';
- if(PART!=='ch')for(const cls of D.CLASS_ORDER)for(const gear of Object.keys(GEAR)){const ms=[];for(let i=0;i<REP;i++)ms.push(await progress(cls,.7,gear,i));process.stderr.write('p');
+ const SUCCS=(process.env.SUCCS||'0.7').split(',').map(Number),DEFS=(process.env.DEFS||'qa').split(',');
+ if(PART!=='ch')for(const cls of D.CLASS_ORDER)for(const succ of SUCCS)for(const def of DEFS)for(const gear of Object.keys(GEAR)){const ms=[];for(let i=0;i<REP;i++)ms.push(await progress(cls,succ,gear,i,def));process.stderr.write('p');
   const S=k=>ms.reduce((s,x)=>s+x[k],0);const regs={};for(const x of ms)for(const [k,v] of Object.entries(x.reg)){const a=(regs[k]=regs[k]||{battles:0,wins:0,deaths:0});a.battles+=v.battles;a.wins+=v.wins;a.deaths+=v.deaths}
   const boss={};for(const x of ms)for(const [k,v] of Object.entries(x.boss)){const a=(boss[k]=boss[k]||{name:M.monsters[k].n,lv:M.monsters[k].lv,tries:0,wins:0,lvFirstWin:[]});a.tries+=v.tries;a.wins+=v.wins;if(v.lvFirstWin!=null)a.lvFirstWin.push(v.lvFirstWin)}
   const grades=ms.reduce((o,x)=>{for(const [k,v] of Object.entries(x.grades))o[k]=(o[k]||0)+v;return o},{});
-  out.progress.push({cls,gear,succ:.7,winRate:+(S('wins')/S('battles')*100).toFixed(1),deathsPer100:+(S('huntDeaths')/S('battles')*100).toFixed(1),kingdomPer100:+(S('kingdom')/S('battles')*100).toFixed(1),
+  out.progress.push({cls,gear,succ,def,hpLostPerBattle:+(S('hpLost')/S('battles')).toFixed(1),mpSpentPerBattle:+(S('mpSpent')/S('battles')).toFixed(1),turnsPerBattle:+(S('turns')/S('battles')).toFixed(2),winRate:+(S('wins')/S('battles')*100).toFixed(1),deathsPer100:+(S('huntDeaths')/S('battles')*100).toFixed(1),kingdomPer100:+(S('kingdom')/S('battles')*100).toFixed(1),
    lvEnd:mean(ms.map(x=>x.lvEnd)),unlocked:mean(ms.map(x=>x.unlocked)),lvAt:Object.fromEntries([5,10,15,20,25,30].map(l=>[l,mean(ms.map(x=>x.lvAt[l]).filter(v=>v!=null))])),regAt:Object.fromEntries(M.regions.map(r=>[r.id,mean(ms.map(x=>x.regAt[r.id]).filter(v=>v!=null))])),
    regions:Object.fromEntries(Object.entries(regs).map(([k,v])=>[k,{battles:v.battles,winRate:+(v.wins/v.battles*100).toFixed(1)}])),boss:Object.values(boss).map(b=>({name:b.name,lv:b.lv,tries:b.tries,winRate:+(b.wins/b.tries*100).toFixed(1),lvFirstWin:mean(b.lvFirstWin)})),
    boxesPer100:+(S('boxes')/S('battles')*100).toFixed(2),boxFail:S('boxFail'),grades,goldHuntPer100:+(S('goldHunt')/S('battles')*100).toFixed(1),goldSellPer100:+(S('goldSell')/S('battles')*100).toFixed(1),goldEnd:mean(ms.map(x=>x.goldEnd)),
    equips:mean(ms.map(x=>x.equips)),final:{weaponAtk:mean(ms.map(x=>x.final.weaponAtk)),def:mean(ms.map(x=>x.final.def)),maxHp:mean(ms.map(x=>x.final.maxHp))}})}
- if(PART!=='progress')for(const ch of M.chapters)for(const reg of ch.candRegions)for(const gear of ['none','common']){const row={ch:ch.ch,lv:ch.lv,battles:ch.battles,region:reg,gear,target:ch.target,v2clear:ch.clear,byCls:{}};let ok=0,n=0;
-  for(const cls of D.CLASS_ORDER){let c=0;for(let t=0;t<CH_TRIALS;t++){const x=await chapterTrial(cls,ch,reg,gear,.7,[cls,ch.ch,reg,gear,t].join('|'));if(x.ok)c++}row.byCls[cls]=+(c/CH_TRIALS*100).toFixed(1);ok+=c;n+=CH_TRIALS}
+ if(PART!=='progress')for(const ch of M.chapters)for(const reg of ch.candRegions)for(const gear of ['none','common'])for(const succ of SUCCS){const row={approx:true,succ,ch:ch.ch,lv:ch.lv,battles:ch.battles,region:reg,gear,target:ch.target,v2clear:ch.clear,byCls:{}};let ok=0,n=0;
+  for(const cls of D.CLASS_ORDER){let c=0;for(let t=0;t<CH_TRIALS;t++){const x=await chapterTrial(cls,ch,reg,gear,succ,[cls,ch.ch,reg,gear,succ,t].join('|'));if(x.ok)c++}row.byCls[cls]=+(c/CH_TRIALS*100).toFixed(1);ok+=c;n+=CH_TRIALS}
   row.clear=+(ok/n*100).toFixed(1);out.chapters.push(row);process.stderr.write('c')}
  console.log(JSON.stringify(out))})();
