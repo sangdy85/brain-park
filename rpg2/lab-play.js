@@ -16,7 +16,7 @@ function makeProblem(d,cat){if(!d.hist||typeof d.hist!=='object')d.hist={};const
 function queue(){let p=Promise.resolve();return f=>(p=p.then(f,f))}
 const status=v=>({player:{hp:v.B.player.hp,maxHp:v.B.player.maxHp,mp:v.B.player.mp,maxMp:v.B.player.maxMp},mons:v.B.mons.map(m=>({n:m.n,lv:m.lv,hp:m.hp,maxHp:m.maxHp,dead:m.dead,target:m.uid===v.B.target}))});
 const TEST=()=>root.__R2TEST===true;
-async function attack(L,host,o){const v=LAB.battleView(L);if(!v||v.rec.end)return {ok:false,why:'no-battle'};
+async function attack(L,host,o){const v=LAB.battleView(L);if(!v||v.missing||v.rec.end)return {ok:false,why:v&&v.missing?'master-missing':'no-battle'};
  const key={n:v.n,bid:v.rec.bid};const r=await LAB.prepPend(L,Object.assign({kind:o.kind,skill:o.skill},key),makeProblem);if(!r.ok)return r;
  if(r.cur.result==null){const P=r.prep,s=D.SKILL[r.cur.skill];let cf,rules;
   try{cf=MG2.config(P.game,P.age,P.tier);rules=MG2.rulesOf(P.game,cf,P.problem)}catch(e){return {ok:false,why:'config',err:String(e.message||e)}}
@@ -28,7 +28,7 @@ async function attack(L,host,o){const v=LAB.battleView(L);if(!v||v.rec.end)retur
   if(out&&out.cancelled){await q(()=>null);return {ok:false,why:'cancelled'}}   // 안내 화면에서 취소 (시작 전): 판정 없음, 같은 문제가 남음
   if(resSaved)await resSaved;else if(out&&out.battle)await q(()=>LAB.savePend(L,key,{result:out.battle}))}
  return LAB.act(L,{fromPend:true},key.n,key.bid)}
-async function defend(L,host){const v=LAB.battleView(L);if(!v||v.rec.end||v.B.phase!=='monster')return {ok:false,why:'phase'};
+async function defend(L,host){const v=LAB.battleView(L);if(!v||v.missing||v.rec.end||v.B.phase!=='monster')return {ok:false,why:'phase'};
  const key={n:v.n,bid:v.rec.bid};const r=await LAB.prepPend(L,Object.assign({kind:'def'},key),null);if(!r.ok)return r;
  if(!r.cur.done){const cfg=LAB.cfg(),attackers=v.B.alive().filter(m=>!m.frozen).length;const g=attackers&&DEF.gaugeReady(cfg)?DEF.gaugeFor(r.cur.lv,cfg):null;
   if(!g)await LAB.savePend(L,key,{tier:null});   // 얼어서 공격 없음·게이지 값 없음: 방어 없이 (기존 전투와 같음)
@@ -39,7 +39,7 @@ async function defend(L,host){const v=LAB.battleView(L);if(!v||v.rec.end||v.B.ph
    if(resSaved)await resSaved;else await q(()=>LAB.savePend(L,key,{tier:d.tier,timeout:d.timeout}))}}
  return LAB.act(L,{fromPend:true},key.n,key.bid)}
 /* 이어 하기: 저장된 진행이 있으면 그대로 (결과가 정해졌으면 판정만), 몬스터 턴이면 방어 */
-async function resume(L,host){const v=LAB.battleView(L);if(!v||v.rec.end)return {ok:false,why:'no-battle'};const P=LAB.pendOf(L),cur=P&&P.cur;
+async function resume(L,host){const v=LAB.battleView(L);if(!v||v.missing||v.rec.end)return {ok:false,why:v&&v.missing?'master-missing':'no-battle'};const P=LAB.pendOf(L),cur=P&&P.cur;
  if(cur&&cur.kind!=='def'&&(cur.result!=null||cur.state!=null))return attack(L,host,{kind:cur.kind,skill:cur.skill});
  if(v.B.phase==='monster')return defend(L,host);return {ok:true,idle:true}}
 const API={makeProblem,attack,defend,resume};

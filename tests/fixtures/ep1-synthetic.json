@@ -1,0 +1,13 @@
+{"version":"synthetic-ci-1","status":"합성 검사 자료 (실제 EP1 수치 아님)",
+ "monsters":[
+  {"id":"SYN_A1","region":"합성 들판","name":"합성 젤리","rank":"일반","level":1,"hp":9,"attack":1,"defense":1,"xp":3,"gold_min":1,"gold_max":3},
+  {"id":"SYN_A2","region":"합성 들판","name":"합성 고블린","rank":"일반","level":2,"hp":10,"attack":1,"defense":1,"xp":4,"gold_min":2,"gold_max":4},
+  {"id":"SYN_A3","region":"합성 들판","name":"합성 전사","rank":"상급","level":3,"hp":12,"attack":2,"defense":2,"xp":6,"gold_min":3,"gold_max":5},
+  {"id":"SYN_A4","region":"합성 들판","name":"합성 두목","rank":"중간 보스","level":4,"hp":16,"attack":2,"defense":3,"xp":9,"gold_min":6,"gold_max":8},
+  {"id":"SYN_B1","region":"합성 동굴","name":"합성 박쥐","rank":"일반","level":9,"hp":30,"attack":4,"defense":3,"xp":20,"gold_min":8,"gold_max":12},
+  {"id":"SYN_B2","region":"합성 동굴","name":"합성 골렘","rank":"상급","level":10,"hp":40,"attack":5,"defense":5,"xp":28,"gold_min":10,"gold_max":14},
+  {"id":"SYN_B3","region":"합성 동굴","name":"합성 거인","rank":"중간 보스","level":11,"hp":60,"attack":6,"defense":6,"xp":40,"gold_min":15,"gold_max":20},
+  {"id":"SYN_B4","region":"합성 동굴","name":"합성 장군","rank":"군단장","level":12,"hp":90,"attack":7,"defense":7,"xp":60,"gold_min":25,"gold_max":30}],
+ "chapter_results":[
+  {"chapter":1,"start_level":1,"end_level":2,"battle_count":2,"xp":7},
+  {"chapter":3,"start_level":9,"end_level":11,"battle_count":3,"xp":88}]}
