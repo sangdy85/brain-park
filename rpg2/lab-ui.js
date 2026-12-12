@@ -3,12 +3,18 @@
 'use strict';
 const B=window.BP2,LAB=B.LAB,EQ=B.EQUIP,EB=B.EQUIP_BAG,D=B.DATA,ST=B.STORE,GR=B.GROWTH,SG=B.SUPER_GAUGE,KD=B.LAB_KINGDOM,JB=B.LAB_JOBS,EG=B.EQUIP_GEN;
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const L=LAB.open({});window.__lab={L,LAB};
+// 4차: 기본은 실제 플레이 (미니게임·방어 게이지로 판정). #diag 는 개발 진단 (결과 버튼) — 저장 이름 공간·IndexedDB 도 따로라 실제 플레이 저장에 진단 결과가 섞이지 않는다
+const DIAG=/(^|[#&])diag\b/.test(location.hash);if(/(^|[#&])labtest\b/.test(location.hash))window.__R2TEST=true;
+const L=LAB.open(DIAG?{prefix:'bp2lab-diag:',idbName:'brainpark-rpg2-lab-diag-ledger'}:{real:true});window.__lab={L,LAB,DIAG,get busy(){return UI.busy}};const LP=B.LAB_PLAY;
 const UI={sel:null,busy:false,log:[],quest:new Set()};
 const WHY={level:'레벨 부족',quest:'퀘스트 미완료',draft:'미확정',battle:'전투 중',gauge:'게이지 부족',stale:'다른 창에서 먼저 반영',equipped:'착용 중',broken:'손상','test-item':'시험 장비','not-in-bag':'가방에 없음','space-ls':'저장 공간 부족','space-idb':'저장 공간 부족',gold:'골드 부족',hall:'왕궁 레벨 필요',max:'최대 레벨',cls:'다른 직업 장비','drain-stuck':'저장 대기 중 문제 (다시 열기)','no-grade':'나올 수 있는 등급 없음'};
 const why=w=>WHY[w]||w;
 const say=m=>{UI.log.unshift(new Date().toLocaleTimeString()+' '+m);UI.log=UI.log.slice(0,40);$('log').innerHTML=UI.log.map(esc).join('<br>')};
 async function run(f,label){if(UI.busy)return;UI.busy=true;try{const r=await f();if(r&&r.ok===false)say((label||'')+' 거부: '+why(r.why||'?'));else if(label)say(label+' 완료');return r}catch(e){say('오류: '+e.message)}finally{UI.busy=false;render()}}
+/* 실제 플레이: 미니게임 → 판정 → 몬스터 차례면 이어서 방어 게이지. 한 번에 하나만 */
+async function playRun(f,label){if(UI.busy)return;UI.busy=true;render();let r;try{r=await f();if(r&&r.ok===false){if(r.why!=='cancelled')say((label||'')+' 거부: '+why(r.why))}else if(r&&r.res)say(label+': '+(r.res.outcome==='success'?'성공':r.res.outcome==='weak'?'약한 공격':r.res.tier?B.DEF.tierName(r.res.tier):'실패'));
+  for(let i=0;i<3&&r&&r.ok&&r.phase==='monster';i++){r=await LP.defend(L,$('mghost'));if(r&&r.ok)say('방어: '+(r.res&&r.res.tier?B.DEF.tierName(r.res.tier):'-'))}}
+ catch(e){say('오류: '+e.message)}finally{UI.busy=false;render()}return r}
 function ask(msg,strong){return new Promise(res=>{$('cmsg').innerHTML=msg;$('cyes').className=strong?'dng':'pri';$('confirm').style.display='flex';$('cyes').onclick=()=>{$('confirm').style.display='none';res(true)};$('cno').onclick=()=>{$('confirm').style.display='none';res(false)}})}
 const gradeChip=g=>{const u=EB.GRADE_UI[g]||{n:g,col:'#888'};return `<span class="tag" style="color:${u.col}">${esc(u.n)}</span>`};
 const slotName=s=>(D.EQUIP_SLOTS.find(x=>x[0]===s)||[s,s])[1];
@@ -16,10 +22,10 @@ const statLine=it=>(it.opts||[]).map(o=>`${esc(EB.STAT_UI[o.stat]||o.stat)} ${o.
 
 function render(){const d=LAB.read(L);renderChar(d);renderBattle(d);renderBoxes(d);renderBag(d);renderEq(d);renderKingdom(d);renderJob(d)}
 function renderChar(d){const el=$('char');
- if(!d||!d.cls){el.innerHTML='<p>기본 직업을 고르세요 (처음 한 번만, 바꿀 수 없음).</p><div class="row">'+D.CLASS_ORDER.map(c=>`<button data-c="${c}">${esc(D.CLASSES[c].n)}</button>`).join('')+'</div>';
-  el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>run(()=>LAB.newChar(L,b.dataset.c),'직업 선택'));return}
+ if(!d||!d.cls){el.innerHTML='<p>기본 직업을 고르세요 (처음 한 번만, 바꿀 수 없음).</p><div class="row"><label>나이 (미니게임 난이도) <select id="age">'+[6,7,8,9,10].map(a=>`<option value="${a}" ${a===7?'selected':''}>${a}살</option>`).join('')+'</select></label></div><div class="row">'+D.CLASS_ORDER.map(c=>`<button data-c="${c}">${esc(D.CLASSES[c].n)}</button>`).join('')+'</div>';
+  el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>run(()=>LAB.newChar(L,b.dataset.c,{age:+$('age').value}),'직업 선택'));return}
  const c=LAB.cfg(),mh=ST.maxHp(d),mm=ST.maxMp(d,c),f=EQ.finalStats(d,c),g=d.sg?d.sg.g:0;
- el.innerHTML=`<div class="row"><b>${esc(D.CLASSES[d.cls].n)}</b><span>Lv ${GR.levelOf(d)}</span><span>💰 ${d.gold} 골드</span></div>
+ el.innerHTML=`<div class="row"><b>${esc(D.CLASSES[d.cls].n)}</b><span>Lv ${GR.levelOf(d)}</span><span class="muted">${d.labAge||7}살 난이도 · ${d.labReal?'실제 플레이':'진단'}</span><span>💰 ${d.gold} 골드</span></div>
  <div class="row">HP ${d.hp}/${mh}<div class="bar"><i style="width:${Math.round(100*(d.hp||0)/Math.max(1,mh))}%"></i></div></div>
  <div class="row">MP ${mm==null?'미정':(d.mp+'/'+mm)}</div>
  <div class="row">초필살기 ${g}/100<div class="bar"><i id="sgbar" style="width:${g}%;background:#f08a24"></i></div></div>
@@ -31,10 +37,18 @@ function renderBattle(d){const el=$('battle');if(!d||!d.cls){el.innerHTML='<p cl
  const Bt=v.B,ph=Bt.phase,n=v.n;
  const mons=Bt.mons.map(m=>`<div class="row"><span>${esc(m.n)} Lv${m.lv}</span><div class="bar"><i style="width:${Math.round(100*m.hp/m.maxHp)}%;background:#e5484d"></i></div><span>${m.hp}/${m.maxHp}</span></div>`).join('');
  let ctl='';
+ if(!DIAG){const can=SG.canUse2(d.sg);
+  if(ph==='player')ctl=v.rec.skills.filter(s=>s!==LAB.superId(d.cls)).map(s=>{const k=D.SKILL[s];const u=Bt.canUse(s);const mp=LAB.cfg().skillMp&&LAB.cfg().skillMp[k.cat];return `<button class="use" data-use="${s}" ${u.ok&&!UI.busy?'':'disabled'}>${esc(k.n)} <span class="muted">${esc(k.cat)}${mp!=null&&Bt.manaOn?' · MP '+mp:''}</span></button>`}).join('')+
+   `<button class="pri" id="sup" ${can&&!UI.busy?'':'disabled'}>초필살기 (${can?'사용 가능':'게이지 100 필요'})</button><p class="muted">스킬을 누르면 미니게임이 열려요. 결과로 공격이 정해져요.</p>`;
+  else if(ph==='monster')ctl='<p class="muted">몬스터 차례 — 방어 게이지가 열려요.</p><button id="defgo">방어하기</button>'}
+ else{
  if(ph==='player'){ctl=v.rec.skills.filter(s=>s!==LAB.superId(d.cls)).map(s=>{const k=D.SKILL[s];const u=Bt.canUse(s);return `<div class="row"><span style="min-width:110px">${esc(k.n)}</span><button data-s="${s}" data-m="success" ${u.ok?'':'disabled'}>성공</button><button data-s="${s}" data-m="fail" ${u.ok?'':'disabled'}>실패</button></div>`}).join('');
   const can=SG.canUse2(d.sg);ctl+=`<div class="row"><b>초필살기</b><span class="muted">(${can?'사용 가능':'게이지 100 필요'}, MP 0, 필살기 미니게임)</span><button id="sup-s" ${can?'':'disabled'} class="pri">성공</button><button id="sup-f" ${can?'':'disabled'}>실패</button></div>`}
  else if(ph==='monster')ctl='<div class="row"><span>방어 결과:</span>'+['fail','slight','normal','good','great','evade'].map(t=>`<button data-t="${t}">${esc(B.DEF?B.DEF.tierName(t):t)}</button>`).join('')+'</div>';
+ }
  el.innerHTML=`<p class="muted">전투 ${esc(v.rec.bid)} · 판정 ${n} · 내 HP ${Bt.player.hp}/${Bt.player.maxHp}${Bt.manaOn?' · MP '+Bt.player.mp+'/'+Bt.player.maxMp:''}</p>${mons}${ctl}`;
+ el.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>playRun(()=>LP.attack(L,$('mghost'),{kind:'atk',skill:b.dataset.use}),'공격'));
+ if($('sup'))$('sup').onclick=()=>playRun(()=>LP.attack(L,$('mghost'),{kind:'super'}),'초필살기');if($('defgo'))$('defgo').onclick=()=>playRun(()=>LP.defend(L,$('mghost')),'방어');
  el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>run(()=>LAB.act(L,{kind:'atk',skill:b.dataset.s,mg:b.dataset.m},n,v.rec.bid),'공격'));
  el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>run(()=>LAB.act(L,{kind:'def',tier:b.dataset.t},n,v.rec.bid),'방어'));
  if($('sup-s'))$('sup-s').onclick=()=>run(()=>LAB.act(L,{kind:'super',mg:'success'},n,v.rec.bid),'초필살기');if($('sup-f'))$('sup-f').onclick=()=>run(()=>LAB.act(L,{kind:'super',mg:'fail'},n,v.rec.bid),'초필살기')}
@@ -72,7 +86,8 @@ function renderJob(d){const el=$('job');if(!d||!d.cls){el.innerHTML='';return}co
  el.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>run(()=>LAB.advanceJob(L,b.dataset.j,[...UI.quest]),'전직'))}
 ['sort','filter','wearOnly'].forEach(id=>$(id).onchange=render);
 $('reset').onclick=async()=>{if(!await ask('시험 자료(bp2lab: 키와 시험 IndexedDB)만 지웁니다. 운영 저장은 건드리지 않아요.',true))return;L.close();
- for(const k of L.ls.keys())L.ls.removeItem(k);await new Promise(r=>{const q=indexedDB.deleteDatabase(LAB.IDB);q.onsuccess=q.onerror=q.onblocked=()=>r()});location.reload()};
-window.addEventListener('storage',e=>{if(e.key&&e.key.indexOf(LAB.PREFIX)===0)render()});   // 다른 창에서 바뀌면 다시 그림
+ for(const k of L.ls.keys())L.ls.removeItem(k);await new Promise(r=>{const q=indexedDB.deleteDatabase(L.idbName);q.onsuccess=q.onerror=q.onblocked=()=>r()});location.reload()};
+window.addEventListener('storage',e=>{if(e.key&&e.key.indexOf(L.ls.prefix)===0&&!UI.busy)render()});   // 다른 창에서 바뀌면 다시 그림
 render();window.__labReady=true;
+if(!DIAG){const d0=LAB.read(L);if(d0&&d0.labBattle&&!d0.labBattle.end)window.__labResume=playRun(()=>LP.resume(L,$('mghost')),'이어 하기')}
 })();

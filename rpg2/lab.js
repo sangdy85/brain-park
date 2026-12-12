@@ -65,7 +65,7 @@ function battleSnap(d,o){o=o||{};const c=cfg();const s=EQ.snapshot(d,c,D.RULE_VE
 /* ---------- 환경 ---------- */
 function open(o){o=o||{};const w=root;const ls=nsStorage(o.ls||w.localStorage,o.prefix);const locks=nsLocks(o.locks||(w.navigator&&w.navigator.locks),o.prefix);
  const SAVE=SAVEK.create({ls,locks,settleMs:o.settleMs});
- const L={ls,locks,SAVE,opts:{earlyCommon:o.earlyCommon!==false,glovesFlat:o.glovesFlat!==false,critOpt:o.critOpt!==false},led:null};
+ const L={real:o.real===true,idbName:o.idbName||IDB,ls,locks,SAVE,opts:{earlyCommon:o.earlyCommon!==false,glovesFlat:o.glovesFlat!==false,critOpt:o.critOpt!==false},led:null};
  L.ledger=async()=>{if(L.led&&L.led.idb&&!L.led.idb.closed)return L.led;const h=await LG.open(o.idb||w.indexedDB,o.idbName||IDB);
   L.led={SAVE,idb:h,ls,state:null,onApply:(d,r)=>{if(r&&r.kind==='sell')KD.log(d,{id:'sell:'+r.uid,kind:'sell',amount:r.gold|0})},allowTest:true,price,itemCheck:it=>EG.checkItem(it),fullEvery:o.fullEvery==null?20:o.fullEvery,hook:o.hook||null,lsLimit:o.lsLimit||undefined};
   const b=await LG.bind(L.led);L.led.bound=b;return L.led};
@@ -74,8 +74,8 @@ function open(o){o=o||{};const w=root;const ls=nsStorage(o.ls||w.localStorage,o.
 
 /* ---------- 캐릭터 ---------- */
 const read=L=>{const r=ST.loadSafe(L.ls,{noWrite:true});return r&&r.d&&r.status!=='broken'?r.d:null};
-function newChar(L,cls){return L.SAVE.tx('lab-new',d=>{if(d.cls)return {ok:false,why:'has-class'};const c=cfg();if(!ST.chooseClass(d,cls,c))return {ok:false,why:'cls'};
- d.lab=true;d.sg=SG.create2();d.job={base:cls,path:[],bonus:{}};d.kingdom=KD.create();d.labBattle=null;d.labHunt=null;return {ok:true}})}
+function newChar(L,cls,o){o=o||{};return L.SAVE.tx('lab-new',d=>{if(d.cls)return {ok:false,why:'has-class'};const c=cfg();if(!ST.chooseClass(d,cls,c))return {ok:false,why:'cls'};
+ d.lab=true;d.labAge=Math.max(6,Math.min(10,Math.floor(+o.age||7)));if(L.real)d.labReal=true;d.sg=SG.create2();d.job={base:cls,path:[],bonus:{}};d.kingdom=KD.create();d.labBattle=null;d.labHunt=null;return {ok:true}})}
 
 /* ---------- 사냥·전투 (판정마다 한 번의 잠금 저장: 전투 기록·보상·게이지를 같은 저장에 → 새로고침·다중 탭·복구에서 중복 없음) ---------- */
 function rebuild(rec){const c=cfg();const p=rec.p0;
@@ -100,6 +100,11 @@ function act(L,a,expectN,expectBid){return L.SAVE.tx('lab-act',d=>{const rec=d.l
  if(expectBid!=null&&(!rec||rec.bid!==expectBid))return {ok:false,why:'stale-battle'};
  if(!rec||rec.end)return {ok:false,why:'no-battle'};
  const n=rec.acts.length+1;if(expectN!=null&&expectN!==n)return {ok:false,why:'stale',n};
+ // 4차 실제 플레이: 결과는 저장해 둔 미니게임·방어 결과(rec.pend)에서만 꺼낸다. 실제 플레이 캐릭터(d.labReal)는 결과를 직접 받지 않는다 (진단 버튼 분리)
+ if(a&&a.fromPend){const P=rec.pend,cur=P&&P.cur;if(!cur||P.n!==n)return {ok:false,why:'no-pend'};
+  if(cur.kind==='def'){if(!cur.done)return {ok:false,why:'pend-open'};a={kind:'def',tier:cur.tier}}
+  else{if(cur.result==null)return {ok:false,why:'pend-open'};a={kind:cur.kind,skill:cur.skill,mg:cur.result}}}
+ else if(d.labReal===true)return {ok:false,why:'real-only'};
  const c=cfg();const B=rebuild(rec);const x={n,kind:a.kind,at:Date.now()};
  if(a.kind==='def'){if(B.phase!=='monster')return {ok:false,why:'phase'};x.tier=a.tier}
  else{if(B.phase!=='player')return {ok:false,why:'phase'};x.mg=a.mg;
@@ -119,9 +124,31 @@ function act(L,a,expectN,expectBid){return L.SAVE.tx('lab-act',d=>{const rec=d.l
  if(B.phase==='win'&&ST.recoverWin(d,'win:'+rec.bid,c))out.winHeal=true;
  // 엔진을 캐릭터 값에 맞춤 (레벨업·승리 회복 뒤), 그 값을 판정 기록에 남겨 다시 만들 때 같게
  const p={lv:GR.levelOf(d),maxHp:ST.maxHp(d),hp:Math.min(ST.maxHp(d),d.hp)};if(B.manaOn){p.maxMp=ST.maxMp(d,c);p.mp=Math.min(p.maxMp,d.mp)}x.p=p;
- rec.acts.push(x);
+ rec.acts.push(x);rec.pend=null;
  if(B.phase==='win'||B.phase==='lose'){rec.end=B.phase;if(B.phase==='win'){d.labHunt.at++;if(d.labHunt.at>=d.labHunt.encounters.length)d.labHunt.done=true}else d.labHunt.done=true}
  out.phase=B.phase;out.n=n;return Object.assign({ok:true},out)})}
+/* ---------- 4차: 미니게임·방어 진행 상태 (rec.pend) ----------
+   pend = {n, nexts:{분류: 준비한 문제}, cur:{kind:'atk'|'super'|'def', skill, key, state(진행 스냅숏), result | tier, done}}
+   - 문제는 판정 번호마다 분류별로 한 번만 만든다 (취소·새로고침으로 다시 굴리기 불가, 기존 전투 규칙과 같음)
+   - 진행 스냅숏·결과는 정해지는 순간 같은 저장에 남긴다 → 이탈·재접속 때 같은 문제·진행으로 이어 가거나 정해진 결과로 판정 */
+function pendCheck(d,o){const rec=d.labBattle;if(!rec||rec.end)return {ok:false,why:'no-battle'};if(rec.bid!==o.bid)return {ok:false,why:'stale-battle'};
+ const n=rec.acts.length+1;if(o.n!==n)return {ok:false,why:'stale',n};return {ok:true,rec,n}}
+function prepPend(L,o,make){return L.SAVE.tx('lab-pend',d=>{const k=pendCheck(d,o);if(!k.ok)return k;const rec=k.rec,B=rebuild(rec);
+ if(!rec.pend||rec.pend.n!==k.n)rec.pend={n:k.n,nexts:{},cur:null};const P=rec.pend,cur=P.cur;
+ if(o.kind==='def'){if(B.phase!=='monster')return {ok:false,why:'phase'};if(!cur||cur.kind!=='def')P.cur={kind:'def',lv:B.attackLevel(),state:null,tier:null,done:false};return {ok:true,cur:P.cur}}
+ if(B.phase!=='player')return {ok:false,why:'phase'};
+ if(cur&&(cur.result!=null||cur.state!=null)&&!(cur.kind===o.kind&&cur.skill===o.skill))return {ok:false,why:'busy',cur};   // 시작한 미니게임은 끝내거나 이어서
+ let skill=o.skill;if(o.kind==='super'){if(!SG.canUse2(d.sg))return {ok:false,why:'gauge'};skill=superId(d.cls)}
+ else{if(!rec.skills.includes(skill)||skill===superId(d.cls))return {ok:false,why:'skill'};const u=B.canUse(skill);if(!u.ok)return {ok:false,why:u.why||'use'}}
+ const cat=o.kind==='super'?'ult':D.SKILL[skill].cat,key=o.kind==='super'?'super':cat;
+ let prep=P.nexts[key],reused=!!prep;if(!prep){try{prep=make(d,cat,key)}catch(e){return {ok:false,why:'prep',err:String(e&&e.message||e)}}if(!prep)return {ok:false,why:'prep'};P.nexts[key]=prep}
+ if(!(cur&&cur.kind===o.kind&&cur.skill===skill))P.cur={kind:o.kind,skill,key,state:null,result:null};
+ return {ok:true,prep,cur:P.cur,reused}})}
+function savePend(L,o,patch){return L.SAVE.tx('lab-pend-save',d=>{const k=pendCheck(d,o);if(!k.ok)return k;const P=k.rec.pend,cur=P&&P.n===k.n?P.cur:null;if(!cur)return {ok:false,why:'no-pend'};
+ if(cur.kind==='def'){if(cur.done)return {ok:true,already:true,cur};if(patch.tier!==undefined){cur.tier=patch.tier;cur.timeout=!!patch.timeout;cur.done=true;cur.state=null}else if(patch.state)cur.state=patch.state;return {ok:true,cur}}
+ if(cur.result!=null)return {ok:true,already:true,cur};if(patch.result!=null){if(!['success','fail','timeout'].includes(patch.result))return {ok:false,why:'result'};cur.result=patch.result;cur.state=null}
+ else if(patch.state)cur.state=patch.state;return {ok:true,cur}})}
+const pendOf=L=>{const d=read(L);return d&&d.labBattle&&!d.labBattle.end&&d.labBattle.pend&&d.labBattle.pend.n===d.labBattle.acts.length+1?d.labBattle.pend:null};
 function battleView(L){const d=read(L);if(!d||!d.labBattle)return null;const B=rebuild(d.labBattle);return {rec:d.labBattle,B,n:d.labBattle.acts.length+1}}
 function endBattle(L){return L.SAVE.tx('lab-end',d=>{if(d.labBattle&&!d.labBattle.end)return {ok:false,why:'active'};d.labBattle=null;return {ok:true}})}
 /* 왕국 복귀: 100% 회복 (기존), 초필살기 게이지 0, 사냥 끝. 진행 중 전투가 있으면 거부 */
@@ -149,7 +176,7 @@ function build(L,id,reqId){return L.SAVE.tx('lab-build',d=>KD.upgrade(d,id,reqId
 function advanceJob(L,toId,questDone){return L.SAVE.tx('lab-job',d=>{if(inBattle(d))return {ok:false,why:'battle'};const r=JB.advance(d,toId,null,{allowDraft:true,questDone:new Set(questDone||[])});if(!r.ok)return r;d.job=r.job;return {ok:true,job:r.job}})}
 const boxOpened=(d,bid)=>{const Lg=LG.ledOf(d);return !!Lg&&LG.hasId(Lg.opened,bid,'O')===true};
 
-const API={boxIdOf,PREFIX,IDB,MV,LAB_POLICY,MYTHIC_HOLD,PRICE_MULT,price,SOURCE_OF,allowedGrades,pickGrade,genBox,nsStorage,nsLocks,cfg,superId,registerSuper,bonusOf,battleSnap,
+const API={prepPend,savePend,pendOf,boxIdOf,PREFIX,IDB,MV,LAB_POLICY,MYTHIC_HOLD,PRICE_MULT,price,SOURCE_OF,allowedGrades,pickGrade,genBox,nsStorage,nsLocks,cfg,superId,registerSuper,bonusOf,battleSnap,
  open,read,newChar,rebuild,startBattle,act,battleView,endBattle,kingdom,equip,unequip,openBox,sell,sellLogged,build,advanceJob,boxOpened};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).LAB=API;
 })(typeof window!=='undefined'?window:globalThis);
