@@ -11,7 +11,7 @@ const M=(n,g)=>isNode?require('./'+n):root.BP2[g];
 const ST=M('store.js','STORE'),SAVEK=M('save.js','SAVEK'),LG=M('ledger.js','LEDGER'),EG=M('equip-gen.js','EQUIP_GEN'),EQ=M('equip.js','EQUIP'),
  EB=M('equip-bag.js','EQUIP_BAG'),EQM=M('equip-data.js','EQUIP_MASTER'),D=M('data.js','DATA'),RU=M('rules.js','RULES'),BT=M('battle.js','BATTLE'),
  HU=M('hunt.js','HUNT'),GR=M('growth.js','GROWTH'),SG=M('super-gauge.js','SUPER_GAUGE'),RNG=M('rng.js','RNG'),REC=M('recovery.js','REC'),
- KD=M('lab-kingdom.js','LAB_KINGDOM'),SH=M('lab-shop.js','LAB_SHOP'),JB=M('lab-jobs.js','LAB_JOBS'),J6=M('lab-jobs6.js','LAB_JOBS6'),LM=M('lab-master.js','LAB_MASTER'),FL=M('lab-fxlink.js','LAB_FXLINK'),F3=M('lab-fx3.js','LAB_FX3');
+ KD=M('lab-kingdom.js','LAB_KINGDOM'),SH=M('lab-shop.js','LAB_SHOP'),JB=M('lab-jobs.js','LAB_JOBS'),J6=M('lab-jobs6.js','LAB_JOBS6'),CH=M('lab-chapter.js','LAB_CHAPTER'),LM=M('lab-master.js','LAB_MASTER'),FL=M('lab-fxlink.js','LAB_FXLINK'),F3=M('lab-fx3.js','LAB_FX3');
 const PREFIX='bp2lab:',IDB='brainpark-rpg2-lab-ledger',MV=1;
 
 /* ---------- 저장 경로 분리 ---------- */
@@ -120,8 +120,9 @@ function step(B,a){if(a.kind==='def')return B.monsterTurn(a.tier);const sid=a.sk
 function startBattle(L){return L.SAVE.tx('lab-battle',d=>{if(!d.lab||!d.cls)return {ok:false,why:'no-char'};if(!masterOk(L,d)||!spawnOk(d.labBattle))return {ok:false,why:'master-missing'};
  if(d.labBattle&&!d.labBattle.end)return {ok:true,resumed:true,bid:d.labBattle.bid};
  if(d.hp!=null&&d.hp<=0)return {ok:false,why:'hp-zero'};
- if(!d.skills.every(id=>!!D.SKILL[id]))return {ok:false,why:'skill-missing'};   // 6차: 원본 자료를 다시 넣어야 하는 직업 스킬
- const c=cfg();let newHunt=false;if(!d.labHunt||d.labHunt.done){newHunt=true;const r=RNG.seeded(REC.seedOf(REC.newId()));if(d.labMaster){if(!d.labPick)return {ok:false,why:'pick-region'};d.labHunt=LM.hunt(L.master,d.labPick,r);if(!d.labHunt)return {ok:false,why:'no-hunt'}}else d.labHunt=HU.createBasic(r);d.labHunt.lab=true}
+ if(!d.skills.every(id=>!!D.SKILL[id]))return {ok:false,why:'skill-missing'};
+ if(d.labHunt&&d.labHunt.mode==='chapter'&&!d.labHunt.done){const P=CH.planOf(L.master);if(!P||P.hash!==d.labHunt.planHash)return {ok:false,why:'plan-changed'}}   // 6차: 원본 자료를 다시 넣어야 하는 직업 스킬
+ const c=cfg();let newHunt=!!d.labNewCh;d.labNewCh=false;if(!d.labHunt||d.labHunt.done){newHunt=true;const r=RNG.seeded(REC.seedOf(REC.newId()));if(d.labMaster){if(!d.labPick)return {ok:false,why:'pick-region'};d.labHunt=LM.hunt(L.master,d.labPick,r);if(!d.labHunt)return {ok:false,why:'no-hunt'}}else d.labHunt=HU.createBasic(r);d.labHunt.lab=true}
  const enc=HU.basicNext(d.labHunt);if(!enc)return {ok:false,why:'hunt-done'};
  const bid=REC.newId();const r=RNG.seeded(REC.seedOf(bid+':spawn'));const spawn=enc.ids.map((id,i)=>HU.spawn(id,r,'m'+i));
  const snap=battleSnap(d,L.opts);const skills=d.skills.slice();skills.push(superId(d.cls));const jf=JB.fxOf(d.job);
@@ -182,7 +183,10 @@ function act(L,a,expectN,expectBid){return L.SAVE.tx('lab-act',d=>{const rec=d.l
  // 엔진을 캐릭터 값에 맞춤 (레벨업·승리 회복 뒤), 그 값을 판정 기록에 남겨 다시 만들 때 같게
  const p={lv:GR.levelOf(d),maxHp:ST.maxHp(d),hp:Math.min(ST.maxHp(d),d.hp)};if(B.manaOn){p.maxMp=ST.maxMp(d,c);p.mp=Math.min(p.maxMp,d.mp)}x.p=p;
  rec.acts.push(x);rec.pend=null;
- if(B.phase==='win'||B.phase==='lose'){rec.end=B.phase;if(B.phase==='win'){d.labHunt.at++;if(d.labHunt.at>=d.labHunt.encounters.length)d.labHunt.done=true}else d.labHunt.done=true}
+ if(B.phase==='win'||B.phase==='lose'){rec.end=B.phase;if(B.phase==='win'){d.labHunt.at++;if(d.labHunt.at>=d.labHunt.encounters.length)d.labHunt.done=true}else d.labHunt.done=true;
+  // 6차: 챕터 진행 (전투 id 로 한 번). 완료 보상은 챕터당 한 번
+  if(d.labHunt.mode==='chapter'&&d.labCh&&L.master){const P=CH.planOf(L.master);const won=B.phase==='win';const bosses=won?rec.spawn.map(m=>m.id).filter(id=>BOSS.includes((D.MONSTERS[id]||{}).rank)):[];
+   const cr=CH.onBattle(d.labCh,P,{bid:rec.bid,planHash:d.labHunt.planHash,won,last:won&&d.labHunt.done,bosses,at:Date.now(),reward:L.chReward&&L.chReward(d.labHunt.ch)});out.chapter=cr;if(cr.reward&&cr.reward.gold>0)d.gold=(d.gold|0)+(cr.reward.gold|0)}}
  out.phase=B.phase;out.n=n;return Object.assign({ok:true},out)})}
 /* ---------- 4차: 미니게임·방어 진행 상태 (rec.pend) ----------
    pend = {n, nexts:{분류: 준비한 문제}, cur:{kind:'atk'|'super'|'def', skill, key, state(진행 스냅숏), result | tier, done}}
@@ -212,6 +216,7 @@ function battleView(L){const d=read(L);if(!d||!d.labBattle)return null;if(!spawn
 function endBattle(L){return L.SAVE.tx('lab-end',d=>{if(d.labBattle&&!d.labBattle.end)return {ok:false,why:'active'};d.labBattle=null;return {ok:true}})}
 /* 왕국 복귀: 100% 회복 (기존), 초필살기 게이지 0, 사냥 끝. 진행 중 전투가 있으면 거부 */
 function kingdom(L){return L.SAVE.tx('lab-kingdom',d=>{if(d.labBattle&&!d.labBattle.end)return {ok:false,why:'battle'};const c=cfg();
+ if(d.labCh&&d.labCh.cur&&!d.labCh.cur.over){d.labCh.cur.over=true;d.labCh.log.push({ch:d.labCh.cur.ch,attempt:d.labCh.cur.attempt,ev:'leave',at:Date.now()})}   // 6차: 챕터 도중 왕국 복귀 = 그 시도 끝 (시험 후보)
  ST.restoreAll(d,c);d.labPotionUse=0;const k=SG.kingdom(d.sg);if(k.ok)d.sg=k.state;d.labHunt=null;d.labBattle=null;return {ok:true}})}
 
 /* ---------- 장비 ---------- */
@@ -243,6 +248,15 @@ function advanceJob6(L,toId,questDone){if(!L.jobs)return Promise.resolve({ok:fal
 /* 스킬 장착: 가진 스킬만, 같은 분류(보조·주·강화·필살기) 자리를 바꾼다. 전투 중 불가 */
 function equipSkill(L,id){return L.SAVE.tx('lab-skill',d=>{if(inBattle(d))return {ok:false,why:'battle'};const s=D.SKILL[id];if(!s)return {ok:false,why:'skill-missing'};if(!(d.owned||[]).includes(id))return {ok:false,why:'not-owned'};if(s.cls!==d.cls)return {ok:false,why:'lineage'};
   const i=d.skills.findIndex(x=>D.SKILL[x]&&D.SKILL[x].cat===s.cat);if(i>=0)d.skills[i]=id;else d.skills.push(id);return {ok:true,skills:d.skills.slice()}})}
+/* 6차: EP1 챕터 플레이 (lab-chapter). 편성이 연결된 마스터(L.master)만. 보상은 시험 값(L.chReward), 없으면 기록만 */
+const BOSS=['중간 보스','군단장','최종 보스'];
+function chapterView(L){const d=read(L);const P=CH.planOf(L.master);if(!P||!d)return null;const S=d.labCh||CH.newState();return {hash:P.hash,ver:P.ver,complete:P.complete,next:CH.nextOf(S,P),cur:S.cur,list:CH.status(S,P),rewards:S.rewards,log:S.log.slice(-20)}}
+function startChapter(L,ch){return L.SAVE.tx('lab-chapter',d=>{if(!d.lab||!d.cls)return {ok:false,why:'no-char'};if(inBattle(d))return {ok:false,why:'battle'};const P=CH.planOf(L.master);if(!P)return {ok:false,why:'no-master'};
+  if(d.labHunt&&!d.labHunt.done&&d.labHunt.mode!=='chapter'&&d.labHunt.at>0)return {ok:false,why:'hunt-active'};const S=d.labCh||(d.labCh=CH.newState());
+  const r=CH.start(S,P,ch,{at:Date.now()});if(!r.ok)return r;
+  if(r.nonBattle){const c=CH.complete(S,P,ch,{at:Date.now(),reward:L.chReward&&L.chReward(ch)});if(c.reward&&c.reward.gold>0)d.gold=(d.gold|0)+(c.reward.gold|0);return Object.assign({ok:true,nonBattle:true},c)}
+  if(r.resumed&&d.labHunt&&d.labHunt.mode==='chapter'&&d.labHunt.ch===ch&&!d.labHunt.done)return {ok:true,resumed:true,at:d.labHunt.at};
+  d.labHunt=CH.huntOf(P,ch,REC.newId());d.labHunt.master=L.master.id;d.labNewCh=true;return {ok:true,ch,battles:d.labHunt.encounters.length,attempt:S.cur.attempt}})}
 /* 4차 후속: 상점·물약 (시험 후보, lab-shop.js) */
 const shopStock=L=>{const d=read(L);return d&&d.cls?SH.stock(d,LAB_POLICY):[]};
 function buyPotion(L,pid,reqId,ex){return L.SAVE.tx('lab-potion-buy',d=>SH.buyPotion(d,pid,reqId,ex))}
@@ -250,7 +264,7 @@ function usePotion(L,pid,reqId,ex){return L.SAVE.tx('lab-potion',d=>SH.usePotion
 function buyItem(L,slot,reqId,ex){return L.SAVE.tx('lab-shop',d=>SH.buyItem(d,slot,reqId,LAB_POLICY,ex,()=>LG.newUid('shop')))}
 const boxOpened=(d,bid)=>{const Lg=LG.ledOf(d);return !!Lg&&LG.hasId(Lg.opened,bid,'O')===true};
 
-const API={useJobs,jobPreview,advanceJob6,equipSkill,setFxPack,prepPend,savePend,pendOf,boxIdOf,PREFIX,IDB,MV,LAB_POLICY,MYTHIC_HOLD,PRICE_MULT,price,SOURCE_OF,allowedGrades,pickGrade,genBox,nsStorage,nsLocks,cfg,superId,registerSuper,bonusOf,battleSnap,
+const API={chapterView,startChapter,useJobs,jobPreview,advanceJob6,equipSkill,setFxPack,prepPend,savePend,pendOf,boxIdOf,PREFIX,IDB,MV,LAB_POLICY,MYTHIC_HOLD,PRICE_MULT,price,SOURCE_OF,allowedGrades,pickGrade,genBox,nsStorage,nsLocks,cfg,superId,registerSuper,bonusOf,battleSnap,
  shopStock,buyPotion,usePotion,buyItem,useMaster,canSwapMaster,setHunt,open,read,newChar,rebuild,startBattle,act,battleView,endBattle,kingdom,equip,unequip,openBox,sell,sellLogged,build,advanceJob,boxOpened};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).LAB=API;
 })(typeof window!=='undefined'?window:globalThis);
