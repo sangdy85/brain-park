@@ -174,7 +174,10 @@ function tryWith(mut,o){o=o||{};const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'
 // ---- 장비 기능 연결 없음 ----
 {const idx=fs.readFileSync(path.join(ROOT,'index.html'),'utf8'),sw=fs.readFileSync(path.join(ROOT,'sw.js'),'utf8');
  check(!/equip-data/.test(idx)&&!/equip-data/.test(sw),'index.html·sw.js 가 equip-data.js 를 싣지 않음');
- const rp=fs.readdirSync(path.join(ROOT,'rpg2')).filter(f=>f.endsWith('.js')&&!/^equip[-.]/.test(f));   // equip-gen.js(3B 생성 엔진, 미연결)는 마스터를 읽는 쪽
+ // 3차 격리 시험 환경(rpg2/lab*.js, lab/rpg2-lab.html)은 시험 화면에서만 싣는다: 운영 화면·서비스 워커·운영 rpg2 코드가 이를 싣거나 부르지 않음을 함께 확인
+ const LABF=/^lab[-.]/;check(!/lab[-.\/]|rpg2-lab|LAB/.test(idx+sw),'index.html·sw.js 가 시험 환경(lab)을 싣지 않음');
+ const rp=fs.readdirSync(path.join(ROOT,'rpg2')).filter(f=>f.endsWith('.js')&&!/^equip[-.]/.test(f)&&!LABF.test(f));
+ check(rp.every(f=>!/BP2\.LAB|\.LAB\b|lab-ui|lab\.js/.test(fs.readFileSync(path.join(ROOT,'rpg2',f),'utf8'))),'운영 rpg2 코드가 시험 환경을 부르지 않음');   // equip-gen.js(3B 생성 엔진, 미연결)는 마스터를 읽는 쪽
  check(rp.every(f=>!/EQUIP_MASTER|equip-data/.test(fs.readFileSync(path.join(ROOT,'rpg2',f),'utf8'))),'장비 모듈 밖의 rpg2 코드가 장비 마스터를 쓰지 않음 (드롭·판매·착용 연결 없음)')}
 
 done('장비 마스터');

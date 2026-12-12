@@ -103,6 +103,8 @@ function appendId(str,id,tag){tag=tag||'S';if(typeof id!=='string'||!ID_RE.test(
 
 /* ---------- 본 저장의 정산 표시 d.led ---------- */
 function ledOf(d){return d&&d.led&&typeof d.led==='object'?d.led:null}
+/* 3차 보완 (E1): 본 저장 사본(판매·개봉 표시) 지문. 같은 순번에서 사본만 바뀌면 관문이 'same' 으로 넘기지 않는다 */
+const cpOf=L=>L?hash64(String(L.sold)+'|'+String(L.opened)):null;
 function bindNew(d,sid){if(ledOf(d))return false;d.led={v:V,sid,seq:0,last:null,h:GENESIS,sold:'',opened:''};return true}
 /* 레코드 하나를 본 저장에 반영 (순수 함수). 앞 레코드와 연쇄가 맞아야 한다 (호출 쪽이 verifyChain 으로 먼저 확인)
    판매: 사본에 uid 추가, 가방에서 제거, 기록된 금액 1번. 개봉: 사본에 bid 추가, 판 장비가 아니고 가방에 없으면 기록된 장비 객체를 그대로 넣음 */
@@ -230,14 +232,16 @@ const setSt=(ctx,env,s)=>{const r=Object.assign({at:Date.now()},s);if(ctx.alive)
 /* 무결성 관문 (F3): 이 세션의 검증 지점과 같으면 통과, 검증 지점에서 이어진 기록(다른 창의 거래)만 있으면 그만큼 연쇄 확인, 아니면 전체 검증 */
 async function gate(ctx,env,h,meta,d,pl){const L=ledOf(d);const v=env.verified;
  if(!pl.legacy&&v&&v.ok&&v.db===h.name&&v.sid===meta.sid&&v.seq<=meta.seq&&v.Lseq<=L.seq){
-  if(v.seq===meta.seq&&v.h===meta.h&&v.last===meta.last&&v.Lseq===L.seq&&v.Lh===L.h)return {ok:true,how:'same'};
+  const cpSame=v.Lseq!==L.seq||v.cp==null||v.cp===cpOf(L);   // 3차 E1: 같은 순번 사본 변경이면 빠른 길로 넘기지 않음 (전체 검증)
+  const forceFull=env.fullEvery>0&&(env.commits||0)>0&&(env.commits%env.fullEvery)===0&&env.fullAt!==env.commits;   // 3차 E3: N 거래마다 전체 검증
+  if(cpSame&&!forceFull&&v.seq===meta.seq&&v.h===meta.h&&v.last===meta.last&&v.Lseq===L.seq&&v.Lh===L.h)return {ok:true,how:'same'};
   const recs=v.Lseq<meta.seq?await range(h,v.Lseq,meta.seq):[];ctx.check();
   const vc=verifyChain({seq:v.Lseq,h:v.Lh},recs,meta.sid);const atV=recs.find(r=>r.seq===v.seq);
   const lastOk=recs.length?recs[recs.length-1].id===meta.last:v.last===meta.last;
-  if(vc.ok&&vc.seq===meta.seq&&vc.h===meta.h&&lastOk&&(v.seq===v.Lseq||(atV&&atV.h===v.h))){
+  if(cpSame&&!forceFull&&vc.ok&&vc.seq===meta.seq&&vc.h===meta.h&&lastOk&&(v.seq===v.Lseq||(atV&&atV.h===v.h))){
    let lok;if(L.seq===v.Lseq)lok=L.h===v.Lh;else{const r=recs.find(x=>x.seq===L.seq);lok=!!r&&r.h===L.h&&r.id===L.last}
    if(lok)return {ok:true,how:'inc',n:recs.length}}}
- const fv=await fullVerify(h,d);ctx.check();
+ const fv=await fullVerify(h,d);ctx.check();if(env)env.fullAt=env.commits||0;
  if(!fv.ok)return {ok:false,fv};
  if(fv.meta.seq!==meta.seq||fv.meta.h!==meta.h)return {ok:false,fv:{bad:[{why:'moved'}]}};
  return {ok:true,how:'full',fv}}
@@ -258,7 +262,7 @@ async function reconcileIn(ctx,env,o){o=o||{};const h=env.idb;ctx.check();
  if(pl.legacy){const ids=g.fv.ids;ctx.check();   // 형식 1 사본: 정산 원본과 전체 대조가 맞았을 때만 형식 2 로 (F2)
   const sv=ctx.saveMain(dd=>{const LL=ledOf(dd);if(!LL||LL.seq!==L.seq||LL.h!==L.h)return {ok:false,why:'moved'};LL.sold=encodeIds(ids.S,'S');LL.opened=encodeIds(ids.O,'O');return true});
   if(!sv.ok)return setSt(ctx,env,{state:'block',why:'convert-'+(sv.why||'fail')})}
- if(ctx.alive)env.verified={ok:true,db:h.name,sid:meta.sid,seq:meta.seq,h:meta.h,last:meta.last,Lseq:L.seq,Lh:L.h,how:g.how,at:Date.now()};
+ if(ctx.alive)env.verified={ok:true,db:h.name,sid:meta.sid,seq:meta.seq,h:meta.h,last:meta.last,Lseq:L.seq,Lh:L.h,cp:cpOf(ledOf(ctx.readMain())),how:g.how,at:Date.now()};
  let rolled=0;
  if(pl.state==='behind'){const recs=await range(h,L.seq,meta.seq);ctx.check();
   const vc=verifyChain({seq:L.seq,h:L.h},recs,L.sid);
@@ -266,7 +270,7 @@ async function reconcileIn(ctx,env,o){o=o||{};const h=env.idb;ctx.check();
   await hook(env,'reconcile-apply');
   const sv=ctx.saveMain(dd=>{const LL=ledOf(dd);if(!LL||LL.seq!==L.seq||LL.h!==L.h)return {ok:false,why:'moved'};for(const r of recs){const a=applyRec(dd,r);if(!a.ok)return a}return true});
   if(!sv.ok)return setSt(ctx,env,{state:'block',why:'apply-'+(sv.why||'fail')});rolled=recs.length;
-  if(ctx.alive&&env.verified){env.verified.Lseq=meta.seq;env.verified.Lh=meta.h}}
+  if(ctx.alive&&env.verified){env.verified.Lseq=meta.seq;env.verified.Lh=meta.h;env.verified.cp=cpOf(ledOf(ctx.readMain()))}}
  // 미완료(pend): 무결성 관문을 통과한 순번 안의 것만, 각 레코드 sum 을 다시 확인한 뒤 done (정확히 한 번)
  const pend=s.pend.filter(r=>r.seq<=meta.seq);const bp=pend.find(r=>sumOf(r)!==r.sum||(r.seq===meta.seq&&(r.h!==meta.h||r.id!==meta.last)));
  if(bp){await quarantine(h,{why:'pend',at:bp.seq},ctx);if(ctx.alive)env.verified=null;return setSt(ctx,env,{state:'block',why:'pend-bad'})}
@@ -286,9 +290,11 @@ async function space(env,d,recBytes){const ls=env.ls||root.localStorage;let used
  return {ok:true,need,free,u,level}}
 /* 거래 공통: 잠금 → 대조(ok·무결성 관문 통과) → 확인 → 공간 → pend → (완료) → 본 저장(+백업) → done → 해제 */
 async function commitIn(ctx,env,o){const h=env.idb;
+ if(env.SAVE&&env.SAVE.stats&&env.SAVE.stats.drainStuck>0)return {ok:false,why:'drain-stuck'};   // 3차 E2: 끝나지 않은 IDB 쓰기가 남은 세션은 새 거래를 막는다 (다시 열기 필요)
  const st=await reconcileIn(ctx,env);if(st.state!=='ok')return {ok:false,why:'state-'+(st.why||st.state)};
  const d=ctx.readMain();const L=ledOf(d);if(!L)return {ok:false,why:'unbound'};
  const pre=o.pre(d,L);if(!pre.ok)return pre;
+ if(pre.rec&&pre.rec.item&&pre.rec.item.test===true&&env.allowTest!==true)return {ok:false,why:'test-item'};   // 3차: 시험 장비는 시험 환경 밖 저장 금지
  const ex=await getRec(h,o.id);ctx.check();if(ex)return {ok:false,why:'dup-id',rec:ex};
  const sp=await space(env,d,JSON.stringify(pre.rec).length+256);ctx.check();if(!sp.ok)return {ok:false,why:sp.why,space:sp};
  await hook(env,'pend-before');
@@ -297,7 +303,8 @@ async function commitIn(ctx,env,o){const h=env.idb;
  await hook(env,'pend-after');
  const sv=ctx.saveMain(dd=>{const a=applyRec(dd,ap.rec);return a.ok?true:a});
  if(!sv.ok)return {ok:false,why:'main-'+(sv.why||'fail'),pend:ap.rec.id,sv:{why:sv.why,backup:sv.backup}};
- if(ctx.alive&&env.verified)Object.assign(env.verified,{seq:ap.rec.seq,h:ap.rec.h,last:ap.rec.id,Lseq:ap.rec.seq,Lh:ap.rec.h});
+ if(ctx.alive&&env.verified)Object.assign(env.verified,{seq:ap.rec.seq,h:ap.rec.h,last:ap.rec.id,Lseq:ap.rec.seq,Lh:ap.rec.h,cp:cpOf(ledOf(ctx.readMain()))});
+ env.commits=(env.commits||0)+1;
  await hook(env,'main-after');
  const md=await markDone(h,[ap.rec.id],ctx);if(!md.ok)return {ok:true,pendLeft:true,rec:ap.rec};
  await hook(env,'done-after');
@@ -306,12 +313,14 @@ async function commitIn(ctx,env,o){const h=env.idb;
 function sell(env,uid,o){o=o||{};return env.SAVE.settle('ledger-sell',ctx=>commitIn(ctx,env,{id:sellId(uid),pre:(d,L)=>{
   const it=(d.bag||[]).find(x=>x&&x.uid===uid);if(!it)return {ok:false,why:'not-in-bag'};
   if(d.eq&&Object.values(d.eq).includes(uid))return {ok:false,why:'equipped'};                 // 설계서 9.3: 착용 중 판매 불가 (3E 보완)
+  if(it.test===true&&env.allowTest!==true)return {ok:false,why:'test-item'};
   if(env.itemCheck){const bad=env.itemCheck(it);if(bad)return {ok:false,why:'item-'+bad}}           // 설계서 9.3: 손상·모르는 버전 판매 불가
   const s=hasId(L.sold,uid,'S');if(s==null)return {ok:false,why:'copy-corrupt'};if(s)return {ok:false,why:'dup-sold'};
   const g=env.price(it);if(!Number.isInteger(g)||g<0)return {ok:false,why:'price'};
   return {ok:true,rec:{kind:'sell',uid,gold:g,mv:it.mv==null?null:it.mv}}}}),o)}
 /* 상자 개봉 (검사 전용 경로): 기록이 있으면 그 장비 객체를 그대로 쓴다 (마스터 버전이 바뀌어도 다시 만들지 않음). 없을 때만 gen(bid) */
 function openBox(env,bid,gen,o){o=o||{};return env.SAVE.settle('ledger-box',async ctx=>{const h=env.idb;
+  if(env.SAVE&&env.SAVE.stats&&env.SAVE.stats.drainStuck>0)return {ok:false,why:'drain-stuck'};   // 3차 E2
   const ex=h&&h.ok&&!h.closed?await getRec(h,boxId(bid)):null;ctx.check();
   if(ex){const st=await reconcileIn(ctx,env);if(st.state!=='ok')return {ok:false,why:'state-'+(st.why||st.state)};
    const d=ctx.readMain();return hasId(ledOf(d).opened,bid,'O')?{ok:true,already:true,rec:ex}:{ok:false,why:'unapplied'}}
@@ -322,9 +331,9 @@ function openBox(env,bid,gen,o){o=o||{};return env.SAVE.settle('ledger-box',asyn
    검증을 생략하지 않으며, 긴 전체 검증 동안 공통 잠금을 쥐지 않아 일반 저장이 기다리지 않게 한다. 결과로 상태(env.state)는 바꾸지 않는다 */
 async function preverify(env){const h=env.idb;if(!h||!h.ok||h.closed)return {ok:false,why:'idb'};const ST=(root.BP2&&root.BP2.STORE)||null;
  let d=null;try{const r=ST?ST.loadSafe(env.ls||root.localStorage,{noWrite:true}):null;d=r&&r.status!=='broken'?r.d:null}catch(e){d=null}
- const L=ledOf(d);if(!L)return {ok:false,why:'unbound'};const fv=await fullVerify(h,d);if(!fv.ok)return {ok:false,why:'full',bad:fv.bad.slice(0,3)};
- if(L.sid!==fv.meta.sid)return {ok:false,why:'sid'};
- env.verified={ok:true,db:h.name,sid:fv.meta.sid,seq:fv.meta.seq,h:fv.meta.h,last:fv.meta.last,Lseq:L.seq,Lh:L.h,how:'pre',at:Date.now(),legacy:fv.legacy};return {ok:true,n:fv.n}}
+ const L=ledOf(d);if(!L){env.verified=null;return {ok:false,why:'unbound'}}const fv=await fullVerify(h,d);if(!fv.ok){env.verified=null;return {ok:false,why:'full',bad:fv.bad.slice(0,3)}}   // 3차 E1: 실패하면 이전 검증 지점 폐기
+ if(L.sid!==fv.meta.sid){env.verified=null;return {ok:false,why:'sid'}}
+ env.verified={ok:true,db:h.name,sid:fv.meta.sid,seq:fv.meta.seq,h:fv.meta.h,last:fv.meta.last,Lseq:L.seq,Lh:L.h,cp:cpOf(L),how:'pre',at:Date.now(),legacy:fv.legacy};return {ok:true,n:fv.n}}
 /* 대조만 (시작·왕국 진입 때 쓸 경로. 이번 단계는 검사에서만) */
 const reconcile=(env,o)=>env.SAVE.settle('ledger-reconcile',ctx=>reconcileIn(ctx,env,o).then(s=>Object.assign({ok:s.state==='ok'},s)),o&&o.settle);
 /* 연결 (검사 전용): 본 저장에 d.led 가 없고 정산 기록도 없을 때만 새 sid 로 묶는다. 기록이 있으면 sid 누락을 새 캐릭터로 보지 않고 차단.

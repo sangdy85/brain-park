@@ -99,6 +99,11 @@ jobs:
       - run: node tests/rpg2-equip-echeck.test.js
       # 2026-12-12 사용자 확정 정책 유지 (레벨 50·Lv51+ 보존 보정·직업 재선택 차단·매직 미사일 2~4·기공파 2~3·rv1 전투 호환·피해 0 허용·초필살기 게이지 소모 1번)
       - run: node tests/rpg2-policy-confirm.test.js
+      # 3차 격리 시험 환경 (운영과 분리된 bp2lab: 저장·시험 IndexedDB). 초필살기 게이지 v2, 시험 모듈, 시험 화면 브라우저 통합
+      - run: node tests/rpg2-super-gauge.test.js
+      - run: node tests/rpg2-lab.test.js
+      - run: node tests/rpg2-lab-modules.test.js
+      - run: node tests/rpg2-lab-ui.test.js
       # 미니게임 브라우저 검사가 실패하면 진단(씨앗·서명·세션·물리 상태·프레임 시간·입력·콘솔·스크린샷·Playwright trace)을 올린다
       - if: failure()
         uses: actions/upload-artifact@v4

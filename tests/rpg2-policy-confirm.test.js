@@ -62,8 +62,8 @@ check(D.RULE_VERSION===2&&J(D.skillOf('mage_missile',1).dmg)===J([1,3])&&J(D.ski
  let st=SG.create(100);for(let i=0;i<5;i++)st=SG.consume(st,'bt3:a1','fail').state;check(st.g===50,'같은 판정 5번 반복: 50 한 번만');
  check(!SG.consume({v:1,g:-5,done:[]},'x:a1','fail').ok&&!SG.consume({v:1,g:150,done:[]},'x:a1','fail').ok&&!SG.consume(null,'x:a1','fail').ok,'잘못된 상태(음수·최대 초과·없음)는 거부');
  check(!SG.consume(SG.create(100),'','fail').ok&&!SG.consume(SG.create(100),'x:a1','crit').ok,'판정 ID 없음·모르는 결과는 거부');
- check(!SG.canStart(SG.create(100)).ok&&SG.canStart(SG.create(100)).why==='pending','시작 조건은 미확정이라 pending (지어내지 않음)');
- check(typeof SG.gain==='undefined','게이지 획득량 미확정: 획득 함수 없음')}
+ check(SG.canStart(SG.create(100)).ok&&!SG.canStart(SG.create(99)).ok,'시작 조건 (3차 확정): 게이지 100 에서만');
+ check(typeof SG.gain==='undefined'&&SG.GAIN_TEST.testOnly===true,'운영 획득량 없음 (시험 정책 GAIN_TEST 만)')}
 
 // ---- 8. 제한 ----
 {const fs=require('fs'),path=require('path');const idx=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),sw=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');

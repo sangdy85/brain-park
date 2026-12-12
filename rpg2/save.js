@@ -111,7 +111,8 @@ if(isNode)module.exports=API;else{const B=(root.BP2=root.BP2||{});B.SAVEK=API;
     진행 중인 전투·미니게임은 멈추지 않는다 — 데이터 보호는 저장할 때의 sf 검사(미래 형식 덮어쓰기 차단)가 맡는다.
     더 낮은 SF 의 창(예전 버전)이 열린 것도 SAVE.older 로 기록한다. A0 이전 코드는 이 채널을 모르므로 보이지 않는다 (한계) */
  const S0=B.SAVE;S0.peers={};S0.newer=null;S0.older=null;S0.APP=APP;
- try{if(typeof root.BroadcastChannel==='function'){const id=Math.random().toString(36).slice(2,10),bc=new root.BroadcastChannel('brainpark-rpg2');S0.channel=true;S0.tabId=id;
+ try{if(root.__BP2_LAB===true){S0.channel=false}else if(typeof root.BroadcastChannel==='function'){   // 3차: 시험 화면은 운영 창과 버전 채널을 나누지 않는다 (시험 저장은 따로)
+const id=Math.random().toString(36).slice(2,10),bc=new root.BroadcastChannel('brainpark-rpg2');S0.channel=true;S0.tabId=id;
   const me=t=>({t,id,sf:ST.SF,app:APP});
   bc.onmessage=e=>{const m=e&&e.data;if(!m||typeof m!=='object'||m.id===id||!Number.isInteger(m.sf))return;S0.peers[m.id]={sf:m.sf,app:String(m.app||''),at:Date.now()};
    if(m.t==='hello')try{bc.postMessage(me('here'))}catch(err){}

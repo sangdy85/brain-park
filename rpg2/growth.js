@@ -41,7 +41,10 @@ function baseStat(cls,L,k){const s=STATS[cls];if(!s)return 0;const [a,b]=s[k];re
 const baseHp=(cls,L)=>baseStat(cls,L,'hp');
 const baseMp=(cls,L)=>baseStat(cls,L,'mp');
 /* 최종 능력치 = 기본 + 보너스 (장비·전직 자리, 지금 0). 마나가 꺼진 설정이면 MP 는 null (기존 '미정' 동작) */
-function bonus(d,k){return 0}
+/* 3차 시험 환경: 시험 저장(d.lab===true)에만 장비·전직 보너스 제공자를 쓴다. 운영 저장은 언제나 0 (기존과 같음) */
+let bonusProvider=null;
+function setBonusProvider(f){bonusProvider=typeof f==='function'?f:null}
+function bonus(d,k){if(!bonusProvider||!d||d.lab!==true)return 0;const v=bonusProvider(d,k);return Number.isFinite(v)?Math.trunc(v):0}
 function finalHp(d){if(!d||!d.cls||!STATS[d.cls])return 0;return baseHp(d.cls,levelOf(d))+bonus(d,'hp')}
 function finalMp(d,c){if(!d||!d.cls||!STATS[d.cls])return null;if(MANA.maxMp(d.cls,c)==null)return null;return baseMp(d.cls,levelOf(d))+bonus(d,'mp')}
 /* 레벨 맞추기: 누적 경험치로 도달한 레벨이 저장 레벨보다 높으면 레벨업.
@@ -59,7 +62,7 @@ const isJobLevel=L=>JOB_LEVELS.includes(clampLevel(L));
 const SKILL_GROWTH=0.16,MP_GROWTH=0.08;
 const skillMult=L=>1+SKILL_GROWTH*(clampLevel(L)-1);
 const mpMult=L=>1+MP_GROWTH*(clampLevel(L)-1);
-const API={MAX_LEVEL,maxLevel:MAX_LEVEL,JOB_LEVELS,FIRST_EXP,CURVE,STATS,clampLevel,cleanExp,expToNext,totalExpForLevel,levelFromTotalExp,levelOf,expProgress,growth,
+const API={setBonusProvider,MAX_LEVEL,maxLevel:MAX_LEVEL,JOB_LEVELS,FIRST_EXP,CURVE,STATS,clampLevel,cleanExp,expToNext,totalExpForLevel,levelFromTotalExp,levelOf,expProgress,growth,
  baseHp,baseMp,finalHp,finalMp,syncLevel,gainExp,isJobLevel,SKILL_GROWTH,MP_GROWTH,skillMult,mpMult};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).GROWTH=API;
 })(typeof window!=='undefined'?window:globalThis);
