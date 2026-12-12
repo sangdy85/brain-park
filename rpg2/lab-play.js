@@ -20,23 +20,24 @@ async function attack(L,host,o){const v=LAB.battleView(L);if(!v||v.missing||v.re
  const key={n:v.n,bid:v.rec.bid};const r=await LAB.prepPend(L,Object.assign({kind:o.kind,skill:o.skill},key),makeProblem);if(!r.ok)return r;
  if(r.cur.result==null){const P=r.prep,s=D.SKILL[r.cur.skill];let cf,rules;
   try{cf=MG2.config(P.game,P.age,P.tier);rules=MG2.rulesOf(P.game,cf,P.problem)}catch(e){return {ok:false,why:'config',err:String(e.message||e)}}
-  const q=queue();let resSaved=null;
+  const q=queue();let resSaved=null;const mk=Object.assign({iid:r.cur.iid,game:P.game},key);
   const out=await BP2.MG2UI.play(host,{id:P.game,cfg:cf,problem:P.problem,rules,skill:s,status:()=>status(LAB.battleView(L)||v),restore:r.cur.state||null,
-   onCheckpoint:snap=>{q(()=>LAB.savePend(L,key,{state:snap}))},
-   onResult:res=>{resSaved=q(()=>LAB.savePend(L,key,{result:MG2.toBattle(res)}))},
+   onCheckpoint:snap=>{q(()=>LAB.savePend(L,mk,{state:snap}))},
+   onResult:res=>{resSaved=q(()=>LAB.savePend(L,mk,{result:MG2.toBattle(res)}))},
    autoStart:TEST()&&root.__labAuto===true,fast:TEST()&&!root.__labSlow,timeScale:TEST()&&root.__labMgScale>0?root.__labMgScale:1});
   if(out&&out.cancelled){await q(()=>null);return {ok:false,why:'cancelled'}}   // 안내 화면에서 취소 (시작 전): 판정 없음, 같은 문제가 남음
-  if(resSaved)await resSaved;else if(out&&out.battle)await q(()=>LAB.savePend(L,key,{result:out.battle}))}
+  let sv=resSaved?await resSaved:out&&out.battle?await q(()=>LAB.savePend(L,mk,{result:out.battle})):null;
+  if(sv&&sv.ok===false)return sv}   // 다른 창이 미니게임을 바꿨으면 이 결과는 반영하지 않음 (stale-mg)
  return LAB.act(L,{fromPend:true},key.n,key.bid)}
 async function defend(L,host){const v=LAB.battleView(L);if(!v||v.missing||v.rec.end||v.B.phase!=='monster')return {ok:false,why:'phase'};
  const key={n:v.n,bid:v.rec.bid};const r=await LAB.prepPend(L,Object.assign({kind:'def'},key),null);if(!r.ok)return r;
  if(!r.cur.done){const cfg=LAB.cfg(),attackers=v.B.alive().filter(m=>!m.frozen).length;const g=attackers&&DEF.gaugeReady(cfg)?DEF.gaugeFor(r.cur.lv,cfg):null;
   if(!g)await LAB.savePend(L,key,{tier:null});   // 얼어서 공격 없음·게이지 값 없음: 방어 없이 (기존 전투와 같음)
-  else{const q=queue();let resSaved=null;const el0=r.cur.state?r.cur.state.elapsed:0;
+  else{const q=queue();let resSaved=null;const dk=Object.assign({iid:r.cur.iid},key);const el0=r.cur.state?r.cur.state.elapsed:0;
    const d=await BP2.DEFUI.play(host,g,{count:attackers,elapsed:el0,gate:!!r.cur.state,fast:TEST()&&!root.__labSlow,
-    onCheckpoint:st=>{q(()=>LAB.savePend(L,key,{state:st}))},onResult:x=>{resSaved=q(()=>LAB.savePend(L,key,{tier:x.tier,timeout:x.timeout}))}});
+    onCheckpoint:st=>{q(()=>LAB.savePend(L,dk,{state:st}))},onResult:x=>{resSaved=q(()=>LAB.savePend(L,dk,{tier:x.tier,timeout:x.timeout}))}});
    if(d&&d.cancelled){await q(()=>null);return {ok:false,why:'cancelled'}}
-   if(resSaved)await resSaved;else await q(()=>LAB.savePend(L,key,{tier:d.tier,timeout:d.timeout}))}}
+   const sv=resSaved?await resSaved:await q(()=>LAB.savePend(L,dk,{tier:d.tier,timeout:d.timeout}));if(sv&&sv.ok===false)return sv}}
  return LAB.act(L,{fromPend:true},key.n,key.bid)}
 /* 이어 하기: 저장된 진행이 있으면 그대로 (결과가 정해졌으면 판정만), 몬스터 턴이면 방어 */
 async function resume(L,host){const v=LAB.battleView(L);if(!v||v.missing||v.rec.end)return {ok:false,why:v&&v.missing?'master-missing':'no-battle'};const P=LAB.pendOf(L),cur=P&&P.cur;

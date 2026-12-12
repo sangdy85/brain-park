@@ -75,8 +75,11 @@ function open(o){o=o||{};const w=root;const ls=nsStorage(o.ls||w.localStorage,o.
 /* ---------- 캐릭터 ---------- */
 const read=L=>{const r=ST.loadSafe(L.ls,{noWrite:true});return r&&r.d&&r.status!=='broken'?r.d:null};
 /* 4차: EP1 시험 마스터 (실행 중에만 읽은 원본, 시험 환경 몬스터 표에만 설치) */
-function useMaster(L,master){if(!master||!master.monsters)return false;LM.install(master,D);L.master=master;return true}
-const masterOk=(L,d)=>!d.labMaster||!!(L.master&&L.master.id===d.labMaster);
+/* 4차 후속: 다른 원본(해시가 다른 마스터)으로 바꾸기는 진행 중 전투가 있으면 막는다 (그 전투 기록은 시작 때 마스터 해시를 가짐) */
+function useMaster(L,master){if(!master||!master.monsters)return false;if(L.master&&L.master.hash!==master.hash){const d=read(L);const rec=d&&d.labBattle;
+  if(rec&&!rec.end&&rec.masterHash&&rec.masterHash!==master.hash)return false;LM.uninstall(L.master,D)}LM.install(master,D);L.master=master;return true}
+function canSwapMaster(L,master){const d=read(L);const rec=d&&d.labBattle;if(rec&&!rec.end&&rec.masterHash&&(!master||rec.masterHash!==master.hash))return {ok:false,why:'battle-master'};return {ok:true}}
+const masterOk=(L,d)=>!d.labMaster||!!(L.master&&L.master.id===d.labMaster&&(!d.labBattle||d.labBattle.end||!d.labBattle.masterHash||d.labBattle.masterHash===L.master.hash));
 const spawnOk=rec=>!rec||!Array.isArray(rec.spawn)||rec.spawn.every(m=>!!D.MONSTERS[m.id]);
 /* 사냥 지역 고르기 (마스터 캐릭터만). 진행 중 사냥(첫 전투 이후)·전투 중에는 바꾸지 않는다 */
 function setHunt(L,pick){return L.SAVE.tx('lab-hunt',d=>{if(!d.labMaster)return {ok:false,why:'no-master-char'};if(!masterOk(L,d))return {ok:false,why:'master-missing'};
@@ -107,6 +110,7 @@ function startBattle(L){return L.SAVE.tx('lab-battle',d=>{if(!d.lab||!d.cls)retu
  const snap=battleSnap(d,L.opts);const skills=d.skills.slice();skills.push(superId(d.cls));const jf=JB.fxOf(d.job);
  const mh=snap.maxHp,mm=snap.maxMp;if(d.hp==null)d.hp=mh;
  d.labSeq=(d.labSeq|0)+1;d.labBattle={v:1,bid,seq:d.labSeq,rv:D.RULE_VERSION,stage:d.labHunt.at,spawn,snap,skills,p0:{cls:d.cls,lv:GR.levelOf(d),hp:Math.min(d.hp,mh),maxHp:mh,mp:mm==null?null:Math.min(d.mp==null?mm:d.mp,mm),maxMp:mm},acts:[],end:null,at:Date.now()};
+ if(d.labMaster&&L.master){d.labBattle.masterHash=L.master.hash;d.labBattle.masterSrc=L.master.src}
  if(jf.defs.length){d.labBattle.fxDefs=jf.defs.map(x=>JSON.parse(JSON.stringify(x)));d.labBattle.fxPas=jf.passives.slice();d.labBattle.fx=[]}
  return {ok:true,bid}})}
 /* 행동: {kind:'atk', skill, mg} | {kind:'def', tier} | {kind:'super', mg}. expectN: 화면이 본 판정 번호 (다른 창이 먼저 반영했으면 거부) */
@@ -114,7 +118,7 @@ function act(L,a,expectN,expectBid){return L.SAVE.tx('lab-act',d=>{const rec=d.l
  // 4차: 화면 요청은 전투 ID 와 판정 번호를 함께 확인 (이전 전투의 늦은 요청이 같은 번호로 새 전투에 들어가지 않게)
  if(expectN!=null&&expectBid==null)return {ok:false,why:'need-bid'};
  if(expectBid!=null&&(!rec||rec.bid!==expectBid))return {ok:false,why:'stale-battle'};
- if(!spawnOk(rec))return {ok:false,why:'master-missing'};
+ if(!spawnOk(rec)||!masterOk(L,d))return {ok:false,why:'master-missing'};
  if(!rec||rec.end)return {ok:false,why:'no-battle'};
  const n=rec.acts.length+1;if(expectN!=null&&expectN!==n)return {ok:false,why:'stale',n};
  // 4차 실제 플레이: 결과는 저장해 둔 미니게임·방어 결과(rec.pend)에서만 꺼낸다. 실제 플레이 캐릭터(d.labReal)는 결과를 직접 받지 않는다 (진단 버튼 분리)
@@ -155,16 +159,18 @@ function pendCheck(d,o){const rec=d.labBattle;if(!rec||rec.end)return {ok:false,
  const n=rec.acts.length+1;if(o.n!==n)return {ok:false,why:'stale',n};return {ok:true,rec,n}}
 function prepPend(L,o,make){return L.SAVE.tx('lab-pend',d=>{const k=pendCheck(d,o);if(!k.ok)return k;const rec=k.rec,B=rebuild(rec);
  if(!rec.pend||rec.pend.n!==k.n)rec.pend={n:k.n,nexts:{},cur:null};const P=rec.pend,cur=P.cur;
- if(o.kind==='def'){if(B.phase!=='monster')return {ok:false,why:'phase'};if(!cur||cur.kind!=='def')P.cur={kind:'def',lv:B.attackLevel(),state:null,tier:null,done:false};return {ok:true,cur:P.cur}}
+ if(o.kind==='def'){if(B.phase!=='monster')return {ok:false,why:'phase'};if(!cur||cur.kind!=='def')P.cur={kind:'def',lv:B.attackLevel(),iid:REC.newId(),state:null,tier:null,done:false};return {ok:true,cur:P.cur}}
  if(B.phase!=='player')return {ok:false,why:'phase'};
  if(cur&&(cur.result!=null||cur.state!=null)&&!(cur.kind===o.kind&&cur.skill===o.skill))return {ok:false,why:'busy',cur};   // 시작한 미니게임은 끝내거나 이어서
  let skill=o.skill;if(o.kind==='super'){if(!SG.canUse2(d.sg))return {ok:false,why:'gauge'};skill=superId(d.cls)}
  else{if(!rec.skills.includes(skill)||skill===superId(d.cls))return {ok:false,why:'skill'};const u=B.canUse(skill);if(!u.ok)return {ok:false,why:u.why||'use'}}
  const cat=o.kind==='super'?'ult':D.SKILL[skill].cat,key=o.kind==='super'?'super':cat;
  let prep=P.nexts[key],reused=!!prep;if(!prep){try{prep=make(d,cat,key)}catch(e){return {ok:false,why:'prep',err:String(e&&e.message||e)}}if(!prep)return {ok:false,why:'prep'};P.nexts[key]=prep}
- if(!(cur&&cur.kind===o.kind&&cur.skill===skill))P.cur={kind:o.kind,skill,key,state:null,result:null};
+ if(!(cur&&cur.kind===o.kind&&cur.skill===skill))P.cur={kind:o.kind,skill,key,game:prep.game||null,iid:REC.newId(),state:null,result:null};
  return {ok:true,prep,cur:P.cur,reused}})}
 function savePend(L,o,patch){return L.SAVE.tx('lab-pend-save',d=>{const k=pendCheck(d,o);if(!k.ok)return k;const P=k.rec.pend,cur=P&&P.n===k.n?P.cur:null;if(!cur)return {ok:false,why:'no-pend'};
+ // 4차 후속: 미니게임 인스턴스·게임 대조 — 다른 창이 바꾼 미니게임이나 이전 미니게임의 늦은 체크포인트·결과는 거부
+ if(o.iid!=null&&cur.iid!==o.iid)return {ok:false,why:'stale-mg'};if(o.game!=null&&cur.game!=null&&cur.game!==o.game)return {ok:false,why:'stale-mg'};
  if(cur.kind==='def'){if(cur.done)return {ok:true,already:true,cur};if(patch.tier!==undefined){cur.tier=patch.tier;cur.timeout=!!patch.timeout;cur.done=true;cur.state=null}else if(patch.state)cur.state=patch.state;return {ok:true,cur}}
  if(cur.result!=null)return {ok:true,already:true,cur};if(patch.result!=null){if(!['success','fail','timeout'].includes(patch.result))return {ok:false,why:'result'};cur.result=patch.result;cur.state=null}
  else if(patch.state)cur.state=patch.state;return {ok:true,cur}})}
@@ -197,6 +203,6 @@ function advanceJob(L,toId,questDone){return L.SAVE.tx('lab-job',d=>{if(inBattle
 const boxOpened=(d,bid)=>{const Lg=LG.ledOf(d);return !!Lg&&LG.hasId(Lg.opened,bid,'O')===true};
 
 const API={prepPend,savePend,pendOf,boxIdOf,PREFIX,IDB,MV,LAB_POLICY,MYTHIC_HOLD,PRICE_MULT,price,SOURCE_OF,allowedGrades,pickGrade,genBox,nsStorage,nsLocks,cfg,superId,registerSuper,bonusOf,battleSnap,
- useMaster,setHunt,open,read,newChar,rebuild,startBattle,act,battleView,endBattle,kingdom,equip,unequip,openBox,sell,sellLogged,build,advanceJob,boxOpened};
+ useMaster,canSwapMaster,setHunt,open,read,newChar,rebuild,startBattle,act,battleView,endBattle,kingdom,equip,unequip,openBox,sell,sellLogged,build,advanceJob,boxOpened};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).LAB=API;
 })(typeof window!=='undefined'?window:globalThis);

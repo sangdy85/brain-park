@@ -10,7 +10,7 @@ const UI={sel:null,busy:false,log:[],quest:new Set()};
 /* 4차: EP1 시험 마스터 — 사용자가 고른 원본 JSON 을 이 브라우저의 시험 저장 공간에만 둔다 (저장소·운영 저장과 무관) */
 const LM=B.LAB_MASTER,MKEY='master:ep1';
 function loadMaster(txt,keep){let x;try{x=JSON.parse(txt)}catch(e){return {ok:false,why:'json'}}const b=LM.build(x);if(!b.ok)return {ok:false,why:'형식 오류 '+b.err.slice(0,3).join(',')};
- LAB.useMaster(L,b.master);if(keep)try{L.ls.setItem(MKEY,txt)}catch(e){return {ok:true,warn:'저장 공간 부족 (새로고침하면 다시 불러야 해요)'}}return {ok:true}}
+ const sw=LAB.canSwapMaster(L,b.master);if(!sw.ok)return {ok:false,why:'진행 중 전투가 다른 원본(해시)으로 시작됐어요 — 같은 원본을 불러오거나 시험 자료를 지운 뒤 바꾸세요'};if(!LAB.useMaster(L,b.master))return {ok:false,why:'battle-master'};if(keep)try{L.ls.setItem(MKEY,txt)}catch(e){return {ok:true,warn:'저장 공간 부족 (새로고침하면 다시 불러야 해요)'}}return {ok:true}}
 try{const t=L.ls.getItem(MKEY);if(t)loadMaster(t,false)}catch(e){}
 function masterPicker(label){return `<label class="tag">${esc(label)} <input type="file" id="mfile" accept=".json,application/json"></label>`}
 function bindPicker(){const f=$('mfile');if(f)f.onchange=()=>{const fl=f.files&&f.files[0];if(!fl)return;fl.text().then(t=>{const r=loadMaster(t,true);say(r.ok?'EP1 시험 마스터 불러옴'+(r.warn?' · '+r.warn:''):'시험 마스터 거부: '+r.why);render()})}}

@@ -11,6 +11,9 @@
 (function(root){
 'use strict';
 const isObj=x=>x!=null&&typeof x==='object'&&!Array.isArray(x);
+/* 원본 해시 (FNV-1a 두 갈래, 16자리 16진수): 키 순서를 정렬한 JSON 기준 — 같은 내용이면 같은 해시 */
+const canon=x=>Array.isArray(x)?'['+x.map(canon).join(',')+']':isObj(x)?'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canon(x[k])).join(',')+'}':JSON.stringify(x);
+function hashOf(x){const s=canon(x);let a=0x811c9dc5,b=0x01000193^0x5bd1e995;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,0x01000193)>>>0;b=Math.imul(b^(c+i&0xffff),0x01000193)>>>0}return ('00000000'+a.toString(16)).slice(-8)+('00000000'+b.toString(16)).slice(-8)}
 const PFX='ep1t_';
 const RANKS=Object.freeze(['일반','상급','중간 보스','군단장','최종 보스']);
 const BOSSY=r=>r==='중간 보스'||r==='군단장'||r==='최종 보스';
@@ -51,7 +54,7 @@ function build(x){const err=check(x);if(err.length)return {ok:false,err};
   target:typeof c.target_clear_rate==='number'?c.target_clear_rate:null,clear:typeof c.clear_rate==='number'?c.clear_rate:null,
   candRegions:regions.filter(r=>r.lv[0]<=c.end_level&&r.lv[1]>=c.start_level).map(r=>r.id),monsters:null})).sort((a,b)=>a.ch-b.ch);
  const nums=rows.map(r=>r.ch),max=nums.length?Math.max(...nums):0,missing=[];for(let i=1;i<=max;i++)if(!nums.includes(i))missing.push(i);
- return {ok:true,master:{id:'ep1-v2-test',status:'test',src:typeof x.version==='string'?x.version:(x.version!=null?String(x.version):null),regions,monsters,chapters:rows,missing,
+ return {ok:true,master:{id:'ep1-v2-test',hash:hashOf({monsters:x.monsters,chapter_results:x.chapter_results||null}),status:'test',src:typeof x.version==='string'?x.version:(x.version!=null?String(x.version):null),regions,monsters,chapters:rows,missing,
   count:{monsters:Object.keys(monsters).length,regions:regions.length,chapters:rows.length,maxChapter:max}}}}
 
 /* 설치: 시험 환경(시험 페이지·Node 시뮬레이션)의 몬스터 표에만 넣는다. 같은 마스터를 다시 넣어도 같다 */
@@ -78,6 +81,6 @@ function cleared(master,kills,reg){const need=clearOf(master,reg);kills=kills||{
 function unlocked(master,kills){const out=[];for(let i=0;i<master.regions.length;i++){if(i===0||cleared(master,kills,master.regions[i-1]))out.push(master.regions[i].id);else break}return out}
 function chapters(master,lv,kills){const open=new Set(unlocked(master,kills));return master.chapters.map(c=>({ch:c.ch,lv:c.lv,battles:c.battles,cand:c.candRegions,
  state:!c.candRegions.some(r=>open.has(r))?'locked':lv>=c.lv[1]&&c.lv[1]>c.lv[0]?'passed-lv':lv>=c.lv[0]?'open':'under-lv'}))}
-const API={clearOf,cleared,unlocked,chapters,PFX,RANKS,RANK_DROP,RANK_SRC,check,build,install,uninstall,installed,hunt};
+const API={hashOf,clearOf,cleared,unlocked,chapters,PFX,RANKS,RANK_DROP,RANK_SRC,check,build,install,uninstall,installed,hunt};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else (root.BP2=root.BP2||{}).LAB_MASTER=API;
 })(typeof window!=='undefined'?window:globalThis);

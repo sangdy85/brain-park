@@ -109,6 +109,7 @@ jobs:
       - run: node tests/rpg2-lab-master.test.js
       - run: node tests/rpg2-round4-kingdom.test.js
       - run: node tests/rpg2-round4-jobs.test.js
+      - run: node tests/rpg2-round4-safety.test.js
       - run: node tests/rpg2-round4-risks-ui.test.js
       # 4차 실제 플레이 경로: 기존 미니게임 15종·방어 게이지를 실제 입력으로 (15종 전체는 LAB_PLAY_ALL=1 로컬)
       - run: node tests/rpg2-lab-play-ui.test.js
