@@ -22,7 +22,7 @@ function cost(skill,c,lv){const b=baseCost(skill,c);if(!b)return b;return Math.r
 function canUse(mp,skill,c,lv){c=c||RU.cfg();const k=cost(skill,c,lv);if(skill.cat==='sub')return {ok:true,cost:0};
  if(!enabled(c))return {ok:true,cost:null,off:true,pending:[1,2]};if(mp==null||mp<k)return {ok:false,why:'mana',cost:k,mp};return {ok:true,cost:k}}
 /* 결과별 소모량. outcome: 'success'|'weak'|'fail' */
-function spend(skill,outcome,c,pend,lv){c=c||RU.cfg();const k=cost(skill,c,lv);if(!k)return 0;
+function spend(skill,outcome,c,pend,lv,k0){c=c||RU.cfg();const k=k0!=null?k0:cost(skill,c,lv);if(!k)return 0;   // k0: 6차 시험 연동 (할인된 비용, 없으면 기존과 같음)
  const pct=c.manaPct[outcome];if(pct==null)throw new Error('outcome '+outcome);if(pct===1)return k;
  const v=k*pct;if(Number.isInteger(v))return v;
  const how=RU.undecided(c,'halfRound',pend);return how==='floor'?Math.floor(v):how==='round'?Math.round(v):Math.ceil(v)}

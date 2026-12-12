@@ -99,7 +99,7 @@ function rebuild(rec){const c=cfg();const p=rec.p0;const defs=rec.fxDefs||[],pas
  const fire=i=>{for(const f of fxs)if(f.at===i){const u=JB.useFx(st,defs.find(x=>x.id===f.id));if(u.ok)st=u.state}};
  // 5차 보완: 효과 팩(rec.fx3)이 있으면 엔진 입력(dmgPct·critDmgPct)에 더하고, 판정 뒤 덧씌움은 기록 값(a.fx3)만 다시 적용
  const mods=i=>{const m=JB.modsOf(st,defs,pas);B.player.dmgPct=(m.atkPct|0)+(m.dmgPct|0);B.player.critDmgPct=rec.snap.critDmgPct;
-  if(rec.fx3){const h=FL.hooks(B,rec,FL.lifeAt(rec,i),{dmgPct:B.player.dmgPct,critDmgPct:rec.snap.critDmgPct});B.player.dmgPct=h.dmgPct;B.player.critDmgPct=h.critDmgPct;B.fx3mods=h.mods}};
+  if(rec.fx3){const h=FL.hooks(B,rec,FL.lifeAt(rec,i),{dmgPct:B.player.dmgPct,critDmgPct:rec.snap.critDmgPct});B.player.dmgPct=h.dmgPct;B.player.critDmgPct=h.critDmgPct;B.player.mpCost=h.mpCost||null;B.fx3mods=h.mods}};
  rec.acts.forEach((a,i)=>{fire(i);mods(i);step(B,a);if(a.fx3)FL.replay(B,a.fx3);if(a.p)Object.assign(B.player,a.p);if(a.kind==='def')st=JB.tickFx(st)});
  fire(rec.acts.length);mods(rec.acts.length);B.fx=st;B.fxDefs=defs;B.fxPas=pas;if(rec.fx3)B.fx3life=FL.lifeAt(rec);return B}
 /* 5차 보완: 효과 팩 덧씌움 (판정 한 번에 한 번 계산, 기록 x.fx3) */
@@ -129,7 +129,7 @@ function startBattle(L){return L.SAVE.tx('lab-battle',d=>{if(!d.lab||!d.cls)retu
  if(d.labMaster&&L.master){d.labBattle.masterHash=L.master.hash;d.labBattle.masterSrc=L.master.src}
  if(jf.defs.length){d.labBattle.fxDefs=jf.defs.map(x=>JSON.parse(JSON.stringify(x)));d.labBattle.fxPas=jf.passives.slice();d.labBattle.fx=[]}
  // 5차 보완: 효과 팩 → 전투 기록에 고정. 회복 장부: 사냥(챕터) 시작 때 챕터 입장 스냅숏, 전투마다 전투 입장 스냅숏 (서로 따로)
- if(d.labFx){d.labBattle.fx3={name:d.labFx.name||'',groups:JSON.parse(JSON.stringify(d.labFx.groups)),policy:d.labFx.policy,rules:d.labFx.rules||null};d.labBattle.fx3use=[];d.labBattle.fx3st={};
+ if(d.labFx){d.labBattle.fx3={name:d.labFx.name||'',groups:JSON.parse(JSON.stringify(d.labFx.groups)),policy:d.labFx.policy,rules:d.labFx.rules||null,mpv:2};d.labBattle.fx3use=[];d.labBattle.fx3st={};
   if(newHunt||!d.labFxLg)d.labFxLg=F3.ledgerNew('ch:'+d.labSeq+':'+bid,{maxHp:mh,maxMp:mm|0});F3.ledgerEnter(d.labFxLg,bid,{maxHp:mh,maxMp:mm|0});
   const ks=Object.keys(d.labFxLg.enc);if(ks.length>40)ks.slice(0,ks.length-40).forEach(k=>delete d.labFxLg.enc[k])}
  return {ok:true,bid}})}

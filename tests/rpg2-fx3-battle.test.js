@@ -46,9 +46,10 @@ check(!(await (async()=>{const {L}=await char();return LAB.setFxPack(L,{groups:[
  check(r.shield===Math.floor(mh*.3)&&v.rec.fx3st.shield===r.shield,'보호막 = 최대 HP 30% = '+r.shield);await atk(L);await def(L);v=view(L);const o=v.rec.acts[1].fx3;
  check(o.shieldUsed===Math.min(r.shield,v.B.log[1].dmg)&&v.rec.fx3st.shield===r.shield-o.shieldUsed,'피해를 보호막이 먼저 흡수 ('+o.shieldUsed+')')}
 // 6. MP 비용 감소 → 실제 MP 환급, 무료 발동
-{const {L}=await char(pack([G('m','passive','MP 비용 -50%(올림)')]));const mp0=view(L).B.player.mp;const ra=await atk(L,'success',main);const v=view(L);const sp=v.B.log[0].mp.spent,o=v.rec.acts[0].fx3;
- check(sp>0&&o.mpBack===sp-Math.ceil(sp*.5)&&v.B.player.mp===mp0-sp+o.mpBack,'MP 할인: 쓴 '+sp+' → 환급 '+o.mpBack+' (실제 MP '+mp0+'→'+v.B.player.mp+')')}
-{const fr={id:'f',kind:'mythic',effects:[{type:'freeChance',p:1}]};const P2=Object.assign({},P,{mpFree:Object.assign({},P.mpFree,{chanceCap:1})});const {L}=await char({name:'t',groups:[fr],policy:P2,rules:null});
+{const {L}=await char(pack([G('m','passive','MP 비용 -50%(올림)')]));const mp0=view(L).B.player.mp;const k=LAB.rebuild(noFx(view(L).rec)).canUse(main(view(L))).cost;const ra=await atk(L,'success',main);const v=view(L);const sp=v.B.log[0].mp.spent,o=v.rec.acts[0].fx3;
+ // 6차: 할인은 판정 앞 비용으로 (사용 가능 판정·소모 모두 할인가). 판정 뒤 환급 없음
+ check(sp===Math.ceil(k*.5)&&!(o.mpBack>0)&&v.B.player.mp===mp0-sp,'MP 할인: 정가 '+k+' → 할인가 '+sp+' 소모 (실제 MP '+mp0+'→'+v.B.player.mp+')')}
+{const fr={id:'f',kind:'mythic',uid:'u-f',slot:'ring',effects:[{type:'freeChance',p:1}]};const P2=Object.assign({},P,{mpFree:Object.assign({},P.mpFree,{chanceCap:1})});const {L}=await char({name:'t',groups:[fr],policy:P2,rules:null});
  const mp0=view(L).B.player.mp;await atk(L,'success',main);let v=view(L);check(v.rec.acts[0].fx3.free&&v.B.player.mp===mp0,'무료 발동 → MP 그대로');await def(L);await atk(L,'success',main);v=view(L);check(!v.rec.acts[2].fx3.free,'전투당 1회 (두 번째 공격은 유료)')}
 // 7. 승리 회복 (회복 v3 시험 장부) — 한 번만, 다시 열어도 중복 없음, 기존 승리 회복과 분리
 {const {L,ls,locks}=await char(pack([G('w','passive','성공 적중 1회 이상이면 전투 승리 후 최대MP 8% 회복(전투 1회)'),{id:'eq1',kind:'equip',effects:[{type:'winRegen',res:'hp',rollPct:5,budget:'passive'}]}]),{monHp:1});

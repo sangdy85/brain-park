@@ -50,7 +50,10 @@ function createBattle(o){const r=o.rng||RNG.sys,c=o.cfg||RU.cfg();
  B.setTarget=uid=>{if(B.phase!=='player')return false;if(!B.alive().some(m=>m.uid===uid))return false;B.target=uid;return true};
  /* 스킬 사용 가능 여부: 장착·보유·마나 */
  B.canUse=id=>{const s=B.skills.find(x=>x.id===id);if(!s)return {ok:false,why:'equip'};if(!owned.has(id))return {ok:false,why:'locked'};
-  const m=MANA.canUse(B.player.mp,s,c,B.cur&&B.cur.skill===id&&B.cur.lv!=null?B.cur.lv:costLv());return m};
+  const m=MANA.canUse(B.player.mp,s,c,B.cur&&B.cur.skill===id&&B.cur.lv!=null?B.cur.lv:costLv());
+  // 6차 시험 연동: player.mpCost(정가)→할인가. 없으면 기존과 같음. 할인가로 사용 가능 여부를 판정 (정가 기준으로 막지 않음)
+  if(typeof B.player.mpCost==='function'&&m.cost>0&&!m.off){const k2=B.player.mpCost(m.cost);return B.player.mp!=null&&B.player.mp>=k2?{ok:true,cost:k2,list:m.cost}:{ok:false,why:'mana',cost:k2,list:m.cost,mp:B.player.mp}}
+  return m};
  /* 1) 스킬 고르기 → 미니게임 출제 (상태: player → minigame). 같은 스킬을 두 번 눌러도 한 번만 */
  B.begin=id=>{if(B.phase!=='player')return null;const u=B.canUse(id);if(!u.ok)return u;const s=D.SKILL[id];
   B.cur={skill:id,game:pickGame(s.cat,r,c),target:B.target,lv:costLv()};B.phase='minigame';return Object.assign({ok:true},B.cur)};
@@ -72,7 +75,7 @@ function createBattle(o){const r=o.rng||RNG.sys,c=o.cfg||RU.cfg();
   else if(outcome==='weak'){res.hits=DMG.weakHits(skill,targets,primary,opt).hits}
   res.aoe=!!((skill.aoe||skill.volley||skill.rain)&&targets.length>1)&&res.hits.length>0;
   // 마나: 스킬 사용 1번에 1번만 (성공 100%, 약한 공격·불발 50%, 보조 0)
-  if(manaOn){const amt=MANA.spend(skill,outcome,c,pend,atkLv);B.player.mp=MANA.apply(B.player.mp,amt);res.mp.spent=amt}
+  if(manaOn){const k0=typeof B.player.mpCost==='function'&&u.list?u.cost:null;const amt=MANA.spend(skill,outcome,c,pend,atkLv,k0);B.player.mp=MANA.apply(B.player.mp,amt);res.mp.spent=amt}
   res.mp.after=B.player.mp;
   applyHits(B,res);
   res.killed=B.mons.filter(m=>m.dead&&res.hits.some(h=>h.uid===m.uid)&&!m.counted).map(m=>{m.counted=true;return m.uid});
