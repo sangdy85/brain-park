@@ -9,7 +9,7 @@
 'use strict';
 const isNode=typeof module!=='undefined'&&module.exports;
 const M=(n,g)=>isNode?require('./'+n):root.BP2[g];
-const F2=M('lab-fx2.js','LAB_FX2'),F3=M('lab-fx3.js','LAB_FX3');
+const F2=M('lab-fx2.js','LAB_FX2'),F3=M('lab-fx3.js','LAB_FX3'),D=M('data.js','DATA');
 const LINKED=['atkPct','dmgPct','rankDmgPct','multiTargetDmgPct','stackPerTurn','critDmgPct','chanceExtra','extraHitPct','nextAfterEvade','nextAfterDefChance','mythicEcho','mpCostPct','mythicDisc','freeChance',
  'takenPct','shield','shieldPct','manaShield','eqReduce','procReduce','extraEvade','shadowStep','evadePp','postWinHeal','postWinHealFromDmg','winRegen','directHealFromDmg','healPct'];
 /* critTakenHeal(피격 크리 회복): 확정 몬스터 공격에 크리 판정이 없어 연결하지 않음 */
@@ -23,7 +23,7 @@ const kindsOf=(rec,k)=>rec.fx3.groups.filter(g=>g.kind===k);
 function lifeAt(rec,uptoActs){const S=F3.lifeNew();const G=new Map(rec.fx3.groups.map(g=>[g.id,g]));const acts=rec.acts.slice(0,uptoActs==null?rec.acts.length:uptoActs);
  const fire=i=>{for(const u of rec.fx3use||[])if(u.at===i){const g=G.get(u.id);if(g)F3.lifeUse(S,g,'u'+i+':'+u.id)}};
  acts.forEach((a,i)=>{fire(i);const o=a.fx3;if(o&&o.consume)for(const c of o.consume)F3.lifeConsume(S,c.g,c.i,a.n);if(a.kind==='def')F3.lifeTick(S,a.n)});fire(acts.length);return S}
-function ctxOf(B,rec,S){const tgt=B.mons.find(m=>m.uid===B.target);const p=B.player;
+function ctxOf(B,rec,S){const sp=(rec.spawn||[]).find(m=>m.uid===B.target),bm=B.mons.find(m=>m.uid===B.target),tgt={rank:(sp&&sp.rank)||(bm&&(D.MONSTERS[bm.id]||{}).rank)||null};const p=B.player;/* 몬스터 등급(rank): EP1 마스터의 전투 기록 spawn 값 (엔진 몬스터에는 없음) */
  return {active:F3.lifeActive(S),life:S,turn:B.turn,targets:B.alive().length,single:B.alive().length===1,rank:tgt&&tgt.rank||null,hpPct:p.maxHp?p.hp/p.maxHp*100:100,mpPct:p.maxMp?p.mp/p.maxMp*100:100}}
 /* ① 엔진 입력 (판정 앞) */
 function hooks(B,rec,S,base){const m=F3.mods(rec.fx3.groups,ctxOf(B,rec,S));return {dmgPct:(base.dmgPct|0)+(m.atkPct|0)+(m.dmgPct|0),critDmgPct:(base.critDmgPct|0)+(m.critDmgPct|0),mods:m}}
@@ -55,7 +55,12 @@ function replay(B,o){if(!o)return;if(o.kind==='atk'&&o.extra>0){const m=B.mons.f
  if(o.kind==='def'&&o.alive&&B.phase==='lose'){B.phase='player';B.turn++}}
 /* 승리·패배 정산 (회복 v3 장부, 전투 id 멱등). sum 은 판정 기록에서 만든다 */
 function summary(rec,maxHp,maxMp){const sum={maxHp,maxMp,hits:0,actions:0,paidHits:0,maxHit:0,activated:new Set((rec.fx3use||[]).map(u=>u.id)),hitsWhileActive:{},maxHitWhileActive:{},critTaken:[]};
- for(const a of rec.acts){if(a.kind==='def'){if(a.fx3&&a.fx3.critTaken)sum.critTaken.push(a.fx3.critTaken);continue}sum.actions++;if(a.mgOut==='success'){sum.hits++;if(a.mpSpent>0)sum.paidHits++;sum.maxHit=Math.max(sum.maxHit,a.dmg|0)}}return sum}
+ const S=F3.lifeNew();const G=new Map(rec.fx3.groups.map(g=>[g.id,g]));
+ rec.acts.forEach((a,i)=>{for(const u of rec.fx3use||[])if(u.at===i){const g=G.get(u.id);if(g)F3.lifeUse(S,g,'u'+i+':'+u.id)}const on=F3.lifeActive(S);
+  if(a.kind==='def'){if(a.fx3&&a.fx3.consume)for(const c of a.fx3.consume)F3.lifeConsume(S,c.g,c.i,a.n);F3.lifeTick(S,a.n);return}
+  sum.actions++;for(const id of on)sum.actionsWhileActive=Object.assign(sum.actionsWhileActive||{},{[id]:((sum.actionsWhileActive||{})[id]|0)+1});
+  if(a.mgOut==='success'){sum.hits++;if(a.mpSpent>0)sum.paidHits++;sum.maxHit=Math.max(sum.maxHit,a.dmg|0);for(const id of on){sum.hitsWhileActive[id]=(sum.hitsWhileActive[id]|0)+1;sum.maxHitWhileActive[id]=Math.max(sum.maxHitWhileActive[id]|0,a.dmg|0)}}});
+ return sum}
 const API={LINKED,checkPack,lifeAt,hooks,rngOf,afterAtk,afterDef,replay,summary,kindsOf};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).LAB_FXLINK=API;
 })(typeof window!=='undefined'?window:globalThis);

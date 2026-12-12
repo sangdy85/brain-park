@@ -111,7 +111,7 @@ function fx3After(d,rec,B,x,res,n){const st=rec.fx3st||(rec.fx3st={}),rng=FL.rng
   if(o.extra>0){const m=B.mons.find(q=>q.uid===o.uid);const was=m&&m.dead;FL.replay(B,o);if(m&&m.dead&&!was&&!res.killed.includes(m.uid))res.killed.push(m.uid);res.next=B.target}
   if(o.mpBack>0&&B.manaOn)B.player.mp=Math.min(B.player.maxMp,B.player.mp+o.mpBack);
   // 초필살기 사용 → 초필살기 효과 묶음 켜기 (다음 판정부터), 보호막
-  if(x.kind==='super'&&res.outcome!=='miss'){for(const g of rec.fx3.groups.filter(q=>q.kind==='super')){if(!(rec.fx3use||[]).some(u=>u.at===rec.acts.length+1&&u.id===g.id))rec.fx3use.push({at:rec.acts.length+1,id:g.id});const sh=F2sh(rec,g);if(sh)st.shield=(st.shield|0)+sh}}
+  if(x.kind==='super'&&res.outcome==='success'){for(const g of rec.fx3.groups.filter(q=>q.kind==='super')){const sh=F2sh(rec,g);if(sh)st.shield=(st.shield|0)+sh}}   // 판정 앞 사용 기록은 결과와 무관하게 유지 (다시 만들 때 같은 피해)
   // 켜진 초필살기의 피해 비례 직접 회복: 회복 v3 총한도, 판정 번호로 한 번
   const S=FL.lifeAt(rec);if(d.labFxLg&&x.dmg>0)for(const g of F3.lifeView(S,rec.fx3.groups))if(g.kind==='super'&&S.on[g.id])for(const e of g.effects)if(e.type==='directHealFromDmg'){
    const got=F3.ledgerDirect(d.labFxLg,rec.bid,'hp',x.dmg*e.pct/100,B.player.hp,rec.fx3.policy,n);if(got>0){B.player.hp=Math.min(B.player.maxHp,B.player.hp+got);o.directHp=(o.directHp|0)+got}}}
@@ -160,6 +160,9 @@ function act(L,a,expectN,expectBid){return L.SAVE.tx('lab-act',d=>{const rec=d.l
  else{if(B.phase!=='player')return {ok:false,why:'phase'};x.mg=a.mg;
   if(a.kind==='super'){if(!SG.canUse2(d.sg))return {ok:false,why:'gauge'};x.skill=superId(d.cls)}
   else{if(!rec.skills.includes(a.skill)||a.skill===superId(d.cls))return {ok:false,why:'skill'};x.skill=a.skill}}
+ /* 5차 보완: 초필살기 효과는 그 초필살기 공격부터 (지속 턴이 없는 효과 = 그 공격에만). 판정 앞에 사용 기록 → 엔진 입력 다시 계산 */
+ if(rec.fx3&&x.kind==='super'){for(const g of rec.fx3.groups.filter(q=>q.kind==='super'))if(!rec.fx3use.some(u=>u.at===rec.acts.length&&u.id===g.id))rec.fx3use.push({at:rec.acts.length,id:g.id});
+  const h=FL.hooks(B,rec,FL.lifeAt(rec),{dmgPct:B.player.dmgPct-((B.fx3mods&&(B.fx3mods.atkPct|0)+(B.fx3mods.dmgPct|0))|0),critDmgPct:rec.snap.critDmgPct});B.player.dmgPct=h.dmgPct;B.player.critDmgPct=h.critDmgPct}
  const res=step(B,x);if(!res)return {ok:false,why:'engine'};
  if(rec.fx3)fx3After(d,rec,B,x,res,n);
  // 게이지 (시험 획득 정책, 판정 번호로 한 번만)
@@ -173,7 +176,7 @@ function act(L,a,expectN,expectBid){return L.SAVE.tx('lab-act',d=>{const rec=d.l
   if(GR.levelOf(d)>lv0)out.levelUp=GR.levelOf(d)}
  else{d.hp=B.player.hp;if(B.manaOn)d.mp=B.player.mp}
  if(B.phase==='win'&&ST.recoverWin(d,'win:'+rec.bid,c))out.winHeal=true;
- if(rec.fx3&&(B.phase==='win'||B.phase==='lose')&&d.labFxLg){const s=FL.summary(rec,rec.p0.maxHp,rec.p0.maxMp|0);const items=F3.winItems(rec.fx3.groups,s,FL.rngOf(RNG,REC,rec.bid,'win'));
+ if(rec.fx3&&(B.phase==='win'||B.phase==='lose')&&d.labFxLg){const s=FL.summary(Object.assign({},rec,{acts:rec.acts.concat([x])}),rec.p0.maxHp,rec.p0.maxMp|0);/* 이번 판정(x)도 포함 */const items=F3.winItems(rec.fx3.groups,s,FL.rngOf(RNG,REC,rec.bid,'win'));
   const st=F3.ledgerSettle(d.labFxLg,rec.bid,{won:B.phase==='win',cur:{hp:d.hp|0,mp:d.mp|0},items},rec.fx3.policy);if(st.ok&&!st.replay){const mh=ST.maxHp(d);d.hp=Math.min(mh,(d.hp|0)+st.hp);if(B.manaOn)d.mp=Math.min(ST.maxMp(d,c),(d.mp|0)+st.mp)}rec.fx3win=st;out.fx3win=st}
  // 엔진을 캐릭터 값에 맞춤 (레벨업·승리 회복 뒤), 그 값을 판정 기록에 남겨 다시 만들 때 같게
  const p={lv:GR.levelOf(d),maxHp:ST.maxHp(d),hp:Math.min(ST.maxHp(d),d.hp)};if(B.manaOn){p.maxMp=ST.maxMp(d,c);p.mp=Math.min(p.maxMp,d.mp)}x.p=p;
