@@ -121,7 +121,7 @@
 | 레벨 | 1~50 | 1~50 | 일치 | — |
 | 400개 의미 (O2) | 부위 8 × Lv 50 주요 능력치로 추정 | 부위 8 × Lv 50 행, 행마다 주요·보조·추가 범위 | 대체로 일치 | 한 행 = 3칸 (반지는 후보 4종) |
 | 능력치 종류 | atk·def·hp·mp | 9종 (% 5종 추가) | **불일치** | C15: % 5종은 '미연결' 표시, 새 능력치 만들지 않음 |
-| 등급 6 | common·uncommon·rare·hero·legend·myth | common·uncommon·rare·epic·legendary·mythic | 이름만 다름 | 6.2절: 원본 id 를 쓸지 결정 |
+| 등급 6 | common·uncommon·rare·hero·legend·myth | common·uncommon·rare·epic·legendary·mythic | 이름만 다름 | 원본 id 사용 확정 (6.7절) |
 | 등급 구성 (설계서 3절) | 일반 주요 / 고급 +보조50% / 희귀 +보조 / 영웅 +추가50% / 전설 +추가 / 신화 +특수 | 숫자로 같은 구조 (0.5 = 50%) | 일치 | — |
 | 고급 등급 사용 | 사용 | **생성 꺼짐, 보류** | 불일치 | U1 |
 | 50% 규칙 (O5·O10) | 미확정 | `slight_multiplier: 0.5` = 값에 0.5 곱함. 반올림 `unspecified; preserve exact half before rounding policy` | 해석 하나로 좁혀짐 | 반올림·최소 보장은 U2 |
@@ -317,6 +317,15 @@ BP2.EQUIP_MASTER[1] = deepFreeze({
 - (나) 원본은 프로젝트 파일에만 두고, 저장소에는 해시와 변환 결과만: CI 는 결과물 모양·해시 기록만 검사하고 원본 재생성 검사(`--check`)는 원본이 있는 곳에서만 돌아감.
 
 결과물 `rpg2/equip-data.js` 자체도 원본 수치를 모두 담으므로, 공개 범위는 (가)·(나) 차이가 크지 않다. 결정 전까지 원본은 프로젝트 파일 `a2/source/` 에만 있다.
+
+## 6.7 구현 결과 (2026-12-12 사용자 승인 반영, 브랜치 `claude/phase28-7-3a2-equip-master`)
+
+사용자 결정 (2026-12-12 16:15 KST):
+- 원본을 공개 저장소 `data/equip/1.2.0/` 에 보존 (바이트 변경 없음, 이후 버전이 와도 지우거나 덮어쓰지 않음). 스킬·회복·몬스터 대조 자료는 저장소에 올리지 않음.
+- 이상값 7건(A1 5건, A2 2건)은 원본 그대로 보존 승인 → `tools/equip-map.json accepted_anomalies` 에 경고 id 마다 값까지 개별 등록. **최종 적용 승인은 아니며 3B(생성 엔진) 전에 다시 검토** (U19 유지).
+- 등급 id 는 원본 `common·uncommon·rare·epic·legendary·mythic`. 고급 `generation_enabled:false` 유지.
+
+6.4절 모양에서 바뀐 점: 최상위 필드는 `mv, source, sourceVersion, sourceHash, mapVersion, slots, grades, rows, ringPool, rules, unconnected, notes, pending` (+ `slotOrder, gradeOrder, stats`). 반지는 `rows` 대신 `ringPool[L].pool`, `rowOf(mv,'ring',L)` 도 이것을 돌려준다. 원본 `generation_rules`·`range_encoding`·반지 `rules` 는 `rules` 아래, 원본 상태·출처 문구·카탈로그·`unresolved`·승인 이상값은 `notes` 아래에 원문 그대로. `BP2.EQUIP_MASTER[1]` 로도 읽는다.
 
 ## 7. 검토·승인 요청
 

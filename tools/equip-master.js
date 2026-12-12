@@ -6,13 +6,14 @@
    원칙 (docs/rpg2-phase28-7-3a2-source-review.md 6절):
    - 수치는 원본 JSON 에서만 읽는다. 보간·수정·누락·반올림 없음. 고정값은 min=max 로 그대로.
    - 원본 SHA-256 이 대응표(equip-map.json)와 다르면 중단. 원본 JSON 안 중복 키도 중단 (JSON.parse 는 중복 키를 조용히 덮어써서 직접 검사).
-   - 레벨이 오를 때 값이 줄어드는 곳은 대응표 preserved_anomalies 에 값까지 같게 적힌 것만 통과 (나머지는 실패).
+   - 레벨이 오를 때 값이 줄어드는 곳은 대응표 accepted_anomalies(사용자 승인)에 경고 id·값까지 같게 적힌 것만 통과. 감소 경고를 한꺼번에 무시하지 않는다.
+   - 검사가 하나라도 실패하면 결과물을 쓰지 않는다 (기존 정상 결과물을 덮어쓰지 않음). --check 는 아무 파일도 쓰지 않는다.
    - 대응표의 mv 목록에 있는 마스터를 모두 다시 만든다. 이미 결과물에 있던 mv 가 대응표에서 빠지면 실패 (이전 마스터 삭제 금지).
    - 출력은 키 정렬·고정 줄바꿈·시간 정보 없음 → 같은 입력이면 같은 바이트. */
 'use strict';
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
 
-const LEVELS=50,TIERS=['primary','secondary','additional'];
+let MAP_VERSION=1;const LEVELS=50,TIERS=['primary','secondary','additional'];
 const SLOT_ORDER=['weapon','top','bottom','hat','gloves','shoes','ring','necklace'];   // rpg2/data.js EQUIP_SLOTS 순서
 const SLOT_KEYS=new Set(['name_ko','option_stats','levels','special_examples','extension_note','pool_by_level','pool_stats','rules']);
 const GRADE_KEYS=new Set(['name_ko','source_item_level_range','sources','primary','secondary','additional','special','special_probability','generation_enabled','status']);
@@ -122,7 +123,7 @@ function buildMaster(ent,raw){
  const outNames=mapStats.map(k=>statMap[k]||k);if(new Set(outNames).size!==outNames.length)err('stat: 대응 결과 이름 중복');
 
  // 값 감소 (V5)
- const pres=new Map((ent.preserved_anomalies||[]).map(a=>[a.id,a]));const seen=new Set();
+ const pres=new Map((ent.accepted_anomalies||[]).map(a=>[a.id,a]));const seen=new Set();
  const key=(a)=>a[0]+':'+a[1]+':'+a[2];const prev=new Map();
  for(const c of flat){const k=key(c),p=prev.get(k);
   if(p&&p[3]===c[3]-1&&isRange(p[4])&&isRange(c[4])&&(c[4][0]<p[4][0]||c[4][1]<p[4][1])){
@@ -130,19 +131,20 @@ function buildMaster(ent,raw){
    if(!a||JSON.stringify(a.prev)!==JSON.stringify(p[4])||JSON.stringify(a.cur)!==JSON.stringify(c[4]))err(`v5: 승인되지 않은 값 감소 ${id} ${JSON.stringify(p[4])}→${JSON.stringify(c[4])}`);
    else{seen.add(id);W.push({id,prev:p[4],cur:c[4],pending:a.pending})}}
   prev.set(k,c)}
- for(const id of pres.keys())if(!seen.has(id))err(`v5: 대응표의 보존 이상값 ${id} 가 원본에 없음 (대응표가 낡음)`);
+ for(const id of pres.keys())if(!seen.has(id))err(`v5: 대응표의 승인된 이상값 ${id} 가 원본에 없음 (대응표가 낡음)`);
 
  if(E.length)return {errors:E};
  const unconnected=mapStats.filter(k=>statMap[k]==null).sort();
- const M={mv:ent.mv,
-  source:{name:ent.name,file:ent.file,sha256:sha,schema_version:S.schema_version,status:S.status,source:S.source,game:S.game},
-  slot_order:SLOT_ORDER.slice(),grade_order:srcGrades,
+ const ringPool=rows.ring;delete rows.ring;const ringRules=slots.ring.rules;delete slots.ring.rules;
+ const M={mv:ent.mv,source:ent.name,sourceVersion:S.schema_version,sourceHash:sha,mapVersion:MAP_VERSION,
+  slotOrder:SLOT_ORDER.slice(),gradeOrder:srcGrades,
   stats:Object.fromEntries(mapStats.map(k=>[k,statMap[k]||k])),unconnected,
-  range_encoding:S.range_encoding,generation_rules:S.generation_rules,
-  grades,slots,rows,
-  catalog:{items:S.item_catalog==null?null:S.item_catalog,note:S.item_catalog_note==null?null:S.item_catalog_note},
-  source_unresolved:S.unresolved,
-  warnings:W.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),
+  slots,grades,rows,ringPool,
+  rules:{generation:S.generation_rules,rangeEncoding:S.range_encoding,ring:ringRules},
+  notes:{file:ent.file,sourceStatus:S.status,sourceText:S.source,game:S.game,
+   catalog:{items:S.item_catalog==null?null:S.item_catalog,note:S.item_catalog_note==null?null:S.item_catalog_note},
+   sourceUnresolved:S.unresolved,
+   acceptedAnomalies:W.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)},
   pending:ent.pending};
  return {errors:[],master:M}}
 
@@ -163,13 +165,15 @@ const MVS=Object.freeze(Object.keys(MASTERS).map(Number).sort((a,b)=>a-b));
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const lvOk=L=>Number.isInteger(L)&&L>=1&&L<=50;
 function get(mv){return Number.isInteger(mv)&&own(MASTERS,String(mv))?MASTERS[String(mv)]:null}
-function rowOf(mv,slot,L){const m=get(mv);if(!m||typeof slot!=='string'||!own(m.rows,slot)||!lvOk(L))return null;return m.rows[slot][L]}
+/* 부위·레벨 한 행. 반지는 고정 칸이 없어 그 레벨의 혼합 후보 {pool:{능력치:{min,max}}} 를 돌려준다 (ringPool) */
+function rowOf(mv,slot,L){const m=get(mv);if(!m||typeof slot!=='string'||!lvOk(L))return null;if(slot==='ring')return m.ringPool[L];if(!own(m.rows,slot))return null;return m.rows[slot][L]}
 function slotOf(mv,slot){const m=get(mv);if(!m||typeof slot!=='string'||!own(m.slots,slot))return null;return m.slots[slot]}
 function gradeOf(mv,g){const m=get(mv);if(!m||typeof g!=='string'||!own(m.grades,g))return null;return m.grades[g]}
 /* 아이템 레벨 L 에서 생성이 켜진 등급 (원본 generation_rules.grade_level_filter) */
 function gradesAt(mv,L){const m=get(mv);if(!m||!lvOk(L))return null;
- return Object.freeze(m.grade_order.filter(g=>{const G=m.grades[g];return G.generation_enabled&&G.source_item_level_range[0]<=L&&L<=G.source_item_level_range[1]}))}
-const API=Object.freeze({MVS,LATEST:MVS[MVS.length-1],get,rowOf,slotOf,gradeOf,gradesAt});
+ return Object.freeze(m.gradeOrder.filter(g=>{const G=m.grades[g];return G.generation_enabled&&G.source_item_level_range[0]<=L&&L<=G.source_item_level_range[1]}))}
+/* BP2.EQUIP_MASTER[mv] = 그 버전 마스터 (읽기 전용), 나머지는 조회 함수 */
+const API=Object.freeze(Object.assign({},MASTERS,{MVS,LATEST:MVS[MVS.length-1],get,rowOf,slotOf,gradeOf,gradesAt}));
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else (root.BP2=root.BP2||{}).EQUIP_MASTER=API;
 })(typeof window!=='undefined'?window:globalThis);
 `}
@@ -178,7 +182,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=API;else (root.BP2
 function build(o){o=o||{};const root=o.root||path.join(__dirname,'..');
  const mapPath=o.map||path.join(root,'tools/equip-map.json');const readFile=o.readFile||(f=>fs.readFileSync(path.join(root,f)));
  const E=[];let map;try{map=JSON.parse(fs.readFileSync(mapPath,'utf8'))}catch(e){return {errors:['map: '+e.message]}}
- if(map.map_version!==1)E.push('map: map_version');
+ if(map.map_version!==1)E.push('map: map_version');MAP_VERSION=map.map_version;
  const ents=map.masters||[];const mvs=ents.map(e=>e.mv);
  if(!ents.length)E.push('map: masters 비어 있음');
  if(mvs.some(v=>!Number.isInteger(v)||v<1)||new Set(mvs).size!==mvs.length)E.push('map: mv 는 1 이상 정수, 중복 없음');
@@ -200,7 +204,7 @@ if(require.main===module){
  const ex=existingMvs(out);if(ex===null){console.error('equip-master: 기존 결과물을 읽을 수 없음 '+out);process.exit(1)}
  const r=build({root,map:opt('--map')||undefined,existing:ex});
  if(r.errors.length){console.error('equip-master: 실패 '+r.errors.length+'건');r.errors.forEach(m=>console.error('  - '+m));process.exit(1)}
- const summary=r.masters.map(m=>`mv:${m.mv} ${m.source.name} sha256=${m.source.sha256} rows=${Object.values(m.rows).reduce((n,x)=>n+x.length-1,0)} warnings=${m.warnings.length} pending=${m.pending.length}`).join('\n');
+ const summary=r.masters.map(m=>`mv:${m.mv} ${m.source} ${m.sourceVersion} sha256=${m.sourceHash} rows=${Object.values(m.rows).reduce((n,x)=>n+x.length-1,0)+m.ringPool.length-1} acceptedAnomalies=${m.notes.acceptedAnomalies.length} pending=${m.pending.length}`).join('\n');
  if(a.includes('--check')){const cur=fs.existsSync(out)?fs.readFileSync(out,'utf8'):null;
   if(cur!==r.text){console.error('equip-master --check: '+path.relative(root,out)+' 가 원본에서 다시 만든 것과 다름');process.exit(1)}
   console.log('equip-master --check: 일치\n'+summary)}

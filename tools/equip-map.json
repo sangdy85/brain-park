@@ -23,8 +23,8 @@
         "critical_unspecified_pct": null
       },
       "stats_note": "null = 지금 엔진에 연결할 능력치가 없음 (unconnected). 원본 키 이름 그대로 싣는다",
-      "preserved_anomalies_note": "원본 그대로 보존하되 사용자 확인 전(U19)인 값 감소. 값(prev/cur)까지 같아야 통과한다. 목록에 없거나 값이 다른 감소는 변환 실패",
-      "preserved_anomalies": [
+      "accepted_anomalies_note": "사용자가 원본 그대로 보존을 승인한 값 감소 (2026-12-12, 검토서 1.3절 A1·A2). 경고 id 마다 값(prev/cur)까지 같아야 통과하고, 목록에 없거나 값이 다른 감소는 변환 실패. 보존 승인일 뿐 장비 생성 때 최종 적용 승인이 아니다 (3B 전에 다시 검토, U19)",
+      "accepted_anomalies": [
         {"id": "v5:hat:secondary:max_hp:49-50", "prev": [106, 106], "cur": [50, 108], "pending": "U19"},
         {"id": "v5:top:primary:max_hp:49-50", "prev": [106, 106], "cur": [50, 108], "pending": "U19"},
         {"id": "v5:top:additional:max_hp:49-50", "prev": [106, 106], "cur": [50, 108], "pending": "U19"},
@@ -52,7 +52,7 @@
         {"id": "U16", "key": "source_monster_mapping", "note": "출처 이름(상급·네임드·4대 천왕·상위 천왕·화염룡)과 몬스터 대응 (충돌 C18)"},
         {"id": "U17", "key": "recovery_v3", "note": "회복 정책 v3 적용 시점 (충돌 C21, 별도 승인)"},
         {"id": "U18", "key": "recovery_v3_equipment_effects", "note": "회복 v3 가 말하는 장비 회복 옵션이 v1.2 에 없음 (충돌 C22)"},
-        {"id": "U19", "key": "source_anomalies", "note": "Lv50 HP [50,108] 5곳, 장갑 Lv3→4·Lv48→49 값 감소 (preserved_anomalies)"},
+        {"id": "U19", "key": "source_anomalies", "note": "Lv50 HP [50,108] 5곳, 장갑 Lv3→4·Lv48→49 값 감소: 원본 보존은 승인(accepted_anomalies), 장비 생성 때 최종 적용 여부는 3B 전에 다시 검토"},
         {"id": "U20", "key": "necklace_rules", "note": "목걸이 hp+mp 동시 부여 여부, 특수 '전체 체력 2%' 중복 기재 (원본 unresolved.necklace_duplicate)"}
       ]
     }
