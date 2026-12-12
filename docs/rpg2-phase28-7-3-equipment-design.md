@@ -73,7 +73,7 @@ EQUIP_MASTER = {
   version: '원본 버전 (예: 1.1)', source: '원본 파일 이름', sourceHash: '원본 해시',
   slots: ['weapon','hat','top','bottom','gloves','shoes','ring','necklace'],   // 8부위
   classOnly: {weapon:true, hat:true, top:true, bottom:true, gloves:true, shoes:true, ring:false, necklace:false},
-  grades: ['common','uncommon','rare','hero','legend','myth'],   // 일반·고급·희귀·영웅·전설·신화
+  grades: ['common','uncommon','rare','epic','legendary','mythic'],   // 일반·고급·희귀·영웅·전설·신화 (2026-12-12 사용자 확정: 원본 v1.2 id 사용. 예전 임시 id hero·legend·myth 폐기)
   levels: [1..50],
   base: { [slot]: { [level]: { main:{stat, value}, ... } } },     // 부위 8 × 레벨 50 = 400 기준 (원본 값)
   optionPools: { sub:[...], extra:[...], special:[...] },          // 보조·추가·특수 능력치 후보 (원본)
