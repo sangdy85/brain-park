@@ -68,13 +68,19 @@ const MY_MAP={
 /* 정수 %p 포함 균등 굴림 (원본 'integer percentage points inclusive, uniform proposed') */
 const ppRoll=(r,rng)=>{if(!r)return null;const a=Math.round(r[0]*100),b=Math.round(r[1]*100);return (a+Math.floor(rng()*(b-a+1)))/100};
 /* 획득 때 한 번: 특수 부여 확률 → 후보 3개 중 균등 → 값·발동 확률 굴림. 시험 전용 (opt.test 필수) */
-function mythicRoll(pol,slot,rng,opt){if(!(opt&&opt.test))throw new Error('신화 특수 굴림은 시험 전용');const G=pol.generation||{};const list=(pol.slots||{})[slot];if(!list)return {ok:false,why:'slot'};
- if(!(rng()<G.special_probability))return {ok:true,special:null};const c=list[Math.floor(rng()*list.length)];return {ok:true,special:{slot,id:c.id,value:ppRoll(c.value_range,rng),p:ppRoll(c.proc_chance_range,rng)}}}
+function mythicRoll(pol,slot,rng,opt){/* 결과에 정책 버전을 붙여 저장 (mythicCheck 로 대조) */if(!(opt&&opt.test))throw new Error('신화 특수 굴림은 시험 전용');const G=pol.generation||{};const list=(pol.slots||{})[slot];if(!list)return {ok:false,why:'slot'};
+ if(!(rng()<G.special_probability))return {ok:true,special:null};const c=list[Math.floor(rng()*list.length)];return {ok:true,special:{slot,id:c.id,value:ppRoll(c.value_range,rng),p:ppRoll(c.proc_chance_range,rng),policyVer:pol.version,uid:opt.uid||null}}}
 /* 저장된 신화 특수(굴림 결과) → 효과 묶음. 모르는 trigger|stat 은 unsupported */
 function mythicGroup(pol,inst,uid){const c=((pol.slots||{})[inst.slot]||[]).find(x=>x.id===inst.id);const id='my:'+(uid||inst.slot)+':'+inst.id;
  if(!c)return {id,kind:'mythic',effects:[],unsupported:[{clause:inst.id,why:'정책에 없는 신화 특수'}],status:'unsupported'};
  const f=MY_MAP[c.trigger+'|'+c.stat];if(!f)return {id,kind:'mythic',effects:[],unsupported:[{clause:c.id,why:'규칙 없음 ('+c.trigger+'|'+c.stat+')'}],status:'unsupported'};
  const e=Object.assign({src:c.id,name:c.name_ko},f(inst.value,inst.p));return {id,kind:'mythic',slot:inst.slot,uid,effects:[e],unsupported:[],status:'parsed',draft:true}}
+/* 저장값 검증: 장비 uid·부위·정책 버전·후보 id·값·발동 확률이 정책 범위(정수 %p) 안인지. 어긋나면 효과를 쓰지 않는다 */
+function mythicCheck(pol,inst,item){const inR=(v,r)=>r==null?v==null:(typeof v==='number'&&Number.isFinite(v)&&Math.abs(v*100-Math.round(v*100))<1e-9&&v>=r[0]-1e-9&&v<=r[1]+1e-9);
+ if(!inst||!inst.slot||!inst.id)return {ok:false,why:'shape'};if(inst.policyVer!==pol.version)return {ok:false,why:'policy-version'};
+ const c=((pol.slots||{})[inst.slot]||[]).find(x=>x.id===inst.id);if(!c)return {ok:false,why:'candidate'};
+ if(item){if(!item.uid||item.uid!==inst.uid)return {ok:false,why:'uid'};if(item.slot!==inst.slot)return {ok:false,why:'slot'};if(item.grade!=='mythic')return {ok:false,why:'grade'}}
+ if(!inR(inst.value,c.value_range))return {ok:false,why:'value'};if(!inR(inst.p,c.proc_chance_range))return {ok:false,why:'proc'};return {ok:true}}
 /* 정책 전체 분류 (후보 24개) */
 function mythicReport(pol){const rows=[];for(const [slot,list] of Object.entries(pol.slots||{}))for(const c of list){const f=MY_MAP[c.trigger+'|'+c.stat];rows.push({slot,id:c.id,name:c.name_ko,trigger:c.trigger,stat:c.stat,status:f?'parsed':'unsupported',type:f?f(1,1).type:null})}
  return {total:rows.length,parsed:rows.filter(r=>r.status==='parsed').length,rows}}
@@ -197,7 +203,7 @@ function audit(groups,P,ctx){ctx=ctx||{};const all=new Set(groups.map(g=>g.id));
  const shields=groups.flatMap(g=>g.effects.filter(e=>e.type==='shield'));f.push({k:'shield',risk:shields.some(e=>e.dur==null),detail:'보호막 '+shields.length+'개 '+(shields.some(e=>e.dur==null)?'— 지속 턴 없는 보호막 있음':'— 모두 지속 턴 있음')+', 같은 묶음 재사용은 수명 관리(재사용 대기·중첩 상한)로'});
  f.push({k:'boss-stack',risk:m.dmgPct+m.atkPct>=200,detail:'최종 보스 상대 피해·공격 가산 합 +'+(m.dmgPct+m.atkPct)+'%'});
  return {mods:m,findings:f}}
-const API={INF,lifeConsume,lifeView,lifeSave,lifeLoad,SUPER_CL,classifySuper,equipGroup,mythicGroups,MY_MAP,mythicRoll,mythicGroup,mythicReport,mythicRules,mythicEcho,mpCostMy,eqReduce,extraEvade,shadowOnEvade,penTotal,resistMy,freeChances,lockLoadout,policyFromV3,lifeNew,lifeUse,lifeTick,lifeActive,mods,mpCost,mpFree,ledgerNew,ledgerChapter,ledgerEnter,ledgerDirect,ledgerSettle,winItems,audit,
+const API={INF,lifeConsume,lifeView,lifeSave,lifeLoad,SUPER_CL,classifySuper,equipGroup,mythicGroups,MY_MAP,mythicRoll,mythicCheck,mythicGroup,mythicReport,mythicRules,mythicEcho,mpCostMy,eqReduce,extraEvade,shadowOnEvade,penTotal,resistMy,freeChances,lockLoadout,policyFromV3,lifeNew,lifeUse,lifeTick,lifeActive,mods,mpCost,mpFree,ledgerNew,ledgerChapter,ledgerEnter,ledgerDirect,ledgerSettle,winItems,audit,
  superGroups(conv,cls,jobs){const want=jobs?new Set(jobs):null;return conv.supers.filter(x=>(!cls||x.cls===cls)&&(!want||want.has(x.job))).map(x=>{const c=classifySuper(x.effect);
   const dur=Math.max(1,...c.effects.map(e=>e.dur||1));/* 지속 턴이 원본에 없는 효과는 묶음 지속(그 초필살기의 가장 긴 지속)을 따른다 — 새 값을 만들지 않음 */return {id:'sup:'+x.id,src:x.id,kind:'super',job:x.job,cls:x.cls,effects:c.effects,unsupported:c.unsupported,status:c.status,life:{dur,cd:0,maxStack:1},draft:true}})},
  superReport(conv){const rows=conv.supers.map(x=>{const c=classifySuper(x.effect);return {id:x.id,cls:x.cls,job:x.job,text:x.effect,status:c.status,types:[...new Set(c.effects.map(e=>e.type))],unsupported:c.unsupported}});
