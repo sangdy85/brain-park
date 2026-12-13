@@ -22,9 +22,12 @@ const reopen=async()=>{await ctx.close();const p=await launch();await p.goto(URL
 try{
  let p=await launch();await setup(p);
  // ① 장비: 상자 열기 → 착용 → 바로 종료
- await tx(p,BOX);await tab(p,'kingdom');await tab(p,'me');await tab(p,'bag');await p.waitForSelector('[data-b]');await p.click('[data-b]');await p.waitForFunction(()=>{const d=window.__lab.LAB.read(window.__lab.L);return (d.bag||[]).some(x=>x&&x.uid)},null,{timeout:15000}).catch(()=>{});await idle(p);
- const uid=await p.evaluate(()=>{const d=window.__lab.LAB.read(window.__lab.L);const w=new Set(Object.values(d.eq||{}));const it=d.bag.find(x=>x&&x.uid&&!w.has(x.uid)&&window.BP2.EQUIP.canEquip(d,x.uid,{allowTest:true}).ok);return it&&it.uid});
- check(!!uid,"합성 상자 열기 → 착용할 장비 생김");
+ // 상자 장비의 직업은 무작위(다른 직업 장비도 나옴) → 이 직업이 낄 수 있는 장비가 나올 때까지 합성 상자를 더 연다 (최대 12개)
+ const canUid=()=>p.evaluate(()=>{const d=window.__lab.LAB.read(window.__lab.L);const w=new Set(Object.values(d.eq||{}));const it=(d.bag||[]).find(x=>x&&x.uid&&!w.has(x.uid)&&window.BP2.EQUIP.canEquip(d,x.uid,{allowTest:true}).ok);return it&&it.uid});
+ let uid=null,boxes=0;for(;boxes<12&&!uid;boxes++){const n0=await p.evaluate(()=>(window.__lab.LAB.read(window.__lab.L).bag||[]).filter(x=>x&&x.uid).length);
+  await tx(p,BOX);await tab(p,'kingdom');await tab(p,'me');await tab(p,'bag');await p.waitForSelector('[data-b]');await p.click('[data-b]');
+  await p.waitForFunction(n=>(window.__lab.LAB.read(window.__lab.L).bag||[]).filter(x=>x&&x.uid).length>n,n0,{timeout:15000}).catch(()=>{});await idle(p);uid=await canUid()}
+ check(!!uid,"합성 상자 열기 → 착용할 장비 생김 (상자 "+boxes+"개)");
  await p.waitForSelector(`#bag [data-u="${uid}"]`);await p.click(`#bag [data-u="${uid}"]`);await p.waitForSelector('#d-eq:not([disabled])');await p.click("#d-eq");await idle(p);const a=await st(p);p=await reopen();const b=await st(p);
  check(Object.values(b.eq).includes(uid)&&b.bag===a.bag&&b.drops===a.drops,'① 장비 착용 직후 종료 → 다시 열어도 착용 그대로, 가방 '+a.bag+'→'+b.bag+'·상자 '+a.drops+'→'+b.drops);
  // ② 물약: 사서 쓰고 바로 종료
