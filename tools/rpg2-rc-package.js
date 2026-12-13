@@ -110,6 +110,13 @@ function readme(m){return `두뇌 RPG2 EP1 출시 후보 시험판 (${m.label})
 - 시험 전용 HTTPS 가 필요하면 자세한 절차는 rpg2-rc-guide 문서의 '모바일 보안 컨텍스트' 절을 보세요 (자체 서명 인증서, 시험에만).
 - 휴대폰 브라우저에서 묶음 JSON 은 파일 고르기로 넣어요 (메신저·드라이브에서 받은 파일).
 
+[화면 설정]
+- 내 정보 화면의 '🐢 동작 줄이기'·'🪶 저사양' 으로 움직임·그림자 효과를 줄여요. 전투 결과·보상·규칙은 같아요. 이 PC·브라우저에만 기억돼요.
+
+[휴대폰 실기기 확인·사용자 검수]
+- docs/rpg2-rc-mobile-test.md : Android·iOS 확인 표, 내부망 접속, 아이 관찰지
+- docs/rpg2-rc-review-checklist.md : 직접 해 보며 표시하는 검수 체크리스트
+
 [처음부터 다시 하기(초기화)]
 - 시험 화면 위쪽 '시험 자료 지우기' → 확인. 시험판 저장만 지워져요 (운영 저장은 그대로).
 - 묶음도 다시 고르고 싶으면 초기화 뒤 시작 화면에서 다시 골라요.
@@ -130,7 +137,7 @@ function build(o){o=o||{};const list=files();let commit='unknown';try{commit=cp.
  const labJs=fs.readFileSync(path.join(ROOT,'rpg2/lab.js'),'utf8');const pol=(labJs.match(/LAB_POLICY=Object\.freeze\(\{id:'([^']+)'/)||[])[1]||'?';const RB=require('./rpg2-rc-bundle.js');
  const m={kind:'bp2-rc-package',version:1,label:o.label||'시험판',created:new Date().toISOString(),commit,entry:ENTRY,policy:{lab:pol,bundle:RB.KIND+' v'+RB.VERSION,note:RB.POLICY},storage:{prefix:'bp2lab:',idb:'brainpark-rpg2-lab-ledger',operational:'접근 없음'},
   excluded:['index.html','sw.js','비공개 원본(묶음 JSON·몬스터 v2·v12·회복 v3·편성 CSV)'],files:list.map(f=>{const b=fs.readFileSync(path.join(ROOT,f));return {path:f,bytes:b.length,sha:sha(b),sha256:sha256(b)}})};
- const ent=list.map(f=>[f,fs.readFileSync(path.join(ROOT,f))]);ent.push(['rc-server.js',Buffer.from(SERVER)],['start-rc.bat',Buffer.from(START_BAT)],['stop-rc.bat',Buffer.from(STOP_BAT)],['start-rc.sh',Buffer.from(START_SH)],['stop-rc.sh',Buffer.from(STOP_SH)],['README-RC.txt',Buffer.from(readme(m))]);
+ const ent=list.map(f=>[f,fs.readFileSync(path.join(ROOT,f))]);ent.push(['rc-server.js',Buffer.from(SERVER)],['start-rc.bat',Buffer.from(START_BAT)],['stop-rc.bat',Buffer.from(STOP_BAT)],['start-rc.sh',Buffer.from(START_SH)],['stop-rc.sh',Buffer.from(STOP_SH)],...['docs/rpg2-rc-mobile-test.md','docs/rpg2-rc-review-checklist.md'].filter(f=>fs.existsSync(path.join(ROOT,f))).map(f=>[f,fs.readFileSync(path.join(ROOT,f))]),['README-RC.txt',Buffer.from(readme(m))]);
  m.extra=ent.slice(list.length).map(([f,b])=>({path:f,bytes:b.length,sha256:sha256(b)}));ent.push(['rc-manifest.json',Buffer.from(JSON.stringify(m,null,1))]);
  // SHA256SUMS.txt: zip 안 모든 파일 (자기 자신 제외). sha256sum -c 로 확인 가능
  ent.push(['SHA256SUMS.txt',Buffer.from(ent.map(([f,b])=>sha256(b)+'  '+f).join('\n')+'\n')]);
