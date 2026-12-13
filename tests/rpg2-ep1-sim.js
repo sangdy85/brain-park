@@ -105,10 +105,36 @@ async function chapterTrial(cls,ch,reg,gear,succ,seed){const r=seedMath(h32(seed
  for(let i=0;i<want;i++){const s=await LAB.startBattle(L);if(!s.ok)return {ok:false,at:i,why:s.why};const res=await fightOne(L,r,succ,null);if(res!=='win')return {ok:false,at:i};await LAB.endBattle(L)}
  return {ok:true}}
 
+/* 7차 C. EP1 연속 플레이 (SIM_PART=campaign, PLAN_CSV=챕터 편성 CSV — 원본이 없으면 역산 후보). 강제 골드·레벨·HP 조정 없음.
+   챕터를 순서대로: 승리하면 다음 전투, 지면 왕국(100% 회복)·상점·건설 뒤 같은 챕터 1전투부터. 같은 챕터 연속 3번 실패면 열린 지역에서 5전투 사냥 1번(자연 경험치·장비) 뒤 다시.
+   물약은 전투 뒤(HP 40% 미만), 장비는 드롭·상점에서 나으면 착용(점진). 한 캐릭터 최대 BUDGET 전투. */
+const PL=require('../rpg2/lab-plan.js'),CHM=require('../rpg2/lab-chapter.js');
+async function campaign(cls,succ,def,rep,MC,budget){const r=seedMath(h32(['camp',cls,succ,def,rep].join('|')));const L=LAB.open({ls:mkLs(),locks:mkLocks()});LAB.useMaster(L,MC);await LAB.newChar(L,cls,{master:MC.id,baseSet:true});
+ const m={setFail:0,setSlots:0,heal:{win:0,pot:0},monHits:0,monZero:0,atkHits:0,atkZero:0,goldBuild:0,builds:0,allBuiltAt:null,goldPotion:0,potBought:0,potUsed:0,goldShop:0,shopBought:0,hpLost:0,mpSpent:0,turns:0,battles:0,wins:0,hunts:0,huntDeaths:0,kingdom:0,super:0,goldHunt:0,goldSell:0,sold:0,boxes:0,boxFail:0,kept:0,equips:0,grades:{},boxByReg:{},lvAt:{},regAt:{},reg:{},boss:{}};
+ const opened=new Set(),O={pot:true,shop:true,build:true};const chs={};let grind=0,streak=0,stuck=null;
+ while(m.battles<budget){let d=LAB.read(L);const P=CHM.planOf(MC);const S=d.labCh||CHM.newState();const nx=CHM.nextOf(S,P);if(!nx)break;
+  const c=(chs[nx]=chs[nx]||{tries:0,fails:0,lvStart:GR.levelOf(d),battles:0,cleared:false,lvEnd:null,clearAt:null});
+  if(streak>=3){/* 막힘: 열린 지역 사냥 5전투 */streak=0;await LAB.kingdom(L);m.kingdom++;await kingdomShop(L,m,O);const reg=regionFor(GR.levelOf(LAB.read(L)),LAB.read(L).kills);const s=await LAB.setHunt(L,{region:reg.id,kind:'region'});
+   if(!s.ok){stuck='hunt '+s.why;break}for(let i=0;i<5&&m.battles<budget;i++){const st=await LAB.startBattle(L);if(!st.ok)break;const res=await fightOne(L,r,succ,m,DEFW[def]);m.battles++;grind++;if(res==='win')m.wins++;else m.huntDeaths++;await LAB.endBattle(L);await handleLoot(L,cls,'progressive',opened,m);await afterBattlePotion(L,m,O);if(res!=='win'){await LAB.kingdom(L);m.kingdom++;break}}
+   await LAB.kingdom(L);m.kingdom++;continue}
+  const sc=await LAB.startChapter(L,nx);if(!sc.ok){stuck='chapter '+nx+' '+sc.why;break}if(sc.nonBattle){c.cleared=true;c.clearAt=m.battles;continue}c.tries++;
+  let lost=false;for(let i=0;i<99&&m.battles<budget;i++){d=LAB.read(L);if(!d.labHunt||d.labHunt.done||d.labHunt.mode!=='chapter')break;const st=await LAB.startBattle(L);if(!st.ok){stuck='start '+st.why;break}
+   const res=await fightOne(L,r,succ,m,DEFW[def]);m.battles++;c.battles++;if(res==='win')m.wins++;else m.huntDeaths++;await LAB.endBattle(L);await handleLoot(L,cls,'progressive',opened,m);
+   if(res!=='win'){lost=true;break}await afterBattlePotion(L,m,O)}
+  if(stuck)break;d=LAB.read(L);if(d.labCh&&d.labCh.done&&d.labCh.done[nx]){c.cleared=true;c.clearAt=m.battles;c.lvEnd=GR.levelOf(d);streak=0;await LAB.kingdom(L);m.kingdom++;await kingdomShop(L,m,O)}
+  else{c.fails++;streak++;await LAB.kingdom(L);m.kingdom++;await kingdomShop(L,m,O)}}
+ const d=LAB.read(L);const P=CHM.planOf(MC);const done=Object.keys((d.labCh||{}).done||{}).map(Number);
+ return {cls,succ,def,rep,battles:m.battles,grind,wins:m.wins,deaths:m.huntDeaths,lvEnd:GR.levelOf(d),cleared:done.length,total:P.chapters.length,finalBoss:done.includes(Math.max(...P.chapters.map(c=>c.ch))),stuck,gold:d.gold,potUsed:m.potUsed,shopBought:m.shopBought,builds:m.builds,equips:m.equips,
+  chapters:Object.fromEntries(Object.entries(chs).map(([k,v])=>[k,{tries:v.tries,fails:v.fails,lvStart:v.lvStart,lvEnd:v.lvEnd,cleared:v.cleared,clearAt:v.clearAt}]))}}
+
 const mean=a=>a.length?+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2):null;
 (async()=>{const out={note:'EP1 v2 시험 마스터 · 자동 확률 시뮬레이션 (실제 어린이 결과 아님). 미니게임 성공률·방어 분포는 가정값.',src:path.basename(SRC),REP,BATTLES,CH_TRIALS,defW:DEFW.qa,
   regions:M.regions.map(r=>({id:r.id,name:r.name,lv:r.lv,n:r.mons.length})),missingChapters:M.missing,progress:[],chapters:[],kingdomCost:KD.CANDIDATES.reduce((s,b)=>s+b.cost.reduce((a,c)=>a+c,0),0)};
- const PART=process.env.SIM_PART||'all';const OPT={pot:process.env.POT==='1',shop:process.env.SHOP==='1',build:process.env.BUILD==='1'};out.opt=OPT;out.fx=FXON?{mythic:!!FXMY,path:'각 단계 첫 직업'}:null;out.opts6={SUPER_AT,POTCAP,REC,GEARS:process.env.GEARS||null};
+ const PART=process.env.SIM_PART||'all';
+ if(PART==='campaign'){const csv=fs.readFileSync(process.env.PLAN_CSV,'utf8');const b=PL.build(M,PL.parseCsv(csv).rows);if(!b.ok){console.error(b.errors);process.exit(2)}const MC=PL.attach(M,b).master;LM.install(MC,D);
+  const SUCC=(process.env.SUCCS||'0.7').split(',').map(Number),DF=(process.env.DEFS||'qa').split(','),BUD=+process.env.BUDGET||1500,CL=(process.env.CLASSES||D.CLASS_ORDER.join(',')).split(',');const runs=[];
+  for(const cls of CL)for(const succ of SUCC)for(const def of DF)for(let i=0;i<REP;i++){runs.push(await campaign(cls,succ,def,i,MC,BUD));process.stderr.write('C')}
+  console.log(JSON.stringify({note:'EP1 연속 플레이 시뮬 (편성: '+path.basename(process.env.PLAN_CSV)+', 자동 확률, 강제 지급 없음)',planWarns:b.warns,complete:b.complete,budget:BUD,runs},null,1));return}const OPT={pot:process.env.POT==='1',shop:process.env.SHOP==='1',build:process.env.BUILD==='1'};out.opt=OPT;out.fx=FXON?{mythic:!!FXMY,path:'각 단계 첫 직업'}:null;out.opts6={SUPER_AT,POTCAP,REC,GEARS:process.env.GEARS||null};
  const SUCCS=(process.env.SUCCS||'0.7').split(',').map(Number),DEFS=(process.env.DEFS||'qa').split(',');
  if(PART!=='ch')for(const cls of D.CLASS_ORDER)for(const succ of SUCCS)for(const def of DEFS)for(const gear of (process.env.GEARS?process.env.GEARS.split(','):['progressive','common','none'])){const ms=[];for(let i=0;i<REP;i++)ms.push(await progress(cls,succ,gear,i,def,OPT));process.stderr.write('p');
   const S=k=>ms.reduce((s,x)=>s+x[k],0);const regs={};for(const x of ms)for(const [k,v] of Object.entries(x.reg)){const a=(regs[k]=regs[k]||{battles:0,wins:0,deaths:0});a.battles+=v.battles;a.wins+=v.wins;a.deaths+=v.deaths}
