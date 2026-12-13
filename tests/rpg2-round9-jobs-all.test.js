@@ -40,6 +40,10 @@ const out={src:process.env.V12_SRC?'원본':'합성',version:C.version,paths:[],
   for(const g of sp){await LAB.startBattle(L);let x=v(L);for(let i=0;i<5&&x.B.phase!=='player'&&!x.rec.end;i++){await LAB.act(L,{kind:'def',tier:'great'},x.n,x.rec.bid);x=v(L)}
    if(x.rec.end||!x.rec.fx3){await toEnd(L);continue}const before=x.B.player.dmgPct;const r=await LAB.act(L,{kind:'fx3',id:g.id},x.n,x.rec.bid);const after=v(L).B.player.dmgPct;const want=g.effects.reduce((s,e)=>s+e.v,0);
    (row.spCheck=row.spCheck||[]).push({id:g.id,ok:r.ok&&after-before===want,delta:after-before,want});await toEnd(L)}
+  // 3차 전직(Lv45) 뒤 초필살기: 게이지 100(시험 설정) → 실제 판정으로 사용, 경로 초필살 효과 묶음이 그 공격에 연결
+  {await L.SAVE.tx('t-sg',dd=>{dd.sg.g=100;dd.hp=dd.maxHp;dd.mp=dd.maxMp;return {ok:true}});const s=await LAB.startBattle(L);let x=v(L);for(let i=0;i<5&&x.B.phase!=='player'&&!x.rec.end;i++){await LAB.act(L,{kind:'def',tier:'great'},x.n,x.rec.bid);x=v(L)}
+   const sup=(x.rec.fx3&&x.rec.fx3.groups||[]).filter(g=>g.kind==='super');const g0=LAB.read(L).sg.g;const r=s.ok&&!x.rec.end?await LAB.act(L,{kind:'super',mg:'success'},x.n,x.rec.bid):{ok:false,why:'start'};const y=v(L);
+   row.super={ok:!!r.ok,why:r.why||null,groups:sup.length,linked:sup.every(g=>(y.rec.fx3use||[]).some(u=>u.id===g.id)),acted:y.rec.acts.some(a=>a.kind==='super'),gauge:[g0,LAB.read(L).sg.g]};await toEnd(L)}
   out.paths.push(row)}
  out.skills.total=allPathAtk.size;out.unusableN=Object.keys(out.unusable).length;out.skills.fired=fired.size;
  check(leaves.length>0&&out.adv.fail.length===0,`마지막 단계 경로 ${leaves.length}개 모두 전직 성공 (${out.adv.ok}번) ${out.adv.fail.slice(0,3).join(' ')}`);
@@ -49,5 +53,6 @@ const out={src:process.env.V12_SRC?'원본':'합성',version:C.version,paths:[],
  const blocked=Object.entries(out.skills.blocked);
  check(blocked.length===0&&out.skills.fired===out.skills.total,`경로 공격 스킬(엔진 사용 가능) ${out.skills.total}개 중 ${out.skills.fired}개 실제 판정 발동 · 엔진 미지원 표시 ${out.unusableN}개${blocked.length?' · 못 씀 '+blocked.slice(0,4).map(b=>b.join('=')).join(' '):''}`);
  const spc=out.paths.flatMap(r=>r.spCheck||[]);check(spc.length>0&&spc.every(s=>s.ok),`공격력 보정 특수 ${spc.length}개: 사용 전후 보정 차이 = 문구 값 ${spc.filter(s=>!s.ok).slice(0,3).map(s=>s.id+':'+s.delta+'/'+s.want).join(' ')}`);
+ const su=out.paths.map(r=>r.super);check(su.every(x=>x.ok&&x.acted&&x.linked&&x.groups>0&&x.gauge[1]<x.gauge[0]),`3차 전직 뒤 초필살기 ${su.filter(x=>x.ok).length}/${su.length} 경로 실제 사용·경로 초필살 효과 연결·게이지 소모 ${JSON.stringify(su.find(x=>!(x.ok&&x.acted&&x.linked&&x.groups>0))||'')}`);
  if(process.env.JOBS_OUT)fs.writeFileSync(process.env.JOBS_OUT,JSON.stringify(out,null,1));
  done('9차 전체 직업 경로·스킬·효과')})().catch(e=>{console.error(e);process.exit(1)});
