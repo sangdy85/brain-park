@@ -158,11 +158,13 @@ const CH_STATE={story:'비전투 (원본: 전투 없음)',locked:'🔒 잠김','
 function chapterTable(d){if(!L.master)return '';const lv=GR.levelOf(d);const rows=LM.chapters(L.master,lv,d.kills);const miss=(L.master.missing.length?` · 원본에 없는 챕터: ${L.master.missing.join(', ')} (만들지 않음)`:'')+((L.master.nonBattle||[]).length?` · 비전투 챕터: ${L.master.nonBattle.join(', ')}`:'');
  return `<details id="chapters"><summary>챕터 진행 (후보, ${rows.filter(r=>r.state!=='locked').length}/${rows.length} 열림)${esc(miss)}</summary><table><tr><th>챕터</th><th>Lv</th><th>전투</th><th>후보 지역</th><th>상태</th></tr>${rows.map(r=>`<tr data-ch="${r.ch}" data-st="${r.state}"><td>${r.ch}</td><td>${r.lv[0]}~${r.lv[1]}</td><td>${r.nonBattle?'없음':r.battles==null?'-':r.battles}</td><td>${esc(r.cand.map(id=>(L.master.regions.find(x=>x.id===id)||{}).name).join(', '))}</td><td>${CH_STATE[r.state]}</td></tr>`).join('')}</table><p class="muted">챕터 몬스터 편성은 원본 편성 파일이 없어 미확정 — 완료 판정 없음</p></details>`}
 /* 8차: 전직 경로에서 자동 연결된 특수(fx3) — 플레이 화면 버튼 (MP·미니게임 없음, 같은 판정 번호). 패시브는 상시 표시. 원본 설명 그대로 보여 줌 */
+/* 효과 지원 표시: 분류기가 못 읽은 문구(unsupported)가 있으면 일부만, 읽은 효과가 없으면 미지원 */
+const partTag=(g,sep)=>{const u=(g.unsupported||[]).length,e=(g.effects||[]).length;return u&&!e?sep+'효과 미지원':u?sep+'일부만 적용':''};
 function fx3Bar(v){const rec=v.rec,B=v.B;if(!rec.fx3||!rec.fx3.groups)return '';const S=B.fx3life||{on:{},cd:{}};const txt=id=>{const C=L.jobs&&L.jobs.C;const x=C&&C.specials.concat(C.passives).find(y=>'v12:'+y.id===id);return x?x.text:''};
  const sp=rec.fx3.groups.filter(g=>g.kind==='special'),pa=rec.fx3.groups.filter(g=>g.kind==='passive');if(!sp.length&&!pa.length)return '';
  return '<div class="fx3">'+sp.map(g=>{const on=S.on[g.id],cd=S.cd[g.id]|0;const act=!!(on&&on.eff&&on.eff.some(e=>e&&(e.left===Infinity||e.left>0)));
-  return `<button class="fx3b" data-fx3="${esc(g.id)}" ${!act&&!cd&&B.phase==='player'&&!UI.busy?'':'disabled'} title="${esc(txt(g.id))}">✨ ${esc(g.name||'특수')} <span class="muted">${act?'켜짐':cd?'다시 쓰려면 '+cd+'턴':esc(txt(g.id))}${g.status&&g.status!=='full'?' · 일부만 적용':''}</span></button>`}).join('')+
-  pa.map(g=>`<span class="tag" title="${esc(txt(g.id))}">상시 ${esc(g.name||'패시브')}${g.status&&g.status!=='full'?' (일부만 적용)':''}</span>`).join('')+'</div>'}
+  return `<button class="fx3b" data-fx3="${esc(g.id)}" ${!act&&!cd&&B.phase==='player'&&!UI.busy?'':'disabled'} title="${esc(txt(g.id))}">✨ ${esc(g.name||'특수')} <span class="muted">${act?'켜짐':cd?'다시 쓰려면 '+cd+'턴':esc(txt(g.id))}${partTag(g,' · ')}</span></button>`}).join('')+
+  pa.map(g=>`<span class="tag" title="${esc(txt(g.id))}">상시 ${esc(g.name||'패시브')}${partTag(g,' ')}</span>`).join('')+'</div>'}
 function fxBar(v){if(v.rec.fx3&&!DIAG)return fx3Bar(v);const B=v.B;if(!B.fxDefs||!B.fxDefs.length)return '';return '<div class="row">'+B.fxDefs.map(f=>{if(f.kind==='passive')return `<span class="tag">상시 ${esc(f.name)}</span>`;
  const on=B.fx.on.find(x=>x.id===f.id),cd=B.fx.cd[f.id]|0;return `<button data-fx="${f.id}" ${!on&&!cd&&B.phase==='player'&&!UI.busy?'':'disabled'}>${esc(f.name)} ${on?'· 지속 '+on.left+'턴':cd?'· 대기 '+cd+'턴':'(행동 없음)'}</button>`}).join('')+'</div>'}
 /* 7차: 전투 사이 물약 바로 쓰기 (상점 화면과 같은 규칙·같은 저장 경로. 전투 중에는 안 보임) */

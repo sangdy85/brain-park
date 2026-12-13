@@ -45,9 +45,9 @@ try{const ctx=await br.newContext({viewport:{width:390,height:844},isMobile:true
  const btn=await p.$eval('#battle [data-fx3]',b=>({id:b.dataset.fx3,dis:b.disabled,title:b.title,text:b.textContent})).catch(()=>null);
  check(btn&&!btn.dis,'플레이 전투 화면에 특수 스킬 버튼 (누를 수 있음)');
  check(btn&&btn.title==='공격력 +20%'&&btn.text.includes('공격력 +20%'),'버튼 설명 = 원본 효과 문구 ('+(btn&&btn.title)+')');
- const dmg0=v1.dmg;await p.click('#battle [data-fx3]');await idle(p);const v2=await view(p);
+ const shot=n=>process.env.SHOT_DIR?p.screenshot({path:require('path').join(process.env.SHOT_DIR,n)}):null;await shot('r8-fx3-before.png');const dmg0=v1.dmg;await p.click('#battle [data-fx3]');await idle(p);await shot('r8-fx3-on.png');const v2=await view(p);
  check(v2.on.includes(btn.id)&&v2.dmg===dmg0+20,'누르면 켜지고 실제 공격력 보정 +20 적용 (설명과 같음) '+dmg0+'→'+v2.dmg);
- const b2=await p.$eval('#battle [data-fx3]',b=>({dis:b.disabled,text:b.textContent}));check(b2.dis&&b2.text.includes('켜짐'),'켜진 동안 버튼 잠김·켜짐 표시');
+ const b2=await p.$eval('#battle [data-fx3]',b=>({dis:b.disabled,text:b.textContent}));check(b2.dis&&b2.text.includes('켜짐'),'켜진 동안 버튼 잠김·켜짐 표시');check(!b2.text.includes('일부만')&&!b2.text.includes('미지원'),'모두 읽힌 효과는 일부만·미지원 표시 없음 ('+b2.text+')');
  check(await p.evaluate(()=>!document.getElementById('battle').textContent.includes('v12:')),'화면에 내부 번호(v12:) 없음');
  // 새 스킬 실제 발동 (특수 켜진 상태로)
  const nAct=v2.acts.length;const newSel=`[data-use="${newId}"]:not([disabled])`;const can=await p.$(newSel);

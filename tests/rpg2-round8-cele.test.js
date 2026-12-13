@@ -28,10 +28,10 @@ try{const ctx=await br.newContext({viewport:{width:390,height:844},isMobile:true
  check(seen1.some(x=>/\blv\b/.test(x.cls)&&x.text.includes('레벨 '+s1.lv)&&x.anim==='popup'),'레벨 업 연출 표시 '+JSON.stringify(seen1.filter(x=>/lv/.test(x.cls))));
  // 상자 열기 → 장비 획득 연출
  await p.click('#tabs button[data-t="bag"]');const box=await p.$('#boxes [data-b]')||await p.$('[data-b]');check(!!box,'승리로 얻은 상자 ('+s1.drops+'개)');
- if(box){await box.click();await idle(p);const e=await p.evaluate(()=>window.__celeSeen.filter(x=>/\beq\b/.test(x.cls)));check(e.length===1&&/획득!/.test(e[0].text),'장비 획득 연출 (등급·부위 이름) '+(e[0]&&e[0].text))}
+ if(box){await box.click();await idle(p);if(process.env.SHOT_DIR)await p.screenshot({path:path.join(process.env.SHOT_DIR,'r8-cele-equip.png')});const e=await p.evaluate(()=>window.__celeSeen.filter(x=>/\beq\b/.test(x.cls)));check(e.length===1&&/획득!/.test(e[0].text),'장비 획득 연출 (등급·부위 이름) '+(e[0]&&e[0].text))}
  // 건설 → 건설 완료 연출 (동작 줄이기 켬: 움직임 없이 표시)
  await p.emulateMedia({reducedMotion:'reduce'});await p.click('#tabs button[data-t="kingdom"]');const kb=await p.$('[data-k="hall"]:not([disabled])');check(!!kb,'왕궁 건설 버튼');
- if(kb){await kb.click();await idle(p);const e=await p.evaluate(()=>window.__celeSeen.filter(x=>/\bbuild\b/.test(x.cls)));check(e.length===1&&/왕궁 1단계 완성!/.test(e[0].text),'건설 완료 연출 '+(e[0]&&e[0].text));check(e[0]&&e[0].anim==='none','동작 줄이기면 연출 움직임 없음 ('+(e[0]&&e[0].anim)+')')}
+ if(kb){await kb.click();await idle(p);if(process.env.SHOT_DIR)await p.screenshot({path:path.join(process.env.SHOT_DIR,'r8-cele-build.png')});const e=await p.evaluate(()=>window.__celeSeen.filter(x=>/\bbuild\b/.test(x.cls)));check(e.length===1&&/왕궁 1단계 완성!/.test(e[0].text),'건설 완료 연출 '+(e[0]&&e[0].text));check(e[0]&&e[0].anim==='none','동작 줄이기면 연출 움직임 없음 ('+(e[0]&&e[0].anim)+')')}
  await p.waitForTimeout(2000);check(await p.evaluate(()=>!document.querySelector('.cele')),'연출은 잠깐 뒤 사라짐 (화면을 막지 않음)');
  check(!errs.length,'페이지 오류 없음 '+errs.join(' | '));
 }finally{await br.close();srv.kill&&srv.kill()}
