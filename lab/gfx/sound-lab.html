@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko" data-gfx="on">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>효과음 목록 (자체 합성, 시험)</title>
+<!-- G-53: gfx-sound.js 의 모든 소리를 듣고, 오프라인으로 최고 음량을 재는 검수 화면. 녹음·외부 소리 없음. -->
+<link rel="stylesheet" href="gfx-ui.css">
+<style>body{margin:0;font-family:system-ui,"Malgun Gothic",sans-serif;color:#2b2140;background:#f3eee4}header{background:#2b2140;color:#fff;padding:10px 14px}main{padding:12px;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}section{padding:12px}
+.s{display:flex;align-items:center;gap:8px;margin:4px 0}.s button{min-width:48px}.s small{color:#6b6280;margin-left:auto;font-variant-numeric:tabular-nums}.bar{display:flex;gap:8px;flex-wrap:wrap;padding:8px 12px}</style></head>
+<body><header><b>효과음 목록</b> <small id="cnt"></small></header>
+<div class="bar"><button id="all">전체 차례로 듣기</button><button id="meas">음량 재기</button><label><input type="checkbox" id="bgm"> 배경음 시범</label><select id="trk"><option value="field">들판</option><option value="battle">전투</option><option value="boss">보스</option><option value="kingdom">왕국</option></select></div>
+<main id="list"></main>
+<script src="gfx-sound.js"></script>
+<script>
+'use strict';const S=self.__gfxSound;const L=S.list();const CAT={battle:'전투',reward:'성장·보상',ui:'화면·미니게임'};
+document.getElementById('cnt').textContent=`자체 합성 ${L.length}종 · 배경음 시범 4곡`;
+for(const [c,n] of Object.entries(CAT)){const sec=document.createElement('section');sec.innerHTML=`<h2>${n} (${L.filter(x=>x.c===c).length})</h2>`+L.filter(x=>x.c===c).map(x=>`<div class="s"><button data-id="${x.id}">▶</button><span>${x.n}</span><small data-m="${x.id}">${x.id}</small></div>`).join('');document.getElementById('list').appendChild(sec)}
+document.body.addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b){S.unlock();S.play(b.dataset.id)}});
+document.getElementById('all').onclick=async()=>{S.unlock();for(const x of L){S.play(x.id);await new Promise(r=>setTimeout(r,700))}};
+document.getElementById('meas').onclick=async()=>{const out=[];for(const x of L){const r=await S.render(x.id);out.push({id:x.id,peak:+r.peak.toFixed(3),rms:+r.rms.toFixed(3),dur:+r.dur.toFixed(2)});document.querySelector(`[data-m="${x.id}"]`).textContent=`최고 ${r.peak.toFixed(2)} · ${r.dur.toFixed(2)}초`}self.__measure=out};
+document.getElementById('bgm').onchange=e=>{S.unlock();S.set('bgmOn',e.target.checked);if(e.target.checked)S.bgm.start(document.getElementById('trk').value);else S.bgm.stop()};
+document.getElementById('trk').onchange=e=>{if(S.settings().bgmOn){S.bgm.stop(true);S.bgm.start(e.target.value)}};
+</script></body></html>

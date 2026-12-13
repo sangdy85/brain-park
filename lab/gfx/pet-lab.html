@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko" data-gfx="on">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>펫 연출 미리보기 (시험, 승인 전)</title>
+<!-- G-50: RPG2 에는 아직 펫 시스템이 없어(데이터 0) 게임에 연결하지 않고, 펫 성장 외형·연출만 따로 보는 시험 화면.
+     펫 능력치·성장 조건과 무관. 그림은 gfx-manifest.js 의 자동 추천 후보(사용자 승인 아님). 소리는 gfx-sound.js 자체 합성. -->
+<link rel="stylesheet" href="gfx-ui.css">
+<style>
+body{margin:0;font-family:system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#2b2140;background:#f3eee4;font-size:15px}
+header{background:#2b2140;color:#fff;padding:10px 14px}header small{opacity:.8}
+.warn{background:#fff3bf;padding:8px 14px;font-size:14px}
+main{padding:12px;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+section{padding:12px}
+.stages{display:flex;gap:6px;align-items:flex-end;justify-content:space-between;min-height:120px}
+.st{flex:1;text-align:center;font-size:12px}.st img{width:100%;max-width:80px;height:80px;object-fit:contain;cursor:pointer;border-radius:10px}.st.on img{background:#fff3c4;outline:3px solid #f2b632}
+.arena{position:relative;height:170px;margin:8px 0;border:3px solid #2b2140;border-radius:14px;background:linear-gradient(#bfe6ff,#e8f7ff 60%,#9ed37a 60%,#7cbc5a);overflow:hidden}
+.pet{position:absolute;left:50%;bottom:16px;width:110px;height:110px;margin-left:-55px;transform-origin:50% 100%}
+.pet img{width:100%;height:100%;object-fit:contain}
+.pet::after{content:"";position:absolute;left:15%;right:15%;bottom:-6px;height:12px;background:radial-gradient(ellipse,rgba(0,0,0,.3),transparent 70%);z-index:-1}
+.btns{display:flex;flex-wrap:wrap;gap:6px}.btns button{padding:6px 10px;font-size:14px}
+.fx{position:absolute;pointer-events:none;font-size:22px}
+@media (prefers-reduced-motion:reduce){.pet{animation:none!important}}
+</style></head>
+<body>
+<header><b>펫 연출 미리보기</b> <small>시험 화면 · 그림 승인 전 · 게임과 연결 안 됨</small></header>
+<div class="warn">최신 RPG2(10차)에는 펫 데이터가 없어서 게임에 넣지 않았어요. 기존 그림(알·아기·성장기·어른)과 연출만 확인하는 곳이에요. 처음 누를 때 소리가 켜져요.</div>
+<main id="list"></main>
+<script src="gfx-manifest.js"></script>
+<script src="gfx-sound.js"></script>
+<script>
+'use strict';
+const M=self.BP_GFX_MANIFEST||{assets:{}};const A=M.assets;const url=id=>A[id]?'art/'+A[id].f+'?v='+A[id].sha.slice(0,8):null;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;const SND=id=>self.__gfxSound&&__gfxSound.play(id);
+const NAMES={fox:'여우',griffin:'그리핀',icefox:'얼음여우',pet1:'부엉이',pet2:'아기드래곤',pet3:'펫3',phoenix:'불사조',slime:'슬라임',thunder:'천둥새',tiger:'백호',wolf:'늑대',bluedragon:'청룡'};
+const STAGES=['egg','baby','teen','adult'];
+const ACT={
+ idle:{n:'대기',k:[{transform:'translateY(0)'},{transform:'translateY(-3px)'},{transform:'translateY(0)'}],o:{duration:1400,iterations:2}},
+ breath:{n:'호흡',k:[{transform:'scale(1,1)'},{transform:'scale(1.04,.96)'},{transform:'scale(1,1)'}],o:{duration:1600,iterations:2}},
+ move:{n:'이동',k:[{transform:'translateX(0)'},{transform:'translateX(-60px) translateY(-6px)',offset:.25},{transform:'translateX(-60px)',offset:.3},{transform:'translateX(60px) translateY(-6px) scaleX(-1)',offset:.7},{transform:'translateX(0) scaleX(-1)',offset:.95},{transform:'translateX(0)'}],o:{duration:2200}},
+ jump:{n:'점프',k:[{transform:'translateY(0) scale(1.1,.9)'},{transform:'translateY(-50px) scale(.95,1.05)',offset:.45},{transform:'translateY(0) scale(1.1,.9)',offset:.85},{transform:'translateY(0) scale(1,1)'}],o:{duration:700},s:'pet.happy'},
+ joy:{n:'기쁨',k:[{transform:'rotate(0)'},{transform:'rotate(-10deg) translateY(-8px)'},{transform:'rotate(10deg) translateY(-8px)'},{transform:'rotate(0)'}],o:{duration:500,iterations:2},s:'pet.happy',pose:'happy'},
+ assist:{n:'전투 보조',k:[{transform:'translateX(0)'},{transform:'translateX(70px) translateY(-20px) scale(1.1)',offset:.4},{transform:'translateX(0)'}],o:{duration:800},s:'shield'}
+};
+function sparkle(ar,n,emo){if(RM)return;for(let i=0;i<n;i++){const s=document.createElement('span');s.className='fx';s.textContent=emo;s.style.left=(40+Math.random()*20)+'%';s.style.bottom='40px';ar.appendChild(s);
+ s.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${(Math.random()-.5)*160}px,${-60-Math.random()*60}px)`,opacity:0}],{duration:900+Math.random()*400,easing:'ease-out'}).finished.then(()=>s.remove())}}
+function card(fam){const ids=STAGES.map(s=>`pet.${fam}.${s}`).filter(i=>A[i]);if(A[`pet.${fam}`])ids.push(`pet.${fam}`);if(ids.length<2)return null;
+ const sec=document.createElement('section');sec.innerHTML=`<h2>${NAMES[fam]||fam}</h2><div class="stages">${ids.map((id,i)=>`<div class="st" data-id="${id}"><img src="${url(id)}" alt=""><div>${({egg:'알',baby:'아기',teen:'성장기',adult:'어른'})[id.split('.')[2]]||'대표'}</div></div>`).join('')}</div>
+ <div class="arena"><div class="pet"><img alt=""></div></div><div class="btns">${Object.entries(ACT).map(([k,a])=>`<button data-a="${k}">${a.n}</button>`).join('')}<button data-a="hatch">부화</button><button data-a="grow">성장</button><button data-a="evolve">진화</button></div>`;
+ const pet=sec.querySelector('.pet'),img=pet.querySelector('img'),ar=sec.querySelector('.arena');let cur=ids.includes(`pet.${fam}.baby`)?ids.indexOf(`pet.${fam}.baby`):0;
+ const show=i=>{cur=Math.max(0,Math.min(ids.length-1,i));img.src=url(ids[cur]);sec.querySelectorAll('.st').forEach((s,j)=>s.classList.toggle('on',j===cur))};show(cur);
+ sec.querySelectorAll('.st').forEach((s,j)=>s.onclick=()=>show(j));
+ const swap=(i,sfx,emo)=>{SND(sfx);if(RM){show(i);return}pet.animate([{transform:'scale(1)',filter:'brightness(1)'},{transform:'scale(1.15)',filter:'brightness(2.2)',offset:.45},{transform:'scale(1)',filter:'brightness(1)'}],{duration:900});setTimeout(()=>show(i),400);sparkle(ar,10,emo)};
+ sec.querySelector('.btns').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+  if(a==='hatch'){const egg=ids.indexOf(`pet.${fam}.egg`);if(egg<0){SND('ui.cancel');return}show(egg);if(!RM)pet.animate([{transform:'rotate(0)'},{transform:'rotate(-8deg)'},{transform:'rotate(8deg)'},{transform:'rotate(0)'}],{duration:300,iterations:3});setTimeout(()=>swap(egg+1,'pet.hatch','✨'),RM?0:900);return}
+  if(a==='grow'){if(cur>=ids.length-1){SND('ui.cancel');return}swap(cur+1,'pet.grow','⭐');return}
+  if(a==='evolve'){const ad=ids.indexOf(`pet.${fam}.adult`);swap(ad>=0?ad:ids.length-1,'levelup','🌟');return}
+  const act=ACT[a];if(act.s)SND(act.s);if(act.pose&&A[`pose.pet.${fam}.happy`]&&/adult|^pet\.\w+$/.test(ids[cur])){const old=img.src;img.src=url(`pose.pet.${fam}.happy`);setTimeout(()=>{img.src=old},1000)}
+  if(!RM)pet.animate(act.k,Object.assign({easing:'ease-in-out'},act.o));if(a==='joy')sparkle(ar,5,'💖')};
+ return sec}
+const fams=[...new Set(Object.keys(A).filter(i=>/^pet\./.test(i)).map(i=>i.split('.')[1]))];for(const f of fams){const c=card(f);if(c)document.getElementById('list').appendChild(c)}
+self.__petLab={fams:fams.length,cards:document.querySelectorAll('#list section').length,actions:Object.keys(ACT).length+3};
+</script>
+</body></html>

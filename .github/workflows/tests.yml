@@ -127,6 +127,8 @@ jobs:
       - run: node tests/rpg2-lab-jobs6.test.js
       - run: node tests/rpg2-lab-chapter.test.js
       - run: node tests/rpg2-lab-screens.test.js
+      - run: node tests/rpg2-lab-gfx.test.js   # G-33 시험용 그래픽: 그림이 설치되지 않은 CI 에서는 기본 꺼짐만 확인
+      - run: node tests/rpg2-lab-gfx-av.test.js   # G-46~53 시험 소리·화면 디자인: CI 에서는 기본 꺼짐만 확인
       - run: node tests/rpg2-pong-touch.test.js
       - run: node tests/rpg2-round6-flow.test.js
       - run: node tests/rpg2-round7-safety.test.js
