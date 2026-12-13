@@ -78,7 +78,8 @@ async function playRun(f,label){if(UI.busy)return;UI.busy=true;render();let r;tr
   for(let i=0;i<3&&r&&r.ok&&r.phase==='monster';i++){r=await LP.defend(L,$('mghost'));if(r&&r.ok)say('방어: '+(r.res&&r.res.tier?B.DEF.tierName(r.res.tier):'-'))}}
  catch(e){say('오류: '+e.message)}finally{UI.busy=false;render()}return r}
 function ask(msg,strong){return new Promise(res=>{$('cmsg').innerHTML=msg;$('cyes').className=strong?'dng':'pri';$('confirm').style.display='flex';$('cyes').onclick=()=>{$('confirm').style.display='none';res(true)};$('cno').onclick=()=>{$('confirm').style.display='none';res(false)}})}
-const gradeChip=g=>{const u=EB.GRADE_UI[g]||{n:g,col:'#888'};return `<span class="tag" style="color:${u.col}">${esc(u.n)}</span>`};
+const GRADE_TXT=Object.freeze({common:'#5f6670',uncommon:'#17803f',legendary:'#b35f0a',mythic:'#c8303a'});   // 13차: 흰 바탕 글자 대비 4.5 이상 (등급 색 자체는 그대로, 글자만 조금 진하게)
+const gradeChip=g=>{const u=EB.GRADE_UI[g]||{n:g,col:'#888'};return `<span class="tag" style="color:${GRADE_TXT[g]||u.col}">${esc(u.n)}</span>`};
 const slotName=s=>(D.EQUIP_SLOTS.find(x=>x[0]===s)||[s,s])[1];
 const statLine=it=>(it.opts||[]).map(o=>`${esc(EB.STAT_UI[o.stat]||o.stat)} ${o.v}${/_pct$/.test(o.stat)?'%':''}`).join(', ');
 
