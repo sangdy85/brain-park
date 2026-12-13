@@ -150,6 +150,7 @@ jobs:
       - run: node tests/rpg2-round11-fxsafe.test.js
       - run: node tests/rpg2-round12-ux.test.js
       - run: node tests/rpg2-round12-recovery.test.js
+      - run: node tests/rpg2-round12-mobile.test.js
       - run: node tests/rpg2-round5-shop.test.js
       - run: node tests/rpg2-lab-plan.test.js
       - run: node tests/rpg2-round5-qa.test.js
