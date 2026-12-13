@@ -8,7 +8,7 @@ const DIAG=/(^|[#&])diag\b/.test(location.hash);if(/(^|[#&])labtest\b/.test(loca
 const L=LAB.open(DIAG?{prefix:'bp2lab-diag:',idbName:'brainpark-rpg2-lab-diag-ledger'}:{real:true});window.__lab={L,LAB,DIAG,get busy(){return UI.busy}};const LP=B.LAB_PLAY;
 const UI={sel:null,busy:false,log:[],quest:new Set(),scr:null,q6:new Set()};
 /* 6차: 플레이 화면(기본) = 한 번에 한 화면 + 큰 버튼. 진단(#diag)·자동 검사(#labtest)는 모든 칸 (#labtest&tabs 면 플레이 화면 검사) */
-const SC=B.LAB_SCREENS,PL=B.LAB_PLAN,ART=window.BP_ASSETS||{};const TABS_ON=!DIAG&&(!/(^|[#&])labtest\b/.test(location.hash)||/(^|[#&])tabs\b/.test(location.hash));if(TABS_ON)document.body.classList.add('tabs');
+const SC=B.LAB_SCREENS,PL=B.LAB_PLAN,ART=window.BP_ASSETS||{};const TABS_ON=!DIAG&&(!/(^|[#&])labtest\b/.test(location.hash)||/(^|[#&])tabs\b/.test(location.hash));if(TABS_ON)document.body.classList.add('tabs');if(DIAG)document.body.classList.add('diag');
 /* 그림: 등록된 실제 파일만 (BP_ASSETS). 없거나 못 불러오면 이모지 */
 function art(keys,emo,cls){const p=SC.pick(ART,keys);return p?`<img class="art ${cls||''}" src="${esc(p.url)}" alt="" data-emo="${esc(emo)}" data-cls="${esc(cls||'')}">`:`<span class="emo ${cls||''}" aria-hidden="true">${emo}</span>`}
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.dataset&&t.dataset.emo){const x=document.createElement('span');x.className='emo '+(t.dataset.cls||'');x.textContent=t.dataset.emo;(window.__labArtFail=window.__labArtFail||[]).push(t.getAttribute('src'));t.replaceWith(x)}},true);
@@ -94,27 +94,44 @@ function renderChar(d){const el=$('char');
  <div class="row">MP ${mm==null?'미정':(d.mp+'/'+mm)}</div>
  <div class="row">초필살기 ${g}/100<div class="bar"><i id="sgbar" style="width:${g}%;background:#f08a24"></i></div></div>
  <div class="muted">공격(무기 칸 합) ${f.weaponAtk} · 방어 ${f.def} · 장갑 공격력(배율 없이, 후보) ${f.totals.pending.glovesAtk} · 크리 피해 ${f.totals.unconnected.critical_damage_pct||0}%</div>`}
+/* 7차: 전투 무대 (실제 플레이). 그림은 등록된 파일만, 없으면 이모지. 크기 비율: 등급별. 움직임은 CSS transform 만 (저사양 부담 작게, 동작 줄이기 설정 존중)
+   피해 숫자·치명타·빗나감·처치는 전투 기록(B.log)에서 직전 화면 이후 생긴 것만 한 번 보여 준다 */
+const RANK_SZ={'일반':1,'상급':1.15,'중간 보스':1.4,'군단장':1.65,'최종 보스':1.85};
+function gauge(cls,label,cur,max,txt){const k=max>0?Math.max(0,Math.min(1,cur/max)):0;return `<div class="gauge ${cls}"><span class="gl">${label}</span><div class="gb"><i style="width:${Math.round(k*100)}%"></i></div><span class="gv">${txt!=null?txt:cur+'/'+max}</span></div>`}
+function stage(d,v){const Bt=v.B,key=v.rec.bid;if(UI.popBid!==key){UI.popBid=key;UI.popN=Bt.log.length}
+ const fresh=Bt.log.slice(UI.popN);UI.popN=Bt.log.length;const pop={},heroPop=[];
+ for(const e of fresh){if(e.t==='atk'){if(e.outcome==='fail')heroPop.push(['miss','공격 불발']);for(const h of e.hits||[])(pop[h.uid]=pop[h.uid]||[]).push(h.miss?['miss','빗나감']:h.crit?['crit','치명타! -'+h.dmg]:['dmg','-'+h.dmg])}
+  else if(e.t==='mon'){if(e.tier==='evade')heroPop.push(['miss','완전 회피!']);else if(e.dmg>0)heroPop.push(['hurt','-'+e.dmg]);else if(e.attackers)heroPop.push(['miss','막았다!'])}}
+ const pops=a=>(a||[]).map((x,i)=>`<b class="pop ${x[0]}" style="animation-delay:${i*0.12}s">${esc(x[1])}</b>`).join('');
+ const sg=d.sg&&typeof d.sg.g==='number'?d.sg.g:0;
+ const hero=`<div class="st-hero${heroPop.some(x=>x[0]==='hurt')?' hit':''}">${art(SC.heroKeys(d.cls),SC.CLASS_EMO[d.cls]||'🧒','hero big')}${pops(heroPop)}</div>`;
+ const mons=Bt.mons.map(m=>{const dm=D.MONSTERS[m.id]||{},z=RANK_SZ[dm.rank]||(dm.boss?1.6:1),hit=(pop[m.uid]||[]).some(x=>x[0]!=='miss');
+  return `<div class="st-mon${m.dead?' dead':''}${hit?' hit':''}${dm.boss||z>=1.4?' boss':''}" style="--z:${z}" data-uid="${esc(m.uid)}"><div class="st-name">${esc(m.n)} <small>Lv${m.lv}</small>${dm.rank&&dm.rank!=='일반'?' <span class="tag">'+esc(dm.rank)+'</span>':''}</div><div class="st-hp"><i style="width:${Math.round(100*Math.max(0,m.hp)/m.maxHp)}%"></i></div>${art(SC.monKeys(dm),SC.RANK_EMO[dm.rank]||(dm.boss?'😈':'👾'),'mon big')}${m.dead?'<b class="pop kill">처치!</b>':''}${pops(pop[m.uid])}</div>`}).join('');
+ return `<div class="stage" style="${UI.stageBg?'background-image:url('+esc(UI.stageBg)+')':''}">${hero}<div class="st-mons">${mons}</div></div>
+  <div class="gauges">${gauge('hp','HP',Bt.player.hp,Bt.player.maxHp)}${Bt.manaOn?gauge('mp','MP',Bt.player.mp,Bt.player.maxMp):''}${gauge('sp','초필살',sg,100,sg>=100?'준비 완료!':sg+'/100')}</div>`}
 function renderBattle(d){const el=$('battle');if(!d||!d.cls){el.innerHTML='<p class="muted">캐릭터가 없어요.</p>';return}
  const v=LAB.battleView(L);
  if(d.labMaster&&!(L.master&&L.master.id===d.labMaster)){el.innerHTML=`<p>이 캐릭터는 EP1 시험 마스터를 써요. 원본 JSON 을 다시 불러오세요 (전투 기록은 그대로 둡니다).</p><div class="row">${masterPicker('원본 JSON')}</div>`;bindPicker();return}
  if(v&&v.missing){el.innerHTML='<p>저장된 전투의 몬스터가 지금 마스터에 없어요. 전투 기록은 지우지 않았어요.</p>';return}
  const regSel=d.labMaster&&(!v||v.rec.end)&&!(d.labHunt&&!d.labHunt.done&&d.labHunt.at>0)?`<div class="row"><label>사냥 지역 <select id="region">${(()=>{const op=LM.unlocked(L.master,d.kills);return L.master.regions.map(r=>`<option value="${r.id}" ${op.includes(r.id)?'':'disabled'} ${d.labPick&&d.labPick.region===r.id?'selected':''}>${op.includes(r.id)?'':'🔒 '}${esc(r.name)} (몬스터 Lv${r.lv[0]}~${r.lv[1]})</option>`).join('')})()}</select></label><select id="hkind"><option value="region">지역 사냥 5전투 (후보)</option><option value="boss" ${d.labPick&&d.labPick.kind==='boss'?'selected':''}>보스 도전 1전투 (후보)</option></select><button id="hset">정하기</button></div><p class="muted">${d.labPick?'지금: '+esc((L.master.regions.find(r=>r.id===d.labPick.region)||{}).name||'?')+' · '+(d.labPick.kind==='boss'?'보스 도전':'지역 사냥'):'사냥 지역을 먼저 정하세요'} · 지역 해금(시험 정책): 앞 지역 군단장(없으면 중간 보스 모두) 처치 시 다음 지역</p>${chapterTable(d)}`:'';
- if(!v||v.rec.end){el.innerHTML=(v&&v.rec.end?`<p>전투 결과: <b>${v.rec.end==='win'?'승리':'패배'}</b></p>`:'')+`<div class="row"><button class="pri" id="bstart">${d.labHunt&&!d.labHunt.done?'다음 전투':d.labMaster?'사냥 시작':'사냥 시작 (기본형 5전투)'}</button>${v&&v.rec.end?'<button id="bclose">결과 닫기</button>':''}</div><p class="muted">사냥 ${d.labHunt?(d.labHunt.at+'/'+d.labHunt.encounters.length):'-'}</p>`+regSel;
+ if(!v||v.rec.end){el.innerHTML=(v&&v.rec.end?(!DIAG&&v.B?stage(d,v):'')+(DIAG?`<p>전투 결과: <b>${v.rec.end==='win'?'승리':'패배'}</b></p>`:`<p class="result ${v.rec.end}">${v.rec.end==='win'?'🎉 승리! 잘했어요!':'😢 아쉬워요. 물약을 쓰거나 왕국에서 쉬고 다시 해 봐요!'}</p>`):'')+`<div class="row"><button class="pri" id="bstart">${d.labHunt&&!d.labHunt.done?'다음 전투':d.labMaster?'사냥 시작':'사냥 시작 (기본형 5전투)'}</button>${v&&v.rec.end?'<button id="bclose">결과 닫기</button>':''}</div><p class="muted">사냥 ${d.labHunt?(d.labHunt.at+'/'+d.labHunt.encounters.length):'-'}</p>`+quickPot(d)+regSel;
   if($('hset'))$('hset').onclick=()=>run(()=>LAB.setHunt(L,{region:$('region').value,kind:$('hkind').value}),'사냥 지역');
+  el.querySelectorAll('[data-qp]').forEach(b=>b.onclick=()=>run(()=>LAB.usePotion(L,b.dataset.qp,rid(),{n:d.labShopN|0,cid:d.labCid||null}),'물약'));
   $('bstart').onclick=()=>run(async()=>{if(v&&v.rec.end)await LAB.endBattle(L);return LAB.startBattle(L)},'전투 시작');if($('bclose'))$('bclose').onclick=()=>run(()=>LAB.endBattle(L),'결과 닫기');return}
  const Bt=v.B,ph=Bt.phase,n=v.n;
  const mons=Bt.mons.map(m=>{const dm=D.MONSTERS[m.id]||{};return `<div class="row mon${m.dead?' dead':''}">${art(SC.monKeys(dm),SC.RANK_EMO[dm.rank]||(dm.boss?'😈':'👾'),'mon')}<span>${esc(m.n)} Lv${m.lv}</span><div class="bar"><i style="width:${Math.round(100*m.hp/m.maxHp)}%;background:#e5484d"></i></div><span>${m.hp}/${m.maxHp}</span></div>`}).join('');
  let ctl='';
  if(!DIAG){const can=SG.canUse2(d.sg);
-  if(ph==='player')ctl=v.rec.skills.filter(s=>s!==LAB.superId(d.cls)).map(s=>{const k=D.SKILL[s];const u=Bt.canUse(s);const mp=LAB.cfg().skillMp&&LAB.cfg().skillMp[k.cat];return `<button class="use" data-use="${s}" ${u.ok&&!UI.busy?'':'disabled'}>${art(SC.fxKeys(d.cls,k.cat),{sub:'✨',main:'💥',power:'🔥',ult:'🌟'}[k.cat]||'✨','mini')} ${esc(k.n)} <span class="muted">${esc(k.cat)}${mp!=null&&Bt.manaOn?' · MP '+mp:''}</span></button>`}).join('')+
-   `<button class="pri" id="sup" ${can&&!UI.busy?'':'disabled'}>초필살기 (${can?'사용 가능':'게이지 100 필요'})</button><p class="muted">스킬을 누르면 미니게임이 열려요. 결과로 공격이 정해져요.</p>`;
-  else if(ph==='monster')ctl='<p class="muted">몬스터 차례 — 방어 게이지가 열려요.</p><button id="defgo">방어하기</button>'}
+  if(ph==='player')ctl=v.rec.skills.filter(s=>s!==LAB.superId(d.cls)).map(s=>{const k=D.SKILL[s];const u=Bt.canUse(s);const mp=LAB.cfg().skillMp&&LAB.cfg().skillMp[k.cat];return `<button class="use" data-use="${s}" ${u.ok&&!UI.busy?'':'disabled'}>${art(SC.fxKeys(d.cls,k.cat),{sub:'✨',main:'💥',power:'🔥',ult:'🌟'}[k.cat]||'✨','mini')} ${esc(k.n)} <span class="muted">${esc((D.CATS[k.cat]||{}).n||k.cat)}${mp!=null&&Bt.manaOn?' · MP '+mp:''}</span></button>`}).join('')+
+   `<button class="pri" id="sup" ${can&&!UI.busy?'':'disabled'}>초필살기 (${can?'사용 가능':'게이지 100 필요'})</button><p class="muted">스킬을 고르면 미니게임이 열려요. 잘할수록 공격이 세져요!</p>`;
+  else if(ph==='monster')ctl='<p class="muted">몬스터가 공격해요! 방어 버튼을 눌러 막아 보세요.</p><button class="pri" id="defgo">🛡️ 방어하기</button>'}
  else{
  if(ph==='player'){ctl=v.rec.skills.filter(s=>s!==LAB.superId(d.cls)).map(s=>{const k=D.SKILL[s];const u=Bt.canUse(s);return `<div class="row"><span style="min-width:110px">${esc(k.n)}</span><button data-s="${s}" data-m="success" ${u.ok?'':'disabled'}>성공</button><button data-s="${s}" data-m="fail" ${u.ok?'':'disabled'}>실패</button></div>`}).join('');
   const can=SG.canUse2(d.sg);ctl+=`<div class="row"><b>초필살기</b><span class="muted">(${can?'사용 가능':'게이지 100 필요'}, MP 0, 필살기 미니게임)</span><button id="sup-s" ${can?'':'disabled'} class="pri">성공</button><button id="sup-f" ${can?'':'disabled'}>실패</button></div>`}
  else if(ph==='monster')ctl='<div class="row"><span>방어 결과:</span>'+['fail','slight','normal','good','great','evade'].map(t=>`<button data-t="${t}">${esc(B.DEF?B.DEF.tierName(t):t)}</button>`).join('')+'</div>';
  }
- el.innerHTML=`<p class="muted">전투 ${esc(v.rec.bid)} · 판정 ${n} · 내 HP ${Bt.player.hp}/${Bt.player.maxHp}${Bt.manaOn?' · MP '+Bt.player.mp+'/'+Bt.player.maxMp:''}${Bt.player.dmgPct?' · 피해 +'+Bt.player.dmgPct+'%':''}</p>${mons}${fxBar(v)}${ctl}`;
+ if(DIAG)el.innerHTML=`<p class="muted">전투 ${esc(v.rec.bid)} · 판정 ${n} · 내 HP ${Bt.player.hp}/${Bt.player.maxHp}${Bt.manaOn?' · MP '+Bt.player.mp+'/'+Bt.player.maxMp:''}${Bt.player.dmgPct?' · 피해 +'+Bt.player.dmgPct+'%':''}</p>${mons}${fxBar(v)}${ctl}`;
+ else el.innerHTML=stage(d,v)+fxBar(v)+ctl;   // 7차: 실제 플레이 화면 = 무대(그림·크기 비율·대기 동작·피해 숫자) + 게이지. 전투 번호·판정 번호는 진단 화면에만
  el.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>run(()=>LAB.act(L,{kind:'fx',id:b.dataset.fx},n,v.rec.bid),'특수'));
  el.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>playRun(()=>LP.attack(L,$('mghost'),{kind:'atk',skill:b.dataset.use}),'공격'));
  if($('sup'))$('sup').onclick=()=>playRun(()=>LP.attack(L,$('mghost'),{kind:'super'}),'초필살기');if($('defgo'))$('defgo').onclick=()=>playRun(()=>LP.defend(L,$('mghost')),'방어');
@@ -126,6 +143,9 @@ function chapterTable(d){if(!L.master)return '';const lv=GR.levelOf(d);const row
  return `<details id="chapters"><summary>챕터 진행 (후보, ${rows.filter(r=>r.state!=='locked').length}/${rows.length} 열림)${esc(miss)}</summary><table><tr><th>챕터</th><th>Lv</th><th>전투</th><th>후보 지역</th><th>상태</th></tr>${rows.map(r=>`<tr data-ch="${r.ch}" data-st="${r.state}"><td>${r.ch}</td><td>${r.lv[0]}~${r.lv[1]}</td><td>${r.nonBattle?'없음':r.battles==null?'-':r.battles}</td><td>${esc(r.cand.map(id=>(L.master.regions.find(x=>x.id===id)||{}).name).join(', '))}</td><td>${CH_STATE[r.state]}</td></tr>`).join('')}</table><p class="muted">챕터 몬스터 편성은 원본 편성 파일이 없어 미확정 — 완료 판정 없음</p></details>`}
 function fxBar(v){const B=v.B;if(!B.fxDefs||!B.fxDefs.length)return '';return '<div class="row">'+B.fxDefs.map(f=>{if(f.kind==='passive')return `<span class="tag">상시 ${esc(f.name)}</span>`;
  const on=B.fx.on.find(x=>x.id===f.id),cd=B.fx.cd[f.id]|0;return `<button data-fx="${f.id}" ${!on&&!cd&&B.phase==='player'&&!UI.busy?'':'disabled'}>${esc(f.name)} ${on?'· 지속 '+on.left+'턴':cd?'· 대기 '+cd+'턴':'(행동 없음)'}</button>`}).join('')+'</div>'}
+/* 7차: 전투 사이 물약 바로 쓰기 (상점 화면과 같은 규칙·같은 저장 경로. 전투 중에는 안 보임) */
+function quickPot(d){const SH=B.LAB_SHOP;if(!SH||DIAG)return '';const pots=d.labPotions||{},have=SH.POTIONS.filter(p=>(pots[p.id]|0)>0);if(!have.length)return '';
+ const left=SH.POTION_RULE.usePerHunt-(d.labPotionUse|0);return `<div class="quickpot"><span>🧪 물약 (이번 사냥 ${Math.max(0,left)}번 더)</span>${have.map(p=>`<button data-qp="${p.id}" ${left>0?'':'disabled'}>${esc(p.name)} ×${pots[p.id]|0}</button>`).join('')}</div>`}
 const rid=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function renderShop(d){const el=$('shop');if(!el)return;if(!d||!d.cls){el.innerHTML='';return}const SH=B.LAB_SHOP;const inb=!!(d.labBattle&&!d.labBattle.end);const pots=d.labPotions||{};
  const mk=KD.levelOf(d.kingdom,'market');
@@ -151,7 +171,7 @@ function renderBag(d){const el=$('bag'),dt=$('detail');if(!d||!d.cls){el.innerHT
  const de=EB.detail(it,d),cmp=EQ.compare(d,it.uid,LAB.cfg()),ce=EQ.canEquip(d,it.uid,{allowTest:true,battleKey:d.labBattle&&!d.labBattle.end?'b':null}),cs=EB.canSell(d,it.uid),pr=LAB.price(it);
  const dd=k=>{const x=cmp?cmp[k]:null;return x==null?'-':(x>=0?'+':'')+x};
  dt.innerHTML=`<div style="border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:6px"><div class="row">${gradeChip(it.grade)}<b>${esc(slotName(it.slot))}</b><span>Lv${it.lv} (착용 Lv${it.req})</span>${de.test?'<span class="tag">시험</span>':''}${de.otherClass?'<span class="tag">다른 직업</span>':''}</div>
- <div>${esc(statLine(it))}</div>${cmp?`<div class="muted">착용하면: 공격 ${dd('weaponAtk')} · 방어 ${dd('def')} · 최대 HP ${dd('maxHp')} · 장갑 공격 ${dd('glovesAtkPending')}</div>`:''}
+ <div>${esc(statLine(it))}</div>${cmp?`<div class="cmp"><span class="muted" style="background:none">착용하면</span>${[['weaponAtk','공격'],['def','방어'],['maxHp','최대 HP'],['glovesAtkPending','장갑 공격']].map(([k,n])=>{const x=cmp[k];return x==null?'':`<span class="${x>0?'up':x<0?'dn':''}">${n} ${x>0?'▲ +'+x:x<0?'▼ '+x:'같음'}</span>`}).join('')}</div>`:''}
  <div class="row"><button id="d-eq" ${ce.ok?'':'disabled'}>착용</button><button id="d-sell" ${cs.ok&&pr!=null?'':'disabled'}>판매 ${pr==null?'':pr+' 골드'}</button><span class="muted">${ce.ok?'':'착용 불가: '+esc(why(ce.why))} ${cs.ok?'':'판매 불가: '+esc(why(cs.why))}</span></div></div>`;
  $('d-eq').onclick=()=>run(()=>LAB.equip(L,it.uid),'착용');
  $('d-sell').onclick=async()=>{const c=EB.sellConfirm(Object.assign({},it,{test:false}),null);const strong=EB.GRADE_ORDER.indexOf(it.grade)>=EB.GRADE_ORDER.indexOf('epic');

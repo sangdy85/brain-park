@@ -30,12 +30,39 @@ body.tabs nav#tabs button .ic{font-size:26px;line-height:1.1}body.tabs nav#tabs 
 body.tabs main{display:block;max-width:820px}body.tabs main>section{display:none;margin-bottom:12px}body.tabs main>section.on{display:block}
 body.tabs{font-size:17px}body.tabs h2{font-size:20px}body.tabs button{min-height:52px;font-size:17px;padding:10px 16px;border-radius:12px}body.tabs .muted{font-size:14px}
 body.tabs #log{max-height:90px}body.tabs .warn{font-size:12px}
-@media (max-width:600px){body.tabs header>span{display:none}body.tabs nav#tabs button{min-width:64px;font-size:12px}body.tabs button{min-height:48px;font-size:16px}}
+body.tabs header>span{display:none}
+@media (max-width:600px){body.tabs nav#tabs button{min-width:64px;font-size:12px}body.tabs button{min-height:48px;font-size:16px}}
+
+/* 7차: 전투 무대 (실제 플레이). transform·opacity 만 움직임 */
+.stage{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;min-height:190px;padding:10px 10px 14px;border-radius:14px;background:linear-gradient(#cfe8ff,#eaf6e1 62%,#b9dd9a 63%,#9fcd7c);background-size:cover;overflow:hidden;margin-bottom:8px}
+.st-hero,.st-mon{position:relative;display:flex;flex-direction:column;align-items:center}
+.st-mons{display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap;justify-content:flex-end;flex:1}
+img.art.big,.emo.big{width:calc(72px*var(--z,1));height:calc(72px*var(--z,1));font-size:calc(52px*var(--z,1));object-fit:contain;line-height:1;text-align:center;animation:bob 2.4s ease-in-out infinite;will-change:transform}
+.emo.big{display:flex;align-items:center;justify-content:center}
+.st-hero img.art.big,.st-hero .emo.big{--z:1.15;animation-duration:2s}
+.st-name{font-size:12px;background:rgba(255,255,255,.88);border-radius:8px;padding:1px 6px;white-space:nowrap}.st-name small{color:#6a6380}
+.st-hp{width:calc(64px*var(--z,1));height:8px;border-radius:5px;background:#efe6d6;border:1.5px solid #2b2140;margin:3px 0;overflow:hidden}.st-hp i{display:block;height:100%;background:#16a463;transition:width .35s}
+.st-mon.dead img.art,.st-mon.dead .emo{filter:grayscale(1);opacity:.35;animation:none}
+.st-mon.hit img.art,.st-mon.hit .emo,.st-hero.hit img.art,.st-hero.hit .emo{animation:shake .35s ease-in-out 2}
+.pop{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:20px;font-weight:800;white-space:nowrap;pointer-events:none;text-shadow:0 2px 0 #fff,0 0 4px #fff;animation:popup 1.3s ease-out both}
+.pop.dmg{color:#d6336c}.pop.crit{color:#f08c00;font-size:24px}.pop.miss{color:#5c6bc0}.pop.hurt{color:#e03131}.pop.kill{color:#2b8a3e;top:40%}
+.gauges{display:grid;gap:4px;margin-bottom:8px}.gauge{display:grid;grid-template-columns:52px 1fr auto;gap:6px;align-items:center;font-size:13px}
+.gb{height:12px;border-radius:7px;background:#ece8f4;overflow:hidden;border:1px solid #d5cfe3}.gb i{display:block;height:100%;transition:width .35s}
+.gauge.hp .gb i{background:#2f9e44}.gauge.mp .gb i{background:#3b82f6}.gauge.sp .gb i{background:linear-gradient(90deg,#ffd43b,#f08c00)}.gauge.sp .gv{font-weight:700}
+.cmp{display:flex;flex-wrap:wrap;gap:4px}.cmp span{border-radius:8px;padding:1px 7px;font-size:13px;background:#f1f3f5}.cmp .up{background:#d3f9d8;color:#2b8a3e}.cmp .dn{background:#ffe3e3;color:#c92a2a}
+.quickpot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes popup{0%{opacity:0;transform:translate(-50%,8px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-34px) scale(1)}}
+@media (prefers-reduced-motion:reduce){img.art.big,.emo.big,.st-mon.hit img.art,.st-hero.hit img.art{animation:none}.pop{animation-duration:.01s;animation-fill-mode:forwards;opacity:1}}
+@media (max-width:600px){.stage{min-height:160px}img.art.big,.emo.big{width:calc(56px*var(--z,1));height:calc(56px*var(--z,1));font-size:calc(40px*var(--z,1))}.st-hp{width:calc(50px*var(--z,1))}}
+.result{font-size:20px;font-weight:800;text-align:center;margin:6px 0}.result.win{color:#2b8a3e}.result.lose{color:#c92a2a}
+body.tabs .warn .dev{display:none}body.diag .warn .kid{display:none}
 </style>
 </head>
 <body>
 <header><b>두뇌 RPG 시험 화면</b><span class="muted" style="color:#d9d2ea">저장 이름 공간 bp2lab: · IndexedDB brainpark-rpg2-lab-ledger · 운영 저장과 분리</span><button id="reset" class="dng">시험 자료 지우기</button></header>
-<div class="warn">시험 정책 lab-1 (등급 75/20/4/1, 신화 보류, 판매가 Lv×2/4/8/16)과 초필살기 시험 획득값으로 동작합니다. 운영 정책이 아니며 실제 게임과 연결되지 않습니다. 기본은 실제 플레이(기존 미니게임 15종·타이밍 방어 게이지)이고, 주소 끝 <code>#diag</code> 는 개발 진단용 결과 버튼 화면입니다 (저장도 따로).</div>
+<div class="warn"><span class="kid">시험판이에요. 여기 기록은 진짜 게임 저장과 따로 보관돼요. 값은 아직 정해지지 않은 후보예요.</span><span class="dev">시험 정책 lab-1 (등급 75/20/4/1, 신화 보류, 판매가 Lv×2/4/8/16)과 초필살기 시험 획득값으로 동작합니다. 운영 정책이 아니며 실제 게임과 연결되지 않습니다. 기본은 실제 플레이(기존 미니게임 15종·타이밍 방어 게이지)이고, 주소 끝 <code>#diag</code> 는 개발 진단용 결과 버튼 화면입니다 (저장도 따로).</span></div>
 <nav id="tabs" aria-label="화면"></nav>
 <main>
 <section id="s-char"><h2>캐릭터</h2><div id="char"></div></section>
