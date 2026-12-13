@@ -90,6 +90,8 @@ try{
    const btn=[...document.querySelectorAll('#battle button')].map(b=>b.getBoundingClientRect());const lab=[...document.querySelectorAll('#battle .st-name')].map(b=>b.getBoundingClientRect());const ov=lab.filter(a=>btn.some(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top));
    return {out:out.length,ov:ov.length,rm:document.documentElement.dataset.gfxRm,w:st.width}});
   check(L.out===0&&L.ov===0,`${vp.width}px: 무대 밖 그림 ${L.out}, 버튼과 겹친 이름표 ${L.ov}`);if(rm)check(L.rm==='1','동작 줄이기 설정 반영 (prefers-reduced-motion)');
+  if(vp.width===1280){/* RPG2 12차 게임 화면 설정(동작 줄이기·저사양, body.rm/lowfx)을 그래픽 계층도 따름 */for(const t of ['char','my','info']){const tb=await p.$('#tabs button[data-t="'+t+'"]');if(tb&&await tb.isVisible()&&!(await p.$('[data-view="low"]')))await tb.click()}const vb=await p.$('[data-view="low"]');
+   if(vb){await vb.click();await p.waitForTimeout(150);const v=await p.evaluate(()=>({rm:document.documentElement.dataset.gfxRm,q:document.documentElement.dataset.gfxQ,body:document.body.className}));check(v.rm==='1'&&v.q==='low','게임 저사양 설정 → 그래픽 동작 줄이기·낮은 품질 '+JSON.stringify(v));await (await p.$('[data-view="low"]')).click();await p.waitForTimeout(150);const w=await p.evaluate(()=>({rm:document.documentElement.dataset.gfxRm,q:document.documentElement.dataset.gfxQ}));check(w.rm==='0'&&w.q!=='low','게임 저사양 끄면 그래픽도 원래대로 '+JSON.stringify(w))}else check(false,'게임 화면 설정 버튼(data-view) 못 찾음')}
   if(SHOT)await p.screenshot({path:path.join(SHOT,`gfx-${vp.width}${rm?'-rm':''}.png`)});check(errs.length===0,vp.width+'px 오류 없음 '+errs.join('|'));await ctx.close()}
  if(process.env.GFX_JSON)fs.writeFileSync(process.env.GFX_JSON,JSON.stringify(R,null,1));
 }catch(e){check(false,'예외: '+(e&&e.stack||e))}finally{await br.close();srv.kill()}

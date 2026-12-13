@@ -31,8 +31,10 @@ if(SC){const mk=SC.monKeys,ik=SC.itemKeys;
 /* ---------- 3. 설정 (품질·동작 줄이기) ---------- */
 const QK='bp2lab-gfx-q';let Q={q:'normal',rm:null,grow:false,wpn:true};try{Q=Object.assign(Q,JSON.parse(localStorage.getItem(QK)||'{}'))}catch(e){}
 const mq=g.matchMedia?g.matchMedia('(prefers-reduced-motion: reduce)'):null;
-const reduced=()=>Q.rm==null?!!(mq&&mq.matches):!!Q.rm;
-const quality=()=>['low','normal','high'].includes(Q.q)?Q.q:'normal';
+/* RPG2 12차 화면 설정(내 정보 화면의 '동작 줄이기'·'저사양' → body.rm / body.lowfx)을 같이 따름: 게임 쪽에서 켜면 그래픽 계층도 줄임 */
+const bodyHas=c=>!!(document.body&&document.body.classList.contains(c));
+const reduced=()=>bodyHas('rm')||(Q.rm==null?!!(mq&&mq.matches):!!Q.rm);
+const quality=()=>bodyHas('lowfx')?'low':['low','normal','high'].includes(Q.q)?Q.q:'normal';
 const shakeCap=()=>reduced()||quality()==='low'?0:quality()==='high'?8:4;
 function saveQ(){try{localStorage.setItem(QK,JSON.stringify(Q))}catch(e){}applyRoot()}
 function applyRoot(){const r=document.documentElement;r.dataset.gfx='on';r.dataset.gfxQ=quality();r.dataset.gfxRm=reduced()?'1':'0'}
@@ -217,7 +219,7 @@ html[data-gfx-rm="1"] .art.big,html[data-gfx-q=low] .art.big{animation:none!impo
 #gfx-box label{display:block;margin:4px 0}
 .gfx-ico{width:22px;height:22px;object-fit:contain;vertical-align:middle;margin-right:4px}`;
 function start(){if(!document.getElementById('gfx-css')){const s=document.createElement('style');s.id='gfx-css';s.textContent=CSS;document.head.appendChild(s)}applyRoot();const b=document.getElementById('battle');if(b){new MutationObserver(onRender).observe(b,{childList:true});onRender()}
- new MutationObserver(decorateOther).observe(document.querySelector('main')||document.body,{childList:true,subtree:true});decorateOther();panel();G.state='running'}
+ new MutationObserver(decorateOther).observe(document.querySelector('main')||document.body,{childList:true,subtree:true});new MutationObserver(applyRoot).observe(document.body,{attributes:true,attributeFilter:['class']});decorateOther();panel();G.state='running'}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })(self);
 
