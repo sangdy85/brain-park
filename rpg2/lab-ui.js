@@ -27,11 +27,24 @@ try{const t=L.ls.getItem(PKEY);if(t&&L.master)loadPlan(t,false)}catch(e){}
 function loadV12(txt,keep){let J;try{J=JSON.parse(txt)}catch(e){return {ok:false,why:'json'}}const C=B.LAB_V12.convert(J);if(C.errors&&C.errors.length)return {ok:false,why:'형식 오류 '+C.errors.slice(0,2).join(',')};
  const r=LAB.useJobs(L,C,{});if(!r.ok)return r;if(keep)try{L.ls.setItem(VKEY,txt)}catch(e){return {ok:true,warn:'저장 공간 부족 (새로고침하면 다시 불러야 해요)'}}return {ok:true,nodes:r.nodes}}
 try{const t=L.ls.getItem(VKEY);if(t)loadV12(t,false)}catch(e){}
+/* 8차: 출시 후보 시험판 — 시험 데이터 묶음 하나(tools/rpg2-rc-bundle.js)로 마스터·편성·스킬 원본·회복 v3 시험 한도를 한 번에. 저장해 두고 다음부터 자동 */
+const RKEY='rv3:policy',BKEY='rc:info';
+function useRv3(txt){if(!L.jobs||!txt)return false;try{L.jobs.policy=B.LAB_FX3.policyFromV3(JSON.parse(txt));return true}catch(e){return false}}
+try{useRv3(L.ls.getItem(RKEY))}catch(e){}
+function loadBundle(txt){let b;try{b=JSON.parse(txt)}catch(e){return {ok:false,why:'json'}}if(!b||b.kind!=='bp2-rc-bundle'||b.version!==1||!b.master||!b.plan||!b.v12)return {ok:false,why:'시험 데이터 묶음이 아니에요'};
+ const steps=[['몬스터 마스터',()=>loadMaster(b.master,true)],['챕터 편성',()=>loadPlan(b.plan,true)],['스킬 원본',()=>loadV12(b.v12,true)]];const done=[];
+ for(const [n,f] of steps){const r=f();if(!r.ok)return {ok:false,why:n+': '+why(r.why),done};done.push(n)}
+ if(b.rv3){if(!useRv3(b.rv3))return {ok:false,why:'회복 v3 시험 한도를 읽지 못했어요',done};try{L.ls.setItem(RKEY,b.rv3)}catch(e){}done.push('회복 v3 시험 한도')}
+ const info={created:b.created,policy:b.policy,data:b.data,loaded:new Date().toISOString()};try{L.ls.setItem(BKEY,JSON.stringify(info))}catch(e){}window.__labRc=info;return {ok:true,done}}
+try{const t=L.ls.getItem(BKEY);if(t)window.__labRc=JSON.parse(t)}catch(e){}
+function rcInfo(){const r=window.__labRc;if(!r||!r.data)return '';const D2=r.data;return `<p class="muted rcinfo">시험 데이터: 몬스터 ${esc(D2.master.version||'?')} · 편성 ${esc(D2.plan.kind)}(${esc(D2.plan.sha)}) · 스킬 ${esc(D2.v12.version||'?')}${D2.rv3?' · 회복 v3 시험 한도':''} · 정책 ${esc(r.policy||'')}</p>`}
+function bundlePick(){return `<div class="rcbox"><b>📦 시험 데이터 묶음</b><p class="muted">받은 묶음 파일(brainpark-ep1-rc-bundle.json)을 한 번만 고르면 돼요. 다음부터는 자동으로 불러와요.</p>${filePick('rcfile','묶음 파일 고르기','.json,application/json')}</div>`}
+function bindBundle(){const f=$('rcfile');if(f)f.onchange=()=>{const fl=f.files&&f.files[0];if(!fl)return;fl.text().then(t=>{const r=loadBundle(t);say(r.ok?'시험 데이터 묶음 불러옴: '+r.done.join(' · '):'묶음 거부: '+r.why);render()})}}
 function filePick(id,label,acc){return `<label class="tag pick">${esc(label)} <input type="file" id="${id}" accept="${acc}"></label>`}
 function bindFile(id,fn,label){const f=$(id);if(f)f.onchange=()=>{const fl=f.files&&f.files[0];if(!fl)return;fl.text().then(t=>{const r=fn(t,true);say(r.ok?label+' 불러옴'+(r.warn?' · '+r.warn:''):label+' 거부: '+why(r.why));render()})}}
 function masterPicker(label){return `<label class="tag">${esc(label)} <input type="file" id="mfile" accept=".json,application/json"></label>`}
 function bindPicker(){const f=$('mfile');if(f)f.onchange=()=>{const fl=f.files&&f.files[0];if(!fl)return;fl.text().then(t=>{const r=loadMaster(t,true);say(r.ok?'EP1 시험 마스터 불러옴'+(r.warn?' · '+r.warn:''):'시험 마스터 거부: '+r.why);render()})}}
-WHY_EXTRA={'stale':'화면이 바뀌었어요. 다시 확인하고 눌러 주세요','need-n':'화면을 새로고침해 주세요','stock-changed':'진열이 바뀌었어요. 다시 확인해 주세요','mp-off':'지금은 MP 를 쓰지 않아요','master-missing':'EP1 시험 마스터를 다시 불러오세요','pick-region':'사냥 지역을 먼저 고르세요','hunt-active':'진행 중 사냥이 있어요 (왕국에 다녀오면 바꿀 수 있어요)','no-hunt':'이 지역에 해당 사냥이 없어요','no-master-char':'시험 마스터 캐릭터가 아니에요',locked:'아직 잠긴 지역 (앞 지역 보스 처치 필요)',active:'이미 켜져 있음',cooldown:'대기 중',fx:'없는 특수','pend-open':'미니게임 진행 중',carry:'더 들 수 없음',limit:'이번 사냥 사용 횟수 끝',none:'물약 없음',full:'이미 가득',market:'시장 건물 필요',potion:'없는 물약'};
+WHY_EXTRA={'not-on-path':'지금 직업 경로의 스킬이 아니에요','stale':'화면이 바뀌었어요. 다시 확인하고 눌러 주세요','need-n':'화면을 새로고침해 주세요','stock-changed':'진열이 바뀌었어요. 다시 확인해 주세요','mp-off':'지금은 MP 를 쓰지 않아요','master-missing':'EP1 시험 마스터를 다시 불러오세요','pick-region':'사냥 지역을 먼저 고르세요','hunt-active':'진행 중 사냥이 있어요 (왕국에 다녀오면 바꿀 수 있어요)','no-hunt':'이 지역에 해당 사냥이 없어요','no-master-char':'시험 마스터 캐릭터가 아니에요',locked:'아직 잠긴 지역 (앞 지역 보스 처치 필요)',active:'이미 켜져 있음',cooldown:'대기 중',fx:'없는 특수','pend-open':'미니게임 진행 중',carry:'더 들 수 없음',limit:'이번 사냥 사용 횟수 끝',none:'물약 없음',full:'이미 가득',market:'시장 건물 필요',potion:'없는 물약'};
 const WHY={level:'레벨 부족',quest:'퀘스트 미완료',draft:'미확정',battle:'전투 중',gauge:'게이지 부족','other-char':'다른 캐릭터 화면의 요청이에요',stale:'다른 창에서 먼저 반영',equipped:'착용 중',broken:'손상','test-item':'시험 장비','not-in-bag':'가방에 없음','space-ls':'저장 공간 부족','space-idb':'저장 공간 부족',gold:'골드 부족',hall:'왕궁 레벨 필요',max:'최대 레벨',cls:'다른 직업 장비','drain-stuck':'저장 대기 중 문제 (다시 열기)','no-grade':'나올 수 있는 등급 없음'};
 var WHY_EXTRA;const why=w=>WHY[w]||WHY_EXTRA[w]||w;
 const say=m=>{UI.log.unshift(new Date().toLocaleTimeString()+' '+m);UI.log=UI.log.slice(0,40);$('log').innerHTML=UI.log.map(esc).join('<br>')};
@@ -86,14 +99,14 @@ function renderSkill(d){const el=$('skill');if(!el)return;if(!d||!d.cls){el.inne
 function renderChar(d){const el=$('char');
  if(!d||!d.cls){el.innerHTML='<p>기본 직업을 고르세요 (처음 한 번만, 바꿀 수 없음).</p><div class="row"><label>나이 (미니게임 난이도) <select id="age">'+[6,7,8,9,10].map(a=>`<option value="${a}" ${a===7?'selected':''}>${a}살</option>`).join('')+'</select></label></div>'+
   `<div class="row">${L.master?`<label><input type="checkbox" id="usem" checked> EP1 시험 마스터로 시작 (몬스터 ${L.master.count.monsters} · 지역 ${L.master.count.regions}, 시험값)</label><label><input type="checkbox" id="bset" checked> 기본 스킬 4종으로 시작 (v2 모델 가정, 시험)</label>`:masterPicker('EP1 시험 마스터 (선택, 원본 JSON)')}</div>`+
-  '<div class="row">'+D.CLASS_ORDER.map(c=>`<button data-c="${c}">${esc(D.CLASSES[c].n)}</button>`).join('')+'</div>';bindPicker();
+  '<div class="row">'+D.CLASS_ORDER.map(c=>`<button data-c="${c}">${esc(D.CLASSES[c].n)}</button>`).join('')+'</div>'+(window.__labRc&&L.master&&L.jobs?rcInfo():bundlePick());bindPicker();bindBundle();
   el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>run(()=>LAB.newChar(L,b.dataset.c,{age:+$('age').value,master:$('usem')&&$('usem').checked?L.master.id:null,baseSet:!!($('bset')&&$('bset').checked)}),'직업 선택'));return}
  const c=LAB.cfg(),mh=ST.maxHp(d),mm=ST.maxMp(d,c),f=EQ.finalStats(d,c),g=d.sg?d.sg.g:0;
  el.innerHTML=`<div class="row">${art(SC.heroKeys(d.cls),SC.CLASS_EMO[d.cls]||'🧒','hero')}<b>${esc(D.CLASSES[d.cls].n)}</b><span>Lv ${GR.levelOf(d)}</span><span class="muted">${d.labAge||7}살 난이도 · ${d.labReal?'실제 플레이':'진단'}${d.labMaster?' · EP1 시험 마스터':''}</span><span>💰 ${d.gold} 골드</span></div>
  <div class="row">HP ${d.hp}/${mh}<div class="bar"><i style="width:${Math.round(100*(d.hp||0)/Math.max(1,mh))}%"></i></div></div>
  <div class="row">MP ${mm==null?'미정':(d.mp+'/'+mm)}</div>
  <div class="row">초필살기 ${g}/100<div class="bar"><i id="sgbar" style="width:${g}%;background:#f08a24"></i></div></div>
- <div class="muted">공격(무기 칸 합) ${f.weaponAtk} · 방어 ${f.def} · 장갑 공격력(배율 없이, 후보) ${f.totals.pending.glovesAtk} · 크리 피해 ${f.totals.unconnected.critical_damage_pct||0}%</div>`}
+ <div class="muted">공격(무기 칸 합) ${f.weaponAtk} · 방어 ${f.def} · 장갑 공격력(배율 없이, 후보) ${f.totals.pending.glovesAtk} · 크리 피해 ${f.totals.unconnected.critical_damage_pct||0}%</div>`;el.insertAdjacentHTML('beforeend',rcInfo())}
 /* 7차: 전투 무대 (실제 플레이). 그림은 등록된 파일만, 없으면 이모지. 크기 비율: 등급별. 움직임은 CSS transform 만 (저사양 부담 작게, 동작 줄이기 설정 존중)
    피해 숫자·치명타·빗나감·처치는 전투 기록(B.log)에서 직전 화면 이후 생긴 것만 한 번 보여 준다 */
 const RANK_SZ={'일반':1,'상급':1.15,'중간 보스':1.4,'군단장':1.65,'최종 보스':1.85};
@@ -194,5 +207,7 @@ $('reset').onclick=async()=>{if(!await ask('시험 자료(bp2lab: 키와 시험 
  for(const k of L.ls.keys())L.ls.removeItem(k);await new Promise(r=>{const q=indexedDB.deleteDatabase(L.idbName);q.onsuccess=q.onerror=q.onblocked=()=>r()});location.reload()};
 window.addEventListener('storage',e=>{if(e.key&&e.key.indexOf(L.ls.prefix)===0&&!UI.busy)render()});   // 다른 창에서 바뀌면 다시 그림
 render();window.__labReady=true;
+/* 8차: 열 때 원장 대조 (백업 복원 뒤 원장이 앞서 있으면 상자 열기·판매를 지금 한 번만 반영. 막힘이면 이유를 기록 화면에) */
+(()=>{const d=LAB.read(L);if(!d||!d.cls||!L.ledger)return;L.ledger().then(env=>{const b=env&&env.bound;if(b&&b.ok===false&&b.why){say('저장 기록 대조: '+why(b.why));render();return}return B.LEDGER.reconcile(env).then(s=>{if(s&&!s.ok&&s.why)say('저장 기록 대조: '+why(s.why));render()})}).catch(()=>{})})();
 if(!DIAG){const d0=LAB.read(L);if(d0&&d0.labBattle&&!d0.labBattle.end)window.__labResume=playRun(()=>LP.resume(L,$('mghost')),'이어 하기')}
 })();

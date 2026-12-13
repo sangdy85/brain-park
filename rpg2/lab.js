@@ -213,7 +213,9 @@ function savePend(L,o,patch){return L.SAVE.tx('lab-pend-save',d=>{const k=pendCh
  else if(patch.state)cur.state=patch.state;return {ok:true,cur}})}
 const pendOf=L=>{const d=read(L);return d&&d.labBattle&&!d.labBattle.end&&d.labBattle.pend&&d.labBattle.pend.n===d.labBattle.acts.length+1?d.labBattle.pend:null};
 function battleView(L){const d=read(L);if(!d||!d.labBattle)return null;if(!spawnOk(d.labBattle))return {rec:d.labBattle,B:null,missing:true,n:d.labBattle.acts.length+1};const B=rebuild(d.labBattle);return {rec:d.labBattle,B,n:d.labBattle.acts.length+1}}
-function endBattle(L){return L.SAVE.tx('lab-end',d=>{if(d.labBattle&&!d.labBattle.end)return {ok:false,why:'active'};d.labBattle=null;return {ok:true}})}
+/* 8차: 시험 저장의 지급 키(paid)는 최근 PAID_KEEP 개만 (끝난 전투의 지급 키는 다시 쓰이지 않음 — 다시 반영될 수 있는 건 지금 전투 기록뿐). 운영 저장은 그대로 */
+const PAID_KEEP=600;function prunePaid(d){if(d.lab!==true||!d.paid)return 0;const ks=Object.keys(d.paid);if(ks.length<=PAID_KEEP)return 0;ks.sort((a,b)=>(d.paid[a]-d.paid[b])||0);const cut=ks.slice(0,ks.length-PAID_KEEP);cut.forEach(k=>delete d.paid[k]);return cut.length}
+function endBattle(L){return L.SAVE.tx('lab-end',d=>{if(d.labBattle&&!d.labBattle.end)return {ok:false,why:'active'};d.labBattle=null;prunePaid(d);return {ok:true}})}
 /* 왕국 복귀: 100% 회복 (기존), 초필살기 게이지 0, 사냥 끝. 진행 중 전투가 있으면 거부 */
 function kingdom(L){return L.SAVE.tx('lab-kingdom',d=>{if(d.labBattle&&!d.labBattle.end)return {ok:false,why:'battle'};const c=cfg();
  if(d.labCh&&d.labCh.cur&&!d.labCh.cur.over){d.labCh.cur.over=true;d.labCh.log.push({ch:d.labCh.cur.ch,attempt:d.labCh.cur.attempt,ev:'leave',at:Date.now()})}   // 6차: 챕터 도중 왕국 복귀 = 그 시도 끝 (시험 후보)
@@ -241,11 +243,13 @@ function advanceJob(L,toId,questDone){return L.SAVE.tx('lab-job',d=>{if(inBattle
 /* 6차: 원본 v12 직업 60노드 전직 (시험). 원본은 실행 때 useJobs 로 받는다 (저장에는 경로·습득 id 만) */
 function useJobs(L,C,o){o=o||{};if(!C||!C.jobs||!C.attacks)return {ok:false,why:'v12'};
  /* 7차: 원본 버전이 바뀔 때 보호 — 진행 중 전투가 v12 스킬을 쓰면 바꾸지 않음. 가진 스킬 목록은 그대로 두고, 새 원본에 없는 스킬은 missing 으로 알림 (장착돼 있으면 전투 시작이 'skill-missing' 으로 막힘) */
- const d0=read(L);const ver=C.version||null;if(d0&&d0.labBattle&&!d0.labBattle.end&&(d0.labBattle.skills||[]).some(id=>/^v12:/.test(id))&&L.jobs&&(L.jobs.C.version||null)!==ver)return {ok:false,why:'battle-v12'};
- L.jobs={C,o,tree:J6.treeFromV12(C,o)};const base=[];for(const cls of Object.keys(C.jobs))base.push(...J6.attacksFor(C,cls,[],1));J6.register(C,D,base);
+ /* 8차: 버전명만 보지 않고 내용 해시로 비교 (같은 버전명에 다른 내용이 와도 진행 중 전투 보호) */
+ const d0=read(L);const ver=C.version||null,hash=contentHash(C),prev=L.jobs?L.jobs.hash:null;if(d0&&d0.labBattle&&!d0.labBattle.end&&(d0.labBattle.skills||[]).some(id=>/^v12:/.test(id))&&L.jobs&&(prev!==hash||(L.jobs.C.version||null)!==ver))return {ok:false,why:'battle-v12'};
+ const pol=L.jobs&&prev===hash?L.jobs.policy:(L.jobs?L.jobs.policy:undefined);L.jobs={C,o,tree:J6.treeFromV12(C,o),hash};if(pol)L.jobs.policy=pol;const base=[];for(const cls of Object.keys(C.jobs))base.push(...J6.attacksFor(C,cls,[],1));J6.register(C,D,base);
  /* 다시 열 때: 저장된 v12 경로의 공격 칸도 다시 등록 (등록 안 하면 장착 스킬이 'skill-missing') */const d=read(L);if(d&&d.cls&&d.job&&d.job.src==='v12'&&Array.isArray(d.job.path)){const pn=d.job.path.map(id=>L.jobs.tree.find(n=>n.id===id)).filter(Boolean);J6.register(C,D,J6.attacksFor(C,d.cls,pn,GR.levelOf(d)))}
  const ids=new Set(C.attacks.map(a=>'v12:'+a.entry));const missing=d&&d.owned?d.owned.filter(id=>/^v12:/.test(id)&&!ids.has(id)):[];
- return {ok:true,nodes:L.jobs.tree.length,verChanged:!!(d&&d.job&&d.job.src==='v12'&&d.job.ver!==ver),missing}}
+ return {ok:true,nodes:L.jobs.tree.length,verChanged:!!(d&&d.job&&d.job.src==='v12'&&d.job.ver!==ver),contentChanged:!!(prev&&prev!==hash)||!!(d&&d.job&&d.job.src==='v12'&&d.job.hash&&d.job.hash!==hash),missing}}
+function contentHash(C){const t=JSON.stringify([C.version||null,C.attacks,C.specials,C.passives,C.supers]);let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(16)+':'+t.length}
 /* 7차: 전직 경로 → 효과 묶음 자동 연결 (시험). policy 는 회복 v3 등에서 만든 시험 한도(lab-fx3.policyFromV3), 없으면 연결 안 함 */
 function autoFx(L,policy,rules){if(!L.jobs)return Promise.resolve({ok:false,why:'v12'});const d=read(L);if(!d||!d.cls)return Promise.resolve({ok:false,why:'no-char'});const P=policy||L.jobs.policy;if(!P)return Promise.resolve({ok:false,why:'no-policy'});
  const f=J6.fxGroupsFor(L.jobs.C,d,L.jobs.tree);if(!f.groups.length)return setFxPack(L,null).then(r=>Object.assign({},r,{groups:0,jobs:f.jobs}));
@@ -255,10 +259,13 @@ function advanceJob6(L,toId,questDone){if(!L.jobs)return Promise.resolve({ok:fal
  return advanceJob6tx(L,toId,questDone,C,tree,o).then(r=>r&&r.ok&&L.jobs.policy?autoFx(L).then(a=>Object.assign({},r,{fx:a})):r)}
 function advanceJob6tx(L,toId,questDone,C,tree,o){
  return L.SAVE.tx('lab-job6',d=>{if(inBattle(d))return {ok:false,why:'battle'};const r=J6.canAdvance(d,toId,tree,{allowDraft:true,questDone:new Set(questDone||[]),tree:o.tree});if(!r.ok)return r;
-  const diff=J6.skillDiff(C,D,d,tree,toId);const path=(d.job&&Array.isArray(d.job.path)?d.job.path:[]).concat(toId);d.job={base:d.cls,path,bonus:{},at:Date.now(),src:'v12',ver:C.version||null,tree:o.tree==='open'?'open':'candidate'};
+  const diff=J6.skillDiff(C,D,d,tree,toId);const path=(d.job&&Array.isArray(d.job.path)?d.job.path:[]).concat(toId);d.job={base:d.cls,path,bonus:{},at:Date.now(),src:'v12',ver:C.version||null,hash:L.jobs&&L.jobs.hash||null,tree:o.tree==='open'?'open':'candidate'};
   const add=diff.add.map(a=>a.engine).filter(Boolean);d.owned=[...new Set((d.owned||[]).concat(add))];return {ok:true,job:d.job,diff}})}
 /* 스킬 장착: 가진 스킬만, 같은 분류(보조·주·강화·필살기) 자리를 바꾼다. 전투 중 불가 */
 function equipSkill(L,id){return L.SAVE.tx('lab-skill',d=>{if(inBattle(d))return {ok:false,why:'battle'};const s=D.SKILL[id];if(!s)return {ok:false,why:'skill-missing'};if(!(d.owned||[]).includes(id))return {ok:false,why:'not-owned'};if(s.cls!==d.cls)return {ok:false,why:'lineage'};
+  /* 8차: v12 스킬은 지금 전직 경로(기본 직업 + 경로 직업)의 칸만 장착 (복원·조작으로 경로 밖 스킬이 목록에 있어도 거부) */
+  if(/^v12:/.test(id)&&L.jobs){const path=(d.job&&d.job.src==='v12'&&Array.isArray(d.job.path)?d.job.path:[]).map(x=>L.jobs.tree.find(n=>n.id===x)).filter(Boolean);
+   const ok=J6.attacksFor(L.jobs.C,d.cls,path,50).some(a=>'v12:'+a.entry===id);if(!ok)return {ok:false,why:'not-on-path'}}
   const i=d.skills.findIndex(x=>D.SKILL[x]&&D.SKILL[x].cat===s.cat);if(i>=0)d.skills[i]=id;else d.skills.push(id);return {ok:true,skills:d.skills.slice()}})}
 /* 6차: EP1 챕터 플레이 (lab-chapter). 편성이 연결된 마스터(L.master)만. 보상은 시험 값(L.chReward), 없으면 기록만 */
 const BOSS=['중간 보스','군단장','최종 보스'];

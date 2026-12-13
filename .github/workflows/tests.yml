@@ -131,6 +131,9 @@ jobs:
       - run: node tests/rpg2-round6-flow.test.js
       - run: node tests/rpg2-round7-safety.test.js
       - run: node tests/rpg2-round7-ui.test.js
+      - run: node tests/rpg2-round8-safety.test.js
+      - run: node tests/rpg2-round8-ledger-ui.test.js
+      - run: node tests/rpg2-rc-bundle.test.js
       - run: node tests/rpg2-round5-shop.test.js
       - run: node tests/rpg2-lab-plan.test.js
       - run: node tests/rpg2-round5-qa.test.js

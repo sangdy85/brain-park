@@ -109,7 +109,15 @@ async function chapterTrial(cls,ch,reg,gear,succ,seed){const r=seedMath(h32(seed
    챕터를 순서대로: 승리하면 다음 전투, 지면 왕국(100% 회복)·상점·건설 뒤 같은 챕터 1전투부터. 같은 챕터 연속 3번 실패면 열린 지역에서 5전투 사냥 1번(자연 경험치·장비) 뒤 다시.
    물약은 전투 뒤(HP 40% 미만), 장비는 드롭·상점에서 나으면 착용(점진). 한 캐릭터 최대 BUDGET 전투. */
 const PL=require('../rpg2/lab-plan.js'),CHM=require('../rpg2/lab-chapter.js');
-async function campaign(cls,succ,def,rep,MC,budget){const r=seedMath(h32(['camp',cls,succ,def,rep].join('|')));const L=LAB.open({ls:mkLs(),locks:mkLocks()});LAB.useMaster(L,MC);await LAB.newChar(L,cls,{master:MC.id,baseSet:true});
+/* 8차: JOBS=1 (V12_SRC·V3_SRC 필요) — 왕국에서 레벨이 되면 실제 전직 경로로 전직(lab advanceJob6: 경로 효과 자동 연결) → 새로 배운 스킬을 분류마다 장착. 갈림길은 rep 로 고름 (원본에 부모 관계 없음 → 추천 트리 후보) */
+const JOBS=process.env.JOBS==='1';let JC=null,JP=null;if(JOBS){JC=V12.convert(JSON.parse(fs.readFileSync(process.env.V12_SRC,'utf8')));JP=F3.policyFromV3(JSON.parse(fs.readFileSync(process.env.V3_SRC,'utf8')))}
+async function jobStep(L,rep,m){if(!L.jobs)return;let d=LAB.read(L);const T=L.jobs.tree;const path=(d.job&&d.job.src==='v12'&&d.job.path)||[];const last=path.length?T.find(n=>n.id===path[path.length-1]):null;
+ const nx=T.filter(n=>n.base===d.cls&&n.tier===path.length+1&&(n.tier===1||!n.parent||n.parent===(last&&last.id))&&GR.levelOf(d)>=n.level);if(!nx.length)return;
+ const pick=nx[rep%nx.length];const a=await LAB.advanceJob6(L,pick.id,[pick.quest&&pick.quest.id].filter(Boolean));if(!a||!a.ok){m.jobFail=(m.jobFail||0)+1;m.jobWhy=a&&a.why;return}
+ (m.jobs=m.jobs||[]).push({tier:pick.tier,name:pick.name,lv:GR.levelOf(LAB.read(L)),fx:a.fx&&a.fx.ok?a.fx.groups:0,at:m.battles});
+ d=LAB.read(L);const best={};for(const id of d.owned||[]){const k=D.SKILL[id];if(!k||k.cls!==d.cls||id===LAB.superId(d.cls))continue;best[k.cat]=id}   // 나중에 배운 것 = 뒤쪽
+ for(const id of Object.values(best))if(!d.skills.includes(id)){const e=await LAB.equipSkill(L,id);if(e&&e.ok)m.skillEq=(m.skillEq|0)+1}}
+async function campaign(cls,succ,def,rep,MC,budget){const r=seedMath(h32(['camp',cls,succ,def,rep].join('|')));const L=LAB.open({ls:mkLs(),locks:mkLocks()});LAB.useMaster(L,MC);await LAB.newChar(L,cls,{master:MC.id,baseSet:true});if(JOBS){const u=LAB.useJobs(L,JC,{});if(u.ok)L.jobs.policy=JP}
  const m={setFail:0,setSlots:0,heal:{win:0,pot:0},monHits:0,monZero:0,atkHits:0,atkZero:0,goldBuild:0,builds:0,allBuiltAt:null,goldPotion:0,potBought:0,potUsed:0,goldShop:0,shopBought:0,hpLost:0,mpSpent:0,turns:0,battles:0,wins:0,hunts:0,huntDeaths:0,kingdom:0,super:0,goldHunt:0,goldSell:0,sold:0,boxes:0,boxFail:0,kept:0,equips:0,grades:{},boxByReg:{},lvAt:{},regAt:{},reg:{},boss:{}};
  const opened=new Set(),O={pot:true,shop:true,build:true};const chs={};let grind=0,streak=0,stuck=null;
  while(m.battles<budget){let d=LAB.read(L);const P=CHM.planOf(MC);const S=d.labCh||CHM.newState();const nx=CHM.nextOf(S,P);if(!nx)break;
@@ -121,10 +129,10 @@ async function campaign(cls,succ,def,rep,MC,budget){const r=seedMath(h32(['camp'
   let lost=false;for(let i=0;i<99&&m.battles<budget;i++){d=LAB.read(L);if(!d.labHunt||d.labHunt.done||d.labHunt.mode!=='chapter')break;const st=await LAB.startBattle(L);if(!st.ok){stuck='start '+st.why;break}
    const res=await fightOne(L,r,succ,m,DEFW[def]);m.battles++;c.battles++;if(res==='win')m.wins++;else m.huntDeaths++;await LAB.endBattle(L);await handleLoot(L,cls,'progressive',opened,m);
    if(res!=='win'){lost=true;break}await afterBattlePotion(L,m,O)}
-  if(stuck)break;d=LAB.read(L);if(d.labCh&&d.labCh.done&&d.labCh.done[nx]){c.cleared=true;c.clearAt=m.battles;c.lvEnd=GR.levelOf(d);streak=0;await LAB.kingdom(L);m.kingdom++;await kingdomShop(L,m,O)}
-  else{c.fails++;streak++;await LAB.kingdom(L);m.kingdom++;await kingdomShop(L,m,O)}}
+  if(stuck)break;d=LAB.read(L);if(d.labCh&&d.labCh.done&&d.labCh.done[nx]){c.cleared=true;c.clearAt=m.battles;c.lvEnd=GR.levelOf(d);streak=0;await LAB.kingdom(L);m.kingdom++;await kingdomShop(L,m,O);await jobStep(L,rep,m)}
+  else{c.fails++;streak++;await LAB.kingdom(L);m.kingdom++;await kingdomShop(L,m,O);await jobStep(L,rep,m)}}
  const d=LAB.read(L);const P=CHM.planOf(MC);const done=Object.keys((d.labCh||{}).done||{}).map(Number);
- return {cls,succ,def,rep,battles:m.battles,grind,wins:m.wins,deaths:m.huntDeaths,lvEnd:GR.levelOf(d),cleared:done.length,total:P.chapters.length,finalBoss:done.includes(Math.max(...P.chapters.map(c=>c.ch))),stuck,gold:d.gold,potUsed:m.potUsed,shopBought:m.shopBought,builds:m.builds,equips:m.equips,
+ return {cls,succ,def,rep,battles:m.battles,grind,wins:m.wins,deaths:m.huntDeaths,lvEnd:GR.levelOf(d),cleared:done.length,total:P.chapters.length,finalBoss:done.includes(Math.max(...P.chapters.map(c=>c.ch))),stuck,gold:d.gold,potUsed:m.potUsed,shopBought:m.shopBought,builds:m.builds,equips:m.equips,jobs:m.jobs||[],jobFail:m.jobFail|0,jobWhy:m.jobWhy||null,skillEq:m.skillEq|0,super:m.super,fxUsed:m.fxUsed|0,
   chapters:Object.fromEntries(Object.entries(chs).map(([k,v])=>[k,{tries:v.tries,fails:v.fails,lvStart:v.lvStart,lvEnd:v.lvEnd,cleared:v.cleared,clearAt:v.clearAt}]))}}
 
 const mean=a=>a.length?+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2):null;
