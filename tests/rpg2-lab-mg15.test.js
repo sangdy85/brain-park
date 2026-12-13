@@ -1,10 +1,10 @@
 // 4차 후속: 실제 미니게임 15종 × (성공·실패·시간 초과·이탈→복구) 실제 입력 검사 (시험 화면 실제 플레이 모드, Chromium)
-//   LAB_PLAY_ALL=1 → 15종 전부, 없으면 빠른 3종 (CI). 결과: LAB_MG15_OUT=파일 (JSON)
+//   LAB_PLAY_ALL=1 → 15종 전부, 없으면 빠른 3종 (CI). 결과: LAB_MG15_OUT=파일 (JSON). LAB_MG15_MOBILE=1 → 휴대폰 크기·터치 흉내
 // 실제 입력: 성공 = 기존 15종 UI 검사의 입력 풀이 함수, 실패 = 화면의 '포기' 버튼 두 번, 시간 초과 = 아무 입력 없이 시간이 흐르게(시험 배속), 이탈 = 새로고침 → '이어서 하기' → 풀이.
 // 나이 6~10·스킬 등급(보조·주·강화·필살기)을 게임마다 돌려 가며 실제 출제 설정을 기록. 강제 결과 입력(진단)은 쓰지 않는다.
 // 준비(시험 설정, 기록함): 합성 EP1 마스터 캐릭터(기본 스킬 4종), 몬스터 HP 999, 매 턴 전 HP·MP 가득(전투 기록의 마지막 판정 값도), 같은 게임 연속 출제를 위해 출제 이력 비움.
 'use strict';
-const {chromium}=require('playwright');const {serve,check,done}=require('./_util');const PLAY=require('./_mg2play');const path=require('path'),fs=require('fs');
+const {chromium,ctxOpts}=require('./_pw');const {serve,check,done}=require('./_util');const PLAY=require('./_mg2play');const path=require('path'),fs=require('fs');
 const PORT=+process.env.PORT||8898,URL=`http://127.0.0.1:${PORT}/lab/rpg2-lab.html#labtest`;const J=JSON.stringify;
 const ALL=!!process.env.LAB_PLAY_ALL;const FX=path.join(__dirname,'fixtures/ep1-synthetic.json');
 const idle=p=>p.waitForFunction(()=>!window.__lab.busy&&!document.querySelector('.m2')&&!document.querySelector('.r2-def'),null,{timeout:180000});
@@ -31,7 +31,7 @@ async function start(p,cat){const sel=`[data-use]`;await p.waitForSelector(sel+'
  await p.click(`[data-use="${sid}"]`);await p.waitForSelector('.m2 .m2-start',{timeout:20000}).catch(async e=>{throw new Error('no mg for '+sid+' log='+(await p.textContent('#log')).slice(0,300))});const info=await p.evaluate(()=>({id:__m2.S.id,tier:__m2.S.cfg.tier,age:__m2.S.cfg.age}));return Object.assign(info,{sid})}
 
 (async()=>{const srv=await serve(PORT);const br=await chromium.launch();const errs=[];const out={all:ALL,rows:[]};
-try{const ctx=await br.newContext({viewport:{width:1280,height:900},serviceWorkers:'block'});const p=await ctx.newPage();p.on('pageerror',e=>errs.push('PAGEERR '+e.message));
+try{const MOB=!!process.env.LAB_MG15_MOBILE;/* 8차: LAB_MG15_MOBILE=1 → 휴대폰 화면 크기·터치 흉내(390×844, isMobile·hasTouch). 실제 기기 확인은 아님 */const ctx=await br.newContext(ctxOpts(MOB?{viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'}:{viewport:{width:1280,height:900},serviceWorkers:'block'}));const p=await ctx.newPage();p.on('pageerror',e=>errs.push('PAGEERR '+e.message));
  await p.goto(URL);await p.waitForFunction(()=>window.__labReady===true);await p.setInputFiles('#mfile',FX);await p.waitForSelector('#usem');await p.click('[data-c="sword"]');await p.waitForSelector('#hset');await p.click('#hset');await idle(p);
  const SOLVE=solvers(p);const ids=ALL?Object.keys(SOLVE):['mg2:stroop','mg2:oddone','mg2:anagram'];const CATS=['sub','main','power','ult'];
  for(let i=+(process.env.LAB_MG_FROM||0);i<(process.env.LAB_MG_TO?+process.env.LAB_MG_TO:ids.length);i++){const id=ids[i],age=6+i%5,cat=CATS[i%4];const row={id,age,cat};await p.evaluate(x=>{window.__labMgPool=[x];window.__labMgScale=0},id);

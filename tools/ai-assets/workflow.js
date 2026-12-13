@@ -5,6 +5,9 @@
 //   KSampler.negative → CLIPTextEncode = 부정 프롬프트
 //   KSampler.model    → (LoRA 등을 지나) CheckpointLoaderSimple = 체크포인트
 //   KSampler.latent_image → EmptyLatentImage (txt2img) 또는 VAEEncode ← (크기 조절 노드) ← LoadImage (img2img)
+// FLUX.2 Klein (7차): SaveImage ← VAEDecode ← SamplerCustomAdvanced
+//   .noise → RandomNoise(seed) · .guider → CFGGuider(cfg, model ← UNETLoader, positive ← CLIPTextEncode, negative ← ConditioningZeroOut 가능)
+//   .sampler → KSamplerSelect · .sigmas → Flux2Scheduler 등(steps·width·height) · .latent_image → EmptyFlux2LatentImage 등
 // 노드 제목(_meta.title)에 [bp:positive] / [bp:negative] / [bp:save] 를 넣으면 그 노드를 우선 쓴다.
 'use strict';
 const fs = require('fs');
@@ -39,6 +42,36 @@ function upstream(g, startId, pred, prefer = []) {
   return null;
 }
 
+const CUSTOM = new Set(['SamplerCustomAdvanced']);
+const LOADERS = { CheckpointLoaderSimple: 'ckpt_name', CheckpointLoader: 'ckpt_name', UNETLoader: 'unet_name', UnetLoaderGGUF: 'unet_name' };   // 11차: GGUF(ComfyUI-GGUF 확장) 저사양 후보
+const EMPTY_LATENT = /^Empty.*LatentImage$/;
+
+// SamplerCustomAdvanced 계열 (FLUX.2 Klein 공식 구조)
+function identifyCustom(g, save) {
+  const sampler = upstream(g, save, n => CUSTOM.has(n.class_type));
+  if (!sampler) return null;
+  const s = g[sampler].inputs, at = (k, pred) => isLink(s[k]) ? upstream(g, s[k][0], pred) : null;
+  const guider = at('guider', n => /Guider$/.test(n.class_type));
+  if (!guider) throw new ComfyError('WORKFLOW_ROLE', 'SamplerCustomAdvanced.guider에 연결된 CFGGuider를 찾지 못했어요');
+  const G = g[guider].inputs;
+  const pos = titled(g, 'positive') || (isLink(G.positive) ? upstream(g, G.positive[0], n => /CLIPTextEncode/.test(n.class_type) && typeof n.inputs.text === 'string', ['conditioning']) : null);
+  if (!pos) throw new ComfyError('WORKFLOW_ROLE', 'CFGGuider.positive에 연결된 CLIPTextEncode를 찾지 못했어요');
+  // 부정: ConditioningZeroOut 이면 글자 프롬프트가 없음 (distilled 권장 구조) → null
+  let neg = titled(g, 'negative');
+  if (!neg && isLink(G.negative)) { const nid = String(G.negative[0]); neg = g[nid] && /CLIPTextEncode/.test(g[nid].class_type) && typeof g[nid].inputs.text === 'string' ? nid : null; }
+  if (neg && neg === pos) throw new ComfyError('WORKFLOW_ROLE', '긍정·부정 프롬프트가 같은 노드에 연결되어 있어요');
+  const checkpoint = isLink(G.model) ? upstream(g, G.model[0], n => !!LOADERS[n.class_type]) : null;
+  if (!checkpoint) throw new ComfyError('WORKFLOW_ROLE', 'CFGGuider.model에 연결된 UNETLoader(또는 체크포인트 로더)를 찾지 못했어요');
+  const noise = at('noise', n => 'noise_seed' in n.inputs);
+  const select = at('sampler', n => 'sampler_name' in n.inputs);
+  const sigmas = at('sigmas', n => 'steps' in n.inputs);
+  const latent = at('latent_image', n => EMPTY_LATENT.test(n.class_type));
+  if (!noise || !select || !sigmas || !latent) throw new ComfyError('WORKFLOW_ROLE', 'SamplerCustomAdvanced의 noise·sampler·sigmas·latent_image 연결을 모두 찾지 못했어요 (txt2img 만 지원)');
+  const samplersAll = Object.keys(g).filter(id => SAMPLERS.has(g[id].class_type) || CUSTOM.has(g[id].class_type));
+  return { mode: 'txt2img', family: 'custom', save, sampler, positive: pos, negative: neg, checkpoint, ckptKey: LOADERS[g[checkpoint].class_type], latent, loadImage: null, scale: null,
+    guider, noise, select, sigmas, extraSamplers: samplersAll.filter(x => x !== sampler) };
+}
+
 function identify(g) {
   const ids = Object.keys(g);
   let save = titled(g, 'save') || null;
@@ -48,6 +81,8 @@ function identify(g) {
     // KSampler 결과로 이어지는 SaveImage
     save = saves.find(id => upstream(g, id, n => SAMPLERS.has(n.class_type))) || null;
   }
+  if (!save) { const cs = saves.find(id => upstream(g, id, n => CUSTOM.has(n.class_type))); if (cs) return identifyCustom(g, cs); }
+  else { const c = upstream(g, save, n => SAMPLERS.has(n.class_type) || CUSTOM.has(n.class_type)); if (c && CUSTOM.has(g[c].class_type)) return identifyCustom(g, save); }
   if (!save) throw new ComfyError('WORKFLOW_ROLE', '워크플로에서 KSampler 결과를 저장하는 SaveImage 노드를 찾지 못했어요');
   const sampler = upstream(g, save, n => SAMPLERS.has(n.class_type));
   if (!sampler) throw new ComfyError('WORKFLOW_ROLE', '워크플로에서 KSampler를 찾지 못했어요');
@@ -79,13 +114,28 @@ function identify(g) {
   if (!mode) throw new ComfyError('WORKFLOW_ROLE', 'KSampler.latent_image가 EmptyLatentImage나 VAEEncode에 연결되어 있지 않아요');
   // 이미지 크기 조절 노드 (img2img에서 크기를 맞출 때)
   const scale = mode === 'img2img' ? upstream(g, vaeEncode, n => /^ImageScale/.test(n.class_type) && 'width' in n.inputs && 'height' in n.inputs, ['pixels', 'image']) : null;
-  return { mode, save, sampler, positive, negative, checkpoint, latent, loadImage, scale, extraSamplers: samplersAll.filter(x => x !== sampler) };
+  return { mode, family: 'ksampler', ckptKey: 'ckpt_name', save, sampler, positive, negative, checkpoint, latent, loadImage, scale, extraSamplers: samplersAll.filter(x => x !== sampler) };
 }
 
 // 파라미터를 넣은 새 그래프를 돌려준다 (원본은 바꾸지 않음)
 function apply(g0, p) {
   const g = JSON.parse(JSON.stringify(g0));
   const r = identify(g);
+  if (r.family === 'custom') {
+    if (p.seed != null) g[r.noise].inputs.noise_seed = p.seed;
+    if (p.steps != null) g[r.sigmas].inputs.steps = p.steps;
+    if (p.cfg != null) g[r.guider].inputs.cfg = p.cfg;
+    if (p.sampler) g[r.select].inputs.sampler_name = p.sampler;
+    if (p.positive != null) g[r.positive].inputs.text = p.positive;
+    if (p.negative != null && r.negative) g[r.negative].inputs.text = p.negative;   // ZeroOut 구조면 부정 프롬프트 없음
+    if (p.checkpoint) g[r.checkpoint].inputs[r.ckptKey] = p.checkpoint;
+    const L = g[r.latent].inputs, Sg = g[r.sigmas].inputs;
+    if (p.width) { L.width = p.width; if ('width' in Sg) Sg.width = p.width; }
+    if (p.height) { L.height = p.height; if ('height' in Sg) Sg.height = p.height; }
+    if ('batch_size' in L) L.batch_size = 1;
+    if (p.filenamePrefix) g[r.save].inputs.filename_prefix = p.filenamePrefix;
+    return { graph: g, roles: r };
+  }
   const S = g[r.sampler].inputs;
   if (p.seed != null) { if ('seed' in S || g[r.sampler].class_type === 'KSampler') S.seed = p.seed; else S.noise_seed = p.seed; }
   if (p.steps != null) S.steps = p.steps;
@@ -115,9 +165,16 @@ function validate(g, roles, info) {
   const problems = [];
   for (const [id, n] of Object.entries(g)) if (!info[n.class_type]) problems.push({ code: 'NODE_MISSING', message: `노드 ${id}의 종류 ${n.class_type}가 서버에 설치되어 있지 않아요` });
   const opt = (cls, key) => { const n = info[cls]; if (!n || !n.input) return null; const s = (n.input.required || {})[key] || (n.input.optional || {})[key]; return s ? comboOptions(s) : null; };
-  const ck = g[roles.checkpoint];
-  const ckOpts = opt(ck.class_type, 'ckpt_name');
-  if (ckOpts && !ckOpts.includes(ck.inputs.ckpt_name)) problems.push({ code: 'MODEL_MISSING', message: `체크포인트 ${ck.inputs.ckpt_name}이(가) 서버에 없어요. 설치된 것: ${ckOpts.join(', ') || '(없음)'}` });
+  const ck = g[roles.checkpoint], ckKey = roles.ckptKey || 'ckpt_name';
+  const ckOpts = opt(ck.class_type, ckKey);
+  if (ckOpts && !ckOpts.includes(ck.inputs[ckKey])) problems.push({ code: 'MODEL_MISSING', message: `${ckKey === 'unet_name' ? '모델(UNET)' : '체크포인트'} ${ck.inputs[ckKey]}이(가) 서버에 없어요. 설치된 것: ${ckOpts.join(', ') || '(없음)'}` });
+  // FLUX.2: CLIP·VAE 파일도 확인
+  for (const [id, n] of Object.entries(g)) for (const k of ['clip_name', 'vae_name']) if (typeof n.inputs[k] === 'string') { const o = opt(n.class_type, k); if (o && !o.includes(n.inputs[k])) problems.push({ code: 'MODEL_MISSING', message: `노드 ${id}의 ${k} ${n.inputs[k]}이(가) 서버에 없어요` }); }
+  if (roles.family === 'custom') {
+    const sel = g[roles.select], so = opt(sel.class_type, 'sampler_name');
+    if (so && !so.includes(sel.inputs.sampler_name)) problems.push({ code: 'SAMPLER_MISSING', message: `샘플러 ${sel.inputs.sampler_name}을(를) 서버가 지원하지 않아요` });
+    return problems;
+  }
   const sm = g[roles.sampler];
   const sOpts = opt(sm.class_type, 'sampler_name'), schOpts = opt(sm.class_type, 'scheduler');
   if (sOpts && !sOpts.includes(sm.inputs.sampler_name)) problems.push({ code: 'SAMPLER_MISSING', message: `샘플러 ${sm.inputs.sampler_name}을(를) 서버가 지원하지 않아요` });
@@ -125,4 +182,4 @@ function validate(g, roles, info) {
   return problems;
 }
 
-module.exports = { loadWorkflow, identify, apply, validate, isLink };
+module.exports = { loadWorkflow, identify, apply, validate, isLink, LOADERS };

@@ -33,7 +33,7 @@ function fill(d){const def=defaults();if(!d||typeof d!=='object')return def;for(
  if(d.cls&&D.CLASSES[d.cls]&&Number.isInteger(d.lv)&&d.lv>=1&&typeof d.exp==='number'&&isFinite(d.exp)&&d.exp>=0){const L=GR.levelOf(d);if(L>d.lv)d.lv=L}
  // Phase 25 저장 → Phase 26: 보유 스킬이 없으면 직업 보조 스킬 1개만 보유. 장착은 보유 스킬·분류별 1개로 정리
  if(d.cls&&D.CLASSES[d.cls]){const st=RU.CONFIRMED.starter[d.cls];if(!Array.isArray(d.owned))d.owned=[];if(!d.owned.includes(st))d.owned.unshift(st);
-  d.owned=d.owned.filter(id=>D.SKILL[id]&&D.SKILL[id].cls===d.cls);
+  d.owned=d.owned.filter(id=>D.SKILL[id]?D.SKILL[id].cls===d.cls:(d.lab===true&&/^v12:/.test(id)));   // 7차: 시험 저장의 v12 원본 습득 스킬은 원본이 없거나 버전이 바뀌어도 보존 (장착은 아래에서 있는 스킬만). 운영 저장에는 해당 없음
   // 테스트 화면(#rpg2test)의 '전체 보유'는 그 화면에서만 인정. 일반 플레이로 돌아오면 저장된 보유 스킬만 남는다
   const own=owned(d),seen=new Set(),eq=[];for(const id of d.skills||[]){const sk=D.SKILL[id];if(!sk||sk.cls!==d.cls||!own.includes(id)||seen.has(sk.cat))continue;seen.add(sk.cat);eq.push(id)}
   if(!eq.length)eq.push(st);d.skills=eq}
@@ -64,7 +64,7 @@ function shape(d){const A=['skills','owned','bag','drops'],O=['paid','hist','kil
  if(d.skills!==undefined&&!d.skills.every(x=>typeof x==='string'))return 'skills';if(d.owned!==undefined&&!d.owned.every(x=>typeof x==='string'))return 'owned';
  if(d.sf!==undefined&&!(Number.isInteger(d.sf)&&d.sf>=0))return 'sf';if(d.hunt!=null&&!isObj(d.hunt))return 'hunt';if(d.jd!==undefined&&!jdOk(d.jd))return 'jd';return ''}
 function validate(d){if(!isObj(d))return 'type';if(d.v!==1)return 'version';if(d.cls!=null&&!D.CLASSES[d.cls])return 'cls';
- if(!(Number.isInteger(d.lv)&&d.lv>=1))return 'lv';if(!nn(d.exp))return 'exp';if(!nn(d.gold))return 'gold';
+ if(!(Number.isInteger(d.lv)&&d.lv>=1))return 'lv';if(!nn(d.exp))return 'exp';if(!(nn(d.gold)&&Number.isSafeInteger(d.gold)))return 'gold';   // 13차: 골드는 0 이상 안전 정수만 (소수·2^53 넘는 값은 손상으로)
  if(d.hp!=null&&!nn(d.hp))return 'hp';if(d.mp!=null&&!nn(d.mp))return 'mp';
  for(const k of ['skills','owned','bag','drops'])if(!Array.isArray(d[k]))return k;
  for(const k of ['paid','hist','kills','rec','eq'])if(!isObj(d[k]))return k;

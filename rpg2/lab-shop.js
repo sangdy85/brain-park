@@ -32,11 +32,17 @@ function buyPotion(d,pid,reqId,ex){const r=req(d,reqId);if(r)return r;const f=fr
 /* 물약 쓰기: 전투 중 금지 (비전투 상태만), 사냥 한 번에 횟수 제한, 왕국 복귀 때 횟수 초기화는 lab.kingdom 에서 */
 function usePotion(d,pid,reqId,c,ex){const r=req(d,reqId);if(r)return r;const f=fresh(d,ex);if(f)return f;const p=potionOf(pid);if(!p)return {ok:false,why:'potion'};
  if(inBattle(d))return {ok:false,why:'battle'};if(!(d.labPotions&&(d.labPotions[pid]|0)>0))return {ok:false,why:'none'};
- const used=d.labPotionUse|0;if(used>=POTION_RULE.usePerHunt)return {ok:false,why:'limit'};
+ const used=d.labPotionUse|0;const cap=capOf(d);const kind=p.mp>0&&p.hp===0?'mp':'hp';const sp=splitOf(d);const usedK=kind==='mp'?d.labPotionUseMp|0:d.labPotionUseHp|0;
+ if(sp?usedK>=sp[kind]:used>=cap)return {ok:false,why:'limit'};
  const mh=ST.maxHp(d),mm=ST.maxMp(d,c);if((d.hp==null?mh:d.hp)>=mh&&p.mp===0)return {ok:false,why:'full'};
  // 5차: MP 물약 — MP 가 꺼져 있으면(최대 MP 없음) 거부, MP 가 가득이면 거부 (물약만 사라지지 않게)
  if(p.mp>0&&p.hp===0){if(mm==null||!Number.isFinite(mm))return {ok:false,why:'mp-off'};if((d.mp==null?mm:d.mp)>=mm)return {ok:false,why:'full'}}
- const hp0=d.hp,mp0=d.mp;ST.heal(d,p.hp,p.mp,c);d.labPotions[pid]--;d.labPotionUse=used+1;done(d,reqId);return {ok:true,hp:[hp0,d.hp],mp:[mp0,d.mp],used:d.labPotionUse}}
+ const hp0=d.hp,mp0=d.mp;ST.heal(d,p.hp,p.mp,c);d.labPotions[pid]--;d.labPotionUse=used+1;if(kind==='mp')d.labPotionUseMp=(d.labPotionUseMp|0)+1;else d.labPotionUseHp=(d.labPotionUseHp|0)+1;done(d,reqId);return {ok:true,hp:[hp0,d.hp],mp:[mp0,d.mp],used:d.labPotionUse}}
+/* 사냥당 사용 한도 (시험 선택: d.labOpts.potCap 1·2·3, 없으면 POTION_RULE). 10차: d.labOpts.potSplit={hp,mp} 이면 HP·MP 물약을 따로 셈 (비교용) */
+function capOf(d){return d&&d.labOpts&&[1,2,3].includes(d.labOpts.potCap)?d.labOpts.potCap:POTION_RULE.usePerHunt}
+function splitOf(d){const s=d&&d.labOpts&&d.labOpts.potSplit;return s&&Number.isInteger(s.hp)&&Number.isInteger(s.mp)&&s.hp>=0&&s.mp>=0&&s.hp<=3&&s.mp<=3?{hp:s.hp,mp:s.mp}:null}
+/* 이번 사냥에 남은 횟수 (화면 표시용) */
+function leftOf(d){const sp=splitOf(d);if(sp)return {hp:Math.max(0,sp.hp-(d.labPotionUseHp|0)),mp:Math.max(0,sp.mp-(d.labPotionUseMp|0)),split:true};const l=Math.max(0,capOf(d)-(d.labPotionUse|0));return {hp:l,mp:l,all:l,split:false}}
 /* 상점 진열 (결정적: 캐릭터 상점 순번 d.labShopSeq) — 부위마다 자기 레벨 일반 장비 하나. 구매하면 순번이 올라 진열이 바뀌고 uid 가 겹치지 않는다 */
 function stockItem(d,slot,pol,uid){const lv=GR.levelOf(d),seq=d.labShopSeq|0;const g=EG.generate({mv:1,uid,slot,lv,grade:'common',cls:/ring|necklace/.test(slot)?undefined:d.cls,playerCls:d.cls,seed:'shop:'+seq+':'+lv+':'+slot,from:{src:'shop',lv}},pol);
  return g.ok?Object.assign(g.item,{shopPrice:g.item.lv*2*SHOP.buyMult}):null}
@@ -49,6 +55,6 @@ function buyItem(d,slot,reqId,pol,ex,newUid){const r=req(d,reqId);if(r)return r;
  if(KD.levelOf(d.kingdom,'market')<SHOP.needMarket)return {ok:false,why:'market'};
  const price=item.shopPrice;if((d.gold|0)<price)return {ok:false,why:'gold'};delete item.shopPrice;
  d.gold-=price;d.bag.push(item);d.labShopSeq=(d.labShopSeq|0)+1;done(d,reqId);KD.log(d,{id:'shop:'+reqId,kind:'shop',amount:-price,ref:item.uid});return {ok:true,price,uid:item.uid}}
-const API={POTIONS,POTION_RULE,SHOP,potionOf,buyPotion,usePotion,stock,buyItem};
+const API={POTIONS,POTION_RULE,SHOP,potionOf,buyPotion,usePotion,stock,buyItem,capOf,splitOf,leftOf};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).LAB_SHOP=API;
 })(typeof window!=='undefined'?window:globalThis);

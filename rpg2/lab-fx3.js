@@ -74,7 +74,7 @@ function mythicRoll(pol,slot,rng,opt){/* 결과에 정책 버전을 붙여 저�
 function mythicGroup(pol,inst,uid){const c=((pol.slots||{})[inst.slot]||[]).find(x=>x.id===inst.id);const id='my:'+(uid||inst.slot)+':'+inst.id;
  if(!c)return {id,kind:'mythic',effects:[],unsupported:[{clause:inst.id,why:'정책에 없는 신화 특수'}],status:'unsupported'};
  const f=MY_MAP[c.trigger+'|'+c.stat];if(!f)return {id,kind:'mythic',effects:[],unsupported:[{clause:c.id,why:'규칙 없음 ('+c.trigger+'|'+c.stat+')'}],status:'unsupported'};
- const e=Object.assign({src:c.id,name:c.name_ko},f(inst.value,inst.p));return {id,kind:'mythic',slot:inst.slot,uid,effects:[e],unsupported:[],status:'parsed',draft:true}}
+ const e=Object.assign({src:c.id,name:c.name_ko},f(inst.value,inst.p));return {id,kind:'mythic',slot:inst.slot,uid,policyVer:pol.version==null?null:pol.version,effects:[e],unsupported:[],status:'parsed',draft:true}}
 /* 저장값 검증: 장비 uid·부위·정책 버전·후보 id·값·발동 확률이 정책 범위(정수 %p) 안인지. 어긋나면 효과를 쓰지 않는다 */
 function mythicCheck(pol,inst,item){const inR=(v,r)=>r==null?v==null:(typeof v==='number'&&Number.isFinite(v)&&Math.abs(v*100-Math.round(v*100))<1e-9&&v>=r[0]-1e-9&&v<=r[1]+1e-9);
  if(!inst||!inst.slot||!inst.id)return {ok:false,why:'shape'};if(inst.policyVer!==pol.version)return {ok:false,why:'policy-version'};
@@ -86,7 +86,7 @@ function mythicReport(pol){const rows=[];for(const [slot,list] of Object.entries
  return {total:rows.length,parsed:rows.filter(r=>r.status==='parsed').length,rows}}
 /* 신화 시험 규칙: 원본 new_proposed_rules 의 수치를 읽는다 (키 값·문장 안 숫자). 못 읽으면 null → 해당 상한 없음으로 두고 보고 */
 function mythicRules(pol){const R=pol.new_proposed_rules||{};const num=(t,re)=>{const m=String(t||'').match(re);return m?+m[1]:null};
- return {status:'test',from:'mythic_special_policy '+(pol.version||''),grant:pol.generation&&pol.generation.special_probability,drop:pol.generation&&pol.generation.drop_probability,
+ return {status:'test',ver:pol.version==null?null:pol.version,from:'mythic_special_policy '+(pol.version||''),grant:pol.generation&&pol.generation.special_probability,drop:pol.generation&&pol.generation.drop_probability,
   discSoft:R.mythic_cost_discount_soft_cap!=null?+R.mythic_cost_discount_soft_cap:null,discHard:R.system_cost_discount_hard_cap!=null?+R.system_cost_discount_hard_cap:null,minPaid:/minimum 1 if paid/.test(R.cost_rounding||''),
   eqReduceCap:num(R.damage_reduction,/capped at (\d+)%/)!=null?num(R.damage_reduction,/capped at (\d+)%/)/100:null,penCap:num(R.penetration,/cap (\d+)%/)!=null?num(R.penetration,/cap (\d+)%/)/100:null,
   resistCap:num(R.status_resist,/\+(\d+) percentage/),freeCap:num(R.free_mp,/<=\s*([\d.]+)/)}}
