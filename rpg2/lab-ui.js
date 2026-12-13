@@ -50,6 +50,9 @@ var WHY_EXTRA;const why=w=>WHY[w]||WHY_EXTRA[w]||w;
 const say=m=>{UI.log.unshift(new Date().toLocaleTimeString()+' '+m);UI.log=UI.log.slice(0,40);$('log').innerHTML=UI.log.map(esc).join('<br>')};
 async function run(f,label){if(UI.busy)return;UI.busy=true;try{const r=await f();if(r&&r.ok===false)say((label||'')+' 거부: '+why(r.why||'?'));else if(label)say(label+' 완료');return r}catch(e){say('오류: '+e.message)}finally{UI.busy=false;render()}}
 /* 실제 플레이: 미니게임 → 판정 → 몬스터 차례면 이어서 방어 게이지. 한 번에 하나만 */
+/* 8차: 레벨 업·장비 획득·건설 완료 연출 — 기존 popup 동작 재사용, 동작 줄이기면 움직임 없이 잠깐 표시. 진단 화면에는 없음 */
+function celebrate(kind,emo,text,artKeys){if(DIAG)return;const box=document.createElement('div');box.className='cele '+kind;box.setAttribute('role','status');box.innerHTML=(artKeys?art(artKeys,emo,'big'):`<span class="emo big">${emo}</span>`)+`<b>${esc(text)}</b>`;
+ document.body.appendChild(box);(window.__celes=window.__celes||[]).push(kind+':'+text);setTimeout(()=>box.remove(),1800)}
 async function playRun(f,label){if(UI.busy)return;UI.busy=true;render();let r;try{r=await f();if(r&&r.ok===false){if(r.why!=='cancelled')say((label||'')+' 거부: '+why(r.why))}else if(r&&r.res)say(label+': '+(r.res.outcome==='success'?'성공':r.res.outcome==='weak'?'약한 공격':r.res.tier?B.DEF.tierName(r.res.tier):'실패'));
   for(let i=0;i<3&&r&&r.ok&&r.phase==='monster';i++){r=await LP.defend(L,$('mghost'));if(r&&r.ok)say('방어: '+(r.res&&r.res.tier?B.DEF.tierName(r.res.tier):'-'))}}
  catch(e){say('오류: '+e.message)}finally{UI.busy=false;render()}return r}
@@ -58,7 +61,7 @@ const gradeChip=g=>{const u=EB.GRADE_UI[g]||{n:g,col:'#888'};return `<span class
 const slotName=s=>(D.EQUIP_SLOTS.find(x=>x[0]===s)||[s,s])[1];
 const statLine=it=>(it.opts||[]).map(o=>`${esc(EB.STAT_UI[o.stat]||o.stat)} ${o.v}${/_pct$/.test(o.stat)?'%':''}`).join(', ');
 
-function render(){const d=LAB.read(L);renderChar(d);renderBattle(d);renderBoxes(d);renderBag(d);renderEq(d);renderKingdom(d);renderShop(d);renderJob(d);renderAdv(d);renderSkill(d);battleBg(d);applyTabs(d)}
+function render(){const d=LAB.read(L);if(d&&d.cls){const lv=GR.levelOf(d);if(UI.lv!=null&&UI.cls===d.cls&&lv>UI.lv)celebrate('lv','⭐','레벨 '+lv+'!',SC.heroKeys?SC.heroKeys(d.cls):null);UI.lv=lv;UI.cls=d.cls}renderChar(d);renderBattle(d);renderBoxes(d);renderBag(d);renderEq(d);renderKingdom(d);renderShop(d);renderJob(d);renderAdv(d);renderSkill(d);battleBg(d);applyTabs(d)}
 /* 전투 배경: 지역 이름 → 비슷한 등록 배경 (없으면 기본 색) */
 function battleBg(d){const sec=$('s-battle');if(!sec)return;const v=d&&d.labBattle&&!d.labBattle.end?LAB.battleView(L):null;let p=null;
  if(v&&v.B&&L.master){const m=D.MONSTERS[v.B.mons[0]&&v.B.mons[0].id]||{};const r=(L.master.regions||[]).find(x=>x.id===m.region);if(r)p=SC.pick(ART,SC.bgKeys(r.name,!!m.boss))}
@@ -179,7 +182,7 @@ function renderShop(d){const el=$('shop');if(!el)return;if(!d||!d.cls){el.innerH
 function renderBoxes(d){const el=$('boxes');if(!d||!d.cls){el.innerHTML='';return}
  const list=(d.drops||[]).filter(x=>x&&x.bid);if(!list.length){el.innerHTML='<p class="muted">상자가 없어요. 몬스터를 잡으면 나와요 (기존 드롭률).</p>';return}
  el.innerHTML=list.map(x=>{const op=LAB.boxOpened(d,x.bid);return `<div class="row"><span>🎁 ${esc(x.kind)} Lv${x.lv} · ${esc(D.MONSTERS[x.from]?D.MONSTERS[x.from].n:x.from)}</span>${op?'<span class="muted">열림</span>':`<button data-b="${x.bid}">열기</button>`}</div>`}).join('');
- el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>run(()=>LAB.openBox(L,b.dataset.b),'상자 열기'))}
+ el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>run(async()=>{const before=new Set((LAB.read(L).bag||[]).filter(Boolean).map(x=>x.uid));const r=await LAB.openBox(L,b.dataset.b);if(r&&r.ok!==false){const it=(LAB.read(L).bag||[]).find(x=>x&&!before.has(x.uid));if(it)celebrate('eq',SC.SLOT_EMO[it.slot]||'🎁',(EB.GRADE_UI[it.grade]||{n:''}).n+' '+slotName(it.slot)+' 획득!',SC.itemKeys(it,LAB.read(L).cls))}return r},'상자 열기'))}
 function renderBag(d){const el=$('bag'),dt=$('detail');if(!d||!d.cls){el.innerHTML='';dt.innerHTML='';return}
  const f=$('filter');if(f.options.length<2)D.EQUIP_SLOTS.forEach(([s,n])=>f.add(new Option(n,s)));
  let bag=EB.sortBag(d.bag.filter(x=>x&&x.uid),$('sort').value,d);bag=EB.filterBag(bag,{slot:f.value||null,wearable:$('wearOnly').checked},d);
@@ -202,7 +205,7 @@ function renderEq(d){const el=$('eq');if(!d||!d.cls){el.innerHTML='';return}
 function renderKingdom(d){const el=$('kingdom');if(!d||!d.cls){el.innerHTML='';return}const k=KD.check(d.kingdom)||KD.create();const s=KD.summary(d);
  el.innerHTML=`<div class="row"><button class="pri" id="kret">왕국 복귀 (HP·MP 100%, 게이지 0)</button></div><p class="muted">골드 기록: 획득 ${s.earn} · 사용 ${s.spend} (후보표, 효과 미연결)</p><table>`+
   KD.CANDIDATES.map(c=>{const lv=KD.levelOf(k,c.id),cost=KD.costOf(k,c.id),u=KD.canUpgrade(d,c.id);return `<tr><td>${esc(c.name)} Lv${lv}/${c.max}</td><td class="muted">${esc(c.effect)}</td><td>${cost==null?'최대':`<button data-k="${c.id}" ${u.ok?'':'disabled'}>${cost} 골드</button>`}</td></tr>`}).join('')+'</table>';
- $('kret').onclick=()=>run(()=>LAB.kingdom(L),'왕국 복귀');el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>run(()=>LAB.build(L,b.dataset.k,'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),'건설'))}
+ $('kret').onclick=()=>run(()=>LAB.kingdom(L),'왕국 복귀');el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>run(async()=>{const r=await LAB.build(L,b.dataset.k,'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));if(r&&r.ok&&!r.dup)celebrate('build','🏗️',(KD.CANDIDATES.find(x=>x.id===b.dataset.k)||{name:b.dataset.k}).name+' '+r.lv+'단계 완성!');return r},'건설'))}
 function renderJob(d){const el=$('job');if(!d||!d.cls){el.innerHTML='';return}if(d.job&&d.job.src==='v12'){el.innerHTML='<p class="muted">원본 v12 전직을 쓰는 캐릭터예요. 전직·스킬은 아래 칸에서 해요. (자리표시 시험 트리는 쓰지 않아요)</p>';return}const cur=JB.current(d),ch=JB.choices(d);if(!cur){el.innerHTML='<p class="muted">전직 경로를 이 트리에서 찾을 수 없어요.</p>';return}
  el.innerHTML=`<p>지금: <b>${esc(cur.name)}</b> <span class="muted">(기본 직업 ${esc(D.CLASSES[d.cls].n)} 유지)</span></p>`+(ch.length?ch.map(n=>{const r=JB.canAdvance(d,n.id,null,{allowDraft:true,questDone:UI.quest});
   return `<div class="row"><span>${esc(n.name)} (Lv${n.level})</span><label class="muted"><input type="checkbox" data-q="${n.quest.id}" ${UI.quest.has(n.quest.id)?'checked':''}>시험 퀘스트 완료</label><button data-j="${n.id}" ${r.ok?'':'disabled'}>전직</button><span class="muted">${r.ok?'':esc(why(r.why))}</span></div>`}).join(''):'<p class="muted">더 이상 전직 없음</p>')+'<p class="muted">전직 이름·분기·퀘스트는 미확정이라 자리표시입니다.</p>';

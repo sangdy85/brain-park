@@ -51,11 +51,12 @@ img.art.big,.emo.big{width:calc(72px*var(--z,1));height:calc(72px*var(--z,1));fo
 .gauge.hp .gb i{background:#2f9e44}.gauge.mp .gb i{background:#3b82f6}.gauge.sp .gb i{background:linear-gradient(90deg,#ffd43b,#f08c00)}.gauge.sp .gv{font-weight:700}
 .cmp{display:flex;flex-wrap:wrap;gap:4px}.cmp span{border-radius:8px;padding:1px 7px;font-size:13px;background:#f1f3f5}.cmp .up{background:#d3f9d8;color:#2b8a3e}.cmp .dn{background:#ffe3e3;color:#c92a2a}
 .fx3{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.fx3b{background:#fff7e0;border-color:#f0c36d}
+.cele{position:fixed;left:50%;top:38%;z-index:50;display:flex;flex-direction:column;align-items:center;gap:4px;background:#fffdf3;border:3px solid #ffd43b;border-radius:18px;padding:14px 22px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:20px;pointer-events:none;animation:popup 1.8s ease-out forwards}.cele.build{border-color:#69db7c}.cele.eq{border-color:#74c0fc}
 .quickpot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 @keyframes popup{0%{opacity:0;transform:translate(-50%,8px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-34px) scale(1)}}
-@media (prefers-reduced-motion:reduce){img.art.big,.emo.big,.st-mon.hit img.art,.st-hero.hit img.art{animation:none}.pop{animation-duration:.01s;animation-fill-mode:forwards;opacity:1}}
+@media (prefers-reduced-motion:reduce){.cele{animation:none;transform:translate(-50%,0)}img.art.big,.emo.big,.st-mon.hit img.art,.st-hero.hit img.art{animation:none}.pop{animation-duration:.01s;animation-fill-mode:forwards;opacity:1}}
 @media (max-width:600px){.stage{min-height:160px}img.art.big,.emo.big{width:calc(56px*var(--z,1));height:calc(56px*var(--z,1));font-size:calc(40px*var(--z,1))}.st-hp{width:calc(50px*var(--z,1))}}
 .result{font-size:20px;font-weight:800;text-align:center;margin:6px 0}.result.win{color:#2b8a3e}.result.lose{color:#c92a2a}
 .rcbox{border:2px dashed #b9a7e6;border-radius:12px;padding:10px;margin:8px 0;background:#faf7ff}.rcinfo{font-size:12px}
