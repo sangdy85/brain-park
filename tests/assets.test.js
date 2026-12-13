@@ -119,5 +119,5 @@ const JPG=Buffer.from('ffd8ffe000104a46494600010100000100010000ffc0000b080040004
   await ctx2.close();
 
   const bad=errs.filter(e=>!/det-char-001|404|Failed to load resource/.test(e));check(bad.length===0,'콘솔 오류: '+bad.slice(0,3).join(' | '));
- }finally{await b.close();srv.kill();fs.rmSync(tmp,{recursive:true,force:true})}
+ }finally{await b.close();srv.kill();await new Promise(r=>{if(!srv||srv.exitCode!==null||srv.signalCode)return r();srv.once('exit',r);setTimeout(r,5000)});/* Windows: 꺼진 서버가 폴더를 놓은 뒤 지움 */fs.rmSync(tmp,{recursive:true,force:true})}
  done('assets')})();
