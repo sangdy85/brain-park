@@ -13,6 +13,8 @@ const winNow=async L=>{await L.SAVE.tx('t-weak',d=>{d.labBattle.spawn.forEach(m=
 const loseNow=async L=>{await L.SAVE.tx('t-strong',d=>{const b=d.labBattle;b.p0.hp=1;d.hp=1;b.spawn.forEach(m=>{m.hp=m.maxHp=9999;m.atk=[50,50]});return {ok:true}});let x=v(L);for(let i=0;i<6&&!x.rec.end;i++){if(x.B.phase==='player'){const s=x.rec.skills.find(id=>D.SKILL[id].cat==='sub');await LAB.act(L,{kind:'atk',skill:s,mg:'fail'},x.n,x.rec.bid)}else await LAB.act(L,{kind:'def',tier:'fail'},x.n,x.rec.bid);x=v(L)}return x.rec.end};
 (async()=>{
 check(att.ok&&M.planComplete===true,'합성 편성 연결 (검증 통과한 편성만)');
+{/* 7차 회귀: 원본처럼 노트로 비전투 챕터가 정해진 마스터 (chapters 에도 비전투 줄이 들어감) → CH 한 번만, 편성 완료 판정 */const fx=JSON.parse(JSON.stringify(require('./fixtures/ep1-synthetic.json')));fx.model_notes=[['목표','CH02 전투 없음','']];
+ const Mn=LM.build(fx).master;const Pn=CH.planOf(Mn);const r=PL.build(Mn,PL.parseCsv(CSV).rows);check(Pn.chapters.filter(c=>c.ch===2).length===1&&Pn.chapters.find(c=>c.ch===2).nonBattle&&r.complete===true,'노트 비전투 챕터: 한 번만·비전투, 편성 완료 판정 ('+Pn.chapters.map(c=>c.ch+(c.nonBattle?'n':'')).join()+', complete '+r.complete+')')}
 const P=CH.planOf(M);check(P.chapters.map(c=>c.ch).join()==='1,2,3'&&P.chapters[1].nonBattle&&P.chapters[0].battles.length===2&&P.chapters[2].battles[2][0]==='ep1t_SYN_B4','챕터 순서·비전투·전투 편성 (편성 해시 '+P.hash+')');
 check(CH.planOf(M2).hash!==P.hash&&CH.planOf(JSON.parse(JSON.stringify(M))).hash===P.hash,'편성 해시: 편성이 바뀌면 달라지고 같은 편성은 같음');
 const ls=mkLs(),locks=mkLocks();const L=LAB.open({ls,locks});LAB.useMaster(L,M);L.chReward=ch=>({gold:10*ch});

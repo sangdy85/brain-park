@@ -11,8 +11,9 @@
 'use strict';
 const isNode=typeof module!=='undefined'&&module.exports;
 const LM=isNode?require('./lab-master.js'):root.BP2.LAB_MASTER;
-function planOf(M){if(!M||!Array.isArray(M.chapters))return null;const nb=(M.nonBattle||[]).slice().sort((a,b)=>a-b);
- const chs=M.chapters.map(c=>({ch:c.ch,lv:c.lv,nonBattle:false,battles:Array.isArray(c.monsters)?c.monsters.map(b=>b.flatMap(x=>Array(x.n|0||1).fill(x.id))):null,status:c.planStatus||(c.monsters?'unknown':'missing')}))
+function planOf(M){if(!M||!Array.isArray(M.chapters))return null;/* 7차 수정: 마스터가 비전투 챕터를 chapters 에도 넣으면(원본 노트 'CH21 전투 없음') 한 번만 — 전투 챕터로 두 번 들어가 CH21 이 '편성 없음'으로 막히던 결함 */
+ const nb=[...new Set((M.nonBattle||[]).concat(M.chapters.filter(c=>c.nonBattle).map(c=>c.ch)))].sort((a,b)=>a-b);
+ const chs=M.chapters.filter(c=>!c.nonBattle&&!nb.includes(c.ch)).map(c=>({ch:c.ch,lv:c.lv,nonBattle:false,battles:Array.isArray(c.monsters)?c.monsters.map(b=>b.flatMap(x=>Array(x.n|0||1).fill(x.id))):null,status:c.planStatus||(c.monsters?'unknown':'missing')}))
   .concat(nb.map(ch=>({ch,lv:null,nonBattle:true,battles:[],status:'story'}))).sort((a,b)=>a.ch-b.ch);
  const hash=LM.hashOf({master:M.id||null,chs:chs.map(c=>[c.ch,c.nonBattle,c.battles])});return {hash,ver:M.planVer||M.src||M.id||null,complete:!!M.planComplete,chapters:chs}}
 const newState=()=>({v:1,cur:null,done:{},rewards:{},boss:{},fails:{},log:[]});

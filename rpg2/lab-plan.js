@@ -34,7 +34,7 @@ function build(M,rows,o){o=o||{};const errors=[],warns=[];const by={};const seen
  const plan={};for(const [chs,bs] of Object.entries(by)){const ch=M.chapters.find(c=>c.ch===+chs);const nums=Object.keys(bs).map(Number).sort((a,b)=>a-b);
   if(nums.length!==ch.battles)errors.push(`CH${chs}: 전투 ${nums.length}개 (결과표 ${ch.battles}개)`);nums.forEach((v,i)=>{if(v!==i+1)errors.push(`CH${chs}: 전투 번호 ${i+1} 빠짐`)});
   plan[chs]=nums.map(nn=>bs[nn])}
- const noPlan=M.chapters.filter(c=>!plan[c.ch]).map(c=>c.ch);if(noPlan.length)warns.push('편성 없는 전투 챕터: '+noPlan.join(', '));
+ const NB=new Set((M.nonBattle||[]).concat(M.chapters.filter(c=>c.nonBattle).map(c=>c.ch)));const noPlan=M.chapters.filter(c=>!NB.has(c.ch)&&!plan[c.ch]).map(c=>c.ch);   // 비전투 챕터는 편성 없음이 정상if(noPlan.length)warns.push('편성 없는 전투 챕터: '+noPlan.join(', '));
  const complete=!noPlan.length&&!errors.length;
  return {ok:!errors.length,errors,warns,plan,chapters:Object.keys(plan).length,complete,missing:noPlan}}
 /* 검증을 통과한 편성만 마스터 사본에 연결 (원본 마스터는 바꾸지 않음) */
