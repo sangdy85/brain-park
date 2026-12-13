@@ -12,6 +12,9 @@
 // 대상 고르기: --set first (1차 우선: 직업 4·기존 몬스터 6·첫 지역 배경·기본 장비 아이콘) | --only <그룹> | --limit N
 //   --set first 는 작업 목록 파일 없이도 됨: node tools/rpg2-ep1-gen.js plan --set first
 // 저사양 GPU(4GB): 한 번에 하나, 긴 변 512(배경 768) 근처로 생성 후 규격 크기로 줄임. 메모리 부족·서버 꺼짐이면 멈추고, 다시 실행하면 이어서 함.
+// 모델 선택(7차): --model sd15 (기본, 기존 4GB 노트북 설정) | --model flux2-klein-4b (FLUX.2 Klein 4B distilled, 16GB 급 GPU, 4 steps)
+//   설정 파일(config.local.json)의 "model" 로도 고를 수 있어요. 모델별 라이선스는 tools/ai-assets/models.json.
+//   상업 이용이 'verified-allowed' 로 확인되지 않은 모델의 그림은 install 때 --accept-license 를 붙여야 등록돼요 (확인 전 보류).
 // ComfyUI 주소는 localhost/127.0.0.1 만 (tools/ai-assets/config.js 와 같은 규칙). 작업 폴더·체크포인트·워크플로는 tools/ai-assets 설정을 그대로 쓴다.
 'use strict';
 const fs=require('fs'),path=require('path');
@@ -19,7 +22,16 @@ const AI=path.join(__dirname,'ai-assets');const config=require(path.join(AI,'con
 const ROOT=process.env.BP_AI_REPO||path.join(__dirname,'..');const MF=JSON.parse(fs.readFileSync(path.join(ROOT,'assets/manifest.json'),'utf8'));const SPEC=Object.fromEntries(MF.assets.map(a=>[a.id,a]));
 function args(a){const o={_:[]};for(let i=0;i<a.length;i++){if(a[i].startsWith('--')){const k=a[i].slice(2);o[k]=a[i+1]&&!a[i+1].startsWith('--')?a[++i]:true}else o._.push(a[i])}return o}
 const idOf=t=>t.spec||(t.path?path.basename(t.path,'.png'):t.need);
-const genSize=t=>{const [w,h]=t.size||[512,512];const L=t.transparent===false?768:512;const s=L/Math.max(w,h);const r=v=>Math.max(256,Math.round(v*s/64)*64);return [r(w),r(h)]};   // 4GB VRAM: 긴 변 512 근처
+const PROFILES={
+ sd15:{workflow:'txt2img.api.json',long:512,bgLong:768},
+ 'flux2-klein-4b':{workflow:'flux2-klein-4b.txt2img.api.json',checkpoint:'flux-2-klein-4b-fp8.safetensors',long:1024,bgLong:1024,gen:{steps:4,cfg:1.0,sampler:'euler'}}};
+function profileOf(cfg,o){const k=(o&&o.model)||cfg.model||'sd15';const P=PROFILES[k];if(!P)throw new Error(`모르는 모델 설정: ${k} (가능: ${Object.keys(PROFILES).join(', ')})`);
+ const ck=(o&&o.model&&P.checkpoint)||(k==='sd15'?cfg.checkpoint:(cfg.model===k&&cfg.checkpoint&&cfg.checkpoint!==config.DEFAULTS.checkpoint?cfg.checkpoint:P.checkpoint));
+ return Object.assign({key:k,checkpoint:ck,gen:Object.assign({},cfg.generation||{},P.gen||{})},P)}
+const LIC=()=>{try{return JSON.parse(fs.readFileSync(path.join(AI,'models.json'),'utf8')).checkpoints||[]}catch(_){return []}};
+const licOf=ck=>LIC().find(x=>x.file===ck)||null;
+let LONG=[512,768];
+const genSize=t=>{const [w,h]=t.size||[512,512];const L=t.transparent===false?LONG[1]:LONG[0];const s=L/Math.max(w,h);const r=v=>Math.max(256,Math.round(v*s/64)*64);return [r(w),r(h)]};   // 4GB VRAM: 긴 변 512 근처
 // 1차 우선 묶음: 엔진 기존 몬스터 6종(slime·goblin·skeleton·golem·orc·goblinKing)은 manifest 의 가장 가까운 규격을 쓴다
 const FIRST=[['직업',['hero.sword','hero.mage','hero.archer','hero.tao']],['몬스터',['mon.slime','mon.goblin','mon.skeletonSoldier','mon.rockGolem','mon.orc','mon.goblinKing']],
  ['배경',['bg.forest']],/* 현재 엔진 첫 지역(초보자의 숲). EP1 첫 지역(새벽골 마을)은 아래 초안으로 따로 추가 */['장비 아이콘',['item.weapon.sword.0','item.weapon.mage.0','item.weapon.archer.0','item.weapon.tao.0','item.armor.0','item.helm.0','item.gloves.0','item.boots.0','item.ring.0','item.neck.0']]];
@@ -35,48 +47,53 @@ function checkFile(f,t){if(!fs.existsSync(f))return {ok:false,errors:['파일 �
  let alpha=null;if(t.transparent!==false){alpha=IO.validateAlpha(img);errors.push(...alpha.errors)}return {ok:!errors.length,errors,warnings:alpha?alpha.warnings:[],width:img.width,height:img.height}}
 
 /* 실행 전 점검: 연결, GPU 메모리(4GB 기준 안내), 체크포인트 설치, 워크플로 노드·샘플러, 프롬프트 스타일 통일 */
-async function doctor(cfg,client,T){const L=[];let ok=true;const bad=m=>{ok=false;L.push('✗ '+m)},good=m=>L.push('✓ '+m),note=m=>L.push('· '+m);
+async function doctor(cfg,client,T,PF){PF=PF||profileOf(cfg);const L=[];let ok=true;const bad=m=>{ok=false;L.push('✗ '+m)},good=m=>L.push('✓ '+m),note=m=>L.push('· '+m);
  const h=await client.health();if(!h.ok){bad(`ComfyUI 연결 안 됨 (${cfg.comfyUrl}): ${h.error}. ComfyUI 를 켜 주세요 (run_nvidia_gpu.bat)`);return {ok,lines:L,health:h}}
  good(`ComfyUI 연결 ${cfg.comfyUrl} (v${h.version||'?'}, ${h.device||'장치 정보 없음'})`);
  const mb=x=>x?Math.round(x/1048576):null;const vt=mb(h.vramTotal),vf=mb(h.vramFree);if(vt!=null){(vt<3500?bad:good)(`GPU 메모리 ${vf}/${vt}MB`);if(vt<=4600)note('4GB 급 GPU: 한 장씩·긴 변 512(배경 768)로 생성. 메모리 부족이 잦으면 ComfyUI 를 --lowvram 으로 켜 주세요')}else note('GPU 메모리 정보를 못 읽었어요');
  if((cfg.maxConcurrentJobs|0)!==1)bad('동시 작업 수는 1 이어야 해요 (maxConcurrentJobs)');else good('한 번에 한 장 (maxConcurrentJobs 1)');
- let list=null;try{list=await client.listCheckpoints()}catch(e){bad('체크포인트 목록을 못 읽었어요: '+e.message)}
- if(list){if(list.includes(cfg.checkpoint))good('체크포인트 '+cfg.checkpoint+' 설치됨');else bad(`체크포인트 ${cfg.checkpoint} 없음 → ComfyUI models/checkpoints 에 넣거나 BP_AI_CHECKPOINT 로 바꿔 주세요. 설치된 것: ${list.join(', ')||'(없음)'}`)}
- try{const wf=WF.loadWorkflow(config.workflowPath(cfg,'txt2img.api.json'));const roles=WF.identify(wf);const info={};for(const n of new Set(Object.values(wf).map(x=>x.class_type)))try{Object.assign(info,await client.objectInfo(n))}catch(_){}
-  const pr=WF.validate(WF.apply(wf,{checkpoint:cfg.checkpoint}).graph,roles,info);if(pr.length)pr.forEach(x=>bad('워크플로: '+x.message));else good('워크플로 txt2img 노드·샘플러 확인')}catch(e){bad('워크플로: '+e.message)}
+ const CK=PF.checkpoint;
+ if(PF.key==='sd15'){let list=null;try{list=await client.listCheckpoints()}catch(e){bad('체크포인트 목록을 못 읽었어요: '+e.message)}
+  if(list){if(list.includes(CK))good('체크포인트 '+CK+' 설치됨');else bad(`체크포인트 ${CK} 없음 → ComfyUI models/checkpoints 에 넣거나 BP_AI_CHECKPOINT 로 바꿔 주세요. 설치된 것: ${list.join(', ')||'(없음)'}`)}}
+ else note(`모델 ${PF.key}: ${CK} (확산 모델·CLIP·VAE 설치는 아래 워크플로 점검에서 확인)`);
+ const lic=licOf(CK);if(lic&&lic.commercialUse==='verified-allowed')good(`라이선스 ${lic.license}: 상업 이용 확인됨`);else note(`라이선스: ${lic?lic.license+' / 상업 이용 '+lic.commercialUse:'기록 없음'} → 확인 전에는 install 에 --accept-license 필요 (보류)`);
+ try{const wf=WF.loadWorkflow(config.workflowPath(cfg,PF.workflow));const roles=WF.identify(wf);const info={};for(const n of new Set(Object.values(wf).map(x=>x.class_type)))try{Object.assign(info,await client.objectInfo(n))}catch(_){}
+  const pr=WF.validate(WF.apply(wf,{checkpoint:CK}).graph,roles,info);if(pr.length)pr.forEach(x=>bad('워크플로: '+x.message));else good(`워크플로 ${PF.workflow} 노드·샘플러·모델 확인`)}catch(e){bad('워크플로: '+e.message)}
  const off=T.filter(t=>!String(t.prompt||'').startsWith(MF.style));if(off.length)note(`공통 스타일로 시작하지 않는 프롬프트 ${off.length}건: ${off.slice(0,3).map(idOf).join(', ')}`);else good(`프롬프트 ${T.length}건 모두 공통 스타일로 시작`);
  return {ok,lines:L,health:h}}
 async function main(argv){const o=args(argv||process.argv.slice(2));const cmd=o._[0],file=o._[1];
  if(!cmd||(!file&&o.set!=='first')){console.log(fs.readFileSync(__filename,'utf8').split('\n').slice(0,17).join('\n'));return 1}
- const cfg=config.load();const T=tasksOf(file,o);
+ const cfg=config.load();const T=tasksOf(file,o);const PF=profileOf(cfg,o);LONG=[PF.long,PF.bgLong];
  if(cmd==='plan'){for(const t of T){const [w,h]=genSize(t);console.log(`${t.group}\t${idOf(t)}\t${t.path}\t${(t.size||[]).join('x')}\t생성 ${w}x${h}\t${t.transparent===false?'배경 있음':'투명'}\t${fs.existsSync(outPath(cfg,t))?'후보 있음':'없음'}`)}
-  console.log(`\n${T.length}건 · 작업 폴더 ${path.join(cfg.root,'ep1')} · ComfyUI ${cfg.comfyUrl} · 체크포인트 ${cfg.checkpoint}`);return 0}
+  console.log(`\n${T.length}건 · 작업 폴더 ${path.join(cfg.root,'ep1')} · ComfyUI ${cfg.comfyUrl} · 모델 ${PF.key} (${PF.checkpoint}) · 라이선스 ${(licOf(PF.checkpoint)||{}).commercialUse||'기록 없음'}`);return 0}
  if(cmd==='check'){let ok=0,bad=0,miss=0;for(const t of T){const f=outPath(cfg,t);if(!fs.existsSync(f)){miss++;continue}const r=checkFile(f,t);if(r.ok)ok++;else{bad++;console.log(`✗ ${idOf(t)}: ${r.errors.join(' / ')}`)}}
   console.log(`후보 통과 ${ok} · 실패 ${bad} · 아직 없음 ${miss} (전체 ${T.length})`);return bad?1:0}
  if(cmd==='install'){const want=new Set(o._.slice(o.set==='first'?1:2).concat(o.set==='first'&&o.all?T.map(idOf):[]));if(!want.size){console.error('등록할 id 또는 파일명을 적어 주세요 (사람이 눈으로 본 것만)');return 1}
   const REG=path.join(cfg.root,'ep1','registered.json');const reg=fs.existsSync(REG)?JSON.parse(fs.readFileSync(REG,'utf8')):{};let n=0,toAssets=0;
   for(const t of T){if(!want.has(idOf(t))&&!want.has(path.basename(t.path)))continue;const f=outPath(cfg,t);const r=checkFile(f,t);if(!r.ok){console.log(`✗ ${idOf(t)} 등록 안 함: ${r.errors.join(' / ')}`);continue}
+   let meta={};try{meta=JSON.parse(fs.readFileSync(f+'.json','utf8'))}catch(_){}const lic=licOf(meta.checkpoint||PF.checkpoint);
+   if(!(lic&&lic.commercialUse==='verified-allowed')&&!o['accept-license']){console.log(`✗ ${idOf(t)} 등록 보류: 모델 ${meta.checkpoint||PF.checkpoint} 상업 이용 ${lic?lic.commercialUse:'기록 없음'} → 라이선스를 확인한 뒤 --accept-license`);continue}
    const inMf=!!(t.spec&&SPEC[t.spec]&&SPEC[t.spec].path===t.path);const dst=inMf?path.join(ROOT,t.path):path.join(cfg.root,'ep1','approved',t.group,path.basename(t.path));
    fs.mkdirSync(path.dirname(dst),{recursive:true});fs.copyFileSync(f,dst);if(inMf)toAssets++;reg[idOf(t)]={dst,inManifest:inMf,size:[r.width,r.height],at:new Date().toISOString()};n++;console.log(`✓ ${idOf(t)} → ${dst}${inMf?'':' (새 규격 초안: assets 에 넣지 않음)'}`)}
   fs.mkdirSync(path.dirname(REG),{recursive:true});fs.writeFileSync(REG,JSON.stringify(reg,null,1));
   if(toAssets){const cp=require('child_process').spawnSync(process.execPath,[path.join(ROOT,'tools/assets.js')],{stdio:'inherit',env:{...process.env,BP_ROOT:ROOT}});if(cp.status){console.error('tools/assets.js 검사 실패 — present.js 를 확인해 주세요');return 1}}
   console.log(`등록 ${n}건 (assets ${toAssets}건 → present.js 갱신)`);return 0}
- if(cmd==='doctor'||cmd==='run'){const {ComfyClient}=require(path.join(AI,'comfy-client.js'));const client=new ComfyClient({url:cfg.comfyUrl,client:cfg.client});const pre=await doctor(cfg,client,T);
+ if(cmd==='doctor'||cmd==='run'){const {ComfyClient}=require(path.join(AI,'comfy-client.js'));const client=new ComfyClient({url:cfg.comfyUrl,client:cfg.client});const pre=await doctor(cfg,client,T,PF);
   if(cmd==='doctor'){for(const l of pre.lines)console.log(l);return pre.ok?0:2}
   if(!pre.ok){for(const l of pre.lines.filter(x=>/^✗/.test(x)))console.error(l);console.error('점검을 통과하지 못해 생성하지 않았어요. node tools/rpg2-ep1-gen.js doctor 로 자세히 볼 수 있어요.');return 2}
   const h=pre.health;
-  const wf=WF.loadWorkflow(config.workflowPath(cfg,'txt2img.api.json'));const G=cfg.generation||{};let done=0,skip=0,fail=0;
+  const wf=WF.loadWorkflow(config.workflowPath(cfg,PF.workflow));const G=PF.gen;let done=0,skip=0,fail=0;
   for(const t of T){const f=outPath(cfg,t);if(fs.existsSync(f)&&!o.force){skip++;continue}fs.mkdirSync(path.dirname(f),{recursive:true});
    const [w,h2]=genSize(t);const seed=o.seed!=null?+o.seed:Math.abs([...idOf(t)].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7));
    const neg=t.transparent===false?PR.NEGATIVE['stage-background']:PR.NEGATIVE.default;
-   try{const {graph}=WF.apply(wf,{positive:t.prompt,negative:neg,seed,width:w,height:h2,checkpoint:cfg.checkpoint,steps:G.steps,cfg:G.cfg,sampler:G.sampler,scheduler:G.scheduler,filenamePrefix:'bp-ep1/'+path.basename(t.path,'.png')});
+   try{const {graph}=WF.apply(wf,{positive:t.prompt,negative:neg,seed,width:w,height:h2,checkpoint:PF.checkpoint,steps:G.steps,cfg:G.cfg,sampler:G.sampler,scheduler:G.scheduler,filenamePrefix:'bp-ep1/'+path.basename(t.path,'.png')});
     const sub=await client.submitPrompt(graph);const res=await client.waitForJob(sub.promptId);const im=res.images[0];const raw=Buffer.from(await client.view(im));
     let img=PNG.decode(raw);const [W,H]=t.size||[img.width,img.height];
     if(t.transparent!==false){img=IO.removeBackground(img).image;img=IO.normalize(img,{width:W,height:H,anchor:t.group==='장비 아이콘'?'center':'bottom'}).image}else img=IO.resize(img,W,H);
-    fs.writeFileSync(f,PNG.encode(img));const r=checkFile(f,t);fs.writeFileSync(f+'.json',JSON.stringify({task:t,seed,promptId:sub.promptId,checkpoint:cfg.checkpoint,check:r,at:new Date().toISOString()},null,1));
+    fs.writeFileSync(f,PNG.encode(img));const r=checkFile(f,t);fs.writeFileSync(f+'.json',JSON.stringify({task:t,seed,promptId:sub.promptId,model:PF.key,checkpoint:PF.checkpoint,license:licOf(PF.checkpoint),check:r,at:new Date().toISOString()},null,1));
     console.log(`${r.ok?'✓':'△'} ${idOf(t)} → ${f}${r.ok?'':' ('+r.errors.join(' / ')+')'}`);done++}
    catch(e){fail++;console.error(`✗ ${idOf(t)}: ${e.code||''} ${e.message}`);if(e.code==='SERVER_DOWN'||e.code==='OOM')break}}
   console.log(`생성 ${done} · 건너뜀(이미 있음) ${skip} · 실패 ${fail}. 다음: check → 눈으로 확인 → install`);return fail?1:0}
  console.error('명령: plan | run | check | install');return 1}
 if(require.main===module)main().then(c=>{process.exitCode=c},e=>{console.error('오류:',e.message);process.exitCode=1});
-module.exports={main,genSize,checkFile,idOf,FIRST};
+module.exports={main,genSize,checkFile,idOf,FIRST,PROFILES,profileOf};

@@ -11,6 +11,21 @@
 4. 작업 폴더 기본값: `C:\AI\BrainPark` (환경변수 `BP_AI_ROOT` 로 변경). 생성 후보는 `<작업 폴더>\ep1\` 에 쌓여요.
 5. 워크플로: `tools/ai-assets/workflows/txt2img.api.json` (기본 제공). 직접 만든 워크플로를 쓰려면 `<작업 폴더>\workflows\` 에 같은 이름으로 넣으면 그쪽을 써요.
 
+## FLUX.2 Klein 4B 로 만들기 (7차, 16GB 급 GPU)
+데스크톱(RTX 5060 Ti 16GB, ComfyUI 0.48)에 설치한 FLUX.2 Klein 4B distilled 를 쓰려면 명령마다 `--model flux2-klein-4b` 를 붙여요.
+- 필요한 파일: `models/diffusion_models/flux-2-klein-4b-fp8.safetensors`, `models/text_encoders/qwen_3_4b.safetensors`, `models/vae/flux2-vae.safetensors` (Klein 4B 저장소의 VAE. flux2-dev 저장소 VAE 는 비상업이라 쓰지 않아요).
+- 워크플로: `tools/ai-assets/workflows/flux2-klein-4b.txt2img.api.json` (UNETLoader · CLIPLoader type flux2 · ConditioningZeroOut · Flux2Scheduler 4 steps · KSamplerSelect euler · CFGGuider cfg 1.0 · SamplerCustomAdvanced). 같은 이름의 파일을 작업 폴더 `workflows\` 에 두면 그쪽을 써요.
+- 긴 변 1024 로 만든 뒤 규격 크기로 줄여요. 흰 배경은 기존 배경 제거(테두리 색 채우기)로 투명하게 바꿔요. 데스크톱 시험 그림 8장으로 확인했을 때 모두 투명 검사를 통과했고, 발밑 옅은 그림자는 남아요.
+- `doctor --model flux2-klein-4b` 가 확산 모델·CLIP·VAE 파일 설치, 노드, 샘플러를 서버 목록과 비교해요.
+- 라이선스: 세 파일 모두 Apache-2.0 으로 보고됐지만 이 작업 환경에서는 모델 카드를 직접 보지 못해서 `reported-allowed` 로 기록했어요. `tools/ai-assets/models.json` 에서 사람이 확인하고 `verified-allowed` 로 바꾸기 전에는 `install` 에 `--accept-license` 가 필요해요. DreamShaper 8 도 확인 전이라 똑같이 보류예요.
+
+```
+node tools/rpg2-ep1-gen.js doctor  --set first --model flux2-klein-4b
+node tools/rpg2-ep1-gen.js run     --set first --model flux2-klein-4b
+node tools/rpg2-ep1-gen.js check   --set first
+node tools/rpg2-ep1-gen.js install --set first mon.slime --accept-license   # 라이선스 확인 뒤
+```
+
 ## 먼저 점검
 ```
 node tools/rpg2-ep1-gen.js doctor --set first

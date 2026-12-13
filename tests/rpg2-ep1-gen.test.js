@@ -35,13 +35,24 @@ async function cli(a){const {main}=require('../tools/rpg2-ep1-gen.js');const L=[
   // 등록: 사람이 고른 것만. 이름 없으면 거부. manifest 규격 → assets + present.js
   r=await cli(['install','--set','first']);ok(r.code===1,'이름 없이 등록 거부');
   const passed=JSON.parse(fs.readFileSync(f+'.json','utf8')).check.ok;
-  r=await cli(['install','--set','first','mon.slime','hero.mage']);
+  // 7차: 상업 이용 미확인 모델(DreamShaper) 그림은 --accept-license 없이 등록 보류
+  if(passed){r=await cli(['install','--set','first','mon.slime']);ok(/등록 보류/.test(r.out)&&!fs.existsSync(path.join(fakeRepo,'assets/monsters/mon-slime.png')),'라이선스 미확인 → 등록 보류 '+r.out)}
+  r=await cli(['install','--set','first','mon.slime','hero.mage','--accept-license']);
   if(passed){ok(fs.existsSync(path.join(fakeRepo,'assets/monsters/mon-slime.png')),'assets 로 복사 '+r.out);ok(/mon-slime/.test(fs.readFileSync(path.join(fakeRepo,'assets/present.js'),'utf8'))&&/'mon\.slime'|"mon\.slime"/.test(fs.readFileSync(path.join(fakeRepo,'assets/present.js'),'utf8')),'present.js 자동 갱신 (게임이 mon.slime 키로 씀)')}
   else ok(/등록 안 함/.test(r.out)&&!fs.existsSync(path.join(fakeRepo,'assets/monsters/mon-slime.png')),'검사 실패 후보는 등록 안 함 '+r.out);
   ok(/hero\.mage 등록 안 함: 파일 없음/.test(r.out),'파일 없는 것은 완료 아님');
   ok(!fs.existsSync(path.join(ROOT,'assets/monsters/mon-slime.png')),'진짜 저장소 assets 는 그대로');
   // 새 규격 초안(EP1 배경)은 assets 에 넣지 않음
   r=await cli(['run','--set','first','--only','배경']);const bgf=path.join(aiRoot,'ep1','배경','ep1-1.png');ok(fs.existsSync(bgf),'배경 생성 '+r.out);
-  r=await cli(['install','--set','first','ep1-1']);ok(!fs.existsSync(path.join(fakeRepo,'assets/backgrounds/ep1-1.png'))&&(/새 규격 초안/.test(r.out)||/등록 안 함/.test(r.out)),'초안은 assets 밖 '+r.out);
+  r=await cli(['install','--set','first','ep1-1','--accept-license']);ok(!fs.existsSync(path.join(fakeRepo,'assets/backgrounds/ep1-1.png'))&&(/새 규격 초안/.test(r.out)||/등록 안 함/.test(r.out)),'초안은 assets 밖 '+r.out);
+  // 7차: FLUX.2 Klein 4B 프로필 — 워크플로 역할 찾기, 4 steps·cfg 1·euler·1024, 모델 누락 감지
+  {const G=require('../tools/rpg2-ep1-gen.js'),WF=require('../tools/ai-assets/workflow.js'),cfgm=require('../tools/ai-assets/config.js');
+   const P=G.profileOf(cfgm.load(),{model:'flux2-klein-4b'});ok(P.checkpoint==='flux-2-klein-4b-fp8.safetensors'&&P.gen.steps===4&&P.gen.cfg===1&&P.gen.sampler==='euler','Klein 프로필 기본값');
+   const wf=WF.loadWorkflow(path.join(ROOT,'tools/ai-assets/workflows',P.workflow));const a=WF.apply(wf,{seed:5,steps:4,cfg:1,sampler:'euler',positive:'p',negative:'n',width:1024,height:768,checkpoint:P.checkpoint});
+   const g=a.graph,R=a.roles;ok(R.family==='custom'&&R.negative===null&&g[R.noise].inputs.noise_seed===5&&g[R.sigmas].inputs.steps===4&&g[R.sigmas].inputs.height===768&&g[R.latent].inputs.width===1024&&g[R.checkpoint].inputs.unet_name===P.checkpoint,'Klein 워크플로 값 넣기 (부정은 ZeroOut)');
+   const info={UNETLoader:{input:{required:{unet_name:[['other.safetensors']]}}},KSamplerSelect:{input:{required:{sampler_name:[['euler']]}}}};for(const n of Object.values(g))info[n.class_type]=info[n.class_type]||{input:{required:{}}};
+   ok(WF.validate(g,R,info).some(x=>x.code==='MODEL_MISSING'&&/UNET/.test(x.message)),'Klein 모델 누락 감지');
+   let thrown='';try{G.profileOf(cfgm.load(),{model:'flux2-dev'})}catch(e){thrown=e.message}ok(/모르는 모델/.test(thrown),'비상업 FLUX.2 dev 프로필 없음');
+   const lic=JSON.parse(fs.readFileSync(path.join(ROOT,'tools/ai-assets/models.json'),'utf8')).checkpoints;ok(lic.filter(x=>/flux|qwen/.test(x.file)).length===3&&lic.every(x=>x.commercialUse!=='verified-allowed'||x.checkedOn),'라이선스 기록: 확인 전 verified 아님');}
  }finally{await new Promise(r=>srv.close(r))}
  console.log(`rpg2-ep1-gen: ${pass} 통과, ${fail} 실패`);process.exitCode=fail?1:0})();

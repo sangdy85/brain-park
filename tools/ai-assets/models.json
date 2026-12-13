@@ -1,5 +1,5 @@
 {
- "note": "모델별 라이선스 기록. commercialUse가 'verified-allowed'가 아니면 approved → 게임 설치(install) 때 --accept-license가 필요해요. 모델 파일은 Git에 올리지 않아요.",
+ "note": "모델별 라이선스 기록. commercialUse가 'verified-allowed'가 아니면 approved → 게임 설치(install) 때 --accept-license가 필요해요. 모델 파일은 Git에 올리지 않아요. 7차: FLUX.2 Klein 4B 세트 추가 (Klein 9B·FLUX.2 dev·flux2-dev VAE 는 비상업이라 쓰지 않음).",
  "checkpoints": [
   {
    "file": "DreamShaper_8_pruned.safetensors",
@@ -9,7 +9,37 @@
    "commercialUse": "unverified",
    "checkedOn": null,
    "checkedBy": null,
-   "memo": "클라우드 작업 환경에서는 모델 페이지 권한 표를 확인하지 못했어요. 사람이 모델 페이지에서 '이미지 판매/상업적 이용' 허용 여부를 확인한 뒤 commercialUse를 'verified-allowed'로, checkedOn·checkedBy를 채워 주세요."
+   "memo": "클라우드 작업 환경에서는 모델 페이지 권한 표를 확인하지 못했어요. 사람이 모델 페이지에서 '이미지 판매/상업적 이용' 허용 여부를 확인한 뒤 commercialUse를 'verified-allowed'로, checkedOn·checkedBy를 채워 주세요. (7차: 상업 이용 확인 전 보류. install 은 --accept-license 필요)"
+  },
+  {
+   "file": "flux-2-klein-4b-fp8.safetensors",
+   "name": "FLUX.2 Klein 4B distilled FP8 (확산 모델, models/diffusion_models)",
+   "source": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B",
+   "license": "Apache-2.0 (사용자 PC 설치 보고서 2026-12-13: 모델 카드 license: apache-2.0)",
+   "commercialUse": "reported-allowed",
+   "checkedOn": null,
+   "checkedBy": null,
+   "memo": "클라우드 작업 환경에서는 모델 카드에 접속하지 못해 직접 확인하지 못했어요. 사람이 모델 카드에서 확인한 뒤 verified-allowed 와 checkedOn·checkedBy 를 채워 주세요. FLUX.2 Klein 9B·FLUX.2 dev 는 비상업이라 섞어 쓰지 않아요."
+  },
+  {
+   "file": "qwen_3_4b.safetensors",
+   "name": "Qwen3 4B 텍스트 인코더 (models/text_encoders, CLIPLoader type flux2)",
+   "source": "https://huggingface.co/Comfy-Org/flux2-klein-4B",
+   "license": "Apache-2.0 (사용자 PC 설치 보고서 2026-12-13: 모델 카드 license: apache-2.0)",
+   "commercialUse": "reported-allowed",
+   "checkedOn": null,
+   "checkedBy": null,
+   "memo": "클라우드 작업 환경에서는 모델 카드에 접속하지 못해 직접 확인하지 못했어요. 사람이 모델 카드에서 확인한 뒤 verified-allowed 와 checkedOn·checkedBy 를 채워 주세요. FLUX.2 Klein 9B·FLUX.2 dev 는 비상업이라 섞어 쓰지 않아요."
+  },
+  {
+   "file": "flux2-vae.safetensors",
+   "name": "FLUX.2 VAE — Klein 4B 저장소 파일 (models/vae). flux2-dev 저장소 VAE 는 비상업이라 쓰지 않음",
+   "source": "https://huggingface.co/Comfy-Org/flux2-klein-4B",
+   "license": "Apache-2.0 (사용자 PC 설치 보고서 2026-12-13: 모델 카드 license: apache-2.0)",
+   "commercialUse": "reported-allowed",
+   "checkedOn": null,
+   "checkedBy": null,
+   "memo": "클라우드 작업 환경에서는 모델 카드에 접속하지 못해 직접 확인하지 못했어요. 사람이 모델 카드에서 확인한 뒤 verified-allowed 와 checkedOn·checkedBy 를 채워 주세요. FLUX.2 Klein 9B·FLUX.2 dev 는 비상업이라 섞어 쓰지 않아요."
   }
  ]
 }
