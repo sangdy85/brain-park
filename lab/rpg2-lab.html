@@ -32,6 +32,17 @@ body.tabs{font-size:17px}body.tabs h2{font-size:20px}body.tabs button{min-height
 body.tabs #log{max-height:90px}body.tabs .warn{font-size:12px}
 body.tabs header>span{display:none}
 @media (max-width:600px){body.tabs nav#tabs button{min-width:64px;font-size:12px}body.tabs button{min-height:48px;font-size:16px}}
+/* 12차: 6~10세 터치 — 시작 화면 고르기 칸을 손가락 크기로, 직업 카드, 짧은 도움말 */
+body.tabs select{min-height:44px;font-size:17px;padding:4px 8px;border-radius:10px}
+body.tabs input[type=checkbox]{width:26px;height:26px;vertical-align:middle;margin-right:6px}
+body.tabs label.tag.pick,body.tabs label.tag{display:inline-flex;max-width:100%;box-sizing:border-box;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;font-size:15px}
+body.tabs input[type=file]{min-height:44px;font-size:15px;max-width:100%}
+.clsrow{display:grid;align-items:stretch;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+body.tabs button.clscard,button.clscard{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:96px;margin:0}
+button.clscard .ce{font-size:30px;line-height:1}button.clscard .cd{font-size:13px;color:#5b5378}
+.tip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:#fff8db;border:2px solid #ffd43b;border-radius:14px;padding:10px 12px;margin:6px 0;font-size:16px}
+.tip>span:first-child{flex:1 1 220px}.tipb{display:flex;gap:6px}
+.tip button{min-height:44px;margin:0}.tip .tipoff{background:#fff;font-size:14px}
 
 /* 7차: 전투 무대 (실제 플레이). transform·opacity 만 움직임 */
 .stage{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;min-height:190px;padding:10px 10px 14px;border-radius:14px;background:linear-gradient(#cfe8ff,#eaf6e1 62%,#b9dd9a 63%,#9fcd7c);background-size:cover;overflow:hidden;margin-bottom:8px}
