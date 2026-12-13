@@ -3,6 +3,7 @@
 //   ③ 건설 직후 종료 → 레벨·골드 그대로, 같은 요청 재전송 없음 ④ 오프라인(네트워크 끊김) 상태에서도 전투·건설 진행, 다시 연결 뒤 그대로
 //   ⑤ IndexedDB 를 못 쓰는 브라우저: 화면 오류 없이 시작, 상자 열기는 거절되고 상자·가방은 그대로(복제·유실 없음)
 //   ⑥ 두 탭: 한 탭에서 건설한 뒤 다른(오래된) 탭에서 같은 건설 버튼 → 골드 한 번만
+//   ⑦ 공격 미니게임 도중 강제 종료 → 같은 전투·판정 수·게이지·MP, 같은 미니게임이 멈춘 채 다시 열리고 '이어서 하기' 뒤 끝내면 판정 1회만
 // 시험 설정(기록): 합성 Lv1 상자 1개·골드·HP 를 시험 저장에 직접 넣는다 (운영 보상 아님).
 'use strict';
 const {chromium,ctxOpts}=require('./_pw');const {serve,check,done}=require('./_util');const fs=require('fs'),os=require('os'),path=require('path');
@@ -50,6 +51,18 @@ try{
  await ctx.setOffline(true);await tab(p,'adv');await p.click('#adv [data-ch="1"]');await p.waitForFunction(()=>document.getElementById('s-battle').classList.contains('on'));await idle(p);
  const on=await p.evaluate(()=>{const r=window.__lab.LAB.read(window.__lab.L).labBattle;return !!(r&&!r.end)});await ctx.setOffline(false);
  check(on,'④ 네트워크가 끊겨도 챕터 전투 시작 (모든 파일이 로컬)');
+ // ⑦ 미니게임 도중 강제 종료: 공격 미니게임을 시작만 하고 종료 → 다시 열면 같은 전투·같은 판정 수·같은 게이지, 다시 공격 가능 (턴·MP 소모 없음)
+ const bs=()=>p.evaluate(()=>{const d=window.__lab.LAB.read(window.__lab.L);const b=d.labBattle;return {has:!!b,bid:b&&b.bid,n:b&&b.acts.length,np:b&&b.acts.filter(a=>a.kind!=='def').length,end:b&&b.end,sg:d.sg&&d.sg.g|0,mp:d.mp,hp:d.hp}});
+ await p.evaluate(()=>{window.__labMgPool=['mg2:stroop','mg2:oddone']});await p.waitForSelector('[data-use]:not([disabled])',{timeout:30000});const m0=await bs();
+ await p.click('[data-use]:not([disabled])');await p.waitForSelector('.m2 .m2-start',{timeout:20000});await p.click('.m2-start');await p.waitForFunction(()=>window.__m2&&__m2.S.phase==='play',null,{timeout:10000}).catch(()=>{});
+ const q0=await p.evaluate(()=>window.__m2&&__m2.S&&JSON.stringify(__m2.S.q||__m2.S.cur||null));
+ p=await reopen();await tab(p,'battle').catch(()=>{});const m1=await bs();
+ // 기대 동작(설계): 같은 미니게임이 멈춘 채 다시 열리고 '이어서 하기'를 눌러야 시간이 흐름. 진행 중인 미니게임은 저장에 남아 다른 공격으로 바꿔 다시 뽑을 수 없음
+ const res=await p.waitForSelector('.m2 .m2-resume:not([hidden])',{timeout:20000}).then(()=>true,()=>false);
+ if(res){await p.click('.m2 .m2-resume');await p.waitForFunction(()=>window.__m2&&__m2.S.phase==='play',null,{timeout:10000}).catch(()=>{})}
+ const ph=await p.evaluate(()=>window.__m2&&__m2.S.phase);
+ await p.evaluate(()=>__m2.S.giveUp());await idle(p);const m2=await bs();
+ check(m0.bid&&m1.bid===m0.bid&&m1.n===m0.n&&!m1.end&&m1.sg===m0.sg&&m1.mp===m0.mp&&m1.hp===m0.hp&&res&&ph==='play'&&m2.bid===m0.bid&&m2.np===m0.np+1,'⑦ 미니게임 도중 종료 → 같은 전투·판정 '+m0.n+'→'+m1.n+'·게이지 '+m0.sg+'→'+m1.sg+'·MP '+m0.mp+'→'+m1.mp+', 같은 미니게임 멈춤 상태로 다시 열림('+res+') → 이어서 하기 → 끝내면 공격 판정 1회만 ('+m0.np+'→'+m2.np+', 몬스터 방어 판정 포함 전체 '+m2.n+')');
  await ctx.close();
  // ⑤ IndexedDB 못 씀
  const br=await chromium.launch();const c2=await br.newContext(ctxOpts({viewport:{width:390,height:844}}));await c2.addInitScript(()=>{indexedDB.open=function(){throw new DOMException('blocked','SecurityError')}});
