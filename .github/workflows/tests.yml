@@ -140,6 +140,7 @@ jobs:
       - run: node tests/rpg2-rc-package.test.js
       - run: node tests/rpg2-round9-jobs-all.test.js
       - run: node tests/rpg2-round9-longrun.test.js
+      - run: node tests/rpg2-round9-rc-play.test.js
       - run: node tests/rpg2-round5-shop.test.js
       - run: node tests/rpg2-lab-plan.test.js
       - run: node tests/rpg2-round5-qa.test.js

@@ -9,7 +9,7 @@ const fs=require('fs'),path=require('path'),zlib=require('zlib'),crypto=require(
 const ROOT=process.env.BP_ROOT||path.join(__dirname,'..');
 const ENTRY='lab/rpg2-lab.html';
 function args(a){const o={};for(let i=0;i<a.length;i++)if(a[i].startsWith('--'))o[a[i].slice(2)]=a[i+1]&&!a[i+1].startsWith('--')?a[++i]:true;return o}
-const sha=b=>crypto.createHash('sha256').update(b).digest('hex').slice(0,16);
+const sha256=b=>crypto.createHash('sha256').update(b).digest('hex');const sha=b=>sha256(b).slice(0,16);
 /* 시험 화면 HTML 이 읽는 파일 (script src·link href, 같은 저장소 안의 상대 경로만) */
 function refsOf(html,base){const out=[];for(const m of html.matchAll(/<(?:script|link)\b[^>]*?(?:src|href)="([^"#?]+)[^"]*"/g)){const r=m[1];if(/^[a-z]+:|^\/\//i.test(r))throw new Error('외부 주소는 넣지 않아요: '+r);
   const p=path.posix.normalize(path.posix.join(path.posix.dirname(base),r));if(p.startsWith('..'))throw new Error('저장소 밖 경로: '+r);out.push(p)}return out}
@@ -20,13 +20,70 @@ function files(){const html=fs.readFileSync(path.join(ROOT,ENTRY),'utf8');const 
  for(const js of ['assets/present.js','lab/art/present-lab.js'])if(list.has(js)&&fs.existsSync(path.join(ROOT,js)))for(const a of artOf(fs.readFileSync(path.join(ROOT,js),'utf8'),js))if(fs.existsSync(path.join(ROOT,a)))list.add(a);
  for(const f of list){if(!fs.existsSync(path.join(ROOT,f)))throw new Error('없는 파일: '+f);if(FORBID.some(re=>re.test(f)))throw new Error('넣으면 안 되는 파일: '+f)}return [...list].sort()}
 const SERVER=`#!/usr/bin/env node
-// 시험판 로컬 서버 (Node 만 있으면 됨, 설치할 것 없음). 이 폴더를 127.0.0.1 에서만 열어요.
-//   node rc-server.js [포트]   → 브라우저에서 http://127.0.0.1:<포트>/lab/rpg2-lab.html#tabs
-'use strict';const http=require('http'),fs=require('fs'),path=require('path');const PORT=+process.argv[2]||8765,DIR=__dirname;
-const T={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.json':'application/json','.png':'image/png','.webp':'image/webp','.css':'text/css'};
-http.createServer((q,s)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u==='/')u='/lab/rpg2-lab.html';const f=path.join(DIR,path.normalize(u));
- if(!f.startsWith(DIR)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){s.writeHead(404);return s.end('없음')}s.writeHead(200,{'Content-Type':T[path.extname(f)]||'application/octet-stream','Cache-Control':'no-store'});fs.createReadStream(f).pipe(s)})
- .listen(PORT,'127.0.0.1',()=>console.log('시험판: http://127.0.0.1:'+PORT+'/lab/rpg2-lab.html#tabs  (끄려면 Ctrl+C)'));
+// 시험판 로컬 서버 (Node 만 있으면 됨, 설치할 것 없음). 기본은 이 PC 안(127.0.0.1)에서만 열려요.
+//   node rc-server.js [포트]                 → http://127.0.0.1:<포트>/lab/rpg2-lab.html#tabs
+//   node rc-server.js --stop                 → 켜 둔 서버 끄기 (rc-server.pid 의 비밀값으로 이 PC 안에서만)
+//   node rc-server.js [포트] --open          → 켠 뒤 기본 브라우저로 열기 (Windows·macOS·Linux)
+//   시험 전용 HTTPS (휴대폰 보안 컨텍스트 확인용, 사용자가 직접 만든 인증서): --https --cert cert.pem --key key.pem [--host 내부IP]
+//   --host 는 사용자가 직접 줄 때만 바뀌어요. 공유기 포트 개방·외부 공개는 하지 않아요.
+'use strict';const http=require('http'),https=require('https'),fs=require('fs'),path=require('path'),crypto=require('crypto'),cp=require('child_process');
+const A=process.argv.slice(2),opt=k=>{const i=A.indexOf(k);return i<0?null:(A[i+1]&&!A[i+1].startsWith('--')?A[i+1]:true)};
+const DIR=__dirname,PIDF=path.join(DIR,'rc-server.pid');
+if(opt('--stop')){let r;try{r=JSON.parse(fs.readFileSync(PIDF,'utf8'))}catch(_){console.log('켜진 시험판 서버가 없어요 (rc-server.pid 없음)');process.exit(0)}
+ const q=(r.https?https:http).request({host:'127.0.0.1',port:r.port,path:'/__rc_stop?t='+r.token,method:'POST',rejectUnauthorized:false},s=>{s.resume();s.on('end',()=>{console.log('시험판 서버를 껐어요');process.exit(0)})});
+ q.on('error',()=>{try{process.kill(r.pid)}catch(_){}try{fs.unlinkSync(PIDF)}catch(_){}console.log('시험판 서버를 껐어요 (프로세스 종료)');process.exit(0)});q.end();return}
+const PORT=+(A.find(x=>/^\\d+$/.test(x)))||8765,HOST=typeof opt('--host')==='string'?opt('--host'):'127.0.0.1',TLS=!!opt('--https');
+const T={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.json':'application/json','.png':'image/png','.webp':'image/webp','.css':'text/css','.txt':'text/plain; charset=utf-8'};
+const TOKEN=crypto.randomBytes(16).toString('hex');
+const h=(q,s)=>{let u;try{u=decodeURIComponent(q.url.split('?')[0])}catch(_){s.writeHead(400);return s.end()}
+ if(u==='/__rc_stop'){const ok=q.method==='POST'&&/^(::ffff:)?127\\.0\\.0\\.1$|^::1$/.test(q.socket.remoteAddress||'')&&(q.url.split('t=')[1]||'')===TOKEN;s.writeHead(ok?200:403);s.end(ok?'bye':'');if(ok)stop();return}
+ if(u==='/')u='/lab/rpg2-lab.html';const f=path.join(DIR,path.normalize(u));
+ if(!f.startsWith(DIR+path.sep)||/rc-server\\.pid$/.test(f)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){s.writeHead(404);return s.end('없음')}s.writeHead(200,{'Content-Type':T[path.extname(f)]||'application/octet-stream','Cache-Control':'no-store'});fs.createReadStream(f).pipe(s)};
+const srv=TLS?https.createServer({cert:fs.readFileSync(opt('--cert')),key:fs.readFileSync(opt('--key'))},h):http.createServer(h);
+function stop(){try{fs.unlinkSync(PIDF)}catch(_){}srv.close(()=>process.exit(0));setTimeout(()=>process.exit(0),500).unref()}
+process.on('SIGINT',stop);process.on('SIGTERM',stop);
+srv.on('error',e=>{console.log(e.code==='EADDRINUSE'?'포트 '+PORT+' 이(가) 이미 쓰이고 있어요. 다른 포트: node rc-server.js 8766  (또는 stop-rc 로 이전 서버 끄기)':'서버 오류: '+e.message);process.exit(1)});
+srv.listen(PORT,HOST,()=>{fs.writeFileSync(PIDF,JSON.stringify({pid:process.pid,port:PORT,https:TLS,token:TOKEN}));const url=(TLS?'https':'http')+'://'+(HOST==='0.0.0.0'?'127.0.0.1':HOST)+':'+PORT+'/lab/rpg2-lab.html#tabs';
+ console.log('시험판: '+url+'  (끄려면 이 창에서 Ctrl+C 또는 stop-rc)');
+ if(opt('--open')){const c=process.platform==='win32'?['cmd',['/c','start','',url]]:process.platform==='darwin'?['open',[url]]:['xdg-open',[url]];try{cp.spawn(c[0],c[1],{stdio:'ignore',detached:true}).unref()}catch(_){}}});
+`;
+const crlf=t=>t.replace(/\r?\n/g,'\r\n');
+/* Windows 시작·종료 (메시지는 영어+숫자만: 명령 창 글꼴·코드 페이지와 무관하게 보이도록) */
+const START_BAT=crlf(`@echo off
+cd /d "%~dp0"
+where node >nul 2>nul
+if %errorlevel%==0 (
+  echo Brain Park RPG2 RC - starting local server on http://127.0.0.1:8765/  (close: stop-rc.bat or Ctrl+C)
+  node rc-server.js 8765 --open
+  goto :end
+)
+where python >nul 2>nul
+if %errorlevel%==0 (
+  echo Node.js not found - using Python. Open http://127.0.0.1:8765/lab/rpg2-lab.html#tabs  (close: Ctrl+C)
+  start "" "http://127.0.0.1:8765/lab/rpg2-lab.html#tabs"
+  python -m http.server 8765 --bind 127.0.0.1
+  goto :end
+)
+echo Node.js or Python is required. Install Node.js LTS from https://nodejs.org and run this file again.
+:end
+pause
+`);
+const STOP_BAT=crlf(`@echo off
+cd /d "%~dp0"
+where node >nul 2>nul
+if %errorlevel%==0 (
+  node rc-server.js --stop
+) else (
+  echo Close the server window, or press Ctrl+C in it.
+)
+pause
+`);
+const START_SH=`#!/bin/sh
+# macOS·Linux: 시험판 서버 켜기 (끄기: ./stop-rc.sh 또는 Ctrl+C)
+cd "$(dirname "$0")" && exec node rc-server.js 8765 --open
+`;
+const STOP_SH=`#!/bin/sh
+cd "$(dirname "$0")" && exec node rc-server.js --stop
 `;
 function readme(m){return `두뇌 RPG2 EP1 출시 후보 시험판 (${m.label})
 만든 때 ${m.created} · 코드 ${m.commit} · 시험 정책 ${m.policy.lab} · 묶음 형식 ${m.policy.bundle}
@@ -36,14 +93,21 @@ function readme(m){return `두뇌 RPG2 EP1 출시 후보 시험판 (${m.label})
 - 비공개 원본(몬스터 v2·스킬 v12·회복 v3·편성표)은 이 zip 에 없어요. 따로 받은 '시험 데이터 묶음' JSON 한 파일을 시작 화면에서 골라요.
 
 [PC]
-1) 압축을 풀어요.
-2) Node 가 있으면: 압축 푼 폴더에서  node rc-server.js  → 브라우저로 http://127.0.0.1:8765/lab/rpg2-lab.html#tabs
-   Node 가 없으면: Python 으로  python -m http.server 8765 --bind 127.0.0.1  → 같은 주소
+1) 압축을 풀어요 (압축 파일 안에서 바로 실행하지 말고 '모두 압축 풀기').
+2) Windows: start-rc.bat 을 두 번 눌러요 → 서버가 켜지고 브라우저가 열려요.
+   끌 때: stop-rc.bat 을 두 번 누르거나, 서버 창에서 Ctrl+C.
+   macOS·Linux: sh start-rc.sh  /  sh stop-rc.sh
+   직접 켜기: node rc-server.js  → 브라우저로 http://127.0.0.1:8765/lab/rpg2-lab.html#tabs
+   Node 가 없으면: python -m http.server 8765 --bind 127.0.0.1  → 같은 주소 (start-rc.bat 이 알아서 골라요)
+   포트가 이미 쓰이면: node rc-server.js 8766
 3) 시작 화면 '시험 데이터 묶음 불러오기' 에서 묶음 JSON 을 골라요 (한 번만. 다음부터 자동).
 4) 직업을 골라 시작해요.
 
 [모바일]
-- 같은 와이파이의 PC 에서 서버를 켜고 휴대폰으로 열려면 rc-server.js 의 127.0.0.1 을 PC 의 내부 IP 로 바꿔야 해요 (집 안 네트워크에서만).
+- 휴대폰에서 PC 의 내부 IP(http://192.168.x.x:8765)로 열면 브라우저가 '보안 컨텍스트 아님'으로 봐요.
+  그때도 localStorage·IndexedDB(저장·원장)는 동작하지만, 탭 여러 개 동시 실행 보호(Web Locks)는 꺼져요 → 휴대폰에서는 탭 하나만 쓰세요.
+- 내부 IP 로 열려면 사용자가 직접  node rc-server.js 8765 --host <PC 내부 IP>  로 켜요 (집 안 네트워크에서만. Windows 방화벽 질문이 나오면 '개인 네트워크'만 허용. 공유기 포트 개방은 하지 마세요).
+- 시험 전용 HTTPS 가 필요하면 자세한 절차는 rpg2-rc-guide 문서의 '모바일 보안 컨텍스트' 절을 보세요 (자체 서명 인증서, 시험에만).
 - 휴대폰 브라우저에서 묶음 JSON 은 파일 고르기로 넣어요 (메신저·드라이브에서 받은 파일).
 
 [처음부터 다시 하기(초기화)]
@@ -55,7 +119,7 @@ function readme(m){return `두뇌 RPG2 EP1 출시 후보 시험판 (${m.label})
 - 개발자 도구 없이도 주소 끝을 #diag 로 바꾸면 진단 화면(전투 번호·판정·정산 상태)이 나와요. 진단 화면 저장은 플레이 저장과 따로예요.
 - 이상하면 화면 캡처 + 내 정보 화면 아래의 '시험 데이터' 줄(묶음·정책 버전)을 같이 보내 주세요.
 
-파일 목록과 해시는 rc-manifest.json 에 있어요.
+파일 목록과 SHA256 은 rc-manifest.json 과 SHA256SUMS.txt 에 있어요. zip 전체 SHA256 은 zip 옆의 .sha256 파일에 있어요.
 `}
 /* 압축 없이(STORE) 담는 zip. 외부 의존성 없음 */
 function zip(entries){const parts=[],cen=[];let off=0;const t=new Date();const dt=((t.getFullYear()-1980)<<25)|((t.getMonth()+1)<<21)|(t.getDate()<<16)|(t.getHours()<<11)|(t.getMinutes()<<5)|(t.getSeconds()>>1);
@@ -65,9 +129,12 @@ function zip(entries){const parts=[],cen=[];let off=0;const t=new Date();const d
 function build(o){o=o||{};const list=files();let commit='unknown';try{commit=cp.execSync('git rev-parse --short HEAD',{cwd:ROOT}).toString().trim()}catch(_){}
  const labJs=fs.readFileSync(path.join(ROOT,'rpg2/lab.js'),'utf8');const pol=(labJs.match(/LAB_POLICY=Object\.freeze\(\{id:'([^']+)'/)||[])[1]||'?';const RB=require('./rpg2-rc-bundle.js');
  const m={kind:'bp2-rc-package',version:1,label:o.label||'시험판',created:new Date().toISOString(),commit,entry:ENTRY,policy:{lab:pol,bundle:RB.KIND+' v'+RB.VERSION,note:RB.POLICY},storage:{prefix:'bp2lab:',idb:'brainpark-rpg2-lab-ledger',operational:'접근 없음'},
-  excluded:['index.html','sw.js','비공개 원본(묶음 JSON·몬스터 v2·v12·회복 v3·편성 CSV)'],files:list.map(f=>{const b=fs.readFileSync(path.join(ROOT,f));return {path:f,bytes:b.length,sha:sha(b)}})};
- const ent=list.map(f=>[f,fs.readFileSync(path.join(ROOT,f))]);ent.push(['rc-server.js',Buffer.from(SERVER)],['README-RC.txt',Buffer.from(readme(m))],['rc-manifest.json',Buffer.from(JSON.stringify(m,null,1))]);
- return {zip:zip(ent),manifest:m}}
-if(require.main===module){const o=args(process.argv.slice(2));const out=o.out||path.join(ROOT,'dist','brainpark-rpg2-rc.zip');const r=build(o);fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,r.zip);
- console.log(`시험판 ${out} (${r.manifest.files.length}개 파일 + 안내·서버·기록, ${(r.zip.length/1024).toFixed(0)}KB, 코드 ${r.manifest.commit})`)}
-module.exports={build,files,refsOf,artOf,zip,SERVER};
+  excluded:['index.html','sw.js','비공개 원본(묶음 JSON·몬스터 v2·v12·회복 v3·편성 CSV)'],files:list.map(f=>{const b=fs.readFileSync(path.join(ROOT,f));return {path:f,bytes:b.length,sha:sha(b),sha256:sha256(b)}})};
+ const ent=list.map(f=>[f,fs.readFileSync(path.join(ROOT,f))]);ent.push(['rc-server.js',Buffer.from(SERVER)],['start-rc.bat',Buffer.from(START_BAT)],['stop-rc.bat',Buffer.from(STOP_BAT)],['start-rc.sh',Buffer.from(START_SH)],['stop-rc.sh',Buffer.from(STOP_SH)],['README-RC.txt',Buffer.from(readme(m))]);
+ m.extra=ent.slice(list.length).map(([f,b])=>({path:f,bytes:b.length,sha256:sha256(b)}));ent.push(['rc-manifest.json',Buffer.from(JSON.stringify(m,null,1))]);
+ // SHA256SUMS.txt: zip 안 모든 파일 (자기 자신 제외). sha256sum -c 로 확인 가능
+ ent.push(['SHA256SUMS.txt',Buffer.from(ent.map(([f,b])=>sha256(b)+'  '+f).join('\n')+'\n')]);
+ const z=zip(ent);return {zip:z,manifest:m,zipSha256:sha256(z)}}
+if(require.main===module){const o=args(process.argv.slice(2));const out=o.out||path.join(ROOT,'dist','brainpark-rpg2-rc.zip');const r=build(o);fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,r.zip);fs.writeFileSync(out+'.sha256',r.zipSha256+'  '+path.basename(out)+'\n');
+ console.log(`시험판 ${out} (${r.manifest.files.length}개 파일 + 안내·서버·시작/종료·기록, ${(r.zip.length/1024).toFixed(0)}KB, 코드 ${r.manifest.commit})\nzip SHA256 ${r.zipSha256}`)}
+module.exports={build,files,refsOf,artOf,zip,SERVER,START_BAT,STOP_BAT,sha256};
