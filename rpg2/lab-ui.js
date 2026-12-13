@@ -145,7 +145,7 @@ function renderBattle(d){const el=$('battle');if(!d||!d.cls){el.innerHTML='<p cl
  }
  if(DIAG)el.innerHTML=`<p class="muted">전투 ${esc(v.rec.bid)} · 판정 ${n} · 내 HP ${Bt.player.hp}/${Bt.player.maxHp}${Bt.manaOn?' · MP '+Bt.player.mp+'/'+Bt.player.maxMp:''}${Bt.player.dmgPct?' · 피해 +'+Bt.player.dmgPct+'%':''}</p>${mons}${fxBar(v)}${ctl}`;
  else el.innerHTML=stage(d,v)+fxBar(v)+ctl;   // 7차: 실제 플레이 화면 = 무대(그림·크기 비율·대기 동작·피해 숫자) + 게이지. 전투 번호·판정 번호는 진단 화면에만
- el.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>run(()=>LAB.act(L,{kind:'fx',id:b.dataset.fx},n,v.rec.bid),'특수'));
+ el.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>run(()=>LAB.act(L,{kind:'fx',id:b.dataset.fx},n,v.rec.bid),'특수'));el.querySelectorAll('[data-fx3]').forEach(b=>b.onclick=()=>run(()=>LAB.act(L,{kind:'fx3',id:b.dataset.fx3},n,v.rec.bid),'특수'));
  el.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>playRun(()=>LP.attack(L,$('mghost'),{kind:'atk',skill:b.dataset.use}),'공격'));
  if($('sup'))$('sup').onclick=()=>playRun(()=>LP.attack(L,$('mghost'),{kind:'super'}),'초필살기');if($('defgo'))$('defgo').onclick=()=>playRun(()=>LP.defend(L,$('mghost')),'방어');
  el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>run(()=>LAB.act(L,{kind:'atk',skill:b.dataset.s,mg:b.dataset.m},n,v.rec.bid),'공격'));
@@ -154,7 +154,13 @@ function renderBattle(d){const el=$('battle');if(!d||!d.cls){el.innerHTML='<p cl
 const CH_STATE={story:'비전투 (원본: 전투 없음)',locked:'🔒 잠김','under-lv':'레벨 미달',open:'진입 가능','passed-lv':'레벨 통과'};
 function chapterTable(d){if(!L.master)return '';const lv=GR.levelOf(d);const rows=LM.chapters(L.master,lv,d.kills);const miss=(L.master.missing.length?` · 원본에 없는 챕터: ${L.master.missing.join(', ')} (만들지 않음)`:'')+((L.master.nonBattle||[]).length?` · 비전투 챕터: ${L.master.nonBattle.join(', ')}`:'');
  return `<details id="chapters"><summary>챕터 진행 (후보, ${rows.filter(r=>r.state!=='locked').length}/${rows.length} 열림)${esc(miss)}</summary><table><tr><th>챕터</th><th>Lv</th><th>전투</th><th>후보 지역</th><th>상태</th></tr>${rows.map(r=>`<tr data-ch="${r.ch}" data-st="${r.state}"><td>${r.ch}</td><td>${r.lv[0]}~${r.lv[1]}</td><td>${r.nonBattle?'없음':r.battles==null?'-':r.battles}</td><td>${esc(r.cand.map(id=>(L.master.regions.find(x=>x.id===id)||{}).name).join(', '))}</td><td>${CH_STATE[r.state]}</td></tr>`).join('')}</table><p class="muted">챕터 몬스터 편성은 원본 편성 파일이 없어 미확정 — 완료 판정 없음</p></details>`}
-function fxBar(v){const B=v.B;if(!B.fxDefs||!B.fxDefs.length)return '';return '<div class="row">'+B.fxDefs.map(f=>{if(f.kind==='passive')return `<span class="tag">상시 ${esc(f.name)}</span>`;
+/* 8차: 전직 경로에서 자동 연결된 특수(fx3) — 플레이 화면 버튼 (MP·미니게임 없음, 같은 판정 번호). 패시브는 상시 표시. 원본 설명 그대로 보여 줌 */
+function fx3Bar(v){const rec=v.rec,B=v.B;if(!rec.fx3||!rec.fx3.groups)return '';const S=B.fx3life||{on:{},cd:{}};const txt=id=>{const C=L.jobs&&L.jobs.C;const x=C&&C.specials.concat(C.passives).find(y=>'v12:'+y.id===id);return x?x.text:''};
+ const sp=rec.fx3.groups.filter(g=>g.kind==='special'),pa=rec.fx3.groups.filter(g=>g.kind==='passive');if(!sp.length&&!pa.length)return '';
+ return '<div class="fx3">'+sp.map(g=>{const on=S.on[g.id],cd=S.cd[g.id]|0;const act=!!(on&&on.eff&&on.eff.some(e=>e&&(e.left===Infinity||e.left>0)));
+  return `<button class="fx3b" data-fx3="${esc(g.id)}" ${!act&&!cd&&B.phase==='player'&&!UI.busy?'':'disabled'} title="${esc(txt(g.id))}">✨ ${esc(g.name||'특수')} <span class="muted">${act?'켜짐':cd?'다시 쓰려면 '+cd+'턴':esc(txt(g.id))}${g.status&&g.status!=='full'?' · 일부만 적용':''}</span></button>`}).join('')+
+  pa.map(g=>`<span class="tag" title="${esc(txt(g.id))}">상시 ${esc(g.name||'패시브')}${g.status&&g.status!=='full'?' (일부만 적용)':''}</span>`).join('')+'</div>'}
+function fxBar(v){if(v.rec.fx3&&!DIAG)return fx3Bar(v);const B=v.B;if(!B.fxDefs||!B.fxDefs.length)return '';return '<div class="row">'+B.fxDefs.map(f=>{if(f.kind==='passive')return `<span class="tag">상시 ${esc(f.name)}</span>`;
  const on=B.fx.on.find(x=>x.id===f.id),cd=B.fx.cd[f.id]|0;return `<button data-fx="${f.id}" ${!on&&!cd&&B.phase==='player'&&!UI.busy?'':'disabled'}>${esc(f.name)} ${on?'· 지속 '+on.left+'턴':cd?'· 대기 '+cd+'턴':'(행동 없음)'}</button>`}).join('')+'</div>'}
 /* 7차: 전투 사이 물약 바로 쓰기 (상점 화면과 같은 규칙·같은 저장 경로. 전투 중에는 안 보임) */
 function quickPot(d){const SH=B.LAB_SHOP;if(!SH||DIAG)return '';const pots=d.labPotions||{},have=SH.POTIONS.filter(p=>(pots[p.id]|0)>0);if(!have.length)return '';
