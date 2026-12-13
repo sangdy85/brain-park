@@ -137,6 +137,7 @@ jobs:
       - run: node tests/rpg2-round8-fx3-ui.test.js
       - run: node tests/rpg2-round8-labart.test.js
       - run: node tests/rpg2-round8-cele.test.js
+      - run: node tests/rpg2-rc-package.test.js
       - run: node tests/rpg2-round5-shop.test.js
       - run: node tests/rpg2-lab-plan.test.js
       - run: node tests/rpg2-round5-qa.test.js
