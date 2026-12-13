@@ -62,7 +62,8 @@ const server=dir=>new Promise((res,rej)=>{const s=cp.spawn(process.execPath,[pat
   await tab(p,'kingdom');await p.waitForSelector('#kret');await p.click('#kret');await idle(p);
   // ⑥ 장비 착용
   let s=await st(p);R.setup.push('자연 드롭 '+s.drops+'개');await tab(p,'bag');
-  for(const b of await p.$$('[data-b]')){await b.click();await idle(p)}
+  // 상자를 하나 열 때마다 목록이 다시 그려지므로, 매번 남은 첫 상자를 새로 찾아 누른다 (12차: 미리 잡아 둔 요소는 다시 그린 뒤 떨어져 나가 WebKit 에서 실패)
+  for(let i=0;i<30&&await p.evaluate(()=>!!document.querySelector('[data-b]'));i++){await p.click('[data-b]');await idle(p)}
   const wearable=()=>p.evaluate(()=>{const {L,LAB}=window.__lab;const d=LAB.read(L);const w=new Set(Object.values(d.eq||{}));const it=d.bag.find(x=>x&&x.uid&&!w.has(x.uid)&&window.BP2.EQUIP.canEquip(d,x.uid,{allowTest:true}).ok);return it?it.uid:null});
   let nu=await wearable();
   if(!nu){R.setup.push('착용 가능한 자연 드롭 없음 → 합성 Lv1 상자 1개 (qa)');await p.evaluate(()=>window.__lab.L.SAVE.tx('qa-rc-box',d=>{const L=window.__lab.LAB;const bid=L.boxIdOf('qa-rc-box-1',d);d.drops.push({lv:1,kind:'weapon',from:'SYN_A1',slots:window.BP2.DATA.DROP_KIND_SLOTS.weapon,pending:17,at:Date.now(),bid,lab:true,qa:'합성 상자 (시험판 흐름 검사)'});return {ok:true}}));
