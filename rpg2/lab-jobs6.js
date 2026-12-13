@@ -31,6 +31,16 @@ function skillDiff(C,D,d,tree,toId){const path=(d.job&&d.job.path||[]).map(id=>t
  const add=after.filter(a=>!bIds.has(a.entry));const reg=register(C,D,add);
  const sp=x=>C.specials.concat(C.passives).filter(s=>s.cls===d.cls&&s.job===x).map(s=>({id:s.id,kind:s.kind,name:s.name,text:s.text}));
  return {before:before.map(a=>a.entry),add:add.map(a=>({entry:a.entry,name:a.name,cat:a.cat,engine:reg.ok.includes('v12:'+a.entry)?'v12:'+a.entry:null})),unusable:reg.no,fx:to?sp(to.name):[]}}
-const API={STAGE_LV,nid,treeFromV12,canAdvance,attacksFor,register,skillDiff};
+/* 7차: 실제 전직 경로 → 효과 묶음 자동 구성 (시험). 경로 직업의 원본 특수·패시브(lab-fx2 분류)와 초필살기(lab-fx3) 만 — 원본에 없는 효과는 만들지 않는다.
+   레벨이 그 단계 레벨 미만인 직업은 넣지 않음. 수명(지속·대기)은 원본 값, 없으면 시험 기본(3·3, 겹침 1) — 시험 기본임을 group.lifeSrc 로 표시 */
+function fxGroupsFor(C,d,tree){const F2=M('lab-fx2.js','LAB_FX2'),F3=M('lab-fx3.js','LAB_FX3');const path=(d.job&&Array.isArray(d.job.path)?d.job.path:[]).map(id=>tree.find(n=>n.id===id)).filter(Boolean);const lv=GR.levelOf(d);
+ const jobs=path.filter(n=>lv>=n.level).map(n=>n.name);const out=[],skipped=[];
+ for(const x of C.specials.concat(C.passives)){if(x.cls!==d.cls||!jobs.includes(x.job))continue;const c=F2.classify(x.text);
+  const life=x.kind==='special'?{dur:Number.isInteger(x.dur)?x.dur:3,cd:Number.isInteger(x.cd)?x.cd:3,maxStack:1}:null;
+  out.push({id:'v12:'+x.id,kind:x.kind,name:x.name,job:x.job,effects:c.effects,unsupported:c.unsupported,status:c.status,life,lifeSrc:x.kind==='special'?(Number.isInteger(x.dur)?'v12':'test-default'):null})}
+ for(const g of F3.superGroups(C,d.cls,jobs))out.push(g);
+ for(const x of C.specials.concat(C.passives))if(x.cls===d.cls&&path.some(n=>n.name===x.job)&&!jobs.includes(x.job))skipped.push({id:x.id,why:'level'});
+ return {groups:out,jobs,skipped}}
+const API={STAGE_LV,nid,treeFromV12,canAdvance,attacksFor,register,skillDiff,fxGroupsFor};
 if(isNode)module.exports=API;else{root.BP2=root.BP2||{};root.BP2.LAB_JOBS6=API}
 })(typeof window!=='undefined'?window:globalThis);

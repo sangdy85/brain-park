@@ -46,4 +46,26 @@ D.SKILL[own]=saved;const v3=LAB.battleView(LAB.open({ls,locks}));check(!v3.missi
 {const L3=LAB.open({ls:mkLs(),locks:mkLocks()});await LAB.newChar(L3,'tao');LAB.useJobs(L3,C,{tree:'open'});await L3.SAVE.tx('lv',d=>{d.exp=GR.totalExpForLevel(45);GR.syncLevel(d,LAB.cfg());return {ok:true}});
  await LAB.advanceJob6(L3,'tao:1:tao-1차1',['q:tao:1:tao-1차1']);const a=await LAB.advanceJob6(L3,'tao:2:tao-2차0',['q:tao:2:tao-2차0']);const b=await LAB.advanceJob6(L3,'tao:3:tao-3차7',['q:tao:3:tao-3차7']);
  check(a.ok&&b.ok&&LAB.read(L3).job.tree==='open'&&LAB.read(L3).job.path.length===3,'부모 미확정 시험: 윗 단계 아무 노드에서 (트리 확정 아님 표시)')}
+// 6. 7차: 전직 경로 → 효과 묶음 자동 연결 (시험 정책), 경로 밖 직업 효과 없음, 레벨 미달 단계 제외
+{const F3=require('../rpg2/lab-fx3.js');const V3={version:'syn',policy:{basis:'entry_max_snapshot',passive:{hp:{battle:.1,chapter:.2},mp:{battle:.1,chapter:.2}},total:{hp:{battle:.4,chapter:.7},mp:{battle:.2,chapter:.35}},
+  mp_free:{per_skill_roll:1,battle_count:1,chapter_count:2,stacked_chance_cap:.3},mp_discount_cap:.6,no_recovery_on_loss:true,event_based_passive:'maximum_single'}};const P=F3.policyFromV3(V3);
+ const L4=LAB.open({ls:mkLs(),locks:mkLocks()});await LAB.newChar(L4,'archer');LAB.useJobs(L4,C,{});L4.jobs.policy=P;
+ check((await LAB.autoFx(LAB.open({ls:mkLs(),locks:mkLocks()}),P)).why==='v12','원본 없이 자동 연결 안 함');
+ await L4.SAVE.tx('lv',d=>{d.exp=GR.totalExpForLevel(30);GR.syncLevel(d,LAB.cfg());return {ok:true}});
+ const r1=await LAB.advanceJob6(L4,'archer:1:archer-1차1',['q:archer:1:archer-1차1']);let pk=LAB.read(L4).labFx;
+ check(r1.ok&&r1.fx&&r1.fx.ok&&pk&&pk.auto&&pk.groups.map(g=>g.id).join()==='v12:sp_archer-1차1','1차 전직 → 그 직업 특수만 자동 연결 ('+(pk&&pk.groups.map(g=>g.id).join())+')');
+ const r2=await LAB.advanceJob6(L4,'archer:2:archer-2차2',['q:archer:2:archer-2차2']);pk=LAB.read(L4).labFx;
+ check(r2.ok&&pk.groups.length===2&&!pk.groups.some(g=>/1차0|2차[013]/.test(g.id)),'2차 전직 → 경로 1·2차 효과만 (다른 직업 효과 없음)');
+ // 레벨 미달 단계: 저장에서 레벨을 낮추면 그 단계 효과 제외
+ await L4.SAVE.tx('lv',d=>{d.lv=16;d.exp=GR.totalExpForLevel(16);return {ok:true}});const a=await LAB.autoFx(L4);check(a.ok&&a.groups===1&&a.skipped.length===1,'레벨 미달 단계(2차 Lv30) 효과는 넣지 않음')}
+// 7. 7차: 원본 버전 변경 보호
+{const L5=LAB.open({ls:mkLs(),locks:mkLocks()});await LAB.newChar(L5,'mage');LAB.useJobs(L5,C,{});await L5.SAVE.tx('lv',d=>{d.exp=GR.totalExpForLevel(15);GR.syncLevel(d,LAB.cfg());return {ok:true}});
+ await LAB.advanceJob6(L5,'mage:1:mage-1차0',['q:mage:1:mage-1차0']);const own5=LAB.read(L5).owned.find(x=>/^v12:/.test(x));await LAB.equipSkill(L5,own5);await LAB.startBattle(L5);
+ const C2=JSON.parse(JSON.stringify(C));C2.version='syn2';C2.attacks=C2.attacks.filter(a=>'v12:'+a.entry!==own5);
+ check(LAB.useJobs(L5,C2,{}).why==='battle-v12','진행 중 전투가 v12 스킬을 쓰면 원본 버전 교체 거부');
+ for(let k=0;k<200;k++){const v=LAB.battleView(L5);if(v.rec.end)break;if(v.B.phase==='player')await LAB.act(L5,{kind:'atk',skill:own5,mg:'success'},v.n,v.rec.bid);else await LAB.act(L5,{kind:'def',tier:'evade'},v.n,v.rec.bid)}await LAB.endBattle(L5);
+ const u=LAB.useJobs(L5,C2,{});const d5=LAB.read(L5);
+ check(u.ok&&u.verChanged&&u.missing.includes(own5)&&d5.owned.includes(own5),'전투 밖 교체: 새 원본에 없는 습득 스킬은 목록 보존·missing 알림');
+ const sk=D.SKILL[own5];delete D.SKILL[own5];const sb=await LAB.startBattle(L5);const d6=LAB.read(L5);
+ check(sb.ok&&d6.skills.every(id=>!!D.SKILL[id])&&!d6.skills.includes(own5)&&d6.owned.includes(own5),'장착 스킬이 새 원본에 없으면 기존 저장 정리 규칙대로 기본 스킬로 전투 (깨지지 않음), 습득 목록은 보존');D.SKILL[own5]=sk}
 done('6차 원본 직업 60노드 전직·스킬')})();

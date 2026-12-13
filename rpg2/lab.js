@@ -239,11 +239,21 @@ function build(L,id,reqId){return L.SAVE.tx('lab-build',d=>KD.upgrade(d,id,reqId
 /* 전직 (시험): 자리표시 노드 허용·퀘스트는 시험 완료 표시로. 기본 직업(cls)은 그대로 */
 function advanceJob(L,toId,questDone){return L.SAVE.tx('lab-job',d=>{if(inBattle(d))return {ok:false,why:'battle'};const r=JB.advance(d,toId,null,{allowDraft:true,questDone:new Set(questDone||[])});if(!r.ok)return r;d.job=r.job;return {ok:true,job:r.job}})}
 /* 6차: 원본 v12 직업 60노드 전직 (시험). 원본은 실행 때 useJobs 로 받는다 (저장에는 경로·습득 id 만) */
-function useJobs(L,C,o){o=o||{};if(!C||!C.jobs||!C.attacks)return {ok:false,why:'v12'};L.jobs={C,o,tree:J6.treeFromV12(C,o)};const base=[];for(const cls of Object.keys(C.jobs))base.push(...J6.attacksFor(C,cls,[],1));J6.register(C,D,base);
+function useJobs(L,C,o){o=o||{};if(!C||!C.jobs||!C.attacks)return {ok:false,why:'v12'};
+ /* 7차: 원본 버전이 바뀔 때 보호 — 진행 중 전투가 v12 스킬을 쓰면 바꾸지 않음. 가진 스킬 목록은 그대로 두고, 새 원본에 없는 스킬은 missing 으로 알림 (장착돼 있으면 전투 시작이 'skill-missing' 으로 막힘) */
+ const d0=read(L);const ver=C.version||null;if(d0&&d0.labBattle&&!d0.labBattle.end&&(d0.labBattle.skills||[]).some(id=>/^v12:/.test(id))&&L.jobs&&(L.jobs.C.version||null)!==ver)return {ok:false,why:'battle-v12'};
+ L.jobs={C,o,tree:J6.treeFromV12(C,o)};const base=[];for(const cls of Object.keys(C.jobs))base.push(...J6.attacksFor(C,cls,[],1));J6.register(C,D,base);
  /* 다시 열 때: 저장된 v12 경로의 공격 칸도 다시 등록 (등록 안 하면 장착 스킬이 'skill-missing') */const d=read(L);if(d&&d.cls&&d.job&&d.job.src==='v12'&&Array.isArray(d.job.path)){const pn=d.job.path.map(id=>L.jobs.tree.find(n=>n.id===id)).filter(Boolean);J6.register(C,D,J6.attacksFor(C,d.cls,pn,GR.levelOf(d)))}
- return {ok:true,nodes:L.jobs.tree.length}}
+ const ids=new Set(C.attacks.map(a=>'v12:'+a.entry));const missing=d&&d.owned?d.owned.filter(id=>/^v12:/.test(id)&&!ids.has(id)):[];
+ return {ok:true,nodes:L.jobs.tree.length,verChanged:!!(d&&d.job&&d.job.src==='v12'&&d.job.ver!==ver),missing}}
+/* 7차: 전직 경로 → 효과 묶음 자동 연결 (시험). policy 는 회복 v3 등에서 만든 시험 한도(lab-fx3.policyFromV3), 없으면 연결 안 함 */
+function autoFx(L,policy,rules){if(!L.jobs)return Promise.resolve({ok:false,why:'v12'});const d=read(L);if(!d||!d.cls)return Promise.resolve({ok:false,why:'no-char'});const P=policy||L.jobs.policy;if(!P)return Promise.resolve({ok:false,why:'no-policy'});
+ const f=J6.fxGroupsFor(L.jobs.C,d,L.jobs.tree);if(!f.groups.length)return setFxPack(L,null).then(r=>Object.assign({},r,{groups:0,jobs:f.jobs}));
+ return setFxPack(L,{name:'auto:'+d.cls+':'+f.jobs.join('>'),groups:f.groups,policy:P,rules:rules||L.jobs.rules||null,auto:true}).then(r=>Object.assign({},r,{groups:f.groups.length,jobs:f.jobs,skipped:f.skipped}))}
 function jobPreview(L,toId){const d=read(L);if(!L.jobs||!d)return null;return J6.skillDiff(L.jobs.C,D,d,L.jobs.tree,toId)}
 function advanceJob6(L,toId,questDone){if(!L.jobs)return Promise.resolve({ok:false,why:'v12'});const {C,tree,o}=L.jobs;
+ return advanceJob6tx(L,toId,questDone,C,tree,o).then(r=>r&&r.ok&&L.jobs.policy?autoFx(L).then(a=>Object.assign({},r,{fx:a})):r)}
+function advanceJob6tx(L,toId,questDone,C,tree,o){
  return L.SAVE.tx('lab-job6',d=>{if(inBattle(d))return {ok:false,why:'battle'};const r=J6.canAdvance(d,toId,tree,{allowDraft:true,questDone:new Set(questDone||[]),tree:o.tree});if(!r.ok)return r;
   const diff=J6.skillDiff(C,D,d,tree,toId);const path=(d.job&&Array.isArray(d.job.path)?d.job.path:[]).concat(toId);d.job={base:d.cls,path,bonus:{},at:Date.now(),src:'v12',ver:C.version||null,tree:o.tree==='open'?'open':'candidate'};
   const add=diff.add.map(a=>a.engine).filter(Boolean);d.owned=[...new Set((d.owned||[]).concat(add))];return {ok:true,job:d.job,diff}})}
@@ -266,7 +276,7 @@ function usePotion(L,pid,reqId,ex){return L.SAVE.tx('lab-potion',d=>SH.usePotion
 function buyItem(L,slot,reqId,ex){return L.SAVE.tx('lab-shop',d=>SH.buyItem(d,slot,reqId,LAB_POLICY,ex,()=>LG.newUid('shop')))}
 const boxOpened=(d,bid)=>{const Lg=LG.ledOf(d);return !!Lg&&LG.hasId(Lg.opened,bid,'O')===true};
 
-const API={chapterView,startChapter,useJobs,jobPreview,advanceJob6,equipSkill,setFxPack,prepPend,savePend,pendOf,boxIdOf,PREFIX,IDB,MV,LAB_POLICY,MYTHIC_HOLD,PRICE_MULT,price,SOURCE_OF,allowedGrades,pickGrade,genBox,nsStorage,nsLocks,cfg,superId,registerSuper,bonusOf,battleSnap,
+const API={autoFx,chapterView,startChapter,useJobs,jobPreview,advanceJob6,equipSkill,setFxPack,prepPend,savePend,pendOf,boxIdOf,PREFIX,IDB,MV,LAB_POLICY,MYTHIC_HOLD,PRICE_MULT,price,SOURCE_OF,allowedGrades,pickGrade,genBox,nsStorage,nsLocks,cfg,superId,registerSuper,bonusOf,battleSnap,
  shopStock,buyPotion,usePotion,buyItem,useMaster,canSwapMaster,setHunt,open,read,newChar,rebuild,startBattle,act,battleView,endBattle,kingdom,equip,unequip,openBox,sell,sellLogged,build,advanceJob,boxOpened};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).LAB=API;
 })(typeof window!=='undefined'?window:globalThis);
