@@ -45,9 +45,9 @@ try{const p=await (await br.newContext()).newPage();const errs=[];p.on('pageerro
  check(o.maxPaid<=600,`${N}전투 동안 지급 키 최대 ${o.maxPaid}개 ≤ 600`);
  check(o.maxOpenedMark<=100,`전투 끝낼 때마다 열린 상자 표시 최대 ${o.maxOpenedMark}개 ≤ 100`);
  check(o.gold===o.acc.gold+o.acc.sold-o.acc.spent,`골드 정산 일치: 저장 ${o.gold} = 지급 ${o.acc.gold} + 판매 ${o.acc.sold} − 건설 ${o.acc.spent}`);
- const sz=o.sizes,seg=Math.max(100,N/10),per1000=(sz[sz.length-1]-sz[sz.length-2])*1000/seg;const room=Math.floor((5*1024*1024-sz[sz.length-1])/Math.max(1,per1000)*1000);
+ const sz=o.sizes,seg=Math.max(100,N/10),i0=Math.floor((sz.length-1)/2),per1000=(sz[sz.length-1]-sz[i0])*1000/((sz.length-1-i0)*seg);/* 뒤쪽 절반의 평균 기울기 (상자 드롭이 무작위라 한 구간만 재면 흔들림) */const room=Math.floor((5*1024*1024-sz[sz.length-1])/Math.max(1,per1000)*1000);
  /* 정리되는 칸(지급 키·열린 상자 표시·왕국 기록)은 상한, 계속 느는 것은 영구 원장 사본(led: 판매·개봉 기록)뿐 — 지우지 않는 것이 정책 */
- check((N>1000||sz[sz.length-1]<200*1024)&&per1000<12*1024&&room>100000,`저장(본+백업) ${sz.map(x=>Math.round(x/1024)+'KB').join('→')}: 1000전투당 ${Math.round(per1000/1024)}KB 증가(영구 원장), 5MB 까지 약 ${room.toLocaleString()}전투 여유`);
+ check(sz[sz.length-1]<(200+12*Math.max(0,N-1000)/1000)*1024&&per1000<12*1024&&room>100000,`저장(본+백업) ${sz.map(x=>Math.round(x/1024)+'KB').join('→')}: 뒤쪽 절반 평균 1000전투당 ${Math.round(per1000/1024)}KB 증가(영구 원장), 5MB 까지 약 ${room.toLocaleString()}전투 여유`);
  check(o.big.filter(([k])=>['paid','drops','kingdom','rec'].includes(k)).every(([k,n])=>n<40*1024),'정리 대상 칸 각각 40KB 미만 '+o.big.slice(0,6).map(([k,n])=>k+':'+Math.round(n/1024)+'KB').join(','));
  check(!o.resendAct.ok&&o.resendAct.gold,'첫 전투 판정 요청 재전송: 거부 ('+o.resendAct.why+'), 골드 그대로');
  check(o.resendBox.firstBox&&o.resendBox.why!=='ok'&&o.resendBox.bag,'첫 상자 개봉 재전송(표시 정리됨: '+(!o.resendBox.inDrops)+'): 다시 열리지 않음 ('+o.resendBox.why+')');
