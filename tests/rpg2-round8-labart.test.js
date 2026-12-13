@@ -30,6 +30,18 @@ const png=(w,h)=>{const data=new Uint8Array(w*h*4);for(let i=0;i<w*h;i++){data[i
   const op=await ctx.newPage();await op.goto(`http://127.0.0.1:${PORT}/index.html`);await op.waitForTimeout(800);
   check(await op.evaluate(()=>typeof window.BP_ASSETS_LAB==='undefined'),'운영 화면은 시험 그림 목록을 읽지 않음');
   check(crypto.createHash('sha1').update(fs.readFileSync(path.join(__dirname,'../assets/present.js'))).digest('hex')===opHash,'운영 present.js 변경 없음');
+  // 3) 9차: 검수 시트·다시 만들기 대상 고르기·이전 후보 보관 (합성 PNG, 임시 작업 폴더)
+  const aiRoot=fs.mkdtempSync(path.join(os.tmpdir(),'r9sheet-'));const env0=process.env.BP_AI_ROOT;process.env.BP_AI_ROOT=aiRoot;
+  try{const cfg=require('../tools/ai-assets/config.js').load();const T=GEN.tasksOf(null,{set:'first'});
+   check(GEN.tasksOf(null,{set:'first',id:'hero.sword,mon.goblin'}).map(GEN.idOf).join()==='hero.sword,mon.goblin','--id 로 다시 만들 대상만 고르기');
+   const t=T.find(x=>GEN.idOf(x)==='hero.sword');const f=GEN.outPath(cfg,t);fs.mkdirSync(path.dirname(f),{recursive:true});const [w,h]=t.size;const d=new Uint8Array(w*h*4);
+   for(let i=0;i<w*h;i++){const x=i%w,y=(i/w)|0;d[i*4]=200;d[i*4+3]=x>w*.2&&x<w*.8&&y>h*.1&&y<h*.95?255:0}fs.writeFileSync(f,Buffer.from(PNG.encode({width:w,height:h,data:d})));
+   const r=GEN.sheet(cfg,T,null,{model:'flux2-klein-4b'});check(r.have===1&&r.ok===1&&r.miss===T.length-1&&fs.existsSync(r.out),'검수 시트: 후보 1·통과 1·없음 '+r.miss);
+   const sp=await ctx.newPage();await sp.goto('file://'+r.out);await sp.check('tr[data-id="hero.sword"] input');
+   const cmd=await sp.evaluate(()=>[document.getElementById('ins').value,document.getElementById('re').value]);
+   check(cmd[0]==='node tools/rpg2-ep1-gen.js install --set first hero.sword --model flux2-klein-4b --lab'&&/run --set first --id hero\.sword --model flux2-klein-4b --force --seed \d+/.test(cmd[1]),'검수 시트에서 고르면 시험 등록·다시 만들기 명령 ('+cmd[0]+')');
+   const od=GEN.keepOld(cfg,f);check(fs.readdirSync(od).some(n=>/^hero-sword\..+\.png$/.test(n))&&fs.existsSync(f),'다시 만들기 전 이전 후보를 _old 에 보관');
+  }finally{if(env0==null)delete process.env.BP_AI_ROOT;else process.env.BP_AI_ROOT=env0;fs.rmSync(aiRoot,{recursive:true,force:true})}
   check(!errs.length,'페이지 오류 없음 '+errs.join(' | '));
  }finally{await br.close();srv.kill&&srv.kill();fs.rmSync(tmp,{recursive:true,force:true})}
  done('8차 시험 화면 전용 그림 경로')})();

@@ -5,6 +5,8 @@
 //   3) 생성:                node tools/rpg2-ep1-gen.js run   ep1-assets-tasks.json [--only 몬스터] [--limit 5] [--seed 1234]
 //        → <작업 폴더>/ep1/<그룹>/<파일> 에 '후보' 그림 + .json 기록 (assets/ 에는 넣지 않는다). 이미 있으면 건너뜀 (이어 하기)
 //   4) 검사:                node tools/rpg2-ep1-gen.js check ep1-assets-tasks.json   (크기·PNG·투명 배경)
+//   4b) 검수 시트(9차): node tools/rpg2-ep1-gen.js sheet ep1-assets-tasks.json → <작업 폴더>/ep1/review.html (브라우저로 열어 후보를 보고 골라 install 명령 복사)
+//   4c) 다시 만들기(9차): run ... --id <id[,id]> --force [--seed N] → 이전 후보는 <작업 폴더>/ep1/_old/ 에 시각 붙여 보관한 뒤 새로 생성
 //   5b) 시험 화면에만 등록(8차): install ... --lab → lab/art/ + lab/art/present-lab.js (운영 assets/·present.js 는 그대로, 저장소에 올리지 않음)
 //   5) 사람이 보고 고른 것만 등록: node tools/rpg2-ep1-gen.js install ep1-assets-tasks.json <id 또는 파일명> ...
 //        → manifest 규격이 있는 그림: 저장소 assets/<경로> 로 복사한 뒤 node tools/assets.js 로 present.js 자동 갱신 (앱이 바로 씀)
@@ -50,7 +52,7 @@ function firstSet(){const t=[];for(const [g,ids] of FIRST)for(const id of ids){c
   prompt:`${MF.style} Wide battle background for the region "새벽골 마을" (Dawn Valley Village) of a kids' RPG: a peaceful farming village at dawn with small cottages, wooden fences and soft morning light, gentle and bright. Empty flat ground area across the bottom third for characters. No characters, no text.`});return t}
 function tasksOf(file,o){let t;if(o.set==='first')t=firstSet();else{if(!file)throw new Error('작업 목록 파일이 필요해요 (또는 --set first)');const J=JSON.parse(fs.readFileSync(file,'utf8'));t=J.tasks||[]}
  t=t.filter(x=>x.status!=='skipped'&&x.prompt&&x.path);
- if(o.only)t=t.filter(x=>x.group===o.only);if(o.limit)t=t.slice(0,+o.limit);return t}
+ if(o.only)t=t.filter(x=>x.group===o.only);if(o.id){const ids=new Set(String(o.id).split(','));t=t.filter(x=>ids.has(idOf(x))||ids.has(path.basename(x.path)))}if(o.limit)t=t.slice(0,+o.limit);return t}
 function outPath(cfg,t){return path.join(cfg.root,'ep1',t.group,path.basename(t.path))}
 function checkFile(f,t){if(!fs.existsSync(f))return {ok:false,errors:['파일 없음']};const buf=fs.readFileSync(f);if(!PNG.isPng(buf))return {ok:false,errors:['PNG 아님']};const img=PNG.decode(buf);const errors=[];
  if(t.size&&(img.width!==t.size[0]||img.height!==t.size[1]))errors.push(`크기 ${img.width}x${img.height} (규격 ${t.size.join('x')})`);
@@ -71,11 +73,34 @@ async function doctor(cfg,client,T,PF){PF=PF||profileOf(cfg);const L=[];let ok=t
   const pr=WF.validate(WF.apply(wf,{checkpoint:CK}).graph,roles,info);if(pr.length)pr.forEach(x=>bad('워크플로: '+x.message));else good(`워크플로 ${PF.workflow} 노드·샘플러·모델 확인`)}catch(e){bad('워크플로: '+e.message)}
  const off=T.filter(t=>!String(t.prompt||'').startsWith(MF.style));if(off.length)note(`공통 스타일로 시작하지 않는 프롬프트 ${off.length}건: ${off.slice(0,3).map(idOf).join(', ')}`);else good(`프롬프트 ${T.length}건 모두 공통 스타일로 시작`);
  return {ok,lines:L,health:h}}
+/* 9차: 다시 만들기 전 이전 후보 보관 (덮어써서 잃지 않게) */
+function keepOld(cfg,f){const d=path.join(cfg.root,'ep1','_old');fs.mkdirSync(d,{recursive:true});const st=new Date().toISOString().replace(/[:.]/g,'-');const b=path.basename(f,'.png');
+ fs.copyFileSync(f,path.join(d,`${b}.${st}.png`));if(fs.existsSync(f+'.json'))fs.copyFileSync(f+'.json',path.join(d,`${b}.${st}.png.json`));return d}
+/* 9차: 검수 시트 — 후보 그림·검사 결과·시드·프롬프트를 한 쪽에. 고른 id 로 install 명령을 만들어 줌 (로컬 파일, 외부 주소 없음) */
+const escH=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+function sheet(cfg,T,file,o){const root=path.join(cfg.root,'ep1');fs.mkdirSync(root,{recursive:true});const rows=[];const cnt={have:0,ok:0,miss:0};
+ for(const t of T){const f=outPath(cfg,t);const has=fs.existsSync(f);const r=has?checkFile(f,t):null;let meta={};try{meta=JSON.parse(fs.readFileSync(f+'.json','utf8'))}catch(_){}
+  if(has){cnt.have++;if(r.ok)cnt.ok++}else cnt.miss++;
+  rows.push(`<tr data-id="${escH(idOf(t))}"><td><input type="checkbox" ${has&&r.ok?'':'disabled'}></td><td class="g">${escH(t.group)}</td><td>${has?`<img src="${escH(path.relative(root,f).split(path.sep).join('/'))}" class="${t.transparent===false?'bg':'tp'}">`:'<i>아직 없음</i>'}</td>
+<td><b>${escH(idOf(t))}</b><br>${escH(t.need||'')}<br><small>${escH(t.path)} · ${(t.size||[]).join('x')} · ${t.transparent===false?'배경 있음':'투명'}</small></td>
+<td>${has?(r.ok?'✓ 통과':'✗ '+escH(r.errors.join(' / '))):''}<br><small>${meta.seed!=null?'시드 '+meta.seed:''} ${escH(meta.checkpoint||'')}</small></td><td><small>${escH(t.prompt)}</small></td></tr>`)}
+ const tf=file?JSON.stringify(file):'--set first';const model=o.model?' --model '+o.model:'';
+ const html=`<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><title>EP1 그림 검수 시트</title><style>body{font:14px system-ui;margin:12px}table{border-collapse:collapse;width:100%}td{border-top:1px solid #ccc;padding:6px;vertical-align:top}
+img{max-width:220px;max-height:220px}img.tp{background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/16px 16px}.g{white-space:nowrap}textarea{width:100%;height:5em;font:12px monospace}small{color:#555}</style>
+<h1>EP1 그림 검수 시트</h1><p>후보 ${cnt.have}장 (검사 통과 ${cnt.ok}) · 아직 없음 ${cnt.miss} · 전체 ${T.length} · 만든 때 ${new Date().toISOString()}</p>
+<p>눈으로 보고 쓸 것만 고르면 아래에 명령이 만들어져요. 마음에 안 들면 다시 만들기 명령을 쓰세요 (이전 후보는 _old 에 보관).</p>
+<p><b>시험 화면 등록</b><textarea id="ins" readonly></textarea><b>다시 만들기 (고른 것)</b><textarea id="re" readonly></textarea></p>
+<table>${rows.join('\n')}</table>
+<script>const T=${JSON.stringify(tf)},M=${JSON.stringify(model)};function up(){const ids=[...document.querySelectorAll('tr[data-id]')].filter(r=>r.querySelector('input').checked).map(r=>r.dataset.id);
+document.getElementById('ins').value=ids.length?'node tools/rpg2-ep1-gen.js install '+T+' '+ids.join(' ')+M+' --lab':'';document.getElementById('re').value=ids.length?'node tools/rpg2-ep1-gen.js run '+T+' --id '+ids.join(',')+M+' --force --seed '+(Date.now()%100000):''}
+document.querySelectorAll('tr[data-id] input').forEach(i=>i.onchange=up);document.querySelectorAll('tr[data-id] input[disabled]').forEach(i=>{i.disabled=false;i.title='후보 없음/검사 실패: 다시 만들기만 가능'});up()</script></html>`;
+ const out=path.join(root,'review.html');fs.writeFileSync(out,html);return {out,...cnt,total:T.length}}
 async function main(argv){const o=args(argv||process.argv.slice(2));const cmd=o._[0],file=o._[1];
- if(!cmd||(!file&&o.set!=='first')){console.log(fs.readFileSync(__filename,'utf8').split('\n').slice(0,17).join('\n'));return 1}
+ if(!cmd||(!file&&o.set!=='first')){console.log(fs.readFileSync(__filename,'utf8').split('\n').slice(0,19).join('\n'));return 1}
  const cfg=config.load();const T=tasksOf(file,o);const PF=profileOf(cfg,o);LONG=[PF.long,PF.bgLong];
  if(cmd==='plan'){for(const t of T){const [w,h]=genSize(t);console.log(`${t.group}\t${idOf(t)}\t${t.path}\t${(t.size||[]).join('x')}\t생성 ${w}x${h}\t${t.transparent===false?'배경 있음':'투명'}\t${fs.existsSync(outPath(cfg,t))?'후보 있음':'없음'}`)}
   console.log(`\n${T.length}건 · 작업 폴더 ${path.join(cfg.root,'ep1')} · ComfyUI ${cfg.comfyUrl} · 모델 ${PF.key} (${PF.checkpoint}) · 라이선스 ${(licOf(PF.checkpoint)||{}).commercialUse||'기록 없음'}`);return 0}
+ if(cmd==='sheet'){const r=sheet(cfg,T,file,o);console.log(`검수 시트 ${r.out} (후보 ${r.have} · 통과 ${r.ok} · 없음 ${r.miss} / ${r.total}). 브라우저로 열어 보고 고르세요.`);return 0}
  if(cmd==='check'){let ok=0,bad=0,miss=0;for(const t of T){const f=outPath(cfg,t);if(!fs.existsSync(f)){miss++;continue}const r=checkFile(f,t);if(r.ok)ok++;else{bad++;console.log(`✗ ${idOf(t)}: ${r.errors.join(' / ')}`)}}
   console.log(`후보 통과 ${ok} · 실패 ${bad} · 아직 없음 ${miss} (전체 ${T.length})`);return bad?1:0}
  if(cmd==='install'){const want=new Set(o._.slice(o.set==='first'?1:2).concat(o.set==='first'&&o.all?T.map(idOf):[]));if(!want.size){console.error('등록할 id 또는 파일명을 적어 주세요 (사람이 눈으로 본 것만)');return 1}
@@ -98,7 +123,7 @@ async function main(argv){const o=args(argv||process.argv.slice(2));const cmd=o.
   if(!pre.ok){for(const l of pre.lines.filter(x=>/^✗/.test(x)))console.error(l);console.error('점검을 통과하지 못해 생성하지 않았어요. node tools/rpg2-ep1-gen.js doctor 로 자세히 볼 수 있어요.');return 2}
   const h=pre.health;
   const wf=WF.loadWorkflow(config.workflowPath(cfg,PF.workflow));const G=PF.gen;let done=0,skip=0,fail=0;
-  for(const t of T){const f=outPath(cfg,t);if(fs.existsSync(f)&&!o.force){skip++;continue}fs.mkdirSync(path.dirname(f),{recursive:true});
+  for(const t of T){const f=outPath(cfg,t);if(fs.existsSync(f)&&!o.force){skip++;continue}fs.mkdirSync(path.dirname(f),{recursive:true});if(fs.existsSync(f))keepOld(cfg,f);
    const [w,h2]=genSize(t);const seed=o.seed!=null?+o.seed:Math.abs([...idOf(t)].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7));
    const neg=t.transparent===false?PR.NEGATIVE['stage-background']:PR.NEGATIVE.default;
    try{const {graph}=WF.apply(wf,{positive:t.prompt,negative:neg,seed,width:w,height:h2,checkpoint:PF.checkpoint,steps:G.steps,cfg:G.cfg,sampler:G.sampler,scheduler:G.scheduler,filenamePrefix:'bp-ep1/'+path.basename(t.path,'.png')});
@@ -109,6 +134,6 @@ async function main(argv){const o=args(argv||process.argv.slice(2));const cmd=o.
     console.log(`${r.ok?'✓':'△'} ${idOf(t)} → ${f}${r.ok?'':' ('+r.errors.join(' / ')+')'}`);done++}
    catch(e){fail++;console.error(`✗ ${idOf(t)}: ${e.code||''} ${e.message}`);if(e.code==='SERVER_DOWN'||e.code==='OOM')break}}
   console.log(`생성 ${done} · 건너뜀(이미 있음) ${skip} · 실패 ${fail}. 다음: check → 눈으로 확인 → install`);return fail?1:0}
- console.error('명령: plan | run | check | install');return 1}
+ console.error('명령: plan | run | check | sheet | install');return 1}
 if(require.main===module)main().then(c=>{process.exitCode=c},e=>{console.error('오류:',e.message);process.exitCode=1});
-module.exports={main,genSize,checkFile,idOf,FIRST,PROFILES,profileOf,labKeyOf,writeLabPresent};
+module.exports={main,genSize,checkFile,idOf,FIRST,PROFILES,profileOf,labKeyOf,writeLabPresent,sheet,keepOld,tasksOf,outPath};
