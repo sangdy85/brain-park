@@ -19,9 +19,9 @@ try{const ctx=await br.newContext({viewport:{width:390,height:844},isMobile:true
  await p.click('#tabs button[data-t="adv"]');await p.setInputFiles('#pfile',{name:'plan.csv',mimeType:'text/csv',buffer:Buffer.from(CSV)});await p.waitForSelector('#adv [data-ch="1"]:not([disabled])');
  await p.evaluate(()=>{window.__celeSeen=[];new MutationObserver(()=>document.querySelectorAll('.cele').forEach(e=>{if(!e.dataset.s){e.dataset.s=1;window.__celeSeen.push({cls:e.className,text:e.textContent,anim:getComputedStyle(e).animationName})}})).observe(document.body,{childList:true})});
  const lv0=(await st(p)).lv;
- // CH1 (화면 챕터 버튼) → 그 뒤 지역 사냥 (전투 화면 '사냥 시작'/'다음 전투') 으로 레벨 업까지
+ // CH1 (화면 챕터 버튼) → 그 뒤 지역 사냥 (전투 화면 '사냥 시작'/'다음 전투') 으로 레벨 업·상자 획득까지
  await p.click('#adv [data-ch="1"]');await idle(p);
- for(let b=0;b<30;b++){const s=await st(p);if(s.lv>lv0&&!s.on)break;if(!s.on){await p.click('#tabs button[data-t="battle"]');const reg=await p.$('#region');const bt=await p.$eval('#bstart',e=>e.textContent).catch(()=>'');if(reg&&/사냥 시작/.test(bt)){const v=await p.$eval('#region',e=>[...e.options].filter(o=>!o.disabled).map(o=>o.value)[0]);await p.selectOption('#region',v);await p.click('#hset');await idle(p)}const bs=await p.$('#bstart');if(!bs)break;await p.click('#bstart');await idle(p);if(!(await st(p)).on)break}
+ for(let b=0;b<60;b++){const s=await st(p);if(s.lv>lv0&&s.drops>0&&!s.on)break;   /* 상자는 무작위 드롭 → 레벨 업과 상자 1개 이상이 모두 생길 때까지 (CI 2회째에서 상자 0개로 끝난 경우 재현) */if(!s.on){await p.click('#tabs button[data-t="battle"]');const reg=await p.$('#region');const bt=await p.$eval('#bstart',e=>e.textContent).catch(()=>'');if(reg&&/사냥 시작/.test(bt)){const v=await p.$eval('#region',e=>[...e.options].filter(o=>!o.disabled).map(o=>o.value)[0]);await p.selectOption('#region',v);await p.click('#hset');await idle(p)}const bs=await p.$('#bstart');if(!bs)break;await p.click('#bstart');await idle(p);if(!(await st(p)).on)break}
   for(let k=0;k<25;k++){if(!(await st(p)).on)break;await turn(p,io)}}
  const s1=await st(p);const seen1=await p.evaluate(()=>window.__celeSeen.slice());
  check(s1.lv>lv0,'실제 입력 전투로 레벨 업 ('+lv0+'→'+s1.lv+')');
