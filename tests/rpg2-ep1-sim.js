@@ -28,6 +28,10 @@ function mkLs(){const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setI
 function mkLocks(){const q=[];let held=false;const L={request(n,o,cb){if(typeof o==='function'){cb=o;o={}}return new Promise((ok,no)=>{q.push({cb,ok,no});pump()})}};
  function pump(){if(held||!q.length)return;const it=q.shift();held=true;Promise.resolve().then(()=>it.cb()).then(r=>{held=false;it.ok(r);pump()},e=>{held=false;it.no(e);pump()})}return L}
 const TIERS=['fail','slight','normal','good','great','evade'];const DEFW={beginner:[35,25,20,15,5,0],qa:[15,15,25,20,15,10],skilled:[5,10,20,30,20,15]};   // 3차 시뮬레이션과 같은 방어 숙련도 분포
+/* 10차: DEFSIGMA=<ms> 이면 방어 단계를 고정 분포 대신 실제 게이지(몬스터 레벨별 속도·구간)에서 뽑는다: 가운데 지나는 순간을 노리고 누르는 시각 오차 ~ 정규분포(σ ms) */
+const DEFSIGMA=process.env.DEFSIGMA?+process.env.DEFSIGMA:null,DEFM=require(path.join(__dirname,'../rpg2/defense.js'));
+const gaussR=r=>{let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())};
+function gaugeTier(r,lv){const g=DEFM.gaugeFor(lv,LAB.cfg());if(!g)return 'fail';const t=250/g.cps+gaussR(r)*DEFSIGMA;return t<0||t>=g.windowMs?'fail':DEFM.judge(DEFM.pointerPos(t,g.cps),g)}
 const pickTier=(r,w)=>{let x=r()*100;for(let i=0;i<6;i++){x-=w[i];if(x<0)return TIERS[i]}return TIERS[5]};
 const GRADE_RANK={common:0,uncommon:1,rare:2,epic:3,legendary:4,mythic:5};
 const GEAR={progressive:{n:'점진 (나으면 착용)',ok:()=>true},common:{n:'일반만 착용',ok:it=>it.grade==='common'},none:{n:'장비 없음 (전부 판매)',ok:()=>false},rare:{n:'희귀 한 벌',ok:()=>false,set:'rare'},epic:{n:'영웅 한 벌',ok:()=>false,set:'epic'},legendary:{n:'전설 한 벌',ok:()=>false,set:'legendary'}};
@@ -42,11 +46,11 @@ async function fightOne(L,r,succ,m,defw){defw=defw||DEFW.qa;let res=null;
  for(let k=0;k<400;k++){const v=LAB.battleView(L);if(v.rec.end){res=v.rec.end;break}const d=LAB.read(L);
   if(v.B.phase==='player'){let out;const hpB=v.B.player.hp;if(v.rec.fx3)for(const g of v.rec.fx3.groups)if(g.kind==='special'){const u=await LAB.act(L,{kind:'fx3',id:g.id},v.n,v.rec.bid);if(m&&u.ok)m.fxUsed=(m.fxUsed|0)+1}
    if(SG.canUse2(d.sg)&&(SUPER_AT==='lab'||(SUPER_AT!=='none'&&GR.levelOf(d)>=+SUPER_AT))){out=await LAB.act(L,{kind:'super',mg:r()<succ?'success':'fail'},v.n,v.rec.bid);if(m)m.super++}
-   else{const ids=v.rec.skills.filter(id=>id!==LAB.superId(d.cls)&&v.B.canUse(id).ok);const by=c=>ids.find(id=>D.SKILL[id].cat===c);const sid=by('ult')||by('power')||by('main')||by('sub')||ids[0];
-    out=await LAB.act(L,{kind:'atk',skill:sid,mg:r()<succ?'success':'fail'},v.n,v.rec.bid)}
+   else{if(m&&v.rec.skills.some(id=>id!==LAB.superId(d.cls)&&v.B.canUse(id).why==='mana'))m.manaBlocked=(m.manaBlocked|0)+1;const ids=v.rec.skills.filter(id=>id!==LAB.superId(d.cls)&&v.B.canUse(id).ok);const by=c=>ids.find(id=>D.SKILL[id].cat===c);const sid=by('ult')||by('power')||by('main')||by('sub')||ids[0];
+    const mg=r()<succ?'success':'fail';if(m){m.mgN=(m.mgN|0)+1;if(mg==='fail')m.mgFail=(m.mgFail|0)+1;(m.cat=m.cat||{})[D.SKILL[sid]?D.SKILL[sid].cat:'?']=((m.cat||{})[D.SKILL[sid]?D.SKILL[sid].cat:'?']|0)+1}out=await LAB.act(L,{kind:'atk',skill:sid,mg},v.n,v.rec.bid)}
    if(m&&out&&out.ok){for(const p of out.pays||[])m.goldHunt+=p.gold|0;if(out.phase==='win'){const hp2=LAB.read(L).hp|0;m.heal.win+=Math.max(0,hp2-hpB)}}}
-  else await LAB.act(L,{kind:'def',tier:pickTier(r,defw)},v.n,v.rec.bid)}
- if(m){const v=LAB.battleView(L);if(v&&v.B){for(const l of v.B.log){if(l.t==='mon'){m.hpLost+=l.dmg|0;m.monHits++;if((l.dmg|0)===0)m.monZero++}if(l.t==='atk'&&l.hits)for(const h of l.hits){if(h.miss)continue;m.atkHits++;if((h.applied==null?h.dmg:h.applied)===0)m.atkZero++}if(l.t==='atk'&&l.mp)m.mpSpent+=l.mp.spent|0}m.turns+=v.B.turn}}
+  else await LAB.act(L,{kind:'def',tier:DEFSIGMA?gaugeTier(r,v.B.attackLevel()):pickTier(r,defw)},v.n,v.rec.bid)}
+ if(m){const v=LAB.battleView(L);if(v&&v.B){m.lastMonLeft=v.B.mons.reduce((a,q)=>a+Math.max(0,q.hp),0)/Math.max(1,v.B.mons.reduce((a,q)=>a+(q.maxHp||q.hp),0));m.lastTurns=v.B.turn;for(const l of v.B.log){if(l.t==='mon'){m.hpLost+=l.dmg|0;m.monHits++;if((l.dmg|0)===0)m.monZero++}if(l.t==='atk'&&l.hits)for(const h of l.hits){if(h.miss)continue;m.atkHits++;if((h.applied==null?h.dmg:h.applied)===0)m.atkZero++}if(l.t==='atk'&&l.mp)m.mpSpent+=l.mp.spent|0}m.turns+=v.B.turn}}
  return res||'timeout'}
 async function handleLoot(L,cls,gear,opened,m){let d=LAB.read(L);
  for(const x of d.drops||[]){if(!x||!x.bid||opened.has(x.bid))continue;opened.add(x.bid);const g=LAB.genBox(x,x.bid,cls,L.opts);if(!g.ok){m.boxFail++;continue}m.boxes++;m.grades[g.item.grade]=(m.grades[g.item.grade]||0)+1;
@@ -66,12 +70,16 @@ async function sell(L,uid,m){const it=EQ.findItem(LAB.read(L),uid);if(!it)return
    SHOP=1 이면 시장이 있을 때 일반 장비 상점에서 착용 부위가 비었거나 레벨이 5 이상 낮으면 구매. BUILD=1 이면 왕국 방문 때 가장 싼 다음 건설 (후보 A 비용) */
 const SN=L=>({n:LAB.read(L).labShopN|0});let RQ=0;const rq=()=>'s'+(++RQ);
 async function kingdomShop(L,m,o){let d=LAB.read(L);
- if(o.build){for(let k=0;k<3;k++){d=LAB.read(L);const c=KD.CANDIDATES.map(b=>({id:b.id,cost:KD.costOf(d.kingdom,b.id)})).filter(x=>x.cost!=null).sort((a,b)=>a.cost-b.cost)[0];if(!c||(d.gold|0)<c.cost)break;
-  const r=await LAB.build(L,c.id,rq());if(!r.ok)break;m.goldBuild+=c.cost;m.builds++;if(KD.CANDIDATES.every(b=>KD.costOf(LAB.read(L).kingdom,b.id)==null)&&m.allBuiltAt==null)m.allBuiltAt=m.battles}}
- if(o.pot){d=LAB.read(L);for(let k=(d.labPotions&&d.labPotions['hp-m'])|0;k<3;k++){const r=await LAB.buyPotion(L,'hp-m',rq(),SN(L));if(!r.ok)break;m.goldPotion+=50;m.potBought++}}
+ if(o.build){for(let k=0;k<3;k++){d=LAB.read(L);const c=KD.CANDIDATES.map(b=>({id:b.id,cost:KD.costOf(d.kingdom,b.id,KD.planOf(d))})).filter(x=>x.cost!=null).sort((a,b)=>a.cost-b.cost)[0];if(!c||(d.gold|0)<c.cost)break;
+  const r=await LAB.build(L,c.id,rq());if(!r.ok)break;m.goldBuild+=c.cost;m.builds++;if(KD.CANDIDATES.every(b=>KD.costOf(LAB.read(L).kingdom,b.id,'A')==null)&&m.allBuiltAt==null)m.allBuiltAt=m.battles}}
+ if(o.pot){d=LAB.read(L);for(let k=(d.labPotions&&d.labPotions['hp-m'])|0;k<3;k++){const r=await LAB.buyPotion(L,'hp-m',rq(),SN(L));if(!r.ok)break;m.goldPotion+=50;m.potBought++}
+  if(MPPOT){d=LAB.read(L);for(let k=(d.labPotions&&d.labPotions['mp-s'])|0;k<2;k++){const r=await LAB.buyPotion(L,'mp-s',rq(),SN(L));if(!r.ok)break;m.goldPotion+=30;m.potBought++;m.mpBought=(m.mpBought|0)+1}}}
  if(o.shop){d=LAB.read(L);if(KD.levelOf(d.kingdom,'market')>=1){const lv=GR.levelOf(d);for(const it of LAB.shopStock(L)){const cur=d.eq[it.slot];const ci=typeof cur==='string'?EQ.findItem(LAB.read(L),cur):null;
    if((ci&&ci.lv>lv-5)||(d.gold|0)<it.shopPrice*3)continue;const r=await LAB.buyItem(L,it.slot,rq(),Object.assign(SN(L),{item:it.uid}));if(r.ok){m.goldShop+=r.price;m.shopBought++;const e=await LAB.equip(L,r.uid);if(e.ok&&typeof cur==='string')await sell(L,cur,m)}}}}}
-async function afterBattlePotion(L,m,o){if(!o.pot)return;const d=LAB.read(L);const mh=ST.maxHp(d);if((d.hp==null?mh:d.hp)<mh*0.4&&((d.labPotions||{})['hp-m']|0)>0){const r=await LAB.usePotion(L,'hp-m',rq(),SN(L));if(r.ok){m.potUsed++;m.heal.pot+=Math.max(0,r.hp[1]-r.hp[0])}}}
+/* 10차: MPPOT=1 이면 마나 물약도 사 두고(2개) 전투 뒤 MP 30% 미만이면 사용. POTSPLIT=h,m 이면 HP·MP 따로 한도 (labOpts.potSplit) */
+const KDCOST=process.env.KDCOST||null,MPPOT=process.env.MPPOT==='1',POTSPLIT=process.env.POTSPLIT?process.env.POTSPLIT.split(',').map(Number):null;
+async function afterBattlePotion(L,m,o){if(!o.pot)return;let d=LAB.read(L);const mh=ST.maxHp(d);if((d.hp==null?mh:d.hp)<mh*0.4&&((d.labPotions||{})['hp-m']|0)>0){const r=await LAB.usePotion(L,'hp-m',rq(),SN(L));if(r.ok){m.potUsed++;m.heal.pot+=Math.max(0,r.hp[1]-r.hp[0])}else m.potRefused=(m.potRefused|0)+1}
+ if(MPPOT){d=LAB.read(L);const mm=ST.maxMp(d,LAB.cfg());if(mm&&(d.mp==null?mm:d.mp)<mm*0.3&&((d.labPotions||{})['mp-s']|0)>0){const r=await LAB.usePotion(L,'mp-s',rq(),SN(L));if(r.ok){m.potUsed++;m.mpUsed=(m.mpUsed|0)+1;m.heal.mp=(m.heal.mp|0)+Math.max(0,(r.mp[1]|0)-(r.mp[0]|0))}else m.potRefused=(m.potRefused|0)+1}}}
 async function progress(cls,succ,gear,rep,def,o){def=def||'qa';o=o||{};const r=seedMath(h32([cls,succ,gear,rep,def].concat(o.pot||o.shop||o.build?[+!!o.pot,+!!o.shop,+!!o.build]:[]).join('|')));
  const L=LAB.open({ls:mkLs(),locks:mkLocks()});LAB.useMaster(L,M);await LAB.newChar(L,cls,{master:M.id,baseSet:true});
  if(POTCAP||REC==='v3')await L.SAVE.tx('sim-opts',d=>{d.labOpts=Object.assign({},d.labOpts||{},POTCAP?{potCap:POTCAP}:{},REC==='v3'?{recMode:'v3'}:{});return {ok:true}});
@@ -117,7 +125,11 @@ async function jobStep(L,rep,m){if(!L.jobs)return;let d=LAB.read(L);const T=L.jo
  (m.jobs=m.jobs||[]).push({tier:pick.tier,name:pick.name,lv:GR.levelOf(LAB.read(L)),fx:a.fx&&a.fx.ok?a.fx.groups:0,at:m.battles});
  d=LAB.read(L);const best={};for(const id of d.owned||[]){const k=D.SKILL[id];if(!k||k.cls!==d.cls||id===LAB.superId(d.cls))continue;best[k.cat]=id}   // 나중에 배운 것 = 뒤쪽
  for(const id of Object.values(best))if(!d.skills.includes(id)){const e=await LAB.equipSkill(L,id);if(e&&e.ok)m.skillEq=(m.skillEq|0)+1}}
+/* 10차: TUNE=A..E (CH24 시험 정책), POTCAP=1·2·3, POTSPLIT=1 (HP·MP 따로 한도 비교), CAMP_GEAR=progressive|none|common|rare|epic|legendary|mythic(시험 비교 전용 지급), SEED_SALT 로 같은 시드 비교.
+   시드는 (직업·성공률·방어·반복)만으로 정해져 후보(TUNE 등)가 달라도 같은 난수 흐름에서 출발한다. */
+const TUNE=process.env.TUNE||null,CAMP_GEAR=process.env.CAMP_GEAR||'progressive';
 async function campaign(cls,succ,def,rep,MC,budget){const r=seedMath(h32(['camp',cls,succ,def,rep].join('|')));const L=LAB.open({ls:mkLs(),locks:mkLocks()});LAB.useMaster(L,MC);await LAB.newChar(L,cls,{master:MC.id,baseSet:true});if(JOBS){const u=LAB.useJobs(L,JC,{});if(u.ok)L.jobs.policy=JP}
+ if(TUNE||POTCAP||POTSPLIT||KDCOST)await L.SAVE.tx('sim-opts',d=>{d.labOpts=Object.assign({},d.labOpts||{},KDCOST?{kdCost:KDCOST}:{},TUNE?{ch24:TUNE}:{},POTCAP?{potCap:POTCAP}:{},POTSPLIT?{potSplit:{hp:POTSPLIT[0],mp:POTSPLIT[1]}}:{});return {ok:true}});let setAt=-1;
  const m={setFail:0,setSlots:0,heal:{win:0,pot:0},monHits:0,monZero:0,atkHits:0,atkZero:0,goldBuild:0,builds:0,allBuiltAt:null,goldPotion:0,potBought:0,potUsed:0,goldShop:0,shopBought:0,hpLost:0,mpSpent:0,turns:0,battles:0,wins:0,hunts:0,huntDeaths:0,kingdom:0,super:0,goldHunt:0,goldSell:0,sold:0,boxes:0,boxFail:0,kept:0,equips:0,grades:{},boxByReg:{},lvAt:{},regAt:{},reg:{},boss:{}};
  const opened=new Set(),O={pot:true,shop:true,build:true};const chs={};let grind=0,streak=0,stuck=null;
  while(m.battles<budget){let d=LAB.read(L);const P=CHM.planOf(MC);const S=d.labCh||CHM.newState();const nx=CHM.nextOf(S,P);if(!nx)break;
@@ -127,13 +139,23 @@ async function campaign(cls,succ,def,rep,MC,budget){const r=seedMath(h32(['camp'
    await LAB.kingdom(L);m.kingdom++;continue}
   const sc=await LAB.startChapter(L,nx);if(!sc.ok){stuck='chapter '+nx+' '+sc.why;break}if(sc.nonBattle){c.cleared=true;c.clearAt=m.battles;continue}c.tries++;
   let lost=false;for(let i=0;i<99&&m.battles<budget;i++){d=LAB.read(L);if(!d.labHunt||d.labHunt.done||d.labHunt.mode!=='chapter')break;const st=await LAB.startBattle(L);if(!st.ok){stuck='start '+st.why;break}
-   const res=await fightOne(L,r,succ,m,DEFW[def]);m.battles++;c.battles++;if(res==='win')m.wins++;else m.huntDeaths++;await LAB.endBattle(L);await handleLoot(L,cls,'progressive',opened,m);
+   const s0={turns:m.turns,monHits:m.monHits,monZero:m.monZero,super:m.super,hpLost:m.hpLost,mpSpent:m.mpSpent,mgN:m.mgN|0,mgFail:m.mgFail|0,mana:m.manaBlocked|0};const lv0=GR.levelOf(LAB.read(L));
+   const res=await fightOne(L,r,succ,m,DEFW[def]);m.battles++;c.battles++;if(res==='win')m.wins++;else m.huntDeaths++;
+   {const dd=LAB.read(L);const mh=ST.maxHp(dd),mm=ST.maxMp?ST.maxMp(dd,LAB.cfg()):null;const S=(c.st=c.st||{n:0,win:0,turns:0,monHits:0,monZero:0,super:0,hpLost:0,mpSpent:0,mgN:0,mgFail:0,mana:0,hpEnd:0,mpEnd:0,mpN:0,leftOnLoss:[],lv:[]});
+    S.n++;if(res==='win')S.win++;for(const k of ['turns','monHits','monZero','super','hpLost','mpSpent'])S[k]+=m[k]-s0[k];S.mgN+=(m.mgN|0)-s0.mgN;S.mgFail+=(m.mgFail|0)-s0.mgFail;S.mana+=(m.manaBlocked|0)-s0.mana;
+    S.hpEnd+=Math.max(0,dd.hp==null?mh:dd.hp)/mh;if(mm){S.mpEnd+=Math.max(0,dd.mp==null?mm:dd.mp)/mm;S.mpN++}if(res!=='win')S.leftOnLoss.push(+m.lastMonLeft.toFixed(3));S.lv.push(lv0);
+    const f=EQ.finalStats(dd,LAB.cfg());(S.gear=S.gear||[]).push({atk:f.weaponAtk,def:f.def,maxHp:f.maxHp});}
+   await LAB.endBattle(L);await handleLoot(L,cls,CAMP_GEAR==='progressive'||CAMP_GEAR==='common'?CAMP_GEAR:'none',opened,m);
    if(res!=='win'){lost=true;break}await afterBattlePotion(L,m,O)}
-  if(stuck)break;d=LAB.read(L);if(d.labCh&&d.labCh.done&&d.labCh.done[nx]){c.cleared=true;c.clearAt=m.battles;c.lvEnd=GR.levelOf(d);streak=0;await LAB.kingdom(L);m.kingdom++;await kingdomShop(L,m,O);await jobStep(L,rep,m)}
+  if(GEAR[CAMP_GEAR]&&GEAR[CAMP_GEAR].set||CAMP_GEAR==='mythic'){const lv=GR.levelOf(LAB.read(L));if(Math.floor(lv/5)!==setAt){setAt=Math.floor(lv/5);const its=gradeSet(cls,Math.max(1,lv),CAMP_GEAR==='mythic'?'legendary':GEAR[CAMP_GEAR].set);
+    for(const it of its){await L.SAVE.tx('sim-set',dd=>{dd.bag.push(it);return {ok:true}});const dd=LAB.read(L);if(EQ.canEquip(dd,it.uid,{allowTest:true}).ok){const old=dd.eq[it.slot];const e=await LAB.equip(L,it.uid);if(e.ok){m.equips++;if(typeof old==='string')await sell(L,old,m)}}else m.setFail++}}}
+  c.potUsed=(c.potUsed|0)+m.potUsed-(c._pot0==null?(c._pot0=m.potUsed):c._pot0);c._pot0=m.potUsed;
+  if(stuck)break;d=LAB.read(L);if(d.labCh&&d.labCh.done&&d.labCh.done[nx]){c.cleared=true;c.clearAt=m.battles;c.lvEnd=GR.levelOf(d);c.kd=KD.CANDIDATES.map(b=>KD.levelOf(d.kingdom,b.id));c.gold=d.gold;c.earn=m.goldHunt+m.goldSell;streak=0;await LAB.kingdom(L);m.kingdom++;await kingdomShop(L,m,O);await jobStep(L,rep,m)}
   else{c.fails++;streak++;await LAB.kingdom(L);m.kingdom++;await kingdomShop(L,m,O);await jobStep(L,rep,m)}}
  const d=LAB.read(L);const P=CHM.planOf(MC);const done=Object.keys((d.labCh||{}).done||{}).map(Number);
  return {cls,succ,def,rep,battles:m.battles,grind,wins:m.wins,deaths:m.huntDeaths,lvEnd:GR.levelOf(d),cleared:done.length,total:P.chapters.length,finalBoss:done.includes(Math.max(...P.chapters.map(c=>c.ch))),stuck,gold:d.gold,potUsed:m.potUsed,shopBought:m.shopBought,builds:m.builds,equips:m.equips,jobs:m.jobs||[],jobFail:m.jobFail|0,jobWhy:m.jobWhy||null,skillEq:m.skillEq|0,super:m.super,fxUsed:m.fxUsed|0,stat:{turns:m.turns,kingdom:m.kingdom,healWin:m.heal.win,healPot:m.heal.pot,hpLost:m.hpLost,mpSpent:m.mpSpent,grades:m.grades,monZero:m.monZero,monHits:m.monHits},econ:{hunt:m.goldHunt,sell:m.goldSell,sold:m.sold,build:m.goldBuild,builds:m.builds,allBuiltAt:m.allBuiltAt,potion:m.goldPotion,potBought:m.potBought,potUsed:m.potUsed,shop:m.goldShop,shopBought:m.shopBought,boxes:m.boxes,kingdom:m.kingdom,end:d.gold},
-  chapters:Object.fromEntries(Object.entries(chs).map(([k,v])=>[k,{tries:v.tries,fails:v.fails,lvStart:v.lvStart,lvEnd:v.lvEnd,cleared:v.cleared,clearAt:v.clearAt}]))}}
+  potSplit:POTSPLIT,mpPot:MPPOT,mpBought:m.mpBought|0,mpUsed:m.mpUsed|0,healMp:m.heal.mp|0,potRefused:m.potRefused|0,manaBlocked:m.manaBlocked|0,mgN:m.mgN|0,mgFail:m.mgFail|0,cat:m.cat||{},tune:TUNE,kdCost:KDCOST,defSigma:DEFSIGMA,potCap:POTCAP,gear:CAMP_GEAR,setFail:m.setFail,
+  chapters:Object.fromEntries(Object.entries(chs).map(([k,v])=>[k,{tries:v.tries,fails:v.fails,lvStart:v.lvStart,lvEnd:v.lvEnd,cleared:v.cleared,clearAt:v.clearAt,potUsed:v.potUsed|0,st:v.st||null}]))}}
 
 const mean=a=>a.length?+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2):null;
 (async()=>{const out={note:'EP1 v2 시험 마스터 · 자동 확률 시뮬레이션 (실제 어린이 결과 아님). 미니게임 성공률·방어 분포는 가정값.',src:path.basename(SRC),REP,BATTLES,CH_TRIALS,defW:DEFW.qa,

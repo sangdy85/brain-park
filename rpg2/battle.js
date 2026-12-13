@@ -32,10 +32,10 @@ function createBattle(o){const r=o.rng||RNG.sys,c=o.cfg||RU.cfg();
  const B={phase:'player',turn:1,log:[],cfg:c,pending:new Set(),rv:o.rv!=null?D.rvOf(o.rv):D.RULE_VERSION,
   player:Object.assign({def:0,lv:1},o.player),
   skills:[],
-  mons:o.monsters.map(m=>{const d=D.MONSTERS[m.id];return {uid:m.uid,id:m.id,n:d.n,lv:d.lv,hp:m.hp,maxHp:m.maxHp||m.hp,atk:d.atk,frozen:0,dead:m.hp<=0}}),
+  mons:o.monsters.map(m=>{const d=D.MONSTERS[m.id];return Object.assign({uid:m.uid,id:m.id,n:d.n,lv:d.lv,hp:m.hp,maxHp:m.maxHp||m.hp,atk:d.atk,frozen:0,dead:m.hp<=0},m.atkPct!=null?{atkPct:m.atkPct}:{})}),
   cur:null};
  /* 규칙 버전에 맞춘 스킬 피해·몬스터 공격력 (rv 1: 업데이트 전 수치) */
- const useRv=rv=>{B.rv=rv;B.skills=ids.map(id=>D.skillOf(id,rv)).filter(Boolean);B.mons.forEach(m=>{m.atk=D.monStat(m.id,rv).atk})};useRv(B.rv);
+ const useRv=rv=>{B.rv=rv;B.skills=ids.map(id=>D.skillOf(id,rv)).filter(Boolean);B.mons.forEach(m=>{const a=D.monStat(m.id,rv).atk;m.atk=m.atkPct!=null&&Array.isArray(a)?a.map(x=>Math.max(0,Math.round(x*m.atkPct/100))):a})};useRv(B.rv);
  /* MP 소모·공격력 성장에 쓰는 레벨: rv 1 이면 1 (업데이트 전 규칙), 진행 중 스킬은 시작할 때 레벨 (레벨업 뒤 소급 없음) */
  const costLv=()=>B.rv===1?1:(B.player.lv||1);B.costLv=costLv;
  const manaOn=MANA.enabled(c);

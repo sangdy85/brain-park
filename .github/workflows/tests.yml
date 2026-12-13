@@ -143,6 +143,10 @@ jobs:
         env:
           LONG_N: '3000'
       - run: node tests/rpg2-round9-rc-play.test.js
+      - run: node tests/rpg2-round10-tune.test.js
+      - run: node tests/rpg2-round10-econ.test.js
+      - run: node tests/rpg2-round10-art.test.js
+      - run: node tests/rpg2-round10-ux.test.js
       - run: node tests/rpg2-round5-shop.test.js
       - run: node tests/rpg2-lab-plan.test.js
       - run: node tests/rpg2-round5-qa.test.js

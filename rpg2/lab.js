@@ -11,7 +11,7 @@ const M=(n,g)=>isNode?require('./'+n):root.BP2[g];
 const ST=M('store.js','STORE'),SAVEK=M('save.js','SAVEK'),LG=M('ledger.js','LEDGER'),EG=M('equip-gen.js','EQUIP_GEN'),EQ=M('equip.js','EQUIP'),
  EB=M('equip-bag.js','EQUIP_BAG'),EQM=M('equip-data.js','EQUIP_MASTER'),D=M('data.js','DATA'),RU=M('rules.js','RULES'),BT=M('battle.js','BATTLE'),
  HU=M('hunt.js','HUNT'),GR=M('growth.js','GROWTH'),SG=M('super-gauge.js','SUPER_GAUGE'),RNG=M('rng.js','RNG'),REC=M('recovery.js','REC'),
- KD=M('lab-kingdom.js','LAB_KINGDOM'),SH=M('lab-shop.js','LAB_SHOP'),JB=M('lab-jobs.js','LAB_JOBS'),J6=M('lab-jobs6.js','LAB_JOBS6'),CH=M('lab-chapter.js','LAB_CHAPTER'),LM=M('lab-master.js','LAB_MASTER'),FL=M('lab-fxlink.js','LAB_FXLINK'),F3=M('lab-fx3.js','LAB_FX3');
+ KD=M('lab-kingdom.js','LAB_KINGDOM'),SH=M('lab-shop.js','LAB_SHOP'),JB=M('lab-jobs.js','LAB_JOBS'),J6=M('lab-jobs6.js','LAB_JOBS6'),CH=M('lab-chapter.js','LAB_CHAPTER'),TUNE=M('lab-tune.js','LAB_TUNE'),LM=M('lab-master.js','LAB_MASTER'),FL=M('lab-fxlink.js','LAB_FXLINK'),F3=M('lab-fx3.js','LAB_FX3');
 const PREFIX='bp2lab:',IDB='brainpark-rpg2-lab-ledger',MV=1;
 
 /* ---------- 저장 경로 분리 ---------- */
@@ -124,7 +124,7 @@ function startBattle(L){return L.SAVE.tx('lab-battle',d=>{if(!d.lab||!d.cls)retu
  if(d.labHunt&&d.labHunt.mode==='chapter'&&!d.labHunt.done){const P=CH.planOf(L.master);if(!P||P.hash!==d.labHunt.planHash)return {ok:false,why:'plan-changed'}}   // 6차: 원본 자료를 다시 넣어야 하는 직업 스킬
  const c=cfg();let newHunt=!!d.labNewCh;d.labNewCh=false;if(!d.labHunt||d.labHunt.done){newHunt=true;const r=RNG.seeded(REC.seedOf(REC.newId()));if(d.labMaster){if(!d.labPick)return {ok:false,why:'pick-region'};d.labHunt=LM.hunt(L.master,d.labPick,r);if(!d.labHunt)return {ok:false,why:'no-hunt'}}else d.labHunt=HU.createBasic(r);d.labHunt.lab=true}
  const enc=HU.basicNext(d.labHunt);if(!enc)return {ok:false,why:'hunt-done'};
- const bid=REC.newId();const r=RNG.seeded(REC.seedOf(bid+':spawn'));const spawn=enc.ids.map((id,i)=>HU.spawn(id,r,'m'+i));
+ const bid=REC.newId();const r=RNG.seeded(REC.seedOf(bid+':spawn'));const spawn=enc.ids.map((id,i)=>HU.spawn(id,r,'m'+i));const tune=TUNE?TUNE.of(d,d.labHunt):null;if(tune)TUNE.apply(spawn,tune);   // 10차: CH24 몬스터 능력치 시험 정책 (전투 기록에 고정)
  const snap=battleSnap(d,L.opts);const skills=d.skills.slice();skills.push(superId(d.cls));const jf=JB.fxOf(d.job);
  const mh=snap.maxHp,mm=snap.maxMp;if(d.hp==null)d.hp=mh;
  d.labSeq=(d.labSeq|0)+1;d.labBattle={v:1,bid,seq:d.labSeq,rv:D.RULE_VERSION,stage:d.labHunt.at,spawn,snap,skills,p0:{cls:d.cls,lv:GR.levelOf(d),hp:Math.min(d.hp,mh),maxHp:mh,mp:mm==null?null:Math.min(d.mp==null?mm:d.mp,mm),maxMp:mm},acts:[],end:null,at:Date.now()};
@@ -222,7 +222,7 @@ function endBattle(L){return L.SAVE.tx('lab-end',d=>{if(d.labBattle&&!d.labBattl
 /* 왕국 복귀: 100% 회복 (기존), 초필살기 게이지 0, 사냥 끝. 진행 중 전투가 있으면 거부 */
 function kingdom(L){return L.SAVE.tx('lab-kingdom',d=>{if(d.labBattle&&!d.labBattle.end)return {ok:false,why:'battle'};const c=cfg();
  if(d.labCh&&d.labCh.cur&&!d.labCh.cur.over){d.labCh.cur.over=true;d.labCh.log.push({ch:d.labCh.cur.ch,attempt:d.labCh.cur.attempt,ev:'leave',at:Date.now()})}   // 6차: 챕터 도중 왕국 복귀 = 그 시도 끝 (시험 후보)
- ST.restoreAll(d,c);d.labPotionUse=0;const k=SG.kingdom(d.sg);if(k.ok)d.sg=k.state;d.labHunt=null;d.labBattle=null;return {ok:true}})}
+ ST.restoreAll(d,c);d.labPotionUse=0;d.labPotionUseHp=0;d.labPotionUseMp=0;const k=SG.kingdom(d.sg);if(k.ok)d.sg=k.state;d.labHunt=null;d.labBattle=null;return {ok:true}})}
 
 /* ---------- 장비 ---------- */
 const inBattle=d=>!!(d.labBattle&&!d.labBattle.end);

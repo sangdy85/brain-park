@@ -24,8 +24,8 @@ const fs=require('fs'),path=require('path');
 const AI=path.join(__dirname,'ai-assets');const config=require(path.join(AI,'config.js')),WF=require(path.join(AI,'workflow.js')),IO=require(path.join(AI,'image-ops.js')),PNG=require(path.join(AI,'png.js')),PR=require(path.join(AI,'prompts.js'));
 const ROOT=process.env.BP_AI_REPO||path.join(__dirname,'..');const MF=JSON.parse(fs.readFileSync(path.join(ROOT,'assets/manifest.json'),'utf8'));const SPEC=Object.fromEntries(MF.assets.map(a=>[a.id,a]));
 function args(a){const o={_:[]};for(let i=0;i<a.length;i++){if(a[i].startsWith('--')){const k=a[i].slice(2);o[k]=a[i+1]&&!a[i+1].startsWith('--')?a[++i]:true}else o._.push(a[i])}return o}
-/* 8차: 시험 화면 그림 키 = manifest 규격 id, 없으면 그룹 접두어 + 파일 이름 (lab-screens 의 monKeys: mon.ep1-<원본 id>) */
-const labKeyOf=t=>t.spec||(({'몬스터':'mon.','배경':'bg.','직업':'hero.'})[t.group]||'lab.')+path.basename(t.path||t.need,'.png');
+/* 10차: 작업에 labKey(화면이 찾는 슬롯 키)가 있으면 그것. 8차: 시험 화면 그림 키 = manifest 규격 id, 없으면 그룹 접두어 + 파일 이름 (lab-screens 의 monKeys: mon.ep1-<원본 id>) */
+const labKeyOf=t=>t.labKey||t.spec||(({'몬스터':'mon.','배경':'bg.','직업':'hero.'})[t.group]||'lab.')+path.basename(t.path||t.need,'.png');
 /* lab/art/ 의 PNG 와 registered-lab 기록으로 present-lab.js 를 다시 만든다 (실제 파일·PNG 머리 확인된 것만) */
 function writeLabPresent(dir,reg){const map={};const idx=path.join(dir,'index.json');const known=fs.existsSync(idx)?JSON.parse(fs.readFileSync(idx,'utf8')):{};
  const cfgRoot=(()=>{try{return config.load().root}catch(_){return null}})();const lr=reg||(cfgRoot&&fs.existsSync(path.join(cfgRoot,'ep1','registered-lab.json'))?JSON.parse(fs.readFileSync(path.join(cfgRoot,'ep1','registered-lab.json'),'utf8')):{});

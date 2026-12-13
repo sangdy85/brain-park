@@ -20,8 +20,8 @@ check(SC.screenFor(null,'shop')==='start'&&SC.screenFor({cls:'sword'},null)==='k
 check(SC.screenFor({cls:'sword',labBattle:{end:null}},'shop')==='battle'&&SC.screenFor({cls:'sword',labBattle:{end:'win'}},'shop')==='shop'&&SC.screenFor({cls:'sword',labBattle:{end:'win'}},null)==='battle','전투 진행 중이면 전투 화면 고정, 끝나면 풀림, 새로고침 뒤 닫지 않은 결과는 전투 화면');
 check(SC.TABS.length===7&&SC.sectionsOf('bag').join()==='s-box,s-bag'&&SC.sectionsOf('job').join()==='s-job,s-skill'&&SC.sectionsOf('start').join()==='s-char','화면 7개 + 시작, 화면별 칸');
 check(SC.pick({},['hero.sword'])===null&&SC.pick({'hero.sword':'a.png'},['x','hero.sword']).key==='hero.sword','등록된 키만 그림, 없으면 null (이모지 대체)');
-check(SC.monKeys({id:'ep1_M01',srcId:'M01',art:{look:'slime'}}).join()==='mon.ep1_M01,mon.ep1-m01,mon.slime'&&SC.bgKeys('화염산',true).join()==='bg.volcanoBoss,bg.volcano'&&SC.bgKeys('새벽골 마을').length===0,'몬스터·배경 키 후보 (없으면 빈 목록)');
-check(SC.itemKeys({slot:'bottom'},'sword').length===0&&SC.itemKeys({slot:'weapon'},'mage')[0]==='item.weapon.mage.0','하의는 규격 없음 → 이모지, 무기는 직업별');
+check(SC.monKeys({id:'ep1_M01',srcId:'M01',art:{look:'slime'}}).join()==='mon.ep1_M01,mon.ep1-m01,mon.slime'&&SC.bgKeys('화염산',true).join()==='bg.ep1.화염산,bg.volcanoBoss,bg.volcano'&&SC.bgKeys('새벽골 마을').join()==='bg.ep1.새벽골 마을'&&SC.bgKeys('').length===0,'몬스터·배경 키 후보 (10차: 지역 전용 키 먼저, 공용 규격 없으면 그것만)');
+check(SC.itemKeys({slot:'bottom'},'sword').join()==='item.bottom.sword'&&SC.itemKeys({slot:'weapon'},'mage')[0]==='item.weapon.mage.0','하의는 공용 규격 없음 → 직업 색 변형 키만 (그림 없으면 이모지), 무기는 직업별');
 const cov=SC.coverage({'hero.sword':'a'},SC.needFor({cls:'sword'},null));check(cov.have===1&&cov.rows.some(r=>r.fallback==='👖'),'그림 연결 현황: 있는 것 1, 나머지 이모지 대체');
 // 2. 브라우저
 const srv=await serve(PORT);const br=await chromium.launch();
