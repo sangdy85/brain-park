@@ -89,7 +89,7 @@ function setHunt(L,pick){return L.SAVE.tx('lab-hunt',d=>{if(!d.labMaster)return 
  if(!LM.hunt(L.master,pick,()=>0))return {ok:false,why:'no-hunt'};d.labPick=pick;d.labHunt=null;return {ok:true}})}
 function newChar(L,cls,o){o=o||{};if(o.master&&!(L.master&&L.master.id===o.master))return Promise.resolve({ok:false,why:'master-missing'});
  return L.SAVE.tx('lab-new',d=>{if(d.cls)return {ok:false,why:'has-class'};const c=cfg();if(!ST.chooseClass(d,cls,c))return {ok:false,why:'cls'};
- d.lab=true;d.labCid=REC.newId();/* 5차: 캐릭터 식별자 (상점 요청 대조) */if(o.master)d.labMaster=o.master;if(o.master&&o.baseSet){const ids=Object.keys(D.SKILL).filter(id=>D.SKILL[id].cls===cls&&['sub','main','power','ult'].includes(D.SKILL[id].cat)&&id!==superId(cls));d.skills=ids.slice();d.owned=ids.slice();d.labBaseSet=true}d.labAge=Math.max(6,Math.min(10,Math.floor(+o.age||7)));if(L.real)d.labReal=true;d.sg=SG.create2();d.job={base:cls,path:[],bonus:{}};d.kingdom=KD.create();d.labBattle=null;d.labHunt=null;return {ok:true}})}
+ d.lab=true;d.labCid=REC.newId();/* 5차: 캐릭터 식별자 (상점 요청 대조) */if(o.master)d.labMaster=o.master;if(o.master&&o.baseSet){/* 9차: 기본 세트는 등록표 전체가 아니라 엔진 기본 스킬 + (v12 연결 시) v12 기본 직업 칸만 — 같은 화면에서 앞 캐릭터가 전직으로 등록한 스킬이 새 캐릭터에 섞이던 결함 */const v12base=L.jobs?new Set(J6.attacksFor(L.jobs.C,cls,[],1).map(a=>'v12:'+a.entry)):new Set();const ids=Object.keys(D.SKILL).filter(id=>D.SKILL[id].cls===cls&&['sub','main','power','ult'].includes(D.SKILL[id].cat)&&id!==superId(cls)&&(!/^v12:/.test(id)||v12base.has(id)));d.skills=ids.slice();d.owned=ids.slice();d.labBaseSet=true}d.labAge=Math.max(6,Math.min(10,Math.floor(+o.age||7)));if(L.real)d.labReal=true;d.sg=SG.create2();d.job={base:cls,path:[],bonus:{}};d.kingdom=KD.create();d.labBattle=null;d.labHunt=null;return {ok:true}})}
 
 /* ---------- 사냥·전투 (판정마다 한 번의 잠금 저장: 전투 기록·보상·게이지를 같은 저장에 → 새로고침·다중 탭·복구에서 중복 없음) ---------- */
 function rebuild(rec){const c=cfg();const p=rec.p0;const defs=rec.fxDefs||[],pas=rec.fxPas||[],fxs=rec.fx||[];let st=JB.fxState();
@@ -215,7 +215,10 @@ const pendOf=L=>{const d=read(L);return d&&d.labBattle&&!d.labBattle.end&&d.labB
 function battleView(L){const d=read(L);if(!d||!d.labBattle)return null;if(!spawnOk(d.labBattle))return {rec:d.labBattle,B:null,missing:true,n:d.labBattle.acts.length+1};const B=rebuild(d.labBattle);return {rec:d.labBattle,B,n:d.labBattle.acts.length+1}}
 /* 8차: 시험 저장의 지급 키(paid)는 최근 PAID_KEEP 개만 (끝난 전투의 지급 키는 다시 쓰이지 않음 — 다시 반영될 수 있는 건 지금 전투 기록뿐). 운영 저장은 그대로 */
 const PAID_KEEP=600;function prunePaid(d){if(d.lab!==true||!d.paid)return 0;const ks=Object.keys(d.paid);if(ks.length<=PAID_KEEP)return 0;ks.sort((a,b)=>(d.paid[a]-d.paid[b])||0);const cut=ks.slice(0,ks.length-PAID_KEEP);cut.forEach(k=>delete d.paid[k]);return cut.length}
-function endBattle(L){return L.SAVE.tx('lab-end',d=>{if(d.labBattle&&!d.labBattle.end)return {ok:false,why:'active'};d.labBattle=null;prunePaid(d);return {ok:true}})}
+/* 9차: 열린 상자 기록(drops)도 최근 DROP_KEEP 개만 (안 연 상자는 모두 둠). 상자 번호 중복 방지·다시 열기 방지는 원장 opened 기록이 맡음 (boxIdOf·openBox 'no-box'). 시험 저장만 */
+const DROP_KEEP=100;function pruneDrops(d){if(d.lab!==true||!Array.isArray(d.drops))return 0;const L0=LG.ledOf(d);const op=x=>x&&x.bid&&L0&&LG.hasId(L0.opened,x.bid,'O')===true;const opened=d.drops.filter(op);if(opened.length<=DROP_KEEP)return 0;
+ const cut=new Set(opened.slice(0,opened.length-DROP_KEEP));d.drops=d.drops.filter(x=>!cut.has(x));return cut.size}
+function endBattle(L){return L.SAVE.tx('lab-end',d=>{if(d.labBattle&&!d.labBattle.end)return {ok:false,why:'active'};d.labBattle=null;prunePaid(d);pruneDrops(d);return {ok:true}})}
 /* 왕국 복귀: 100% 회복 (기존), 초필살기 게이지 0, 사냥 끝. 진행 중 전투가 있으면 거부 */
 function kingdom(L){return L.SAVE.tx('lab-kingdom',d=>{if(d.labBattle&&!d.labBattle.end)return {ok:false,why:'battle'};const c=cfg();
  if(d.labCh&&d.labCh.cur&&!d.labCh.cur.over){d.labCh.cur.over=true;d.labCh.log.push({ch:d.labCh.cur.ch,attempt:d.labCh.cur.attempt,ev:'leave',at:Date.now()})}   // 6차: 챕터 도중 왕국 복귀 = 그 시도 끝 (시험 후보)

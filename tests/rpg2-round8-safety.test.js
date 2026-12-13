@@ -41,14 +41,16 @@ const mon=id=>FIX.monsters.find(m=>m.id===id);
  check(!!mine&&(await LAB.equipSkill(L,mine)).ok,'경로 직업 스킬 장착 가능');
  await L.SAVE.tx('t-forge',d=>{d.owned.push(oid);return {ok:true}});J6reg(L,C,other);
  const e=await LAB.equipSkill(L,oid);check(!e.ok&&e.why==='not-on-path','경로 밖 직업 스킬 장착 거부 ('+(e.why||'ok')+')')}
-// 4. 장시간 반복: 400전투 뒤에도 저장 크기가 계속 늘지 않음 (기록 목록 상한)
+// 4. 장시간 반복: 500전투(9차: 상자 열기 포함) 뒤에도 저장 크기가 계속 늘지 않음 (기록 목록 상한)
 {const {L,ls}=await fresh();const size=()=>[...ls.m.values()].reduce((s,x)=>s+x.length,0);const pts=[];
  await LAB.setHunt(L,{region:M.regions[0].id,kind:'region'});
- for(let b=1;b<=400;b++){let d=LAB.read(L);if(!d.labHunt||d.labHunt.done){await LAB.kingdom(L);await LAB.setHunt(L,{region:M.regions[0].id,kind:'region'})}
+ for(let b=1;b<=500;b++){if(b%10===0){const dd=LAB.read(L);for(const x of (dd.drops||[]).filter(x=>x&&x.bid&&!LAB.boxOpened(dd,x.bid)))await LAB.openBox(L,x.bid);await L.SAVE.tx('t-bag',z=>{z.bag=[];return {ok:true}})}   /* 9차: 실제 플레이어처럼 10전투마다 상자를 열고 가방을 비움(판매 대신 시험 설정) */
+  let d=LAB.read(L);if(!d.labHunt||d.labHunt.done){await LAB.kingdom(L);await LAB.setHunt(L,{region:M.regions[0].id,kind:'region'})}
   const s=await LAB.startBattle(L);if(!s.ok){await LAB.kingdom(L);await LAB.setHunt(L,{region:M.regions[0].id,kind:'region'});continue}const e=await fight(L);await LAB.endBattle(L);if(e!=='win')await LAB.kingdom(L);
-  if(b%100===0)pts.push(size())}
+  if(b%100===0){pts.push(size());if(process.env.DBG){const dd=LAB.read(L);console.log(b,Object.entries(dd).map(([k,x])=>[k,JSON.stringify(x||'').length]).filter(x=>x[1]>1500).map(x=>x[0]+':'+x[1]).join(' '))}}}
  const d=LAB.read(L);const big=Object.entries(d).map(([k,x])=>[k,JSON.stringify(x||'').length]).sort((a,b)=>b[1]-a[1]).slice(0,5);
- check(pts[3]<200*1024,'400전투 뒤 저장 '+Math.round(pts[3]/1024)+'KB (< 200KB)');
- const growth=pts[3]-pts[2],dropGrow=0;check(Object.keys(d.paid).length<=600&&growth<12*1024,'300→400전투 증가 '+Math.round(growth/1024)+'KB (< 12KB, 지급 키 '+Object.keys(d.paid).length+'개 ≤ 600) '+pts.map(x=>Math.round(x/1024)+'KB').join('→')+' 큰 칸 '+big.map(x=>x[0]+':'+Math.round(x[1]/1024)+'KB').join(','))}
+ check(pts[4]<200*1024,'500전투 뒤 저장 '+Math.round(pts[4]/1024)+'KB (< 200KB)');
+ {const bids=(d.drops||[]).map(x=>x.bid).filter(Boolean);check(new Set(bids).size===bids.length,'열린 상자 기록 정리 뒤에도 상자 번호 중복 없음 ('+bids.length+'개)')}
+ const growth=pts[4]-pts[3],dropGrow=0;check(Object.keys(d.paid).length<=600&&growth<12*1024&&(d.drops||[]).filter(x=>x&&LAB.boxOpened(d,x.bid)).length<=100,'400→500전투 증가 (지급 키·열린 상자 기록 상한이 찬 뒤) '+Math.round(growth/1024)+'KB (< 12KB, 지급 키 '+Object.keys(d.paid).length+'개 ≤ 600) '+pts.map(x=>Math.round(x/1024)+'KB').join('→')+' 큰 칸 '+big.map(x=>x[0]+':'+Math.round(x[1]/1024)+'KB').join(','))}
 done('8차 잔여 결함')})();
 function J6reg(L,C,a){const J6=require('../rpg2/lab-jobs6.js');J6.register(C,D,[a])}
