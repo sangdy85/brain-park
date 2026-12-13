@@ -1,0 +1,62 @@
+// 12차 저장·장애 복구 (시험 저장만, 합성 자료). 브라우저를 닫았다 다시 여는 '강제 종료' 흉내는 같은 프로필(launchPersistentContext)을 닫고 다시 연다.
+//   ① 장비 착용 직후 종료 → 다시 열면 착용 그대로, 상자·장비 수 그대로 ② 물약 사용 직후 종료 → 물약 수·HP 그대로(다시 열어도 한 번 더 쓰이지 않음)
+//   ③ 건설 직후 종료 → 레벨·골드 그대로, 같은 요청 재전송 없음 ④ 오프라인(네트워크 끊김) 상태에서도 전투·건설 진행, 다시 연결 뒤 그대로
+//   ⑤ IndexedDB 를 못 쓰는 브라우저: 화면 오류 없이 시작, 상자 열기는 거절되고 상자·가방은 그대로(복제·유실 없음)
+//   ⑥ 두 탭: 한 탭에서 건설한 뒤 다른(오래된) 탭에서 같은 건설 버튼 → 골드 한 번만
+// 시험 설정(기록): 합성 Lv1 상자 1개·골드·HP 를 시험 저장에 직접 넣는다 (운영 보상 아님).
+'use strict';
+const {chromium,ctxOpts}=require('./_pw');const {serve,check,done}=require('./_util');const fs=require('fs'),os=require('os'),path=require('path');
+const PORT=+process.env.PORT||8923,URL=`http://127.0.0.1:${PORT}/lab/rpg2-lab.html#labtest&tabs`;const FIX=path.join(__dirname,'fixtures/ep1-synthetic.json');
+const CSV='chapter,battle,monster,count\n1,1,SYN_A1,1\n1,2,SYN_A2,1\n';
+const idle=p=>p.waitForFunction(()=>!window.__lab.busy&&!document.querySelector('.m2')&&!document.querySelector('.r2-def'),null,{timeout:60000});
+const tx=(p,src)=>p.evaluate(s=>window.__lab.L.SAVE.tx('t-setup',new Function('d',s)),src);
+const st=p=>p.evaluate(()=>{const d=window.__lab.LAB.read(window.__lab.L);return {gold:d.gold|0,hp:d.hp,eq:Object.assign({},d.eq),bag:(d.bag||[]).filter(x=>x&&x.uid).length,drops:(d.drops||[]).length,pots:Object.assign({},d.labPotions||{}),kd:Object.assign({},(d.kingdom&&d.kingdom.b)||{})}});
+const tab=(p,t)=>p.click(`#tabs button[data-t="${t}"]`);
+const BOX="const L=window.__lab.LAB;const bid=L.boxIdOf('qa-r12-box-'+Date.now(),d);d.drops.push({lv:1,kind:'weapon',from:'SYN_A1',slots:window.BP2.DATA.DROP_KIND_SLOTS.weapon,pending:17,at:Date.now(),bid,lab:true,qa:'합성 상자 (12차 복구 검사)'});return {ok:true}";
+async function setup(p){await p.goto(URL);await p.waitForFunction(()=>window.__labReady===true);await p.setInputFiles('#mfile',FIX);await p.waitForSelector('#usem');await p.click('[data-c="sword"]');await p.waitForSelector('#tabs button[data-t]');
+ await tab(p,'adv');await p.setInputFiles('#pfile',{name:'plan.csv',mimeType:'text/csv',buffer:Buffer.from(CSV)});await p.waitForSelector('#adv [data-ch="1"]:not([disabled])')}
+(async()=>{const srv=await serve(PORT);const errs=[];const prof=fs.mkdtempSync(path.join(os.tmpdir(),'r12rec-'));let ctx;
+const launch=async()=>{ctx=await chromium.launchPersistentContext(prof,ctxOpts({viewport:{width:390,height:844},serviceWorkers:'block'}));const p=ctx.pages()[0]||await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));return p};
+const reopen=async()=>{await ctx.close();const p=await launch();await p.goto(URL);await p.waitForFunction(()=>window.__labReady===true);await p.waitForTimeout(200);return p};
+try{
+ let p=await launch();await setup(p);
+ // ① 장비: 상자 열기 → 착용 → 바로 종료
+ await tx(p,BOX);await tab(p,'kingdom');await tab(p,'me');await tab(p,'bag');await p.waitForSelector('[data-b]');await p.click('[data-b]');await p.waitForFunction(()=>{const d=window.__lab.LAB.read(window.__lab.L);return (d.bag||[]).some(x=>x&&x.uid)},null,{timeout:15000}).catch(()=>{});await idle(p);
+ const uid=await p.evaluate(()=>{const d=window.__lab.LAB.read(window.__lab.L);const w=new Set(Object.values(d.eq||{}));const it=d.bag.find(x=>x&&x.uid&&!w.has(x.uid)&&window.BP2.EQUIP.canEquip(d,x.uid,{allowTest:true}).ok);return it&&it.uid});
+ check(!!uid,"합성 상자 열기 → 착용할 장비 생김");
+ await p.waitForSelector(`#bag [data-u="${uid}"]`);await p.click(`#bag [data-u="${uid}"]`);await p.waitForSelector('#d-eq:not([disabled])');await p.click("#d-eq");await idle(p);const a=await st(p);p=await reopen();const b=await st(p);
+ check(Object.values(b.eq).includes(uid)&&b.bag===a.bag&&b.drops===a.drops,'① 장비 착용 직후 종료 → 다시 열어도 착용 그대로, 가방 '+a.bag+'→'+b.bag+'·상자 '+a.drops+'→'+b.drops);
+ // ② 물약: 사서 쓰고 바로 종료
+ await tx(p,"d.gold=(d.gold|0)+200;d.hp=1;return {ok:true}");await tab(p,'kingdom');await tab(p,'shop');
+ const buy=!!(await p.$('#shop [data-pb]:not([disabled])'));
+ if(buy){await p.click('#shop [data-pb]:not([disabled])');await idle(p)}const s1=await st(p);const use=!!(await p.$('#shop [data-pu]:not([disabled])'));
+ if(use){await p.click('#shop [data-pu]:not([disabled])');await idle(p)}const s2=await st(p);p=await reopen();const s3=await st(p);
+ check(!!buy&&!!use&&s2.hp>s1.hp&&JSON.stringify(s3.pots)===JSON.stringify(s2.pots)&&s3.hp===s2.hp&&s3.gold===s2.gold,'② 물약 사고 쓴 직후 종료 → 물약 수·HP·골드 그대로 (사용 HP '+s1.hp+'→'+s2.hp+', 다시 열기 '+s3.hp+')'+(buy&&use?'':' 버튼 못 찾음'));
+ // ③ 건설 직후 종료
+ await tx(p,"d.gold=(d.gold|0)+3000;return {ok:true}");await tab(p,'shop');await tab(p,'kingdom');const k0=await st(p);
+ const kid=await p.evaluate(()=>{const bs=[...document.querySelectorAll('#kingdom [data-k]:not([disabled])')];const b=bs.find(x=>!/^\s*0\s/.test(x.textContent))||bs[0];if(!b)return null;b.click();return b.dataset.k});await idle(p);const k1=await st(p);p=await reopen();const k2=await st(p);
+ check(kid&&k1.gold<k0.gold&&(k1.kd[kid]|0)===(k0.kd[kid]|0)+1&&JSON.stringify(k2.kd)===JSON.stringify(k1.kd)&&k2.gold===k1.gold,'③ 건설('+kid+') 직후 종료 → 레벨·골드 그대로 '+k0.gold+'→'+k1.gold+'→'+k2.gold);
+ // ⑥ 두 탭: 오래된 탭에서 같은 건설 버튼
+ const p2=await ctx.newPage();p2.on('pageerror',e=>errs.push(e.message));await p2.goto(URL);await p2.waitForFunction(()=>window.__labReady===true);await tab(p2,'kingdom');
+ await tab(p,'shop');await tab(p,'kingdom');const t0=await st(p);
+ const kid2=await p.evaluate(()=>{const bs=[...document.querySelectorAll('#kingdom [data-k]:not([disabled])')];const b=bs.find(x=>!/^\s*0\s/.test(x.textContent))||bs[0];return b&&b.dataset.k});
+ await p.click(`#kingdom [data-k="${kid2}"]`);await idle(p);const t1=await st(p);
+ await p2.evaluate(k=>{const b=document.querySelector(`#kingdom [data-k="${k}"]`);if(b&&!b.disabled)b.click()},kid2);await p2.waitForTimeout(800);await idle(p2);const t2=await st(p2);
+ const cost=t0.gold-t1.gold;const lvUp=(t2.kd[kid2]|0)-(t0.kd[kid2]|0);
+ const paid=await p.evaluate(([k,a,b])=>{const c=window.BP2.LAB_KINGDOM.CANDIDATES.find(x=>x.id===k).cost;let s=0;for(let l=a;l<b;l++)s+=c[l];return s},[kid2,t0.kd[kid2]|0,t2.kd[kid2]|0]);
+ check(cost>0&&lvUp>=1&&t0.gold-t2.gold===paid,'⑥ 두 탭: 오래된 탭의 같은 버튼 → '+(lvUp===1?'다시 처리 안 됨':'저장 변경을 받아 다음 레벨 요청으로 따로 처리')+', 골드는 오른 레벨 비용 합과 정확히 같음 '+JSON.stringify({kid2,lvUp,paid,g:[t0.gold,t1.gold,t2.gold]}));
+  await p2.close();
+ // ④ 오프라인
+ await ctx.setOffline(true);await tab(p,'adv');await p.click('#adv [data-ch="1"]');await p.waitForFunction(()=>document.getElementById('s-battle').classList.contains('on'));await idle(p);
+ const on=await p.evaluate(()=>{const r=window.__lab.LAB.read(window.__lab.L).labBattle;return !!(r&&!r.end)});await ctx.setOffline(false);
+ check(on,'④ 네트워크가 끊겨도 챕터 전투 시작 (모든 파일이 로컬)');
+ await ctx.close();
+ // ⑤ IndexedDB 못 씀
+ const br=await chromium.launch();const c2=await br.newContext(ctxOpts({viewport:{width:390,height:844}}));await c2.addInitScript(()=>{indexedDB.open=function(){throw new DOMException('blocked','SecurityError')}});
+ const q=await c2.newPage();const qe=[];q.on('pageerror',e=>qe.push(e.message));await setup(q);await tx(q,BOX);const d0=await st(q);
+ const r=await q.evaluate(async()=>{const {L,LAB}=window.__lab;const d=LAB.read(L);try{return await LAB.openBox(L,d.drops[d.drops.length-1].bid)}catch(e){return {ok:false,why:'throw',err:String(e.message||e)}}});const d1=await st(q);
+ check(qe.length===0&&r&&r.ok===false&&d1.drops===d0.drops&&d1.bag===d0.bag,'⑤ IndexedDB 를 못 쓰면 상자 열기 거절, 상자·가방 그대로 (복제·유실 없음) '+JSON.stringify({why:r&&r.why,err:r&&r.err&&r.err.slice(0,40)}));
+ await br.close();
+ check(errs.length===0,'화면 오류 0 '+errs.slice(0,2).join('|'));
+}catch(e){check(false,'예외 '+(e&&e.stack||e))}finally{try{await ctx.close()}catch(_){}srv.kill();fs.rmSync(prof,{recursive:true,force:true})}
+done('12차 저장·장애 복구')})();
