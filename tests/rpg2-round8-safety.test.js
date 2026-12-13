@@ -44,7 +44,7 @@ const mon=id=>FIX.monsters.find(m=>m.id===id);
 // 4. 장시간 반복: 500전투(9차: 상자 열기 포함) 뒤에도 저장 크기가 계속 늘지 않음 (기록 목록 상한)
 {const {L,ls}=await fresh();const size=()=>[...ls.m.values()].reduce((s,x)=>s+x.length,0);const pts=[];
  await LAB.setHunt(L,{region:M.regions[0].id,kind:'region'});
- for(let b=1;b<=500;b++){if(b%10===0){const dd=LAB.read(L);for(const x of (dd.drops||[]).filter(x=>x&&x.bid&&!LAB.boxOpened(dd,x.bid)))await LAB.openBox(L,x.bid);await L.SAVE.tx('t-bag',z=>{z.bag=[];return {ok:true}})}   /* 9차: 실제 플레이어처럼 10전투마다 상자를 열고 가방을 비움(판매 대신 시험 설정) */
+ for(let b=1;b<=500;b++){if(b%10===0){const dd=LAB.read(L);for(const x of (dd.drops||[]).filter(x=>x&&x.bid&&!LAB.boxOpened(dd,x.bid)))await LAB.openBox(L,x.bid);await L.SAVE.tx('t-bag',z=>{z.bag=[];return {ok:true}})}   /* 9차: 10전투마다 상자 열기 시도·가방 비움. Node 에는 IndexedDB 원장이 없어 개봉은 거부됨 → 실제 개봉·판매·상한은 rpg2-round9-longrun(Chromium)이 검사 */
   let d=LAB.read(L);if(!d.labHunt||d.labHunt.done){await LAB.kingdom(L);await LAB.setHunt(L,{region:M.regions[0].id,kind:'region'})}
   const s=await LAB.startBattle(L);if(!s.ok){await LAB.kingdom(L);await LAB.setHunt(L,{region:M.regions[0].id,kind:'region'});continue}const e=await fight(L);await LAB.endBattle(L);if(e!=='win')await LAB.kingdom(L);
   if(b%100===0){pts.push(size());if(process.env.DBG){const dd=LAB.read(L);console.log(b,Object.entries(dd).map(([k,x])=>[k,JSON.stringify(x||'').length]).filter(x=>x[1]>1500).map(x=>x[0]+':'+x[1]).join(' '))}}}
