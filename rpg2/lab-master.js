@@ -25,7 +25,7 @@ const REGION_COL=['#7cc44a','#6b7f5a','#b8643a','#d0482a','#4a4a5e','#e0602a'];
 const LOOKS=[[/슬라임/,{look:'slime',box:75,atkType:'hop'}],[/고블린/,{look:'goblin',box:90,atkType:'lunge'}],[/스켈레톤|해골/,{base:'skeleton',look:'skeletonSoldier',acc:[],box:150,atkType:'lunge'}],
  [/골렘/,{base:'golem',look:'rockGolem',acc:[],box:170,atkType:'slam'}],[/오크/,{look:'orc',box:170,atkType:'slam'}]];
 function artOf(m,ri){const hit=LOOKS.find(([re])=>re.test(m.name));const a=Object.assign({look:'orc',box:170,atkType:'slam'},hit?hit[1]:{});
- a.col=REGION_COL[ri%REGION_COL.length];a.sz=BOSSY(m.rank)?1.2:1;if(BOSSY(m.rank))a.boss=true;a.placeholder=true;return a}
+ if(!hit)a.lookGuess=true;/* 10차: 이름이 안 맞아 기본 몸(orc)을 빌린 것 — 공용 그림 키로는 쓰지 않음 (늑대·거미가 오크 그림으로 나오지 않게) */a.col=REGION_COL[ri%REGION_COL.length];a.sz=BOSSY(m.rank)?1.2:1;if(BOSSY(m.rank))a.boss=true;a.placeholder=true;return a}
 
 /* 원본 검사: 형식만 본다 (수치를 고치지 않는다) */
 function check(x){const err=[];if(!isObj(x))return ['type'];if(!Array.isArray(x.monsters)||!x.monsters.length)return ['monsters'];

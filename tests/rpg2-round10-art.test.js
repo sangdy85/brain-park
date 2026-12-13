@@ -14,4 +14,7 @@ const top=T.find(t=>/상의 \(mage/.test(t.need));check(GEN.labKeyOf(top)==='ite
 check(SC.itemKeys({slot:'weapon',grade:'legendary'},'tao').join()==='item.weapon.tao.8,item.weapon.tao.0'&&SC.itemKeys({slot:'weapon',grade:'common'},'tao').join()==='item.weapon.tao.0','무기 그림 단계 = 등급 대응(후보), 없으면 단계 0');
 const fx=T.filter(t=>t.group==='이펙트'&&t.spec);check(fx.every(t=>{const [c,k]=t.need.split(' ');const cat={보조:'sub',주:'main',강화:'power',필살기:'ult'}[k];return SC.fxKeys(c,cat)[0]===GEN.labKeyOf(t)}),'스킬 이펙트: 작업 목록과 화면이 같은 직업별 표 사용 ('+fx.length+')');
 const bg=T.find(t=>t.group==='배경');check(GEN.labKeyOf(bg)==='bg.ep1.'+bg.need&&SC.bgKeys(bg.need)[0]==='bg.ep1.'+bg.need,'배경 = 지역 전용 키(bg.ep1.<지역>) 먼저');
+{const LMs=require('../rpg2/lab-master.js');const mm=LMs.build({version:'t',status:'t',monsters:[{id:'Z_W1',region:'합성 들판',name:'합성 늑대',rank:'일반',level:1,hp:5,attack:1,defense:0,xp:1,gold_min:1,gold_max:1},{id:'Z_S1',region:'합성 들판',name:'합성 슬라임',rank:'일반',level:1,hp:5,attack:1,defense:0,xp:1,gold_min:1,gold_max:1}],chapter_results:[]}).master;
+ const ms=Object.values(mm.monsters||{});const w=ms.find(x=>/늑대/.test(x.n)),sl=ms.find(x=>/슬라임/.test(x.n));
+ check(w&&sl&&!SC.monKeys(w).includes('mon.orc')&&SC.monKeys(sl).includes('mon.slime'),'이름이 안 맞는 몬스터(늑대)는 공용 오크 그림을 빌리지 않음, 슬라임은 공용 슬라임 그림 '+JSON.stringify([w&&SC.monKeys(w),sl&&SC.monKeys(sl)]))}
 done('10차 그림 슬롯 대응');

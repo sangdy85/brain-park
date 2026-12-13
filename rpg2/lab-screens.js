@@ -23,7 +23,7 @@ const CAT_I=Object.freeze({sub:0,main:1,power:2,ult:3});
 const WEAPON_STAGE=Object.freeze({common:0,uncommon:0,rare:4,epic:4,legendary:8,mythic:8});
 const heroKeys=cls=>['hero.'+cls];
 /* m: D.MONSTERS 항목 (시험 마스터 몬스터는 srcId·art.look 이 있다). 원본 전용 그림 → 엔진 같은 몸 그림 순 */
-function monKeys(m){const id=String(m&&m.id||''),k=['mon.'+id];if(m&&m.srcId)k.push('mon.ep1-'+String(m.srcId).toLowerCase());if(m&&m.art&&m.art.look)k.push('mon.'+m.art.look);return [...new Set(k)]}
+function monKeys(m){const id=String(m&&m.id||''),k=['mon.'+id];if(m&&m.srcId)k.push('mon.ep1-'+String(m.srcId).toLowerCase());if(m&&m.art&&m.art.look&&!m.art.lookGuess)k.push('mon.'+m.art.look);return [...new Set(k)]}
 function itemKeys(it,cls){if(!it)return [];const c=it.cls||cls;if(it.slot==='weapon'){const st=WEAPON_STAGE[it.grade];return [...new Set((st?['item.weapon.'+c+'.'+st]:[]).concat(['item.weapon.'+c+'.0']))]}
  const k=[];if(c&&!/ring|necklace/.test(it.slot))k.push('item.'+it.slot+'.'+c);if(SLOT_KEY[it.slot])k.push(SLOT_KEY[it.slot]+'.0');return k}   // 10차: 직업 색 변형(item.<부위>.<직업>) → 공용 규격
 function bgKeys(region,boss){const own=region?['bg.ep1.'+String(region)]:[];const hit=REG_BG.find(([re])=>re.test(String(region||'')));return own.concat(hit?(boss?[hit[1]+'Boss',hit[1]]:[hit[1]]):[])}   // 10차: 지역 전용 그림(bg.ep1.<지역 이름>) 먼저
