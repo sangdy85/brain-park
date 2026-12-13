@@ -11,3 +11,7 @@ tools/ai-assets/config.local.json
 **/state/run.lock
 **/state/PAUSE
 node_modules/
+# 8차: 시험 화면 전용 그림 (사용자 PC 에서 생성·등록, 저장소에 올리지 않음)
+lab/art/*.png
+lab/art/*.webp
+lab/art/index.json

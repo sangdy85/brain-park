@@ -5,6 +5,7 @@
 //   3) 생성:                node tools/rpg2-ep1-gen.js run   ep1-assets-tasks.json [--only 몬스터] [--limit 5] [--seed 1234]
 //        → <작업 폴더>/ep1/<그룹>/<파일> 에 '후보' 그림 + .json 기록 (assets/ 에는 넣지 않는다). 이미 있으면 건너뜀 (이어 하기)
 //   4) 검사:                node tools/rpg2-ep1-gen.js check ep1-assets-tasks.json   (크기·PNG·투명 배경)
+//   5b) 시험 화면에만 등록(8차): install ... --lab → lab/art/ + lab/art/present-lab.js (운영 assets/·present.js 는 그대로, 저장소에 올리지 않음)
 //   5) 사람이 보고 고른 것만 등록: node tools/rpg2-ep1-gen.js install ep1-assets-tasks.json <id 또는 파일명> ...
 //        → manifest 규격이 있는 그림: 저장소 assets/<경로> 로 복사한 뒤 node tools/assets.js 로 present.js 자동 갱신 (앱이 바로 씀)
 //        → 새 규격 초안(EP1 전용 경로): manifest 에 아직 없어 assets/ 에 넣지 않고 <작업 폴더>/ep1/approved/ 에만 모음 (규격 확정 뒤 등록)
@@ -21,6 +22,15 @@ const fs=require('fs'),path=require('path');
 const AI=path.join(__dirname,'ai-assets');const config=require(path.join(AI,'config.js')),WF=require(path.join(AI,'workflow.js')),IO=require(path.join(AI,'image-ops.js')),PNG=require(path.join(AI,'png.js')),PR=require(path.join(AI,'prompts.js'));
 const ROOT=process.env.BP_AI_REPO||path.join(__dirname,'..');const MF=JSON.parse(fs.readFileSync(path.join(ROOT,'assets/manifest.json'),'utf8'));const SPEC=Object.fromEntries(MF.assets.map(a=>[a.id,a]));
 function args(a){const o={_:[]};for(let i=0;i<a.length;i++){if(a[i].startsWith('--')){const k=a[i].slice(2);o[k]=a[i+1]&&!a[i+1].startsWith('--')?a[++i]:true}else o._.push(a[i])}return o}
+/* 8차: 시험 화면 그림 키 = manifest 규격 id, 없으면 그룹 접두어 + 파일 이름 (lab-screens 의 monKeys: mon.ep1-<원본 id>) */
+const labKeyOf=t=>t.spec||(({'몬스터':'mon.','배경':'bg.','직업':'hero.'})[t.group]||'lab.')+path.basename(t.path||t.need,'.png');
+/* lab/art/ 의 PNG 와 registered-lab 기록으로 present-lab.js 를 다시 만든다 (실제 파일·PNG 머리 확인된 것만) */
+function writeLabPresent(dir,reg){const map={};const idx=path.join(dir,'index.json');const known=fs.existsSync(idx)?JSON.parse(fs.readFileSync(idx,'utf8')):{};
+ const cfgRoot=(()=>{try{return config.load().root}catch(_){return null}})();const lr=reg||(cfgRoot&&fs.existsSync(path.join(cfgRoot,'ep1','registered-lab.json'))?JSON.parse(fs.readFileSync(path.join(cfgRoot,'ep1','registered-lab.json'),'utf8')):{});
+ for(const [k,v] of Object.entries(Object.assign({},known,Object.fromEntries(Object.entries(lr).map(([k,v])=>[k,v.file]))))){const f=path.join(dir,typeof v==='string'?v:v.file);if(!fs.existsSync(f))continue;const b=fs.readFileSync(f);
+  if(!(b.length>24&&b.readUInt32BE(0)===0x89504e47))continue;map[k]='../lab/art/'+path.basename(f)+'?v='+require('crypto').createHash('sha1').update(b).digest('hex').slice(0,8)}
+ fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(idx,JSON.stringify(Object.fromEntries(Object.entries(map).map(([k,v])=>[k,v.split('/').pop().split('?')[0]])),null,1));
+ fs.writeFileSync(path.join(dir,'present-lab.js'),`/* tools/rpg2-ep1-gen.js install --lab 이 만든 파일: 시험 화면(lab/rpg2-lab.html) 전용 그림 ${Object.keys(map).length}장. 운영 화면은 읽지 않음. 사용자 PC 에서 만든 그림이므로 저장소에 올리지 않음 */\n(function(g){g.BP_ASSETS_LAB=${JSON.stringify(map)};g.BP_ASSETS_LAB_N=${Object.keys(map).length};})(self);\n`);return map}
 const idOf=t=>t.spec||(t.path?path.basename(t.path,'.png'):t.need);
 const PROFILES={
  sd15:{workflow:'txt2img.api.json',long:512,bgLong:768},
@@ -73,9 +83,14 @@ async function main(argv){const o=args(argv||process.argv.slice(2));const cmd=o.
   for(const t of T){if(!want.has(idOf(t))&&!want.has(path.basename(t.path)))continue;const f=outPath(cfg,t);const r=checkFile(f,t);if(!r.ok){console.log(`✗ ${idOf(t)} 등록 안 함: ${r.errors.join(' / ')}`);continue}
    let meta={};try{meta=JSON.parse(fs.readFileSync(f+'.json','utf8'))}catch(_){}const lic=licOf(meta.checkpoint||PF.checkpoint);
    if(!(lic&&lic.commercialUse==='verified-allowed')&&!o['accept-license']){console.log(`✗ ${idOf(t)} 등록 보류: 모델 ${meta.checkpoint||PF.checkpoint} 상업 이용 ${lic?lic.commercialUse:'기록 없음'} → 라이선스를 확인한 뒤 --accept-license`);continue}
+   if(o.lab){/* 8차: 시험 화면 전용 등록 — assets/·present.js(운영) 는 건드리지 않고 lab/art/ 와 lab/art/present-lab.js 만 */
+    const key=labKeyOf(t),dst=path.join(ROOT,'lab','art',path.basename(t.path));fs.mkdirSync(path.dirname(dst),{recursive:true});fs.copyFileSync(f,dst);
+    const LREG=path.join(cfg.root,'ep1','registered-lab.json');const lr=fs.existsSync(LREG)?JSON.parse(fs.readFileSync(LREG,'utf8')):{};lr[key]={file:path.basename(dst),size:[r.width,r.height],checkpoint:meta.checkpoint||PF.checkpoint,license:lic?lic.commercialUse:'기록 없음',at:new Date().toISOString()};
+    fs.mkdirSync(path.dirname(LREG),{recursive:true});fs.writeFileSync(LREG,JSON.stringify(lr,null,1));n++;console.log(`✓ ${key} → ${dst} (시험 화면 전용)`);continue}
    const inMf=!!(t.spec&&SPEC[t.spec]&&SPEC[t.spec].path===t.path);const dst=inMf?path.join(ROOT,t.path):path.join(cfg.root,'ep1','approved',t.group,path.basename(t.path));
    fs.mkdirSync(path.dirname(dst),{recursive:true});fs.copyFileSync(f,dst);if(inMf)toAssets++;reg[idOf(t)]={dst,inManifest:inMf,size:[r.width,r.height],at:new Date().toISOString()};n++;console.log(`✓ ${idOf(t)} → ${dst}${inMf?'':' (새 규격 초안: assets 에 넣지 않음)'}`)}
   fs.mkdirSync(path.dirname(REG),{recursive:true});fs.writeFileSync(REG,JSON.stringify(reg,null,1));
+  if(o.lab){writeLabPresent(path.join(ROOT,'lab','art'));console.log(`시험 화면 등록 ${n}건 → lab/art/present-lab.js (운영 assets/present.js 는 그대로)`);return 0}
   if(toAssets){const cp=require('child_process').spawnSync(process.execPath,[path.join(ROOT,'tools/assets.js')],{stdio:'inherit',env:{...process.env,BP_ROOT:ROOT}});if(cp.status){console.error('tools/assets.js 검사 실패 — present.js 를 확인해 주세요');return 1}}
   console.log(`등록 ${n}건 (assets ${toAssets}건 → present.js 갱신)`);return 0}
  if(cmd==='doctor'||cmd==='run'){const {ComfyClient}=require(path.join(AI,'comfy-client.js'));const client=new ComfyClient({url:cfg.comfyUrl,client:cfg.client});const pre=await doctor(cfg,client,T,PF);
@@ -96,4 +111,4 @@ async function main(argv){const o=args(argv||process.argv.slice(2));const cmd=o.
   console.log(`생성 ${done} · 건너뜀(이미 있음) ${skip} · 실패 ${fail}. 다음: check → 눈으로 확인 → install`);return fail?1:0}
  console.error('명령: plan | run | check | install');return 1}
 if(require.main===module)main().then(c=>{process.exitCode=c},e=>{console.error('오류:',e.message);process.exitCode=1});
-module.exports={main,genSize,checkFile,idOf,FIRST,PROFILES,profileOf};
+module.exports={main,genSize,checkFile,idOf,FIRST,PROFILES,profileOf,labKeyOf,writeLabPresent};
