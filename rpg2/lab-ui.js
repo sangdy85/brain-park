@@ -51,7 +51,7 @@ function battleBg(d){const sec=$('s-battle');if(!sec)return;const v=d&&d.labBatt
  if(v&&v.B&&L.master){const m=D.MONSTERS[v.B.mons[0]&&v.B.mons[0].id]||{};const r=(L.master.regions||[]).find(x=>x.id===m.region);if(r)p=SC.pick(ART,SC.bgKeys(r.name,!!m.boss))}
  sec.style.backgroundImage=p?`linear-gradient(rgba(255,255,255,.82),rgba(255,255,255,.82)),url("${p.url}")`:'';sec.dataset.bg=p?p.key:''}
 /* 6차: 화면 고르기 (플레이 화면만). 전투 중이면 전투 화면 고정 */
-function applyTabs(d){if(!TABS_ON)return;const scr=SC.screenFor(d,UI.scr);const on=new Set(UI.busy&&scr!=='start'?['s-battle']:SC.sectionsOf(scr));
+function applyTabs(d){if(!TABS_ON)return;const scr=SC.screenFor(d,UI.scr);if(scr==='battle')UI.scr='battle';/* 전투가 끝나도 결과를 보도록 전투 화면 유지 */const on=new Set(UI.busy&&scr!=='start'?['s-battle']:SC.sectionsOf(scr));
  document.querySelectorAll('main>section').forEach(x=>x.classList.toggle('on',on.has(x.id)));const nav=$('tabs');const lock=scr==='start'||scr==='battle'&&d&&d.labBattle&&!d.labBattle.end;
  nav.style.display=scr==='start'?'none':'';nav.innerHTML=SC.TABS.map(([id,ic,n])=>`<button data-t="${id}" class="${id===scr?'on':''}" ${lock&&id!==scr?'disabled':''}><span class="ic">${ic}</span>${esc(n)}</button>`).join('');
  nav.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{UI.scr=b.dataset.t;render();window.scrollTo(0,0)})}

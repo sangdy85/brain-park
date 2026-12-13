@@ -24,7 +24,7 @@ function bgKeys(region,boss){const hit=REG_BG.find(([re])=>re.test(String(region
 function fxKeys(cls,cat){const n=FX_NO[cat];return n?['fx.'+cls+'.'+n]:[]}
 const pick=(A,keys)=>{A=A||{};for(const k of keys||[])if(A[k])return {key:k,url:A[k]};return null};
 /* 보여 줄 화면: 캐릭터 없음 → 시작, 전투 진행 중 → 전투, 그 밖에는 고른 화면 (처음엔 왕국) */
-function screenFor(d,cur){if(!d||!d.cls)return 'start';if(d.labBattle&&!d.labBattle.end)return 'battle';return TABS.some(t=>t[0]===cur)?cur:'kingdom'}
+function screenFor(d,cur){if(!d||!d.cls)return 'start';if(d.labBattle&&!d.labBattle.end)return 'battle';if(TABS.some(t=>t[0]===cur))return cur;return d.labBattle&&d.labBattle.end?'battle':'kingdom'}   // 결과를 아직 안 닫았으면(새로고침 뒤 포함) 전투 화면에서 결과 보기
 function sectionsOf(scr){if(scr==='start')return START.slice();const t=TABS.find(x=>x[0]===scr);return t?t[3].slice():[]}
 /* 그림 연결 현황: 지금 화면에 필요한 키와 실제 파일 유무 (없으면 이모지로 대신) */
 function coverage(A,need){const rows=need.map(n=>{const p=pick(A,n.keys);return {what:n.what,keys:n.keys,file:p?p.key:null,fallback:p?null:n.emo}});return {rows,have:rows.filter(r=>r.file).length,total:rows.length}}

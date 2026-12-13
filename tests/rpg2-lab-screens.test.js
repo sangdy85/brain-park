@@ -17,7 +17,7 @@ const shown=p=>p.evaluate(()=>[...document.querySelectorAll('main>section')].fil
 (async()=>{
 // 1. 화면 고르기 규칙 (순수 함수)
 check(SC.screenFor(null,'shop')==='start'&&SC.screenFor({cls:'sword'},null)==='kingdom'&&SC.screenFor({cls:'sword'},'shop')==='shop','캐릭터 없음 → 시작, 처음 → 왕국, 고른 화면 유지');
-check(SC.screenFor({cls:'sword',labBattle:{end:null}},'shop')==='battle'&&SC.screenFor({cls:'sword',labBattle:{end:'win'}},'shop')==='shop','전투 진행 중이면 전투 화면 고정, 끝나면 풀림');
+check(SC.screenFor({cls:'sword',labBattle:{end:null}},'shop')==='battle'&&SC.screenFor({cls:'sword',labBattle:{end:'win'}},'shop')==='shop'&&SC.screenFor({cls:'sword',labBattle:{end:'win'}},null)==='battle','전투 진행 중이면 전투 화면 고정, 끝나면 풀림, 새로고침 뒤 닫지 않은 결과는 전투 화면');
 check(SC.TABS.length===7&&SC.sectionsOf('bag').join()==='s-box,s-bag'&&SC.sectionsOf('job').join()==='s-job,s-skill'&&SC.sectionsOf('start').join()==='s-char','화면 7개 + 시작, 화면별 칸');
 check(SC.pick({},['hero.sword'])===null&&SC.pick({'hero.sword':'a.png'},['x','hero.sword']).key==='hero.sword','등록된 키만 그림, 없으면 null (이모지 대체)');
 check(SC.monKeys({id:'ep1_M01',srcId:'M01',art:{look:'slime'}}).join()==='mon.ep1_M01,mon.ep1-m01,mon.slime'&&SC.bgKeys('화염산',true).join()==='bg.volcanoBoss,bg.volcano'&&SC.bgKeys('새벽골 마을').length===0,'몬스터·배경 키 후보 (없으면 빈 목록)');
