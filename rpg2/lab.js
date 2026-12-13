@@ -83,7 +83,7 @@ const masterOk=(L,d)=>!d.labMaster||!!(L.master&&L.master.id===d.labMaster&&(!d.
 const spawnOk=rec=>!rec||(!Array.isArray(rec.spawn)||rec.spawn.every(m=>!!D.MONSTERS[m.id]))&&(!Array.isArray(rec.skills)||rec.skills.every(id=>!!D.SKILL[id]||id===superId(rec.p0&&rec.p0.cls)));   // 6차: 원본 직업 스킬(v12:)이 등록 안 됐으면 다시 만들지 않음
 /* 사냥 지역 고르기 (마스터 캐릭터만). 진행 중 사냥(첫 전투 이후)·전투 중에는 바꾸지 않는다 */
 function setHunt(L,pick){return L.SAVE.tx('lab-hunt',d=>{if(!d.labMaster)return {ok:false,why:'no-master-char'};if(!masterOk(L,d))return {ok:false,why:'master-missing'};
- if(d.labBattle&&!d.labBattle.end)return {ok:false,why:'battle'};if(d.labHunt&&!d.labHunt.done&&d.labHunt.at>0)return {ok:false,why:'hunt-active'};
+ if(d.labBattle&&!d.labBattle.end)return {ok:false,why:'battle'};if(d.labHunt&&!d.labHunt.done&&d.labHunt.at>0)return {ok:false,why:'hunt-active'};if(d.labCh&&d.labCh.cur&&!d.labCh.cur.over)return {ok:false,why:'chapter-active'};   // 7차: 챕터 시작 뒤 지역 사냥으로 덮어쓰기 금지 (왕국 복귀 = 챕터 중단 뒤 가능)
  pick={region:String(pick&&pick.region||''),kind:pick&&pick.kind==='boss'?'boss':'region'};if(!L.master.regions.some(r=>r.id===pick.region))return {ok:false,why:'region'};
  if(L.opts.unlock!==false&&!LM.unlocked(L.master,d.kills).includes(pick.region))return {ok:false,why:'locked'};   // 시험 정책 P2 (opts.unlock:false 면 모두 열림)
  if(!LM.hunt(L.master,pick,()=>0))return {ok:false,why:'no-hunt'};d.labPick=pick;d.labHunt=null;return {ok:true}})}

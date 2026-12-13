@@ -27,7 +27,7 @@ function canStart(S,P,ch){const c=P.chapters.find(x=>x.ch===ch);if(!c)return {ok
 function huntOf(P,ch,id){const c=P.chapters.find(x=>x.ch===ch);return {version:2,mode:'chapter',id,ch,planHash:P.hash,encounters:c.battles.map((ids,i)=>({stage:'b'+(i+1),ids:ids.slice()})),at:0,done:false,pending:[],lab:true}}
 function start(S,P,ch,o){o=o||{};const k=canStart(S,P,ch);if(!k.ok)return k;
  if(S.cur&&S.cur.ch===ch&&!S.cur.over){if(S.cur.planHash!==P.hash)return {ok:false,why:'plan-changed'};return {ok:true,resumed:true,cur:S.cur}}
- const attempt=((S.fails[ch]|0)+(S.done[ch]?S.done[ch].clears:0))+1;S.cur={ch,attempt,planHash:P.hash,planVer:P.ver,at:o.at||0,won:0,over:false,replay:!!S.done[ch]};
+ S.starts=S.starts||{};const attempt=Math.max((S.starts[ch]|0),(S.fails[ch]|0)+(S.done[ch]?S.done[ch].clears:0))+1;S.starts[ch]=attempt;/* 7차: 시도 = 시작 횟수 (왕국 복귀 중단도 1번) */S.cur={ch,attempt,planHash:P.hash,planVer:P.ver,at:o.at||0,won:0,over:false,replay:!!S.done[ch]};
  S.log.push({ch,attempt,ev:'start',at:o.at||0});if(S.log.length>200)S.log.splice(0,S.log.length-200);return {ok:true,cur:S.cur,nonBattle:k.c.nonBattle}}
 // 전투 끝 (판정 기록에서 한 번): win → 다음 전투 / 마지막이면 완료, lose → 시도 끝
 function onBattle(S,P,res){const cur=S.cur;if(!cur||cur.over)return {ok:false,why:'no-run'};if(res.planHash!==cur.planHash)return {ok:false,why:'plan-changed'};

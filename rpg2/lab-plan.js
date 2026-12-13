@@ -31,6 +31,8 @@ function build(M,rows,o){o=o||{};const errors=[],warns=[];const by={};const seen
   const x=resolve(M,r.monster,r.region);if(!x.ok){errors.push(`CH${r.chapter} 전투${r.battle}: 몬스터 '${r.monster}' ${x.why==='ambiguous'?'이름이 여러 지역에 있음 (지역 열 필요)':'마스터에 없음'}`);continue}
   const c=by[r.chapter]||(by[r.chapter]={});(c[r.battle]=c[r.battle]||[]).push({id:x.m.id,n:r.count});
   const lv=x.m.lv;if(Array.isArray(ch.lv)&&(lv<ch.lv[0]-5||lv>ch.lv[1]+5))warns.push(`CH${r.chapter} 전투${r.battle}: ${x.m.n} Lv${lv} 가 챕터 Lv${ch.lv.join('~')} 와 많이 다름`)}
+ /* 7차: 전투당 마리 수 상한 (시험 후보 5 — 원본 v2 는 전투 69회에 처치 113회, 역산 후보 최대 3). 비정상적으로 큰 수는 화면·메모리 위험이라 거부 */
+ for(const [chs,bs] of Object.entries(by))for(const [bn,list] of Object.entries(bs)){const n=list.reduce((a,x)=>a+x.n,0);if(n>MAX_PER_BATTLE)errors.push(`CH${chs} 전투${bn}: 마리 수 합 ${n} (전투당 최대 ${MAX_PER_BATTLE}, 시험 상한)`)}
  const plan={};for(const [chs,bs] of Object.entries(by)){const ch=M.chapters.find(c=>c.ch===+chs);const nums=Object.keys(bs).map(Number).sort((a,b)=>a-b);
   if(nums.length!==ch.battles)errors.push(`CH${chs}: 전투 ${nums.length}개 (결과표 ${ch.battles}개)`);nums.forEach((v,i)=>{if(v!==i+1)errors.push(`CH${chs}: 전투 번호 ${i+1} 빠짐`)});
   plan[chs]=nums.map(nn=>bs[nn])}
@@ -41,6 +43,7 @@ function build(M,rows,o){o=o||{};const errors=[],warns=[];const by={};const seen
 function attach(M,res){if(!res||!res.ok)return {ok:false,why:'invalid'};const C=JSON.parse(JSON.stringify(M));
  for(const c of C.chapters)if(res.plan[c.ch]){c.monsters=res.plan[c.ch];c.planStatus='from-source'}else c.planStatus=c.planStatus||'missing';
  /* 부분 편성은 전체 완료로 표시하지 않음 */C.planComplete=!!res.complete;C.planMissing=res.missing||[];return {ok:true,master:C,complete:!!res.complete}}
-const API={parseCsv,resolve,build,attach};
+const MAX_PER_BATTLE=5;
+const API={parseCsv,resolve,build,attach,MAX_PER_BATTLE};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.BP2=root.BP2||{};root.BP2.LAB_PLAN=API}
 })(typeof self!=='undefined'?self:this);
