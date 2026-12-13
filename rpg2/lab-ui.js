@@ -32,6 +32,10 @@ const RKEY='rv3:policy',BKEY='rc:info';
 function useRv3(txt){if(!L.jobs||!txt)return false;try{L.jobs.policy=B.LAB_FX3.policyFromV3(JSON.parse(txt));return true}catch(e){return false}}
 try{useRv3(L.ls.getItem(RKEY))}catch(e){}
 function loadBundle(txt){let b;try{b=JSON.parse(txt)}catch(e){return {ok:false,why:'json'}}if(!b||b.kind!=='bp2-rc-bundle'||b.version!==1||!b.master||!b.plan||!b.v12)return {ok:false,why:'시험 데이터 묶음이 아니에요'};
+ // 9차: 먼저 셋 다 검사만 하고(적용 없음), 모두 통과해야 적용 — 묶음 일부만 들어가 이전 자료와 섞이지 않게
+ {let mx;try{mx=LM.build(JSON.parse(b.master))}catch(e){mx={ok:false,err:['json']}}if(!mx.ok)return {ok:false,why:'몬스터 마스터: 형식 오류 '+(mx.err||[]).slice(0,3).join(','),done:[]};
+  const pr=PL.parseCsv(b.plan);if(!pr.ok)return {ok:false,why:'챕터 편성: CSV '+(pr.errors||[]).slice(0,2).join(', '),done:[]};const pb=PL.build(mx.master,pr.rows);if(!pb.ok)return {ok:false,why:'챕터 편성: '+pb.errors.slice(0,3).join(' / '),done:[]};
+  let C;try{C=B.LAB_V12.convert(JSON.parse(b.v12))}catch(e){C={errors:['json']}}if(C.errors&&C.errors.length)return {ok:false,why:'스킬 원본: 형식 오류 '+C.errors.slice(0,2).join(','),done:[]}}
  const steps=[['몬스터 마스터',()=>loadMaster(b.master,true)],['챕터 편성',()=>loadPlan(b.plan,true)],['스킬 원본',()=>loadV12(b.v12,true)]];const done=[];
  for(const [n,f] of steps){const r=f();if(!r.ok)return {ok:false,why:n+': '+why(r.why),done};done.push(n)}
  if(b.rv3){if(!useRv3(b.rv3))return {ok:false,why:'회복 v3 시험 한도를 읽지 못했어요',done};try{L.ls.setItem(RKEY,b.rv3)}catch(e){}done.push('회복 v3 시험 한도')}

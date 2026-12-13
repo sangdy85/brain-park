@@ -1,6 +1,6 @@
 // 9차: 시험판 zip 을 실제로 풀어 그 안의 rc-server.js 로 켜고, 사용자가 하는 순서대로 한 바퀴 플레이한다 (합성 자료 묶음).
 //   ① zip 무결성: SHA256SUMS.txt·rc-manifest.json(파일별 전체 SHA256) 이 풀린 파일과 같음, Windows 시작·종료(.bat, CRLF) 포함
-//   ② 직업 선택 ③ 데이터(묶음) 불러오기 ④ 실제 미니게임 전투(화면 입력) ⑤ 챕터 진행(CH1 완료) ⑥ 장비 착용(화면 버튼)
+//   ② 직업 선택 ③ 데이터(묶음) 불러오기(잘못된 묶음은 통째로 거부) ④ 실제 미니게임 전투(화면 입력) ⑤ 챕터 진행(CH1 완료) ⑥ 장비 착용(화면 버튼)
 //   ⑦ 물약 사기·쓰기(화면 버튼) ⑧ 왕국 건설(화면 버튼) ⑨ 종료·재실행(서버 --stop → 다시 켜기, 브라우저도 닫았다 다시 열기 → 진행 그대로)
 //   ⑩ 저장 복구(본 저장 손상 → 정상 백업으로 되살림, 손상본 보존) ⑪ 시험 자료 초기화(시험 키만 지움, 운영 키 그대로)
 // 시험 설정(운영 보상 아님, 격리된 시험 저장에서만): 자연 드롭이 없으면 합성 상자 1개(qa 표시), 건설·물약 골드가 모자라면 그만큼만 골드 — 결과 JSON 에 기록.
@@ -43,6 +43,12 @@ const server=dir=>new Promise((res,rej)=>{const s=cp.spawn(process.execPath,[pat
   await p.goto(`http://127.0.0.1:${PORT}/`);await p.evaluate(()=>{localStorage.setItem('brainpark-rpg2-save','{"op":1}')});
   await p.goto(URL);await p.waitForFunction(()=>window.__labReady===true);
   // ③ 데이터 불러오기 ② 직업 선택
+  // 잘못된 묶음(마스터에 없는 챕터)은 통째로 거부: 일부(마스터만) 들어가지 않음
+  fs.writeFileSync(f('bad.csv'),'chapter,battle,monster,count\n1,1,SYN_A1,1\n2,1,SYN_A3,1\n');
+  fs.writeFileSync(f('bad.json'),JSON.stringify(RC.make({master:path.join(__dirname,'fixtures/ep1-synthetic.json'),plan:f('bad.csv'),v12:f('v12.json'),rv3:f('rv3.json')})));
+  await p.setInputFiles('#rcfile',f('bad.json'));await p.waitForFunction(()=>/묶음 거부/.test(document.body.textContent),null,{timeout:10000}).catch(()=>{});
+  check(await p.evaluate(()=>/묶음 거부: 챕터 편성/.test(document.body.textContent)&&!window.__lab.L.master&&!window.__lab.L.jobs&&!Object.keys(localStorage).some(k=>/^bp2lab:(master|plan|v12)/.test(k))),'잘못된 묶음은 통째로 거부 (마스터·편성·스킬 아무것도 안 들어감)');
+  await p.reload();await p.waitForFunction(()=>window.__labReady===true);
   await p.setInputFiles('#rcfile',f('b.json'));await p.waitForFunction(()=>!!window.__lab.L.master&&!!window.__lab.L.jobs,null,{timeout:15000}).catch(()=>{});if(process.env.DBG)console.log(await p.evaluate(()=>({log:(document.getElementById('log')||document.body).textContent.slice(-400),m:!!window.__lab.L.master,j:!!window.__lab.L.jobs})));await p.waitForSelector('#usem');check(await p.evaluate(()=>!!window.__lab.L.master&&!!window.__lab.L.jobs),'데이터 묶음 불러오기 (마스터·직업 v12)');
   await p.click('[data-c="sword"]');await p.waitForSelector('#tabs button[data-t]');check((await st(p)).cls==='sword','직업 선택 (검사)');
   // ④ 실제 미니게임 전투 ⑤ 챕터 진행
