@@ -38,7 +38,8 @@ const png=(w,h)=>{const data=new Uint8Array(w*h*4);for(let i=0;i<w*h;i++){data[i
    for(let i=0;i<w*h;i++){const x=i%w,y=(i/w)|0;d[i*4]=200;d[i*4+3]=x>w*.2&&x<w*.8&&y>h*.1&&y<h*.95?255:0}fs.writeFileSync(f,Buffer.from(PNG.encode({width:w,height:h,data:d})));
    const r=GEN.sheet(cfg,T,null,{model:'flux2-klein-4b'});check(r.have===1&&r.ok===1&&r.miss===T.length-1&&fs.existsSync(r.out),'검수 시트: 후보 1·통과 1·없음 '+r.miss);
    const sp=await ctx.newPage();await sp.goto('file://'+r.out);await sp.check('tr[data-id="hero.sword"] input');
-   const cmd=await sp.evaluate(()=>[document.getElementById('ins').value,document.getElementById('re').value]);
+   const cmd=await sp.evaluate(()=>[document.getElementById('ins').value,document.getElementById('re').value,document.getElementById('ap').value]);
+   check(cmd[2]==='node tools/rpg2-ep1-gen.js approve --set first hero.sword --by 이름','11차: 검수 시트가 승인 기록 명령을 먼저 보여 줌 ('+cmd[2]+')');
    check(cmd[0]==='node tools/rpg2-ep1-gen.js install --set first hero.sword --model flux2-klein-4b --lab'&&/run --set first --id hero\.sword --model flux2-klein-4b --force --seed \d+/.test(cmd[1]),'검수 시트에서 고르면 시험 등록·다시 만들기 명령 ('+cmd[0]+')');
    const od=GEN.keepOld(cfg,f);check(fs.readdirSync(od).some(n=>/^hero-sword\..+\.png$/.test(n))&&fs.existsSync(f),'다시 만들기 전 이전 후보를 _old 에 보관');
   }finally{if(env0==null)delete process.env.BP_AI_ROOT;else process.env.BP_AI_ROOT=env0;fs.rmSync(aiRoot,{recursive:true,force:true})}

@@ -43,7 +43,7 @@ function upstream(g, startId, pred, prefer = []) {
 }
 
 const CUSTOM = new Set(['SamplerCustomAdvanced']);
-const LOADERS = { CheckpointLoaderSimple: 'ckpt_name', CheckpointLoader: 'ckpt_name', UNETLoader: 'unet_name' };
+const LOADERS = { CheckpointLoaderSimple: 'ckpt_name', CheckpointLoader: 'ckpt_name', UNETLoader: 'unet_name', UnetLoaderGGUF: 'unet_name' };   // 11차: GGUF(ComfyUI-GGUF 확장) 저사양 후보
 const EMPTY_LATENT = /^Empty.*LatentImage$/;
 
 // SamplerCustomAdvanced 계열 (FLUX.2 Klein 공식 구조)

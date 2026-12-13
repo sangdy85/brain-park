@@ -36,7 +36,15 @@ function writeLabPresent(dir,reg){const map={};const idx=path.join(dir,'index.js
 const idOf=t=>t.spec||(t.path?path.basename(t.path,'.png'):t.need);
 const PROFILES={
  sd15:{workflow:'txt2img.api.json',long:512,bgLong:768},
- 'flux2-klein-4b':{workflow:'flux2-klein-4b.txt2img.api.json',checkpoint:'flux-2-klein-4b-fp8.safetensors',long:1024,bgLong:1024,gen:{steps:4,cfg:1.0,sampler:'euler'}}};
+ 'flux2-klein-4b':{workflow:'flux2-klein-4b.txt2img.api.json',checkpoint:'flux-2-klein-4b-fp8.safetensors',long:1024,bgLong:1024,gen:{steps:4,cfg:1.0,sampler:'euler'}},
+ /* 11차: RTX 2050 4GB·RAM 16GB 용. 같은 FP8 모델, 글자 인코더는 CPU, 긴 변 512(배경 640)로 만든 뒤 규격 크기로 줄임(작은 그림은 다시 키우지 않음).
+    ComfyUI 는 --lowvram 으로 켬 (부분 오프로딩). 한 번에 한 장(배치 1). 라이선스는 16GB 설정과 같은 파일이라 같음 */
+ 'flux2-klein-4b-lowvram':{workflow:'flux2-klein-4b-lowvram.txt2img.api.json',checkpoint:'flux-2-klein-4b-fp8.safetensors',long:512,bgLong:640,lowvram:true,gen:{steps:4,cfg:1.0,sampler:'euler'}},
+ /* 11차 후보: GGUF 양자화(ComfyUI-GGUF 확장). VRAM 에 통째로 올라갈 수 있지만 파일 출처·라이선스 확인 전에는 install 보류 (models.json unverified) */
+ 'flux2-klein-4b-gguf':{workflow:'flux2-klein-4b-gguf.txt2img.api.json',checkpoint:'flux-2-klein-4b-Q4_K_M.gguf',long:512,bgLong:640,lowvram:true,gen:{steps:4,cfg:1.0,sampler:'euler'}}};
+/* 11차: 실패 기록·승인 기록 (작업 폴더 ep1/failed.json, ep1/approvals.json). 승인은 사람이 approve 명령으로만 기록 — 자동 검사 통과는 승인이 아님 */
+const jread=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch(_){return d}};const jwrite=(f,v)=>{fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,JSON.stringify(v,null,1))};
+const FAILED=cfg=>path.join(cfg.root,'ep1','failed.json'),APPROVALS=cfg=>path.join(cfg.root,'ep1','approvals.json');
 function profileOf(cfg,o){const k=(o&&o.model)||cfg.model||'sd15';const P=PROFILES[k];if(!P)throw new Error(`모르는 모델 설정: ${k} (가능: ${Object.keys(PROFILES).join(', ')})`);
  const ck=(o&&o.model&&P.checkpoint)||(k==='sd15'?cfg.checkpoint:(cfg.model===k&&cfg.checkpoint&&cfg.checkpoint!==config.DEFAULTS.checkpoint?cfg.checkpoint:P.checkpoint));
  return Object.assign({key:k,checkpoint:ck,gen:Object.assign({},cfg.generation||{},P.gen||{})},P)}
@@ -89,10 +97,10 @@ function sheet(cfg,T,file,o){const root=path.join(cfg.root,'ep1');fs.mkdirSync(r
 img{max-width:220px;max-height:220px}img.tp{background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/16px 16px}.g{white-space:nowrap}textarea{width:100%;height:5em;font:12px monospace}small{color:#555}</style>
 <h1>EP1 그림 검수 시트</h1><p>후보 ${cnt.have}장 (검사 통과 ${cnt.ok}) · 아직 없음 ${cnt.miss} · 전체 ${T.length} · 만든 때 ${new Date().toISOString()}</p>
 <p>눈으로 보고 쓸 것만 고르면 아래에 명령이 만들어져요. 마음에 안 들면 다시 만들기 명령을 쓰세요 (이전 후보는 _old 에 보관).</p>
-<p><b>시험 화면 등록</b><textarea id="ins" readonly></textarea><b>다시 만들기 (고른 것)</b><textarea id="re" readonly></textarea></p>
+<p><b>1. 승인 기록 (사람이 본 것만, 이름을 바꿔 쓰세요)</b><textarea id="ap" readonly></textarea><b>2. 시험 화면 등록</b><textarea id="ins" readonly></textarea><b>다시 만들기 (고른 것)</b><textarea id="re" readonly></textarea></p>
 <table>${rows.join('\n')}</table>
 <script>const T=${JSON.stringify(tf)},M=${JSON.stringify(model)};function up(){const ids=[...document.querySelectorAll('tr[data-id]')].filter(r=>r.querySelector('input').checked).map(r=>r.dataset.id);
-document.getElementById('ins').value=ids.length?'node tools/rpg2-ep1-gen.js install '+T+' '+ids.join(' ')+M+' --lab':'';document.getElementById('re').value=ids.length?'node tools/rpg2-ep1-gen.js run '+T+' --id '+ids.join(',')+M+' --force --seed '+(Date.now()%100000):''}
+document.getElementById('ap').value=ids.length?'node tools/rpg2-ep1-gen.js approve '+T+' '+ids.join(' ')+' --by 이름':'';document.getElementById('ins').value=ids.length?'node tools/rpg2-ep1-gen.js install '+T+' '+ids.join(' ')+M+' --lab':'';document.getElementById('re').value=ids.length?'node tools/rpg2-ep1-gen.js run '+T+' --id '+ids.join(',')+M+' --force --seed '+(Date.now()%100000):''}
 document.querySelectorAll('tr[data-id] input').forEach(i=>i.onchange=up);document.querySelectorAll('tr[data-id] input[disabled]').forEach(i=>{i.disabled=false;i.title='후보 없음/검사 실패: 다시 만들기만 가능'});up()</script></html>`;
  const out=path.join(root,'review.html');fs.writeFileSync(out,html);return {out,...cnt,total:T.length}}
 async function main(argv){const o=args(argv||process.argv.slice(2));const cmd=o._[0],file=o._[1];
@@ -105,7 +113,7 @@ async function main(argv){const o=args(argv||process.argv.slice(2));const cmd=o.
   console.log(`후보 통과 ${ok} · 실패 ${bad} · 아직 없음 ${miss} (전체 ${T.length})`);return bad?1:0}
  if(cmd==='install'){const want=new Set(o._.slice(o.set==='first'?1:2).concat(o.set==='first'&&o.all?T.map(idOf):[]));if(!want.size){console.error('등록할 id 또는 파일명을 적어 주세요 (사람이 눈으로 본 것만)');return 1}
   const REG=path.join(cfg.root,'ep1','registered.json');const reg=fs.existsSync(REG)?JSON.parse(fs.readFileSync(REG,'utf8')):{};let n=0,toAssets=0;
-  for(const t of T){if(!want.has(idOf(t))&&!want.has(path.basename(t.path)))continue;const f=outPath(cfg,t);const r=checkFile(f,t);if(!r.ok){console.log(`✗ ${idOf(t)} 등록 안 함: ${r.errors.join(' / ')}`);continue}
+  for(const t of T){if(!want.has(idOf(t))&&!want.has(path.basename(t.path)))continue;const f=outPath(cfg,t);const r=checkFile(f,t);if(!r.ok){console.log(`✗ ${idOf(t)} 등록 안 함: ${r.errors.join(' / ')}`);continue}{const A=jread(APPROVALS(cfg),{})[idOf(t)];const sha=require('crypto').createHash('sha256').update(fs.readFileSync(f)).digest('hex');if(!A||A.sha256!==sha){console.log(`✗ ${idOf(t)} 등록 안 함: 사람 승인 기록이 없거나 승인 뒤 파일이 바뀜 → sheet 로 보고 approve ${idOf(t)} --by <이름>`);continue}}
    let meta={};try{meta=JSON.parse(fs.readFileSync(f+'.json','utf8'))}catch(_){}const lic=licOf(meta.checkpoint||PF.checkpoint);
    if(!(lic&&lic.commercialUse==='verified-allowed')&&!o['accept-license']){console.log(`✗ ${idOf(t)} 등록 보류: 모델 ${meta.checkpoint||PF.checkpoint} 상업 이용 ${lic?lic.commercialUse:'기록 없음'} → 라이선스를 확인한 뒤 --accept-license`);continue}
    if(o.lab){/* 8차: 시험 화면 전용 등록 — assets/·present.js(운영) 는 건드리지 않고 lab/art/ 와 lab/art/present-lab.js 만 */
@@ -118,12 +126,18 @@ async function main(argv){const o=args(argv||process.argv.slice(2));const cmd=o.
   if(o.lab){writeLabPresent(path.join(ROOT,'lab','art'));console.log(`시험 화면 등록 ${n}건 → lab/art/present-lab.js (운영 assets/present.js 는 그대로)`);return 0}
   if(toAssets){const cp=require('child_process').spawnSync(process.execPath,[path.join(ROOT,'tools/assets.js')],{stdio:'inherit',env:{...process.env,BP_ROOT:ROOT}});if(cp.status){console.error('tools/assets.js 검사 실패 — present.js 를 확인해 주세요');return 1}}
   console.log(`등록 ${n}건 (assets ${toAssets}건 → present.js 갱신)`);return 0}
+ if(cmd==='approve'){/* 11차: 사람이 검수 시트를 보고 고른 것만 승인 기록. 자동 검사(check)를 통과해야 기록. --by 이름 필수 */
+  if(!o.by||o.by===true){console.error('누가 승인했는지 --by <이름> 을 붙여 주세요 (자동 승인 없음)');return 1}const ids=o._.slice(o.set==='first'?1:2);if(!ids.length){console.error('승인할 id 를 적어 주세요');return 1}
+  const A=jread(APPROVALS(cfg),{});let n=0;for(const t of T){if(!ids.includes(idOf(t))&&!ids.includes(path.basename(t.path||'')))continue;const f=outPath(cfg,t);const r=checkFile(f,t);if(!r.ok){console.log(`✗ ${idOf(t)} 승인 안 함 (자동 검사 실패: ${r.errors.join(' / ')})`);continue}
+   const meta=jread(f+'.json',{});const sha=require('crypto').createHash('sha256').update(fs.readFileSync(f)).digest('hex');A[idOf(t)]={by:String(o.by),at:new Date().toISOString(),sha256:sha,model:meta.model||null,checkpoint:meta.checkpoint||null,seed:meta.seed!=null?meta.seed:null,prompt:t.prompt||null,license:meta.license?meta.license.commercialUse:null};n++;console.log(`✓ ${idOf(t)} 승인 기록 (${o.by})`)}
+  jwrite(APPROVALS(cfg),A);console.log(`승인 ${n}건 → ${APPROVALS(cfg)}`);return 0}
  if(cmd==='doctor'||cmd==='run'){const {ComfyClient}=require(path.join(AI,'comfy-client.js'));const client=new ComfyClient({url:cfg.comfyUrl,client:cfg.client});const pre=await doctor(cfg,client,T,PF);
   if(cmd==='doctor'){for(const l of pre.lines)console.log(l);return pre.ok?0:2}
   if(!pre.ok){for(const l of pre.lines.filter(x=>/^✗/.test(x)))console.error(l);console.error('점검을 통과하지 못해 생성하지 않았어요. node tools/rpg2-ep1-gen.js doctor 로 자세히 볼 수 있어요.');return 2}
   const h=pre.health;
   const wf=WF.loadWorkflow(config.workflowPath(cfg,PF.workflow));const G=PF.gen;let done=0,skip=0,fail=0;
-  for(const t of T){const f=outPath(cfg,t);if(fs.existsSync(f)&&!o.force){skip++;continue}fs.mkdirSync(path.dirname(f),{recursive:true});if(fs.existsSync(f))keepOld(cfg,f);
+  const FL0=jread(FAILED(cfg),{});const TT=o['retry-failed']?T.filter(t=>FL0[idOf(t)]):T;if(o['retry-failed'])console.log(`실패했던 ${TT.length}건만 다시 해요`);
+  for(const t of TT){const f=outPath(cfg,t);if(fs.existsSync(f)&&!o.force){skip++;continue}fs.mkdirSync(path.dirname(f),{recursive:true});if(fs.existsSync(f))keepOld(cfg,f);
    const [w,h2]=genSize(t);const seed=o.seed!=null?+o.seed:Math.abs([...idOf(t)].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7));
    const neg=t.transparent===false?PR.NEGATIVE['stage-background']:PR.NEGATIVE.default;
    try{const {graph}=WF.apply(wf,{positive:t.prompt,negative:neg,seed,width:w,height:h2,checkpoint:PF.checkpoint,steps:G.steps,cfg:G.cfg,sampler:G.sampler,scheduler:G.scheduler,filenamePrefix:'bp-ep1/'+path.basename(t.path,'.png')});
@@ -131,9 +145,12 @@ async function main(argv){const o=args(argv||process.argv.slice(2));const cmd=o.
     let img=PNG.decode(raw);const [W,H]=t.size||[img.width,img.height];
     if(t.transparent!==false){img=IO.removeBackground(img).image;img=IO.normalize(img,{width:W,height:H,anchor:t.group==='장비 아이콘'?'center':'bottom'}).image}else img=IO.resize(img,W,H);
     fs.writeFileSync(f,PNG.encode(img));const r=checkFile(f,t);fs.writeFileSync(f+'.json',JSON.stringify({task:t,seed,promptId:sub.promptId,model:PF.key,checkpoint:PF.checkpoint,license:licOf(PF.checkpoint),check:r,at:new Date().toISOString()},null,1));
-    console.log(`${r.ok?'✓':'△'} ${idOf(t)} → ${f}${r.ok?'':' ('+r.errors.join(' / ')+')'}`);done++}
-   catch(e){fail++;console.error(`✗ ${idOf(t)}: ${e.code||''} ${e.message}`);if(e.code==='SERVER_DOWN'||e.code==='OOM')break}}
-  console.log(`생성 ${done} · 건너뜀(이미 있음) ${skip} · 실패 ${fail}. 다음: check → 눈으로 확인 → install`);return fail?1:0}
- console.error('명령: plan | run | check | sheet | install');return 1}
+    console.log(`${r.ok?'✓':'△'} ${idOf(t)} → ${f}${r.ok?'':' ('+r.errors.join(' / ')+')'}`);done++;
+    {const FL=jread(FAILED(cfg),{});if(FL[idOf(t)]){delete FL[idOf(t)];jwrite(FAILED(cfg),FL)}}}
+   catch(e){fail++;console.error(`✗ ${idOf(t)}: ${e.code||''} ${e.message}`);const FL=jread(FAILED(cfg),{});FL[idOf(t)]={code:e.code||null,message:String(e.message).slice(0,300),model:PF.key,at:new Date().toISOString()};jwrite(FAILED(cfg),FL);
+    if(e.code==='OOM')console.error(PF.lowvram?'  메모리 부족: ComfyUI 를 --novram 으로 다시 켜거나 --model flux2-klein-4b-gguf 후보를 검토해 주세요. 다시 실행하면 이어서 해요.':'  메모리 부족: 4GB GPU 면 --model flux2-klein-4b-lowvram 으로 (ComfyUI 는 --lowvram). 다시 실행하면 이어서 해요.');
+    if(e.code==='SERVER_DOWN'||e.code==='OOM')break}}
+  console.log(`생성 ${done} · 건너뜀(이미 있음) ${skip} · 실패 ${fail}${fail?' (실패 목록 '+FAILED(cfg)+', 실패한 것만 다시: run ... --retry-failed)':''}. 다음: check → sheet 로 눈으로 확인 → approve → install`);return fail?1:0}
+ console.error('명령: doctor | plan | run [--retry-failed] | check | sheet | approve <id...> --by <이름> | install');return 1}
 if(require.main===module)main().then(c=>{process.exitCode=c},e=>{console.error('오류:',e.message);process.exitCode=1});
-module.exports={main,genSize,checkFile,idOf,FIRST,PROFILES,profileOf,labKeyOf,writeLabPresent,sheet,keepOld,tasksOf,outPath};
+module.exports={jread,FAILED,APPROVALS,main,genSize,checkFile,idOf,FIRST,PROFILES,profileOf,labKeyOf,writeLabPresent,sheet,keepOld,tasksOf,outPath};

@@ -1,5 +1,5 @@
 {
- "note": "모델별 라이선스 기록. commercialUse가 'verified-allowed'가 아니면 approved → 게임 설치(install) 때 --accept-license가 필요해요. 모델 파일은 Git에 올리지 않아요. 7차: FLUX.2 Klein 4B 세트 추가 (Klein 9B·FLUX.2 dev·flux2-dev VAE 는 비상업이라 쓰지 않음). 8차: Klein 4B 세트 3개 파일 라이선스 확인 완료(verified-allowed). DreamShaper 8 은 여전히 미확인.",
+ "note": "모델별 라이선스 기록. commercialUse가 'verified-allowed'가 아니면 approved → 게임 설치(install) 때 --accept-license가 필요해요. 모델 파일은 Git에 올리지 않아요. 7차: FLUX.2 Klein 4B 세트 추가 (Klein 9B·FLUX.2 dev·flux2-dev VAE 는 비상업이라 쓰지 않음). 8차: Klein 4B 세트 3개 파일 라이선스 확인 완료(verified-allowed). DreamShaper 8 은 여전히 미확인. 11차: 4GB(RTX 2050) 용 'flux2-klein-4b-lowvram' 설정은 위 FP8·Qwen3·VAE 와 같은 파일을 써서 라이선스가 같음. GGUF 변환본은 unverified.",
  "checkpoints": [
   {
    "file": "DreamShaper_8_pruned.safetensors",
@@ -40,6 +40,16 @@
    "checkedOn": "2026-12-13",
    "checkedBy": "Claude (8차, 모델 카드 직접 확인)",
    "memo": "8차: 모델 카드에서 라이선스 직접 확인. 파일 출처 조건: 사용자 PC 의 파일을 이 주소(공식·Comfy-Org 저장소)에서 받은 경우만. 다른 곳에서 받은 파일이면 다시 받거나 보류. FLUX.2 Klein 9B·FLUX.2 dev 본체는 비상업이라 섞어 쓰지 않음."
+  },
+  {
+   "file": "flux-2-klein-4b-Q4_K_M.gguf",
+   "name": "FLUX.2 Klein 4B GGUF 양자화 (ComfyUI-GGUF 확장, 4GB GPU 후보)",
+   "source": "공식 BFL 저장소가 아닌 제3자 변환본 (예: Hugging Face 의 *-GGUF 저장소). 받은 저장소 주소를 여기에 적어 주세요",
+   "license": "원본 FLUX.2 Klein 4B 는 Apache-2.0. 변환본 저장소의 라이선스 표기와 원본 출처를 사람이 확인해야 함",
+   "commercialUse": "unverified",
+   "checkedOn": null,
+   "checkedBy": null,
+   "memo": "11차: 4GB VRAM 후보로만 추가. 받은 저장소의 라이선스·원본 출처를 확인하기 전에는 install 에 --accept-license 가 필요해 출시용 등록이 막힘. Klein 9B·FLUX.2 dev 변환본은 비상업이라 쓰지 않음"
   }
  ]
 }
