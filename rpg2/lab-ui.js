@@ -87,7 +87,7 @@ function renderAdv(d){const el=$('adv');if(!el)return;if(!d||!d.cls){el.innerHTM
    const can=c.state==='done'||c.state==='open';return `<button class="ch ${c.state}${cur?' cur':''}" data-ch="${c.ch}" ${can?'':'disabled'}><b>CH${c.ch}</b><span>${lab}</span><span class="muted">${st}${c.fails?` · 실패 ${c.fails}`:''}${c.boss.length?' · 👑':''}</span></button>`}).join('')+'</div>';
   if(cv.log.length)h+=`<details><summary>챕터 기록</summary><ul>${cv.log.slice(-8).reverse().map(x=>`<li>CH${x.ch} ${esc(x.ev)}${x.attempt?' (시도 '+x.attempt+')':''}</li>`).join('')}</ul></details>`}
  el.innerHTML=h;$('adv-hunt').onclick=()=>go('battle');bindFile('pfile',loadPlan,'챕터 편성');
- el.querySelectorAll('[data-ch]').forEach(b=>b.onclick=async()=>{const r=await run(()=>LAB.startChapter(L,+b.dataset.ch),'챕터 '+b.dataset.ch);if(r&&r.ok&&!r.nonBattle){const r2=await run(()=>LAB.startBattle(L),'전투 시작');if(r2&&r2.ok!==false)go('battle')}})}
+ el.querySelectorAll('[data-ch]').forEach(b=>b.onclick=async()=>{const r=await run(()=>LAB.startChapter(L,+b.dataset.ch),'챕터 '+b.dataset.ch+' 입장');if(r&&r.ok&&!r.nonBattle){const r2=await run(()=>LAB.startBattle(L),'전투 시작');if(r2&&r2.ok!==false)go('battle')}})}
 /* 6차: 스킬 — v12 원본 전직(추천 트리 후보)·전직 전후 스킬·습득한 스킬만 장착 */
 function renderSkill(d){const el=$('skill');if(!el)return;if(!d||!d.cls){el.innerHTML='';return}
  if(!L.jobs){el.innerHTML=`<p class="muted">스킬 원본(v12)을 고르면 원본 직업 60노드로 전직·스킬 습득을 시험할 수 있어요 (부모 관계는 원본에 없어 추천 후보).</p><div class="row">${filePick('vfile','스킬 원본 v12 JSON','.json,application/json')}</div>`;bindFile('vfile',loadV12,'스킬 원본');return}
