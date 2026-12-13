@@ -5,7 +5,7 @@
 //   ⑩ 저장 복구(본 저장 손상 → 정상 백업으로 되살림, 손상본 보존) ⑪ 시험 자료 초기화(시험 키만 지움, 운영 키 그대로)
 // 시험 설정(운영 보상 아님, 격리된 시험 저장에서만): 자연 드롭이 없으면 합성 상자 1개(qa 표시), 건설·물약 골드가 모자라면 그만큼만 골드 — 결과 JSON 에 기록.
 'use strict';
-const {chromium}=require('playwright');const {check,done}=require('./_util');const PKG=require('../tools/rpg2-rc-package.js');const RC=require('../tools/rpg2-rc-bundle.js');const PLAY=require('./_mg2play');
+const {chromium,ctxOpts}=require('./_pw');const {check,done}=require('./_util');const PKG=require('../tools/rpg2-rc-package.js');const RC=require('../tools/rpg2-rc-bundle.js');const PLAY=require('./_mg2play');
 const fs=require('fs'),os=require('os'),path=require('path'),cp=require('child_process'),crypto=require('crypto');const {synthV12,V3}=require('./_synth-v12');
 const PORT=+process.env.PORT||8902,URL=`http://127.0.0.1:${PORT}/lab/rpg2-lab.html#labtest&tabs`;
 const sha256=b=>crypto.createHash('sha256').update(b).digest('hex');
@@ -38,7 +38,7 @@ const server=dir=>new Promise((res,rej)=>{const s=cp.spawn(process.execPath,[pat
   fs.writeFileSync(f('plan.csv'),'chapter,battle,monster,count\n1,1,SYN_A1,1\n1,2,SYN_A2,1\n3,1,SYN_B1,1\n3,2,SYN_B2,1\n3,3,SYN_B4,1\n');fs.writeFileSync(f('v12.json'),JSON.stringify(synthV12()));fs.writeFileSync(f('rv3.json'),JSON.stringify(V3));
   fs.writeFileSync(f('b.json'),JSON.stringify(RC.make({master:path.join(__dirname,'fixtures/ep1-synthetic.json'),plan:f('plan.csv'),v12:f('v12.json'),rv3:f('rv3.json')})));
   srv=await server(out);check(fs.existsSync(path.join(out,'rc-server.pid')),'서버 켜짐 (rc-server.pid 기록)');
-  const launch=async()=>{ctx=await chromium.launchPersistentContext(prof,{viewport:{width:1280,height:800},serviceWorkers:'block'});const p=ctx.pages()[0]||await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));return p};
+  const launch=async()=>{ctx=await chromium.launchPersistentContext(prof,ctxOpts({viewport:{width:1280,height:800},serviceWorkers:'block'}));const p=ctx.pages()[0]||await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));return p};
   let p=await launch();let io=PLAY.LG.input(p,null);
   await p.goto(`http://127.0.0.1:${PORT}/`);await p.evaluate(()=>{localStorage.setItem('brainpark-rpg2-save','{"op":1}')});
   await p.goto(URL);await p.waitForFunction(()=>window.__labReady===true);

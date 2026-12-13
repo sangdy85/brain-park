@@ -8,7 +8,7 @@
 //   ⑦ 모바일 360 폭에서 전투 버튼이 화면 밖으로 잘리지 않음
 // 시험 설정(기록): Lv1 그대로 실제 미니게임 입력으로 싸운다. 초필살기 확인용 게이지 100·건설용 골드를 넣는다 (시험 저장 전용, 운영 보상 아님).
 'use strict';
-const {chromium}=require('playwright');const PNG=require('../tools/ai-assets/png.js');const {serve,check,done}=require('./_util');const PLAY=require('./_mg2play');const path=require('path');
+const {chromium,ctxOpts}=require('./_pw');const PNG=require('../tools/ai-assets/png.js');const {serve,check,done}=require('./_util');const PLAY=require('./_mg2play');const path=require('path');
 const PORT=+process.env.PORT||8911,URL=`http://127.0.0.1:${PORT}/lab/rpg2-lab.html#labtest&tabs`;const FIX=path.join(__dirname,'fixtures/ep1-synthetic.json');
 const png=(w,h)=>{const data=new Uint8Array(w*h*4);for(let i=0;i<w*h;i++){data[i*4]=90;data[i*4+1]=160;data[i*4+2]=220;data[i*4+3]=255}return Buffer.from(PNG.encode({width:w,height:h,data}))};
 // 합성 시험 그림 목록 (코드로 만든 PNG, 실제 생성 그림 아님): 직업·합성 몬스터·무기
@@ -40,7 +40,7 @@ const startSnap=p=>p.evaluate(()=>{const r=window.__lab.LAB.read(window.__lab.L)
 try{
  // ① 그림 없음(이미지 요청 전부 차단) vs 그림 있음: 같은 자료
  const snaps=[];let blocked=0;
- for(const noImg of [false,true]){const ctx=await br.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+ for(const noImg of [false,true]){const ctx=await br.newContext(ctxOpts({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'}));
   await ctx.route('**/lab/art/present-lab.js',r=>r.fulfill({contentType:'application/javascript',body:LABJS}));
   await ctx.route('**/__labart/**',r=>{if(noImg){blocked++;return r.abort()}return r.fulfill({contentType:'image/png',body:png(64,64)})});
   const p=await ctx.newPage();const pe=[];p.on('pageerror',e=>pe.push(e.message));await setup(p);await startCh1(p);
@@ -48,7 +48,7 @@ try{
   check(pe.length===0&&ui.btn>0&&(noImg?ui.img===0&&ui.emo>0:ui.img>0),(noImg?'그림 전부 못 불러옴 → 이모지 대체':'시험 그림 있음 → 그림 표시')+': 화면 오류 0, 공격 버튼 '+ui.btn+'개, 보인 그림 '+ui.img+'·이모지 '+ui.emo+(pe.length?' '+pe.join('|'):''));await ctx.close()}
  check(snaps[0]===snaps[1],'그림 유무와 관계없이 전투 시작 자료(캐릭터 스냅숏·스킬·몬스터 수치) 같음 (차단한 그림 요청 '+blocked+'개)');
 
- const ctx=await br.newContext({viewport:{width:360,height:740},isMobile:true,hasTouch:true,serviceWorkers:'block'});const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));const io=PLAY.LG.input(p,null);
+ const ctx=await br.newContext(ctxOpts({viewport:{width:360,height:740},isMobile:true,hasTouch:true,serviceWorkers:'block'}));const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));const io=PLAY.LG.input(p,null);
  await setup(p);await startCh1(p);
  // ⑦ 360 폭: 공격 버튼이 화면 안
  const clip=await p.evaluate(()=>[...document.querySelectorAll('[data-use],#sup')].map(b=>{const r=b.getBoundingClientRect();return {l:Math.round(r.left),r:Math.round(r.right),w:innerWidth}}));

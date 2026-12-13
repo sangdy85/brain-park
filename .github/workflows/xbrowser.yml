@@ -1,0 +1,36 @@
+name: xbrowser
+# 12차: 같은 시험 화면 검사를 Firefox·WebKit 과 휴대폰·태블릿 모의 기기에서 돌린다 (모의 결과, 실제 기기 검증 아님).
+on:
+  pull_request:
+jobs:
+  xbrowser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: firefox, browser: firefox, device: ''}
+          - {name: webkit, browser: webkit, device: ''}
+          - {name: android-pixel7, browser: chromium, device: 'Pixel 7'}
+          - {name: iphone14-webkit, browser: webkit, device: 'iPhone 14'}
+          - {name: ipad-webkit, browser: webkit, device: 'iPad (gen 7)'}
+    name: ${{ matrix.name }}
+    env:
+      PW_BROWSER: ${{ matrix.browser }}
+      PW_DEVICE: ${{ matrix.device }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright
+        run: npm install --no-save playwright && npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node tests/rpg2-round12-ux.test.js
+      - run: node tests/rpg2-round11-fxsafe.test.js
+      - run: node tests/rpg2-round9-rc-play.test.js
+      - name: MG15 all 15 games (real input)
+        run: LAB_PLAY_ALL=1 node tests/rpg2-lab-mg15.test.js

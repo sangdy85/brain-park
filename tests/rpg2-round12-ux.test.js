@@ -1,7 +1,7 @@
 // 12차 첫 사용자 경험: 직업 카드 설명, 화면마다 짧은 도움말(하나씩·알았어요·끄기·다시 보기), 도움말은 게임 저장을 바꾸지 않음,
 //   320 폭에서 시작 화면 고르기 칸·직업 카드·도움말 버튼이 손가락 크기(44px 이상). 자동 검사 기본(#labtest)에서는 도움말이 안 보임(기존 검사 환경 그대로).
 'use strict';
-const {chromium}=require('playwright');const {serve,check,done}=require('./_util');const path=require('path');
+const {chromium,ctxOpts}=require('./_pw');const {serve,check,done}=require('./_util');const path=require('path');
 const PORT=+process.env.PORT||8922,BASE=`http://127.0.0.1:${PORT}/lab/rpg2-lab.html#labtest&tabs`;const FIX=path.join(__dirname,'fixtures/ep1-synthetic.json');
 const CSV='chapter,battle,monster,count\n1,1,SYN_A1,1\n1,2,SYN_A2,1\n';
 const idle=p=>p.waitForFunction(()=>!window.__lab.busy&&!document.querySelector('.m2')&&!document.querySelector('.r2-def'),null,{timeout:60000});
@@ -11,9 +11,9 @@ const size=(p,sel)=>p.evaluate(s=>[...document.querySelectorAll(s)].filter(e=>e.
 (async()=>{const srv=await serve(PORT);const br=await chromium.launch();const errs=[];
 try{
  // 기본 자동 검사 주소: 도움말 없음
- {const ctx=await br.newContext({viewport:{width:390,height:844}});const p=await ctx.newPage();await p.goto(BASE);await p.waitForFunction(()=>window.__labReady===true);await p.setInputFiles('#mfile',FIX);await p.waitForSelector('#usem');
+ {const ctx=await br.newContext(ctxOpts({viewport:{width:390,height:844}}));const p=await ctx.newPage();await p.goto(BASE);await p.waitForFunction(()=>window.__labReady===true);await p.setInputFiles('#mfile',FIX);await p.waitForSelector('#usem');
   check((await p.$$('.tip')).length===0,'#labtest 기본: 도움말 안 보임 (기존 검사 환경 그대로)');await ctx.close()}
- const ctx=await br.newContext({viewport:{width:320,height:568},isMobile:true,hasTouch:true,serviceWorkers:'block'});const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
+ const ctx=await br.newContext(ctxOpts({viewport:{width:320,height:568},isMobile:true,hasTouch:true,serviceWorkers:'block'}));const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
  await p.goto(BASE+'&tut');await p.waitForFunction(()=>window.__labReady===true);await p.setInputFiles('#mfile',FIX);await p.waitForSelector('#usem');
  // 직업 카드
  const cards=await p.evaluate(()=>[...document.querySelectorAll('button.clscard')].map(b=>b.textContent.replace(/\s+/g,' ').trim()));
