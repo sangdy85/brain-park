@@ -1,4 +1,4 @@
-// 12차 첫 사용자 경험: 직업 카드 설명, 화면마다 짧은 도움말(하나씩·알았어요·끄기·다시 보기), 도움말은 게임 저장을 바꾸지 않음,
+// 12차 첫 사용자 경험 + 화면 설정(동작 줄이기·저사양: 연출만, 저장·규칙 그대로): 직업 카드 설명, 화면마다 짧은 도움말(하나씩·알았어요·끄기·다시 보기), 도움말은 게임 저장을 바꾸지 않음,
 //   320 폭에서 시작 화면 고르기 칸·직업 카드·도움말 버튼이 손가락 크기(44px 이상). 자동 검사 기본(#labtest)에서는 도움말이 안 보임(기존 검사 환경 그대로).
 'use strict';
 const {chromium,ctxOpts}=require('./_pw');const {serve,check,done}=require('./_util');const path=require('path');
@@ -43,6 +43,23 @@ try{
  const s3=await save(p);check(s2===s3,'도움말 다시 보기도 게임 저장을 바꾸지 않음');
  await p.click('#tabs button[data-t="kingdom"]');check(JSON.stringify(await tips(p))==='["kd"]','다시 보기 → 왕국 도움말 다시 나옴');
  await p.click('#tabs button[data-t="shop"]');const tp=await tips(p);check(tp.includes('pot')&&await p.evaluate(()=>/전투가 끝난 뒤에만/.test(document.querySelector('main>section.on .tip').textContent)),'상점 도움말: 물약은 전투가 끝난 뒤에만');
+ // 화면 설정: 동작 줄이기·저사양 (연출만, 게임 저장·규칙 그대로)
+ await p.click('#tabs button[data-t="me"]');await p.waitForSelector('[data-view="rm"]');const v0=await save(p);
+ const vb=await size(p,'[data-view]');check(vb.length===2&&vb.every(([w,h])=>w>=44&&h>=44),'화면 설정 버튼 2개 손가락 크기 '+JSON.stringify(vb));
+ await p.click('[data-view="rm"]');const c1=await p.evaluate(()=>[document.body.classList.contains('rm'),document.body.classList.contains('lowfx')]);
+ await p.click('[data-view="low"]');const c2=await p.evaluate(()=>[document.body.classList.contains('rm'),document.body.classList.contains('lowfx')]);const v1=await save(p);
+ check(c1[0]&&!c1[1]&&c2[0]&&c2[1]&&v0===v1,'동작 줄이기 → body.rm, 저사양 → body.lowfx(동작 줄이기 포함), 게임 저장 그대로');
+ await p.reload();await p.waitForFunction(()=>window.__labReady===true);const c3=await p.evaluate(()=>{const e=document.createElement('div');e.className='pop';e.style.animation='popup 1s infinite';document.body.appendChild(e);const cs=getComputedStyle(e);const r=[document.body.classList.contains('rm'),document.body.classList.contains('lowfx'),cs.animationDuration,cs.animationIterationCount];e.remove();return r});
+ check(c3[0]&&c3[1]&&parseFloat(c3[2])<0.001&&c3[3]==='1','새로고침 뒤에도 설정 유지, 연출 시간 거의 0·반복 1회 '+JSON.stringify(c3));
+ // 저사양에서도 전투·미니게임은 그대로 진행 (공격 판정 1회)
+ await p.click('#tabs button[data-t="adv"]');await p.waitForSelector('#adv [data-ch="1"]:not([disabled])');await p.click('#adv [data-ch="1"]');await p.waitForFunction(()=>document.getElementById('s-battle').classList.contains('on'));await idle(p);
+ const np=()=>p.evaluate(()=>{const b=window.__lab.LAB.read(window.__lab.L).labBattle;return b?b.acts.filter(a=>a.kind!=='def').length:-1});const n0=await np();
+ await p.evaluate(()=>{window.__labMgPool=['mg2:stroop','mg2:oddone']});await p.waitForSelector('[data-use]:not([disabled])',{timeout:30000});await p.click('[data-use]:not([disabled])');await p.waitForSelector('.m2 .m2-start',{timeout:20000});
+ const tl=await p.evaluate(()=>window.__m2&&__m2.S&&(__m2.S.limit||__m2.S.timeLimit||__m2.S.total||null));await p.click('.m2-start');await p.waitForFunction(()=>__m2.S.phase==='play'||__m2.S.phase==='done');await p.evaluate(()=>__m2.S.giveUp());await idle(p);const n1=await np();
+ check(n0>=0&&n1===n0+1,'저사양 켠 채 전투 시작·미니게임 끝 → 공격 판정 '+n0+'→'+n1);
+ // 전투 중에는 탭이 잠겨 내 정보 화면을 못 열므로, 같은 버튼을 코드로 누름 (문서 클릭 위임 경로 그대로)
+ await p.evaluate(()=>{document.querySelector('[data-view="low"]').click();document.querySelector('[data-view="rm"]').click()});const c4=await p.evaluate(()=>[document.body.classList.contains('rm'),document.body.classList.contains('lowfx')]);
+ check(!c4[0]&&!c4[1],'둘 다 끄면 보통 화면으로');
  check(errs.length===0,'화면 오류 0 '+errs.slice(0,2).join('|'));await ctx.close();
 }catch(e){check(false,'예외 '+(e&&e.stack||e))}finally{await br.close();srv.kill()}
 done('12차 첫 사용자 도움말·터치 크기')})();

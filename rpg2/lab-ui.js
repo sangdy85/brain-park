@@ -52,6 +52,13 @@ const tutSeen=()=>{try{return JSON.parse(L.ls.getItem('tut')||'{}')||{}}catch(e)
 function tip(id,text,after){if(!TUT_ON)return '';const s=tutSeen();if(s.off||s[id]||(after&&!s[after]))return '';return `<div class="tip" role="note" data-tipid="${id}"><span>💡 ${text}</span><span class="tipb"><button class="tipx" data-tip="${id}">알았어요</button><button class="tipoff" data-tipoff="1">도움말 끄기</button></span></div>`}
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-tip],[data-tipoff],[data-tipreset]');if(!b)return;if(b.dataset.tipreset){L.ls.setItem('tut','{}');say('도움말을 처음부터 다시 보여 줘요');render();return}
  const s=tutSeen();if(b.dataset.tip)s[b.dataset.tip]=1;if(b.dataset.tipoff)s.off=1;L.ls.setItem('tut',JSON.stringify(s));render()});
+/* 12차: 화면 설정 — 동작 줄이기(rm)·저사양(low). 시험 저장 밖(L.ls 'view')에만 두고 body 클래스로 CSS 연출만 바꾼다 → 전투 계산·보상·규칙·미니게임 시간은 그대로.
+   기기의 '동작 줄이기'(prefers-reduced-motion)는 따로 CSS 가 이미 따른다 */
+const viewOpts=()=>{try{const v=JSON.parse(L.ls.getItem('view')||'{}')||{};return {rm:!!v.rm,low:!!v.low}}catch(e){return {rm:false,low:false}}};
+function applyView(){const v=viewOpts();document.body.classList.toggle('rm',v.rm||v.low);document.body.classList.toggle('lowfx',v.low)}
+applyView();
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-view]');if(!b)return;const v=viewOpts(),k=b.dataset.view;if(k!=='rm'&&k!=='low')return;v[k]=!v[k];try{L.ls.setItem('view',JSON.stringify(v))}catch(_){}applyView();say(k==='rm'?(v.rm?'움직임을 줄였어요':'움직임을 되돌렸어요'):(v.low?'저사양 화면으로 바꿨어요 (결과·보상은 같아요)':'보통 화면으로 바꿨어요'));render()});
+const viewBtns=()=>{const v=viewOpts();return `<button class="viewb" data-view="rm" aria-pressed="${v.rm}">🐢 동작 줄이기 ${v.rm?'켬':'끔'}</button><button class="viewb" data-view="low" aria-pressed="${v.low}">🪶 저사양 ${v.low?'켬':'끔'}</button>`};
 /* 12차: 직업 고르기 카드 — 기존 자료(체력·근거리/원거리·스킬 이름)만으로 설명. 새 능력치·효과 없음 */
 function clsCard(c){const k=D.CLASSES[c],sk=D.SKILLS.filter(x=>x.cls===c),nm=cat=>((sk.find(x=>x.cat===cat)||{}).n||'');
  return `<button class="clscard" data-c="${c}"><span class="ce">${SC.CLASS_EMO[c]||'🧒'}</span><b>${esc(k.n)}</b><span class="cd">${k.range==='melee'?'가까이에서 싸워요':'멀리서 공격해요'} · 체력 ${k.hp}</span><span class="cd">첫 스킬 ${esc(nm('sub'))} · 필살기 ${esc(nm('ult'))}</span></button>`}
@@ -124,7 +131,7 @@ function renderChar(d){const el=$('char');
   tip('cls','직업마다 싸우는 방법이 달라요. 처음에는 마음에 드는 직업을 골라도 괜찮아요.')+'<div class="row clsrow">'+D.CLASS_ORDER.map(c=>clsCard(c)).join('')+'</div>'+(window.__labRc&&L.master&&L.jobs?rcInfo():bundlePick());bindPicker();bindBundle();
   el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>run(()=>LAB.newChar(L,b.dataset.c,{age:+$('age').value,master:$('usem')&&$('usem').checked?L.master.id:null,baseSet:!!($('bset')&&$('bset').checked)}),'직업 선택'));return}
  const c=LAB.cfg(),mh=ST.maxHp(d),mm=ST.maxMp(d,c),f=EQ.finalStats(d,c),g=d.sg?d.sg.g:0;
- el.innerHTML=`<div class="row">${art(SC.heroKeys(d.cls),SC.CLASS_EMO[d.cls]||'🧒','hero')}<b>${esc(D.CLASSES[d.cls].n)}</b><span>Lv ${GR.levelOf(d)}</span><span class="muted">${d.labAge||7}살 난이도 · ${d.labReal?'실제 플레이':'진단'}${d.labMaster?' · EP1 시험 마스터':''}</span><span>💰 ${d.gold} 골드</span>${TUT_ON?'<button class="tipreset" data-tipreset="1">💡 도움말 다시 보기</button>':''}</div>
+ el.innerHTML=`<div class="row">${art(SC.heroKeys(d.cls),SC.CLASS_EMO[d.cls]||'🧒','hero')}<b>${esc(D.CLASSES[d.cls].n)}</b><span>Lv ${GR.levelOf(d)}</span><span class="muted">${d.labAge||7}살 난이도 · ${d.labReal?'실제 플레이':'진단'}${d.labMaster?' · EP1 시험 마스터':''}</span><span>💰 ${d.gold} 골드</span>${TUT_ON?'<button class="tipreset" data-tipreset="1">💡 도움말 다시 보기</button>':''}${viewBtns()}</div>
  <div class="row">HP ${d.hp}/${mh}<div class="bar"><i style="width:${Math.round(100*(d.hp||0)/Math.max(1,mh))}%"></i></div></div>
  <div class="row">MP ${mm==null?'미정':(d.mp+'/'+mm)}</div>
  <div class="row">초필살기 ${g}/100<div class="bar"><i id="sgbar" style="width:${g}%;background:#f08a24"></i></div></div>

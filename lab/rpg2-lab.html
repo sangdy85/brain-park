@@ -67,6 +67,11 @@ img.art.big,.emo.big{width:calc(72px*var(--z,1));height:calc(72px*var(--z,1));fo
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 @keyframes popup{0%{opacity:0;transform:translate(-50%,8px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-34px) scale(1)}}
+/* 12차: 화면 설정 (연출만, 계산과 무관) */
+body.rm *,body.rm *::before,body.rm *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+body.rm .cele{transform:translate(-50%,0)}
+body.lowfx *,body.lowfx *::before,body.lowfx *::after{box-shadow:none!important;text-shadow:none!important;filter:none!important;backdrop-filter:none!important}
+.viewb[aria-pressed="true"]{background:#e6f4ea;border-color:#3a8a55}
 @media (prefers-reduced-motion:reduce){.cele{animation:none;transform:translate(-50%,0)}img.art.big,.emo.big,.st-mon.hit img.art,.st-hero.hit img.art{animation:none}.pop{animation-duration:.01s;animation-fill-mode:forwards;opacity:1}}
 @media (max-width:600px){.stage{min-height:160px}img.art.big,.emo.big{width:calc(56px*var(--z,1));height:calc(56px*var(--z,1));font-size:calc(40px*var(--z,1))}.st-hp{width:calc(50px*var(--z,1))}}
 .result{font-size:20px;font-weight:800;text-align:center;margin:6px 0}.result.win{color:#2b8a3e}.result.lose{color:#c92a2a}
