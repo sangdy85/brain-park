@@ -64,7 +64,7 @@ function shape(d){const A=['skills','owned','bag','drops'],O=['paid','hist','kil
  if(d.skills!==undefined&&!d.skills.every(x=>typeof x==='string'))return 'skills';if(d.owned!==undefined&&!d.owned.every(x=>typeof x==='string'))return 'owned';
  if(d.sf!==undefined&&!(Number.isInteger(d.sf)&&d.sf>=0))return 'sf';if(d.hunt!=null&&!isObj(d.hunt))return 'hunt';if(d.jd!==undefined&&!jdOk(d.jd))return 'jd';return ''}
 function validate(d){if(!isObj(d))return 'type';if(d.v!==1)return 'version';if(d.cls!=null&&!D.CLASSES[d.cls])return 'cls';
- if(!(Number.isInteger(d.lv)&&d.lv>=1))return 'lv';if(!nn(d.exp))return 'exp';if(!nn(d.gold))return 'gold';
+ if(!(Number.isInteger(d.lv)&&d.lv>=1))return 'lv';if(!nn(d.exp))return 'exp';if(!(nn(d.gold)&&Number.isSafeInteger(d.gold)))return 'gold';   // 13차: 골드는 0 이상 안전 정수만 (소수·2^53 넘는 값은 손상으로)
  if(d.hp!=null&&!nn(d.hp))return 'hp';if(d.mp!=null&&!nn(d.mp))return 'mp';
  for(const k of ['skills','owned','bag','drops'])if(!Array.isArray(d[k]))return k;
  for(const k of ['paid','hist','kills','rec','eq'])if(!isObj(d[k]))return k;

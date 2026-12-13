@@ -152,6 +152,7 @@ jobs:
       - run: node tests/rpg2-round12-recovery.test.js
       - run: node tests/rpg2-round12-mobile.test.js
       - run: node tests/rpg2-round13-mg75.test.js
+      - run: node tests/rpg2-round13-security.test.js
       - run: node tests/rpg2-round5-shop.test.js
       - run: node tests/rpg2-lab-plan.test.js
       - run: node tests/rpg2-round5-qa.test.js
