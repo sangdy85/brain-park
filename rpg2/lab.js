@@ -286,7 +286,12 @@ function usePotion(L,pid,reqId,ex){return L.SAVE.tx('lab-potion',d=>SH.usePotion
 function buyItem(L,slot,reqId,ex){return L.SAVE.tx('lab-shop',d=>SH.buyItem(d,slot,reqId,LAB_POLICY,ex,()=>LG.newUid('shop')))}
 const boxOpened=(d,bid)=>{const Lg=LG.ledOf(d);return !!Lg&&LG.hasId(Lg.opened,bid,'O')===true};
 
-const API={autoFx,chapterView,startChapter,useJobs,jobPreview,advanceJob6,equipSkill,setFxPack,prepPend,savePend,pendOf,boxIdOf,PREFIX,IDB,MV,LAB_POLICY,MYTHIC_HOLD,PRICE_MULT,price,SOURCE_OF,allowedGrades,pickGrade,genBox,nsStorage,nsLocks,cfg,superId,registerSuper,bonusOf,battleSnap,
+/* 10차: 시험 후보 설정 (시험 저장 labOpts 만). ch24 A~E, potCap 1~3, kdCost A·B·C·D·D2. null 이면 그 항목을 지움(기본값으로). 전투 중에는 바꾸지 않음 */
+function setLabOpts(L,o){return L.SAVE.tx('lab-opts',d=>{if(!d.lab)return {ok:false,why:'not-lab'};if(inBattle(d))return {ok:false,why:'battle'};const n=Object.assign({},d.labOpts||{});
+ const set=(k,ok)=>{if(!o||!(k in o))return true;if(o[k]==null){delete n[k];return true}if(!ok(o[k]))return false;n[k]=o[k];return true};
+ if(!set('ch24',v=>!!(TUNE&&TUNE.CANDS[v]))||!set('potCap',v=>[1,2,3].includes(v))||!set('kdCost',v=>!!KD.COST_PLANS[v]))return {ok:false,why:'value'};
+ d.labOpts=n;return {ok:true,opts:Object.assign({},n)}})}
+const API={setLabOpts,autoFx,chapterView,startChapter,useJobs,jobPreview,advanceJob6,equipSkill,setFxPack,prepPend,savePend,pendOf,boxIdOf,PREFIX,IDB,MV,LAB_POLICY,MYTHIC_HOLD,PRICE_MULT,price,SOURCE_OF,allowedGrades,pickGrade,genBox,nsStorage,nsLocks,cfg,superId,registerSuper,bonusOf,battleSnap,
  shopStock,buyPotion,usePotion,buyItem,useMaster,canSwapMaster,setHunt,open,read,newChar,rebuild,startBattle,act,battleView,endBattle,kingdom,equip,unequip,openBox,sell,sellLogged,build,advanceJob,boxOpened};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).LAB=API;
 })(typeof window!=='undefined'?window:globalThis);

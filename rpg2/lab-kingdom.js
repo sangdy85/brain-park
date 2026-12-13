@@ -14,8 +14,8 @@ const CANDIDATES=Object.freeze([
  Object.freeze({id:'smith',name:'대장간',max:3,cost:Object.freeze([150,450,1350]),time:Object.freeze([60,300,900]),effect:'후보: 장비 보관함 정리 기능 (능력치 보너스 없음)',status:'candidate'}),
  Object.freeze({id:'market',name:'시장',max:3,cost:Object.freeze([120,360,1080]),time:Object.freeze([60,300,900]),effect:'후보: 판매 기록 보기 (판매가 변화 없음)',status:'candidate'}),
  Object.freeze({id:'library',name:'도서관',max:3,cost:Object.freeze([80,240,720]),time:Object.freeze([30,120,600]),effect:'후보: 학습 기록 전시',status:'candidate'})]);
-/* 10차 시험 정책: 비용 후보 (원본 표 × 레벨별 배수). A 현재, B 10배, C 단계별 ×1·×5·×15, D 성장 단계별 ×1·×3·×5. 시험 환경 d.labOpts.kdCost 로만 고름 (운영 미반영) */
-const COST_PLANS=Object.freeze({A:Object.freeze([1,1,1]),B:Object.freeze([10,10,10]),C:Object.freeze([1,5,15]),D:Object.freeze([1,3,5])});
+/* 10차 시험 정책: 비용 후보 (원본 표 × 레벨별 배수). A 현재, B 10배, C 단계별 ×1·×5·×15, D 성장 단계별 ×1·×3·×5, D2 (D 완화) ×1·×2·×4. 시험 환경 d.labOpts.kdCost 로만 고름 (운영 미반영) */
+const COST_PLANS=Object.freeze({A:Object.freeze([1,1,1]),B:Object.freeze([10,10,10]),C:Object.freeze([1,5,15]),D:Object.freeze([1,3,5]),D2:Object.freeze([1,2,4])});
 const planOf=d=>{const p=d&&d.labOpts&&d.labOpts.kdCost;return typeof p==='string'&&COST_PLANS[p]?p:'A'};
 const priceOf=(c,lv,plan)=>c.cost[lv]*(COST_PLANS[plan]||COST_PLANS.A)[lv];
 function totalOf(plan){return CANDIDATES.reduce((s,c)=>s+c.cost.reduce((a,_,i)=>a+priceOf(c,i,plan),0),0)}

@@ -26,5 +26,9 @@ const CSV='chapter,battle,monster,count\n1,1,SYN_A1,1\n1,2,SYN_A2,1\n3,1,SYN_B1,
  check(JSON.stringify(D.MONSTERS)===SNAP,'전투를 여러 번 만든 뒤에도 몬스터 자료(D.MONSTERS)는 그대로');
  // 운영 전투(atkPct 없음)는 기존과 같음
  {const B=BT.createBattle({rng:()=>0.5,player:{cls:'sword',lv:1,hp:50,maxHp:50,weaponAtk:1,def:0},skills:[],monsters:[{uid:'a',id:Object.keys(D.MONSTERS)[0],hp:10}]});check(JSON.stringify(B.mons[0].atk)===JSON.stringify(D.MONSTERS[Object.keys(D.MONSTERS)[0]].atk)&&B.mons[0].atkPct===undefined,'보정 없는 전투(운영 경로)는 공격력 그대로')}
+ {const L=LAB.open({ls:mkLs(),locks:mkLocks()});LAB.useMaster(L,M);await LAB.newChar(L,'sword',{master:M.id,baseSet:true});
+  const a=await LAB.setLabOpts(L,{ch24:'Z'}),b=await LAB.setLabOpts(L,{potCap:4}),c=await LAB.setLabOpts(L,{ch24:'C',potCap:2,kdCost:'D2'});
+  check(!a.ok&&!b.ok&&c.ok&&JSON.stringify(LAB.read(L).labOpts)==='{"ch24":"C","potCap":2,"kdCost":"D2"}','시험 후보 설정: 틀린 값 거절, 맞는 값만 저장');
+  await L.SAVE.tx('t-ch',d=>{d.labCh={cur:null,done:{},fails:{},boss:{},log:[],rewards:{}};return {ok:true}});await LAB.startChapter(L,1);const sb=await LAB.startBattle(L);const e=await LAB.setLabOpts(L,{ch24:'A'});check(!e.ok&&e.why==='battle'&&LAB.read(L).labOpts.ch24==='C','전투 중에는 후보를 바꾸지 않음 '+JSON.stringify([sb.ok,sb.why,e.why]))}
  TUNE.setTargets([24]);done('10차 CH24 시험 정책');
 })().catch(e=>{console.error(e);process.exit(1)});

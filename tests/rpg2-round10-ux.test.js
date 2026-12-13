@@ -33,6 +33,13 @@ try{const ctx=await br.newContext({viewport:{width:390,height:844},isMobile:true
  await tx(p,"d.gold=50;d.kingdom=d.kingdom||{v:1,b:{},log:[],req:[]};d.kingdom.b={hall:1,inn:1};return {ok:true}");await p.click('#bclose').catch(()=>{});await idle(p);await p.click('#tabs button[data-t="kingdom"]');
  const kd=await p.evaluate(()=>({gold:(document.querySelector('#kingdom p b')||{}).textContent,why:[...document.querySelectorAll('#kingdom td .muted')].map(x=>x.textContent).filter(Boolean)}));
  check(kd.gold==='50'&&kd.why.some(x=>/골드 \d+ 더 필요/.test(x))&&kd.why.some(x=>/왕궁 레벨을 먼저/.test(x)),'왕국: 가진 골드 50, 못 짓는 이유(골드·왕궁) '+JSON.stringify(kd));
+ // 시험 후보 설정: 추천 적용 → labOpts, 기본으로 → 지움 (전투 중이 아닐 때만)
+ await p.click('.labopts summary');await p.click('#lo-rec');await idle(p);
+ const o1=await p.evaluate(()=>window.__lab.LAB.read(window.__lab.L).labOpts);const t1=await p.$eval('.labopts p',e=>e.textContent);
+ check(o1&&o1.ch24==='C'&&o1.potCap===2&&o1.kdCost==='D2'&&/CH24 C안/.test(t1)&&/비용 D2안/.test(t1),'시험 후보 설정: 추천 적용 '+JSON.stringify(o1));
+ const kdc=await p.evaluate(()=>[...document.querySelectorAll('#kingdom [data-k]')].map(b=>b.textContent));check(kdc.some(x=>/600 골드/.test(x)),'D2 비용이 왕국 화면에 반영 (여관 Lv2 300×2=600) '+JSON.stringify(kdc));
+ await p.click('.labopts summary').catch(()=>{});if(!(await p.$('#lo-reset:visible')))await p.click('.labopts summary');await p.click('#lo-reset');await idle(p);
+ const o2=await p.evaluate(()=>window.__lab.LAB.read(window.__lab.L).labOpts);check(o2&&o2.ch24==null&&o2.potCap==null&&o2.kdCost==null,'기본으로: 후보 설정 지움 '+JSON.stringify(o2));
  // 상점 물약 문구: 한도 2 를 고르면 2 로 표시 (예전엔 늘 3)
  await tx(p,"d.labOpts=Object.assign({},d.labOpts||{},{potCap:2});return {ok:true}");await p.click('#tabs button[data-t="shop"]');
  const sh=await p.$eval('#shop',e=>e.textContent);check(/전투가 끝난 뒤\(비전투\)에만/.test(sh)&&/2번 중 0번 씀/.test(sh),'상점: 물약 시점·한도 2 표시');

@@ -2,7 +2,7 @@
 'use strict';
 const {check,done}=require('./_util');
 const KD=require('../rpg2/lab-kingdom.js');
-check(KD.totalOf('A')===6650&&KD.totalOf('B')===66500&&KD.totalOf('C')===77950&&KD.totalOf('D')===28350,'총비용 A 6,650 · B 66,500 · C 77,950 · D 28,350');
+check(KD.totalOf('A')===6650&&KD.totalOf('B')===66500&&KD.totalOf('C')===77950&&KD.totalOf('D')===28350&&KD.totalOf('D2')===22150,'총비용 A 6,650 · B 66,500 · C 77,950 · D 28,350 · D2 22,150');
 check(KD.CANDIDATES.find(c=>c.id==='inn').cost.join()==='100,300,900','원본 후보표는 그대로');
 check(KD.planOf({})==='A'&&KD.planOf({labOpts:{kdCost:'Z'}})==='A'&&KD.planOf({labOpts:{kdCost:'D'}})==='D','설정 없거나 틀리면 A (현재 값)');
 const mk=(plan,gold)=>({gold,kingdom:KD.create(),labOpts:plan?{kdCost:plan}:undefined});
