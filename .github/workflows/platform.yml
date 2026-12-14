@@ -85,6 +85,8 @@ jobs:
       - name: Build test-hooks debug APK (automation only)
         run: |
           npm run www:test && npx cap sync android
+          # Maven 일시 오류(14차 실행 49200356598) 대비: 의존성 받기만 3번까지 다시 시도
+          for i in 1 2 3; do (cd android && ./gradlew --no-daemon -q :app:dependencies --configuration releaseRuntimeClasspath > /dev/null) && break; echo "gradle 의존성 받기 재시도 $i"; sleep 30; done
           (cd android && ./gradlew --no-daemon -q assembleDebug)
           mkdir -p ../../out/android && cp android/app/build/outputs/apk/debug/app-debug.apk ../../out/android/BrainPark-RPG2-1.0.0-testhooks-debug.apk
           (cd android && ./gradlew --no-daemon -q assembleDebug -PbpVersionCode=2)
