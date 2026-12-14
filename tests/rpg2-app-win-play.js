@@ -3,7 +3,7 @@
 //   추가 확인: 시작 시간, 저장 위치, 정상 종료→재실행 뒤 저장 유지, F11 전체 화면, 외부 요청, 프로세스 메모리, 프레임.
 //   사용: node tests/rpg2-app-win-play.js <exe> <cls|all> [--out dir] [--seed 7] [--minutes 30]
 'use strict';
-const {chromium}=require('playwright');const {makePlayer,seedInit,fpsInit,fpsRead}=require('./rpg2-app-play');const fs=require('fs'),path=require('path'),os=require('os'),cp=require('child_process');
+const {chromium}=require('playwright');const {makePlayer,seedInit,fpsInit,fpsRead}=require('./rpg2-app-play');const {fingerprint}=require('./rpg2-app-play');const fs=require('fs'),path=require('path'),os=require('os'),cp=require('child_process');
 const A=process.argv.slice(2);const opt=(k,d)=>{const i=A.indexOf('--'+k);return i<0?d:A[i+1]};const EXE=path.resolve(A[0]);const which=A[1]||'all';
 const OUT=path.resolve(opt('out','app-play-win')),SEED=+opt('seed',7),MIN=+opt('minutes',30);fs.mkdirSync(OUT,{recursive:true});const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const UD=path.join(os.tmpdir(),'bp2-win-ud');let port=9340;
@@ -35,5 +35,5 @@ async function quit(L,br){try{await br.close()}catch(e){}try{cp.execSync(`taskki
    await quit(L,br);const L2=launch(ud);const a2=await attach(L2,null);checks.restartReadyMs=a2.readyMs;checks.restartSame=(await a2.p.evaluate(()=>JSON.stringify(window.__lab.LAB.read(window.__lab.L))))===s0;await quit(L2,a2.br)}
   else await quit(L,br);
   fs.writeFileSync(f,JSON.stringify(R,null,1));
-  sum.push({cls,finalBoss:R.finalBoss,battles:R.battles,wins:R.wins,losses:R.losses,lv:R.end&&R.end.lv,gold:R.end&&R.end.gold,errs:R.errs.length+errs.length,min:R.min,readyMs,fps:R.fps,memMB:R.memMB,ext:R.externalUrls.length})}
+  sum.push({cls,fp:fingerprint(R),finalBoss:R.finalBoss,battles:R.battles,wins:R.wins,losses:R.losses,lv:R.end&&R.end.lv,gold:R.end&&R.end.gold,errs:R.errs.length+errs.length,min:R.min,readyMs,fps:R.fps,memMB:R.memMB,ext:R.externalUrls.length})}
  const out={sum,checks};fs.writeFileSync(path.join(OUT,'windows-summary.json'),JSON.stringify(out,null,1));console.log(JSON.stringify(out,null,1));process.exit(sum.every(s=>s.finalBoss&&!s.errs&&!s.ext)?0:1)})().catch(e=>{console.error(e);process.exit(2)});

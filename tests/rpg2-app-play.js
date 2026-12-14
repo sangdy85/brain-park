@@ -76,4 +76,8 @@ catch(e){R.errs.push(String(e&&e.stack||e).slice(0,600))}save();return R}
 const fpsInit=`(()=>{const a=[];let t=0;window.__fps=a;const f=n=>{if(t)a.push(n-t);t=n;if(a.length>60000)a.shift();requestAnimationFrame(f)};requestAnimationFrame(f)})()`;
 const fpsRead=p=>p.evaluate(()=>{const a=(window.__fps||[]).filter(x=>x>0&&x<1000).slice().sort((x,y)=>x-y);if(!a.length)return null;const avg=a.reduce((x,y)=>x+y,0)/a.length;
  const worst=a.slice(Math.floor(a.length*.99));const w=worst.reduce((x,y)=>x+y,0)/worst.length;return {frames:a.length,avgFps:+(1000/avg).toFixed(1),low1Fps:+(1000/w).toFixed(1),p50ms:+a[Math.floor(a.length/2)].toFixed(1)}});
-module.exports={makePlayer,seedInit,fpsInit,fpsRead};
+/* 플랫폼 비교용 결과 지문: 전투 수·승패·레벨·골드·왕국·직업 + 전투 기록 해시(전체 / 결과만: 승패·몬스터·장비 드롭) */
+function fingerprint(R){const h=x=>require('crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0,16);const t=R.trace||[];
+ return {battles:R.battles,wins:R.wins,losses:R.losses,turns:R.turns,lv:R.end&&R.end.lv,gold:R.end&&R.end.gold,done:R.end&&R.end.done,kingdom:R.end&&R.end.kingdom,job:R.job&&R.job.path,ledger:R.job&&R.job.ledger,
+  traceHash:h(t),outcomeHash:h(t.map(b=>[b.ch,b.res,b.mons,b.eq,b.turns])),drops:t.reduce((a,b)=>{for(const [k,v] of Object.entries(b.eq||{}))a[k]=(a[k]|0)+v;return a},{})}}
+module.exports={makePlayer,seedInit,fpsInit,fpsRead,fingerprint};

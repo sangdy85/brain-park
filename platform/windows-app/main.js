@@ -17,7 +17,7 @@ const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
  '.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8','.md':'text/plain; charset=utf-8'};
 let win=null;
 function create(){
- win=new BrowserWindow({width:540,height:960,minWidth:360,minHeight:600,backgroundColor:'#f6f1ff',title:'Brain Park RPG2',autoHideMenuBar:true,show:false,
+ win=new BrowserWindow({width:540,height:960,minWidth:360,minHeight:600,backgroundColor:'#f6f1ff',title:'Brain Park RPG2',icon:path.join(__dirname,'icon.png'),autoHideMenuBar:true,show:false,
   webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false,devTools:!app.isPackaged||process.env.BP_DEVTOOLS==='1',spellcheck:false}});
  win.once('ready-to-show',()=>win.show());
  win.webContents.on('will-navigate',(e,u)=>{if(!u.startsWith('app://rpg2/'))e.preventDefault()});

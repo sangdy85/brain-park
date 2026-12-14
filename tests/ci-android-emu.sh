@@ -4,7 +4,7 @@ set -u
 MODE=$1; OUT=$2; A=out/android; mkdir -p "$OUT"; RC=0
 log(){ echo "== $*"; }
 adb wait-for-device
-{ echo "sdk=$(adb shell getprop ro.build.version.sdk) release=$(adb shell getprop ro.build.version.release) abi=$(adb shell getprop ro.product.cpu.abi)"; adb shell dumpsys webviewupdate | grep -iE "Current WebView package|versionName" | head -3; } | tee "$OUT/device.txt"
+{ echo "sdk=$(adb shell getprop ro.build.version.sdk) release=$(adb shell getprop ro.build.version.release) abi=$(adb shell getprop ro.product.cpu.abi)"; adb shell dumpsys webviewupdate | grep -iE "Current WebView package|versionName" | head -3; for w in com.google.android.webview com.android.webview com.android.chrome; do echo "$w $(adb shell dumpsys package $w | grep -m1 versionName)"; done; } | tee "$OUT/device.txt"
 log "검사용 Debug APK 설치"; T0=$(date +%s%N); adb install -r "$A/BrainPark-RPG2-1.0.0-testhooks-debug.apk" | tee "$OUT/install-testhooks.txt"; echo "installMs=$(( ($(date +%s%N)-T0)/1000000 ))" >> "$OUT/install-testhooks.txt"
 if [ "$MODE" = full ]; then
   node tests/rpg2-app-android-play.js all --out "$OUT" --seed "${SEED:-7}" --minutes 30 || RC=1
@@ -26,4 +26,6 @@ check_pkg(){ # $1 apk  $2 package  $3 name
 log "내부 Release APK (버리는 시험 키 서명)"; check_pkg "$A/BrainPark-RPG2-1.0.0-internal-release.apk" com.brainpark.rpg2 release
 if grep -q "devtoolsSocket=[1-9]" "$OUT/start-release.txt"; then echo "release WebView debugging is ON"; RC=1; fi
 log "출시 모의 Debug APK"; adb uninstall com.brainpark.rpg2.debug > /dev/null 2>&1; check_pkg "$A/BrainPark-RPG2-1.0.0-debug.apk" com.brainpark.rpg2.debug debug
+for f in "$OUT"/*.txt "$OUT"/*.json; do [ -f "$f" ] || continue; echo "::group::$(basename "$f")"; head -c 20000 "$f"; echo; echo "::endgroup::"; done
+adb logcat -d | grep -iE "Capacitor|chromium|WebView|AndroidRuntime" | tail -60
 log "결과 rc=$RC"; exit $RC
