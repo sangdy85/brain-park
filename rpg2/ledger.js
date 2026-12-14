@@ -318,8 +318,9 @@ function sell(env,uid,o){o=o||{};return env.SAVE.settle('ledger-sell',ctx=>commi
   if(it.test===true&&env.allowTest!==true)return {ok:false,why:'test-item'};
   if(env.itemCheck){const bad=env.itemCheck(it);if(bad)return {ok:false,why:'item-'+bad}}           // 설계서 9.3: 손상·모르는 버전 판매 불가
   const s=hasId(L.sold,uid,'S');if(s==null)return {ok:false,why:'copy-corrupt'};if(s)return {ok:false,why:'dup-sold'};
-  const g=env.price(it);if(!Number.isInteger(g)||g<0)return {ok:false,why:'price'};
-  return {ok:true,rec:{kind:'sell',uid,gold:g,mv:it.mv==null?null:it.mv}}}}),o)}
+  const g=(typeof o.price==='function'?o.price:env.price)(it);if(!Number.isInteger(g)||g<0)return {ok:false,why:'price'};
+  const rec={kind:'sell',uid,gold:g,mv:it.mv==null?null:it.mv};if(o.tag==='dismantle'){rec.dis=1;rec.it={uid:it.uid,slot:it.slot,grade:it.grade,lv:it.lv}}   /* v2.0: 분해 = 가격 0 판매 + 같은 쓰기에서 재료 (onApply) */
+  return {ok:true,rec}}}),o)}
 /* 상자 개봉 (검사 전용 경로): 기록이 있으면 그 장비 객체를 그대로 쓴다 (마스터 버전이 바뀌어도 다시 만들지 않음). 없을 때만 gen(bid) */
 function openBox(env,bid,gen,o){o=o||{};return env.SAVE.settle('ledger-box',async ctx=>{const h=env.idb;
   if(env.SAVE&&env.SAVE.stats&&env.SAVE.stats.drainStuck>0)return {ok:false,why:'drain-stuck'};   // 3차 E2

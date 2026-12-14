@@ -17,6 +17,10 @@ function refsOf(html,base){const out=[];for(const m of html.matchAll(/<(?:script
 function artOf(js,base){const out=[];for(const m of js.matchAll(/"((?:\.\.\/)*[\w./-]+\.(?:png|webp))(?:\?v=[\w]+)?"/g)){const p=path.posix.normalize(path.posix.join(path.posix.dirname(base),m[1]));if(!p.startsWith('..'))out.push(p)}return out}
 const FORBID=[/^index\.html$/,/^sw\.js$/,/\.safetensors$/,/rc-bundle\.json$/i,/monster_balance/i,/\.csv$/i];
 function files(){const html=fs.readFileSync(path.join(ROOT,ENTRY),'utf8');const list=new Set([ENTRY]);for(const r of refsOf(html,ENTRY))list.add(r);
+ /* 시험 그래픽 연결 파일(#gfx 로 켤 때 gfx-boot.js 가 읽음). 그림(lab/gfx/art)·그림 목록(gfx-manifest.js)은 승인 전이라 넣지 않음 — 사용자 PC 의 것을 복사해 씀 */
+ if(list.has('lab/gfx/gfx-boot.js'))for(const f of ['lab/gfx/gfx-runtime.js','lab/gfx/gfx-sound.js','lab/gfx/gfx-ui.css'])if(fs.existsSync(path.join(ROOT,f)))list.add(f);
+ /* 모험 지도·미니맵 바탕: 사용자가 준 에레시아 세계 지도 (저장소에는 없음, 작업 사본에 있을 때만) */
+ for(const f of ['lab/art/eresia-world.webp','lab/art/eresia-world-mini.webp'])if(fs.existsSync(path.join(ROOT,f)))list.add(f);
  for(const js of ['assets/present.js','lab/art/present-lab.js'])if(list.has(js)&&fs.existsSync(path.join(ROOT,js)))for(const a of artOf(fs.readFileSync(path.join(ROOT,js),'utf8'),js))if(fs.existsSync(path.join(ROOT,a)))list.add(a);
  for(const f of list){if(!fs.existsSync(path.join(ROOT,f)))throw new Error('없는 파일: '+f);if(FORBID.some(re=>re.test(f)))throw new Error('넣으면 안 되는 파일: '+f)}return [...list].sort()}
 const SERVER=`#!/usr/bin/env node
@@ -43,7 +47,7 @@ const srv=TLS?https.createServer({cert:fs.readFileSync(opt('--cert')),key:fs.rea
 function stop(){try{fs.unlinkSync(PIDF)}catch(_){}srv.close(()=>process.exit(0));setTimeout(()=>process.exit(0),500).unref()}
 process.on('SIGINT',stop);process.on('SIGTERM',stop);
 srv.on('error',e=>{console.log(e.code==='EADDRINUSE'?'포트 '+PORT+' 이(가) 이미 쓰이고 있어요. 다른 포트: node rc-server.js 8766  (또는 stop-rc 로 이전 서버 끄기)':'서버 오류: '+e.message);process.exit(1)});
-srv.listen(PORT,HOST,()=>{fs.writeFileSync(PIDF,JSON.stringify({pid:process.pid,port:PORT,https:TLS,token:TOKEN}));const url=(TLS?'https':'http')+'://'+(HOST==='0.0.0.0'?'127.0.0.1':HOST)+':'+PORT+'/lab/rpg2-lab.html#tabs';
+srv.listen(PORT,HOST,()=>{fs.writeFileSync(PIDF,JSON.stringify({pid:process.pid,port:PORT,https:TLS,token:TOKEN}));const url=(TLS?'https':'http')+'://'+(HOST==='0.0.0.0'?'127.0.0.1':HOST)+':'+PORT+'/lab/rpg2-lab.html#tabs'+(fs.existsSync(path.join(DIR,'lab','gfx','gfx-manifest.js'))?'&gfx':'');   // 캐릭터 그림(get-art 로 연결)이 있으면 그림을 켠 채로 열기
  console.log('시험판: '+url+'  (끄려면 이 창에서 Ctrl+C 또는 stop-rc)');
  if(opt('--open')){const c=process.platform==='win32'?['cmd',['/c','start','',url]]:process.platform==='darwin'?['open',[url]]:['xdg-open',[url]];try{cp.spawn(c[0],c[1],{stdio:'ignore',detached:true}).unref()}catch(_){}}});
 `;
@@ -51,6 +55,10 @@ const crlf=t=>t.replace(/\r?\n/g,'\r\n');
 /* Windows 시작·종료 (메시지는 영어+숫자만: 명령 창 글꼴·코드 페이지와 무관하게 보이도록) */
 const START_BAT=crlf(`@echo off
 cd /d "%~dp0"
+rem Character art is not inside this zip (not approved yet). Link it from this PC first if it is missing.
+if not exist "lab\\gfx\\gfx-manifest.js" call get-art.bat auto
+set "H=tabs"
+if exist "lab\\gfx\\gfx-manifest.js" set "H=tabs&gfx"
 where node >nul 2>nul
 if %errorlevel%==0 (
   echo Brain Park RPG2 RC - starting local server on http://127.0.0.1:8765/  (close: stop-rc.bat or Ctrl+C)
@@ -59,14 +67,57 @@ if %errorlevel%==0 (
 )
 where python >nul 2>nul
 if %errorlevel%==0 (
-  echo Node.js not found - using Python. Open http://127.0.0.1:8765/lab/rpg2-lab.html#tabs  (close: Ctrl+C)
-  start "" "http://127.0.0.1:8765/lab/rpg2-lab.html#tabs"
+  echo Node.js not found - using Python. Open "http://127.0.0.1:8765/lab/rpg2-lab.html#%H%"  - close: Ctrl+C
+  start "" "http://127.0.0.1:8765/lab/rpg2-lab.html#%H%"
   python -m http.server 8765 --bind 127.0.0.1
   goto :end
 )
 echo Node.js or Python is required. Install Node.js LTS from https://nodejs.org and run this file again.
 :end
 pause
+`);
+/* 캐릭터·몬스터 그림 연결 (Windows). 그림(lab/gfx/art, gfx-manifest.js)은 사용자 승인 전이라 zip 에 넣지 않는다.
+   이 PC 에 이미 있는 그래픽 시험판·작업 폴더에서 복사해 온다. 폴더를 이 파일 위에 끌어다 놓아도 된다. */
+const GET_ART_BAT=crlf(`@echo off
+setlocal
+cd /d "%~dp0"
+set "SRC="
+set "ARG=%~1"
+if /i "%ARG%"=="auto" set "ARG="
+if not "%ARG%"=="" (
+  if exist "%ARG%\\lab\\gfx\\gfx-manifest.js" set "SRC=%ARG%\\lab\\gfx"
+  if exist "%ARG%\\gfx-manifest.js" set "SRC=%ARG%"
+  if exist "%ARG%\\gfx\\gfx-manifest.js" set "SRC=%ARG%\\gfx"
+  goto :found
+)
+for %%D in ("D:\\AI\\BrainPark\\rc\\g65\\trial" "D:\\AI\\BrainPark\\worktrees\\g46-rpg2" "D:\\AI\\BrainPark\\worktrees\\g41-rpg2" "D:\\AI\\BrainPark\\worktrees\\g30-graphics" "D:\\AI\\BrainPark") do (
+  if not defined SRC if exist "%%~D\\lab\\gfx\\gfx-manifest.js" if exist "%%~D\\lab\\gfx\\art" set "SRC=%%~D\\lab\\gfx"
+)
+if not defined SRC for /d %%R in ("D:\\AI\\BrainPark\\rc\\*") do (
+  if not defined SRC if exist "%%~R\\trial\\lab\\gfx\\gfx-manifest.js" set "SRC=%%~R\\trial\\lab\\gfx"
+  if not defined SRC if exist "%%~R\\lab\\gfx\\gfx-manifest.js" set "SRC=%%~R\\lab\\gfx"
+)
+if not defined SRC for /d %%R in ("D:\\AI\\BrainPark\\worktrees\\*") do (
+  if not defined SRC if exist "%%~R\\lab\\gfx\\gfx-manifest.js" set "SRC=%%~R\\lab\\gfx"
+)
+:found
+if not defined SRC (
+  echo.
+  echo Character art was not found on this PC.
+  echo Drag the folder that has lab\\gfx\\art and lab\\gfx\\gfx-manifest.js onto get-art.bat, then run start-rc.bat again.
+  echo The game still runs without it, with simple pictures.
+  echo.
+  goto :eof
+)
+if not exist "%SRC%\\art" (
+  echo Found %SRC% but it has no art folder.
+  goto :eof
+)
+echo Linking character art from: %SRC%
+robocopy "%SRC%\\art" "lab\\gfx\\art" /E /NFL /NDL /NJH /NJS /NP >nul
+copy /Y "%SRC%\\gfx-manifest.js" "lab\\gfx\\gfx-manifest.js" >nul
+if exist "lab\\gfx\\gfx-manifest.js" (echo Character art linked.) else (echo Copy failed.)
+if /i not "%~1"=="auto" pause
 `);
 const STOP_BAT=crlf(`@echo off
 cd /d "%~dp0"
@@ -100,6 +151,9 @@ function readme(m){return `두뇌 RPG2 EP1 출시 후보 시험판 (${m.label})
    직접 켜기: node rc-server.js  → 브라우저로 http://127.0.0.1:8765/lab/rpg2-lab.html#tabs
    Node 가 없으면: python -m http.server 8765 --bind 127.0.0.1  → 같은 주소 (start-rc.bat 이 알아서 골라요)
    포트가 이미 쓰이면: node rc-server.js 8766
+   캐릭터·몬스터 그림: 아직 승인 전이라 zip 에 없어요. start-rc.bat 이 이 PC 의 그래픽 시험판·작업 폴더(D:\\AI\\BrainPark 아래)에서
+   lab\\gfx\\art 와 gfx-manifest.js 를 찾아 자동으로 복사해 오고, 그림을 켠 주소(#tabs&gfx)로 열어요.
+   못 찾으면 그림이 든 폴더를 get-art.bat 위에 끌어다 놓은 뒤 start-rc.bat 을 다시 실행해요. 그림이 없어도 게임은 간단한 그림으로 돌아가요.
 3) 시작 화면 '시험 데이터 묶음 불러오기' 에서 묶음 JSON 을 골라요 (한 번만. 다음부터 자동).
 4) 직업을 골라 시작해요.
 
@@ -137,11 +191,11 @@ function build(o){o=o||{};const list=files();let commit='unknown';try{commit=cp.
  const labJs=fs.readFileSync(path.join(ROOT,'rpg2/lab.js'),'utf8');const pol=(labJs.match(/LAB_POLICY=Object\.freeze\(\{id:'([^']+)'/)||[])[1]||'?';const RB=require('./rpg2-rc-bundle.js');
  const m={kind:'bp2-rc-package',version:1,label:o.label||'시험판',created:new Date().toISOString(),commit,entry:ENTRY,policy:{lab:pol,bundle:RB.KIND+' v'+RB.VERSION,note:RB.POLICY},storage:{prefix:'bp2lab:',idb:'brainpark-rpg2-lab-ledger',operational:'접근 없음'},
   excluded:['index.html','sw.js','비공개 원본(묶음 JSON·몬스터 v2·v12·회복 v3·편성 CSV)'],files:list.map(f=>{const b=fs.readFileSync(path.join(ROOT,f));return {path:f,bytes:b.length,sha:sha(b),sha256:sha256(b)}})};
- const ent=list.map(f=>[f,fs.readFileSync(path.join(ROOT,f))]);ent.push(['rc-server.js',Buffer.from(SERVER)],['start-rc.bat',Buffer.from(START_BAT)],['stop-rc.bat',Buffer.from(STOP_BAT)],['start-rc.sh',Buffer.from(START_SH)],['stop-rc.sh',Buffer.from(STOP_SH)],...['docs/rpg2-rc-mobile-test.md','docs/rpg2-rc-review-checklist.md',...(fs.existsSync(path.join(ROOT,'release/rc'))?fs.readdirSync(path.join(ROOT,'release/rc')).sort().map(f=>'release/rc/'+f):[])].filter(f=>fs.existsSync(path.join(ROOT,f))).map(f=>[f,fs.readFileSync(path.join(ROOT,f))]),['README-RC.txt',Buffer.from(readme(m))]);
+ const ent=list.map(f=>[f,fs.readFileSync(path.join(ROOT,f))]);ent.push(['rc-server.js',Buffer.from(SERVER)],['start-rc.bat',Buffer.from(START_BAT)],['stop-rc.bat',Buffer.from(STOP_BAT)],['get-art.bat',Buffer.from(GET_ART_BAT)],['start-rc.sh',Buffer.from(START_SH)],['stop-rc.sh',Buffer.from(STOP_SH)],...['docs/rpg2-rc-mobile-test.md','docs/rpg2-rc-review-checklist.md',...(fs.existsSync(path.join(ROOT,'release/rc'))?fs.readdirSync(path.join(ROOT,'release/rc')).sort().map(f=>'release/rc/'+f):[])].filter(f=>fs.existsSync(path.join(ROOT,f))).map(f=>[f,fs.readFileSync(path.join(ROOT,f))]),['README-RC.txt',Buffer.from(readme(m))]);
  m.extra=ent.slice(list.length).map(([f,b])=>({path:f,bytes:b.length,sha256:sha256(b)}));ent.push(['rc-manifest.json',Buffer.from(JSON.stringify(m,null,1))]);
  // SHA256SUMS.txt: zip 안 모든 파일 (자기 자신 제외). sha256sum -c 로 확인 가능
  ent.push(['SHA256SUMS.txt',Buffer.from(ent.map(([f,b])=>sha256(b)+'  '+f).join('\n')+'\n')]);
  const z=zip(ent);return {zip:z,manifest:m,zipSha256:sha256(z)}}
 if(require.main===module){const o=args(process.argv.slice(2));const out=o.out||path.join(ROOT,'dist','brainpark-rpg2-rc.zip');const r=build(o);fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,r.zip);fs.writeFileSync(out+'.sha256',r.zipSha256+'  '+path.basename(out)+'\n');
  console.log(`시험판 ${out} (${r.manifest.files.length}개 파일 + 안내·서버·시작/종료·기록, ${(r.zip.length/1024).toFixed(0)}KB, 코드 ${r.manifest.commit})\nzip SHA256 ${r.zipSha256}`)}
-module.exports={build,files,refsOf,artOf,zip,SERVER,START_BAT,STOP_BAT,sha256};
+module.exports={build,files,refsOf,artOf,zip,SERVER,START_BAT,STOP_BAT,GET_ART_BAT,sha256};

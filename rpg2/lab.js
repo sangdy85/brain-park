@@ -13,6 +13,8 @@ const ST=M('store.js','STORE'),SAVEK=M('save.js','SAVEK'),LG=M('ledger.js','LEDG
  HU=M('hunt.js','HUNT'),GR=M('growth.js','GROWTH'),SG=M('super-gauge.js','SUPER_GAUGE'),RNG=M('rng.js','RNG'),REC=M('recovery.js','REC'),
  KD=M('lab-kingdom.js','LAB_KINGDOM'),SH=M('lab-shop.js','LAB_SHOP'),JB=M('lab-jobs.js','LAB_JOBS'),J6=M('lab-jobs6.js','LAB_JOBS6'),CH=M('lab-chapter.js','LAB_CHAPTER'),TUNE=M('lab-tune.js','LAB_TUNE'),LM=M('lab-master.js','LAB_MASTER'),FL=M('lab-fxlink.js','LAB_FXLINK'),F3=M('lab-fx3.js','LAB_FX3');
 const PREFIX='bp2lab:',IDB='brainpark-rpg2-lab-ledger',MV=1;
+/* 통합 개선 v2.0 (lab-v2.js): 왕국 v2·EP1 v2·스토리 시험 훅. 파일이 없으면 기존 동작 그대로 */
+let V2_=null;const V2=()=>{if(V2_)return V2_;try{V2_=isNode?require('./lab-v2.js'):(root.BP2&&root.BP2.LAB_V2)||null}catch(e){V2_=null}return V2_};
 
 /* ---------- 저장 경로 분리 ---------- */
 function nsStorage(ls,prefix){prefix=prefix||PREFIX;if(!/^bp2lab/.test(prefix))throw new Error('lab prefix');
@@ -67,7 +69,7 @@ function open(o){o=o||{};const w=root;const ls=nsStorage(o.ls||w.localStorage,o.
  const SAVE=SAVEK.create({ls,locks,settleMs:o.settleMs});
  const L={real:o.real===true,idbName:o.idbName||IDB,ls,locks,SAVE,opts:{unlock:o.unlock!==false,earlyCommon:o.earlyCommon!==false,glovesFlat:o.glovesFlat!==false,critOpt:o.critOpt!==false},led:null,master:null};
  L.ledger=async()=>{if(L.led&&L.led.idb&&!L.led.idb.closed)return L.led;const h=await LG.open(o.idb||w.indexedDB,o.idbName||IDB);
-  L.led={SAVE,idb:h,ls,state:null,onApply:(d,r)=>{if(r&&r.kind==='sell')KD.log(d,{id:'sell:'+r.uid,kind:'sell',amount:r.gold|0})},allowTest:true,price,itemCheck:it=>EG.checkItem(it),fullEvery:o.fullEvery==null?20:o.fullEvery,hook:o.hook||null,lsLimit:o.lsLimit||undefined};
+  L.led={SAVE,idb:h,ls,state:null,onApply:(d,r)=>{if(r&&r.kind==='sell')KD.log(d,{id:'sell:'+r.uid,kind:'sell',amount:r.gold|0});if(r&&r.dis&&V2())V2().onApply(d,r)},allowTest:true,price,itemCheck:it=>EG.checkItem(it),fullEvery:o.fullEvery==null?20:o.fullEvery,hook:o.hook||null,lsLimit:o.lsLimit||undefined};
   const b=await LG.bind(L.led);L.led.bound=b;return L.led};
  L.close=()=>{if(L.led&&L.led.idb)LG.close(L.led.idb);L.led=null};
  return L}
@@ -89,7 +91,7 @@ function setHunt(L,pick){return L.SAVE.tx('lab-hunt',d=>{if(!d.labMaster)return 
  if(!LM.hunt(L.master,pick,()=>0))return {ok:false,why:'no-hunt'};d.labPick=pick;d.labHunt=null;return {ok:true}})}
 function newChar(L,cls,o){o=o||{};if(o.master&&!(L.master&&L.master.id===o.master))return Promise.resolve({ok:false,why:'master-missing'});
  return L.SAVE.tx('lab-new',d=>{if(d.cls)return {ok:false,why:'has-class'};const c=cfg();if(!ST.chooseClass(d,cls,c))return {ok:false,why:'cls'};
- d.lab=true;d.labCid=REC.newId();/* 5차: 캐릭터 식별자 (상점 요청 대조) */if(o.master)d.labMaster=o.master;if(o.master&&o.baseSet){/* 9차: 기본 세트는 등록표 전체가 아니라 엔진 기본 스킬 + (v12 연결 시) v12 기본 직업 칸만 — 같은 화면에서 앞 캐릭터가 전직으로 등록한 스킬이 새 캐릭터에 섞이던 결함 */const v12base=L.jobs?new Set(J6.attacksFor(L.jobs.C,cls,[],1).map(a=>'v12:'+a.entry)):new Set();const ids=Object.keys(D.SKILL).filter(id=>D.SKILL[id].cls===cls&&['sub','main','power','ult'].includes(D.SKILL[id].cat)&&id!==superId(cls)&&(!/^v12:/.test(id)||v12base.has(id)));d.skills=ids.slice();d.owned=ids.slice();d.labBaseSet=true}d.labAge=Math.max(6,Math.min(10,Math.floor(+o.age||7)));if(L.real)d.labReal=true;d.sg=SG.create2();d.job={base:cls,path:[],bonus:{}};d.kingdom=KD.create();d.labBattle=null;d.labHunt=null;return {ok:true}})}
+ d.lab=true;d.labCid=REC.newId();/* 5차: 캐릭터 식별자 (상점 요청 대조) */if(o.master)d.labMaster=o.master;if(o.master&&o.baseSet){/* 9차: 기본 세트는 등록표 전체가 아니라 엔진 기본 스킬 + (v12 연결 시) v12 기본 직업 칸만 — 같은 화면에서 앞 캐릭터가 전직으로 등록한 스킬이 새 캐릭터에 섞이던 결함 */const v12base=L.jobs?new Set(J6.attacksFor(L.jobs.C,cls,[],1).map(a=>'v12:'+a.entry)):new Set();const ids=Object.keys(D.SKILL).filter(id=>D.SKILL[id].cls===cls&&['sub','main','power','ult'].includes(D.SKILL[id].cat)&&id!==superId(cls)&&(!/^v12:/.test(id)||v12base.has(id)));d.skills=ids.slice();d.owned=ids.slice();d.labBaseSet=true}d.labAge=Math.max(6,Math.min(10,Math.floor(+o.age||7)));if(L.real)d.labReal=true;d.sg=SG.create2();d.job={base:cls,path:[],bonus:{}};d.kingdom=KD.create();if(o.v2)d.labV2=true;/* v2.0 통합 개선 시험 캐릭터 (켠 캐릭터만 새 규칙) */d.labBattle=null;d.labHunt=null;return {ok:true}})}
 
 /* ---------- 사냥·전투 (판정마다 한 번의 잠금 저장: 전투 기록·보상·게이지를 같은 저장에 → 새로고침·다중 탭·복구에서 중복 없음) ---------- */
 function rebuild(rec){const c=cfg();const p=rec.p0;const defs=rec.fxDefs||[],pas=rec.fxPas||[],fxs=rec.fx||[];let st=JB.fxState();
@@ -116,7 +118,7 @@ function fx3After(d,rec,B,x,res,n){const st=rec.fx3st||(rec.fx3st={}),rng=FL.rng
   const S=FL.lifeAt(rec);if(d.labFxLg&&x.dmg>0)for(const g of F3.lifeView(S,rec.fx3.groups))if(g.kind==='super'&&S.on[g.id])for(const e of g.effects)if(e.type==='directHealFromDmg'){
    const got=F3.ledgerDirect(d.labFxLg,rec.bid,'hp',x.dmg*e.pct/100,B.player.hp,rec.fx3.policy,n);if(got>0){B.player.hp=Math.min(B.player.maxHp,B.player.hp+got);o.directHp=(o.directHp|0)+got}}}
  x.fx3=o;d.hp=B.player.hp;if(B.manaOn)d.mp=B.player.mp;return o}
-function step(B,a){if(a.kind==='def')return B.monsterTurn(a.tier);const sid=a.skill;if(B.phase==='player'){const s=B.begin(sid);if(!s||!s.ok)return null}return B.playerAttack(sid,a.mg)}
+function step(B,a){if(a.kind==='def')return B.monsterTurn(a.tier);const sid=a.skill;if(B.phase==='player'){const s=B.begin(sid);if(!s||!s.ok)return null}return B.playerAttack(sid,a.mg,a.target||undefined)}   // UI 재설계: 기록에 대상(target)이 있으면 엔진의 기존 대상 인자로 (없는 옛 기록은 그대로 첫 살아 있는 몬스터)
 function startBattle(L){return L.SAVE.tx('lab-battle',d=>{if(!d.lab||!d.cls)return {ok:false,why:'no-char'};if(!masterOk(L,d)||!spawnOk(d.labBattle))return {ok:false,why:'master-missing'};
  if(d.labBattle&&!d.labBattle.end)return {ok:true,resumed:true,bid:d.labBattle.bid};
  if(d.hp!=null&&d.hp<=0)return {ok:false,why:'hp-zero'};
@@ -124,8 +126,8 @@ function startBattle(L){return L.SAVE.tx('lab-battle',d=>{if(!d.lab||!d.cls)retu
  if(d.labHunt&&d.labHunt.mode==='chapter'&&!d.labHunt.done){const P=CH.planOf(L.master);if(!P||P.hash!==d.labHunt.planHash)return {ok:false,why:'plan-changed'}}   // 6차: 원본 자료를 다시 넣어야 하는 직업 스킬
  const c=cfg();let newHunt=!!d.labNewCh;d.labNewCh=false;if(!d.labHunt||d.labHunt.done){newHunt=true;const r=RNG.seeded(REC.seedOf(REC.newId()));if(d.labMaster){if(!d.labPick)return {ok:false,why:'pick-region'};d.labHunt=LM.hunt(L.master,d.labPick,r);if(!d.labHunt)return {ok:false,why:'no-hunt'}}else d.labHunt=HU.createBasic(r);d.labHunt.lab=true}
  const enc=HU.basicNext(d.labHunt);if(!enc)return {ok:false,why:'hunt-done'};
- const bid=REC.newId();const r=RNG.seeded(REC.seedOf(bid+':spawn'));const spawn=enc.ids.map((id,i)=>HU.spawn(id,r,'m'+i));const tune=TUNE?TUNE.of(d,d.labHunt):null;if(tune)TUNE.apply(spawn,tune);   // 10차: CH24 몬스터 능력치 시험 정책 (전투 기록에 고정)
- const snap=battleSnap(d,L.opts);const skills=d.skills.slice();skills.push(superId(d.cls));const jf=JB.fxOf(d.job);
+ const bid=REC.newId();const r=RNG.seeded(REC.seedOf(bid+':spawn'));const spawn=enc.ids.map((id,i)=>HU.spawn(id,r,'m'+i));const tune=TUNE?TUNE.of(d,d.labHunt):null;if(tune)TUNE.apply(spawn,tune);if(V2())V2().tuneSpawn(d,spawn);   // 10차: CH24 몬스터 능력치 시험 정책 (전투 기록에 고정)
+ const snap=battleSnap(d,L.opts);let skills=d.skills.slice();if(V2())skills=V2().skillsFor(d,skills);skills.push(superId(d.cls));const jf=JB.fxOf(d.job);
  const mh=snap.maxHp,mm=snap.maxMp;if(d.hp==null)d.hp=mh;
  d.labSeq=(d.labSeq|0)+1;d.labBattle={v:1,bid,seq:d.labSeq,rv:D.RULE_VERSION,stage:d.labHunt.at,spawn,snap,skills,p0:{cls:d.cls,lv:GR.levelOf(d),hp:Math.min(d.hp,mh),maxHp:mh,mp:mm==null?null:Math.min(d.mp==null?mm:d.mp,mm),maxMp:mm},acts:[],end:null,at:Date.now()};
  if(d.labMaster&&L.master){d.labBattle.masterHash=L.master.hash;d.labBattle.masterSrc=L.master.src}
@@ -149,7 +151,7 @@ function act(L,a,expectN,expectBid){return L.SAVE.tx('lab-act',d=>{const rec=d.l
  // 4차 실제 플레이: 결과는 저장해 둔 미니게임·방어 결과(rec.pend)에서만 꺼낸다. 실제 플레이 캐릭터(d.labReal)는 결과를 직접 받지 않는다 (진단 버튼 분리)
  if(a&&a.fromPend){const P=rec.pend,cur=P&&P.cur;if(!cur||P.n!==n)return {ok:false,why:'no-pend'};
   if(cur.kind==='def'){if(!cur.done)return {ok:false,why:'pend-open'};a={kind:'def',tier:cur.tier}}
-  else{if(cur.result==null)return {ok:false,why:'pend-open'};a={kind:cur.kind,skill:cur.skill,mg:cur.result}}}
+  else{if(cur.result==null)return {ok:false,why:'pend-open'};a={kind:cur.kind,skill:cur.skill,mg:cur.result,target:cur.target||null}}}
  else if(a&&a.kind==='fx'){const B=rebuild(rec);if(B.phase!=='player')return {ok:false,why:'phase'};if(rec.pend&&rec.pend.cur&&rec.pend.n===n)return {ok:false,why:'pend-open'};
   const def=(rec.fxDefs||[]).find(x=>x.id===a.id&&x.kind==='special');if(!def)return {ok:false,why:'fx'};const cf=JB.canFx(B.fx,def);if(!cf.ok)return cf;
   rec.fx.push({at:rec.acts.length,id:def.id});return {ok:true,fx:def.id,n}}   // 특수: MP·행동·미니게임 없음 (실제 플레이에서도 바로), 판정 번호 그대로
@@ -161,7 +163,8 @@ function act(L,a,expectN,expectBid){return L.SAVE.tx('lab-act',d=>{const rec=d.l
  if(a.kind==='def'){if(B.phase!=='monster')return {ok:false,why:'phase'};x.tier=a.tier}
  else{if(B.phase!=='player')return {ok:false,why:'phase'};x.mg=a.mg;
   if(a.kind==='super'){if(!SG.canUse2(d.sg))return {ok:false,why:'gauge'};x.skill=superId(d.cls)}
-  else{if(!rec.skills.includes(a.skill)||a.skill===superId(d.cls))return {ok:false,why:'skill'};x.skill=a.skill}}
+  else{if(!rec.skills.includes(a.skill)||a.skill===superId(d.cls))return {ok:false,why:'skill'};x.skill=a.skill}
+  if(a.target&&B.alive().some(m=>m.uid===a.target))x.target=a.target}   // 화면에서 고른 공격 대상 (살아 있을 때만 기록)
  /* 5차 보완: 초필살기 효과는 그 초필살기 공격부터 (지속 턴이 없는 효과 = 그 공격에만). 판정 앞에 사용 기록 → 엔진 입력 다시 계산 */
  if(rec.fx3&&x.kind==='super'){for(const g of rec.fx3.groups.filter(q=>q.kind==='super'))if(!rec.fx3use.some(u=>u.at===rec.acts.length&&u.id===g.id))rec.fx3use.push({at:rec.acts.length,id:g.id});
   const h=FL.hooks(B,rec,FL.lifeAt(rec),{dmgPct:B.player.dmgPct-((B.fx3mods&&(B.fx3mods.atkPct|0)+(B.fx3mods.dmgPct|0))|0),critDmgPct:rec.snap.critDmgPct});B.player.dmgPct=h.dmgPct;B.player.critDmgPct=h.critDmgPct}
@@ -186,7 +189,8 @@ function act(L,a,expectN,expectBid){return L.SAVE.tx('lab-act',d=>{const rec=d.l
  if(B.phase==='win'||B.phase==='lose'){rec.end=B.phase;if(B.phase==='win'){d.labHunt.at++;if(d.labHunt.at>=d.labHunt.encounters.length)d.labHunt.done=true}else d.labHunt.done=true;
   // 6차: 챕터 진행 (전투 id 로 한 번). 완료 보상은 챕터당 한 번
   if(d.labHunt.mode==='chapter'&&d.labCh&&L.master){const P=CH.planOf(L.master);const won=B.phase==='win';const bosses=won?rec.spawn.map(m=>m.id).filter(id=>BOSS.includes((D.MONSTERS[id]||{}).rank)):[];
-   const cr=CH.onBattle(d.labCh,P,{bid:rec.bid,planHash:d.labHunt.planHash,won,last:won&&d.labHunt.done,bosses,at:Date.now(),reward:L.chReward&&L.chReward(d.labHunt.ch)});out.chapter=cr;if(cr.reward&&cr.reward.gold>0)d.gold=(d.gold|0)+(cr.reward.gold|0)}}
+   const cr=CH.onBattle(d.labCh,P,{bid:rec.bid,planHash:d.labHunt.planHash,won,last:won&&d.labHunt.done,bosses,at:Date.now(),reward:L.chReward&&L.chReward(d.labHunt.ch)});out.chapter=cr;if(cr.reward&&cr.reward.gold>0)d.gold=(d.gold|0)+(cr.reward.gold|0)}
+  if(V2())V2().onEnd(d,L,rec,B.phase,out)}
  out.phase=B.phase;out.n=n;return Object.assign({ok:true},out)})}
 /* ---------- 4차: 미니게임·방어 진행 상태 (rec.pend) ----------
    pend = {n, nexts:{분류: 준비한 문제}, cur:{kind:'atk'|'super'|'def', skill, key, state(진행 스냅숏), result | tier, done}}
@@ -204,6 +208,7 @@ function prepPend(L,o,make){return L.SAVE.tx('lab-pend',d=>{const k=pendCheck(d,
  const cat=o.kind==='super'?'ult':D.SKILL[skill].cat,key=o.kind==='super'?'super':cat;
  let prep=P.nexts[key],reused=!!prep;if(!prep){try{prep=make(d,cat,key)}catch(e){return {ok:false,why:'prep',err:String(e&&e.message||e)}}if(!prep)return {ok:false,why:'prep'};P.nexts[key]=prep}
  if(!(cur&&cur.kind===o.kind&&cur.skill===skill))P.cur={kind:o.kind,skill,key,game:prep.game||null,iid:REC.newId(),state:null,result:null};
+ if(o.target&&P.cur.result==null&&B.alive().some(m=>m.uid===o.target))P.cur.target=o.target;   // 화면에서 고른 공격 대상 (결과가 정해지기 전까지만 바꿈)
  return {ok:true,prep,cur:P.cur,reused}})}
 function savePend(L,o,patch){return L.SAVE.tx('lab-pend-save',d=>{const k=pendCheck(d,o);if(!k.ok)return k;const P=k.rec.pend,cur=P&&P.n===k.n?P.cur:null;if(!cur)return {ok:false,why:'no-pend'};
  // 4차 후속: 미니게임 인스턴스·게임 대조 — 다른 창이 바꾼 미니게임이나 이전 미니게임의 늦은 체크포인트·결과는 거부
@@ -233,16 +238,16 @@ function boxIdOf(k,d,hf){hf=hf||LG.hash64;const L0=LG.ledOf(d);const used=b=>(d.
  for(let i=0;i<16;i++){const b='k'+hf(i?k+'#'+i:k);if(!used(b))return b;if(i>0&&hf(k+'#'+i)===hf(k))break}
  for(let i=1;i<1000;i++){const b='k'+LG.hash64(k+'#c'+i)+i.toString(36);if(!used(b))return b}return null}
 /* 4차: 상자 내용은 잠금 안에서 다시 읽은 본 저장으로 만든다 (잠금 전에 읽은 상자·직업이 그 사이 바뀌어도 그 값으로 만들지 않음) */
-async function openBox(L,bid){const env=await L.ledger();const d0=read(L);if(!d0||!d0.drops.some(x=>x&&x.bid===bid))return {ok:false,why:'no-box'};
+async function openBox(L,bid){const env=await L.ledger();const d0=read(L);if(!d0||!d0.drops.some(x=>x&&x.bid===bid))return {ok:false,why:'no-box'};if(V2()&&V2().on(d0)&&d0.kd2&&!LG.hasId(LG.ledOf(d0)&&LG.ledOf(d0).opened||'',bid,'O')&&(B2KD().bagFree(d0.kd2,d0)<=0))return {ok:false,why:'bag-full'};
  return LG.openBox(env,bid,b=>{const d=read(L);const dr=d&&d.drops.find(x=>x&&x.bid===b);if(!dr)return null;const g=genBox(dr,b,d.cls,L.opts);return g.ok?g.item:null})}
-async function sell(L,uid){const env=await L.ledger();const d=read(L);const it=d&&EQ.findItem(d,uid);if(!it)return {ok:false,why:'not-in-bag'};
+async function sell(L,uid){const env=await L.ledger();const d=read(L);const it=d&&EQ.findItem(d,uid);if(!it)return {ok:false,why:'not-in-bag'};if(d.kd2&&Array.isArray(d.kd2.lock)&&d.kd2.lock.includes(uid))return {ok:false,why:'locked'};
  const cs=EB.canSell(d,uid);if(!cs.ok)return cs;return LG.sell(env,uid)}
 /* 판매 골드와 왕국 수입 기록은 원장 반영과 같은 본 저장 쓰기 (onApply) — 사이 강제 종료로 어긋나지 않음 */
 const sellLogged=sell;
 /* 왕국 건물 (후보표, 효과 미연결). reqId 로 같은 요청 한 번만 */
 function build(L,id,reqId){return L.SAVE.tx('lab-build',d=>KD.upgrade(d,id,reqId))}
 /* 전직 (시험): 자리표시 노드 허용·퀘스트는 시험 완료 표시로. 기본 직업(cls)은 그대로 */
-function advanceJob(L,toId,questDone){return L.SAVE.tx('lab-job',d=>{if(inBattle(d))return {ok:false,why:'battle'};const r=JB.advance(d,toId,null,{allowDraft:true,questDone:new Set(questDone||[])});if(!r.ok)return r;d.job=r.job;return {ok:true,job:r.job}})}
+function advanceJob(L,toId,questDone){return L.SAVE.tx('lab-job',d=>{if(inBattle(d))return {ok:false,why:'battle'};{const g=V2()&&V2().jobGate(d);if(g)return g}const r=JB.advance(d,toId,null,{allowDraft:true,questDone:new Set(questDone||[])});if(!r.ok)return r;d.job=r.job;return {ok:true,job:r.job}})}
 /* 6차: 원본 v12 직업 60노드 전직 (시험). 원본은 실행 때 useJobs 로 받는다 (저장에는 경로·습득 id 만) */
 function useJobs(L,C,o){o=o||{};if(!C||!C.jobs||!C.attacks)return {ok:false,why:'v12'};
  /* 7차: 원본 버전이 바뀔 때 보호 — 진행 중 전투가 v12 스킬을 쓰면 바꾸지 않음. 가진 스킬 목록은 그대로 두고, 새 원본에 없는 스킬은 missing 으로 알림 (장착돼 있으면 전투 시작이 'skill-missing' 으로 막힘) */
@@ -261,11 +266,11 @@ function jobPreview(L,toId){const d=read(L);if(!L.jobs||!d)return null;return J6
 function advanceJob6(L,toId,questDone){if(!L.jobs)return Promise.resolve({ok:false,why:'v12'});const {C,tree,o}=L.jobs;
  return advanceJob6tx(L,toId,questDone,C,tree,o).then(r=>r&&r.ok&&L.jobs.policy?autoFx(L).then(a=>Object.assign({},r,{fx:a})):r)}
 function advanceJob6tx(L,toId,questDone,C,tree,o){
- return L.SAVE.tx('lab-job6',d=>{if(inBattle(d))return {ok:false,why:'battle'};const r=J6.canAdvance(d,toId,tree,{allowDraft:true,questDone:new Set(questDone||[]),tree:o.tree});if(!r.ok)return r;
+ return L.SAVE.tx('lab-job6',d=>{if(inBattle(d))return {ok:false,why:'battle'};{const g=V2()&&V2().jobGate(d);if(g)return g}const r=J6.canAdvance(d,toId,tree,{allowDraft:true,questDone:new Set(questDone||[]),tree:o.tree});if(!r.ok)return r;
   const diff=J6.skillDiff(C,D,d,tree,toId);const path=(d.job&&Array.isArray(d.job.path)?d.job.path:[]).concat(toId);d.job={base:d.cls,path,bonus:{},at:Date.now(),src:'v12',ver:C.version||null,hash:L.jobs&&L.jobs.hash||null,tree:o.tree==='open'?'open':'candidate'};
   const add=diff.add.map(a=>a.engine).filter(Boolean);d.owned=[...new Set((d.owned||[]).concat(add))];return {ok:true,job:d.job,diff}})}
 /* 스킬 장착: 가진 스킬만, 같은 분류(보조·주·강화·필살기) 자리를 바꾼다. 전투 중 불가 */
-function equipSkill(L,id){return L.SAVE.tx('lab-skill',d=>{if(inBattle(d))return {ok:false,why:'battle'};const s=D.SKILL[id];if(!s)return {ok:false,why:'skill-missing'};if(!(d.owned||[]).includes(id))return {ok:false,why:'not-owned'};if(s.cls!==d.cls)return {ok:false,why:'lineage'};
+function equipSkill(L,id){return L.SAVE.tx('lab-skill',d=>{if(inBattle(d))return {ok:false,why:'battle'};const s=D.SKILL[id];if(!s)return {ok:false,why:'skill-missing'};if(!(d.owned||[]).includes(id))return {ok:false,why:'not-owned'};{const g=V2()&&V2().skillGate(d,id);if(g)return g}if(s.cls!==d.cls)return {ok:false,why:'lineage'};
   /* 8차: v12 스킬은 지금 전직 경로(기본 직업 + 경로 직업)의 칸만 장착 (복원·조작으로 경로 밖 스킬이 목록에 있어도 거부) */
   if(/^v12:/.test(id)&&L.jobs){const path=(d.job&&d.job.src==='v12'&&Array.isArray(d.job.path)?d.job.path:[]).map(x=>L.jobs.tree.find(n=>n.id===x)).filter(Boolean);
    const ok=J6.attacksFor(L.jobs.C,d.cls,path,50).some(a=>'v12:'+a.entry===id);if(!ok)return {ok:false,why:'not-on-path'}}
@@ -276,7 +281,7 @@ function chapterView(L){const d=read(L);const P=CH.planOf(L.master);if(!P||!d)re
 function startChapter(L,ch){return L.SAVE.tx('lab-chapter',d=>{if(!d.lab||!d.cls)return {ok:false,why:'no-char'};if(inBattle(d))return {ok:false,why:'battle'};const P=CH.planOf(L.master);if(!P)return {ok:false,why:'no-master'};
   if(d.labHunt&&!d.labHunt.done&&d.labHunt.mode!=='chapter'&&d.labHunt.at>0)return {ok:false,why:'hunt-active'};const S=d.labCh||(d.labCh=CH.newState());
   const r=CH.start(S,P,ch,{at:Date.now()});if(!r.ok)return r;
-  if(r.nonBattle){const c=CH.complete(S,P,ch,{at:Date.now(),reward:L.chReward&&L.chReward(ch)});if(c.reward&&c.reward.gold>0)d.gold=(d.gold|0)+(c.reward.gold|0);return Object.assign({ok:true,nonBattle:true},c)}
+  if(r.nonBattle){const c=CH.complete(S,P,ch,{at:Date.now(),reward:L.chReward&&L.chReward(ch)});if(c.reward&&c.reward.gold>0)d.gold=(d.gold|0)+(c.reward.gold|0);const v2r=c.first&&V2()?V2().onChapter(d,ch,Date.now()):null;return Object.assign({ok:true,nonBattle:true,v2:v2r},c)}
   if(r.resumed&&d.labHunt&&d.labHunt.mode==='chapter'&&d.labHunt.ch===ch&&!d.labHunt.done)return {ok:true,resumed:true,at:d.labHunt.at};
   d.labHunt=CH.huntOf(P,ch,REC.newId());d.labHunt.master=L.master.id;d.labNewCh=true;return {ok:true,ch,battles:d.labHunt.encounters.length,attempt:S.cur.attempt}})}
 /* 4차 후속: 상점·물약 (시험 후보, lab-shop.js) */
@@ -291,7 +296,9 @@ function setLabOpts(L,o){return L.SAVE.tx('lab-opts',d=>{if(!d.lab)return {ok:fa
  const set=(k,ok)=>{if(!o||!(k in o))return true;if(o[k]==null){delete n[k];return true}if(!ok(o[k]))return false;n[k]=o[k];return true};
  if(!set('ch24',v=>!!(TUNE&&TUNE.CANDS[v]))||!set('potCap',v=>[1,2,3].includes(v))||!set('kdCost',v=>!!KD.COST_PLANS[v]))return {ok:false,why:'value'};
  d.labOpts=n;return {ok:true,opts:Object.assign({},n)}})}
+const B2KD=()=>isNode?require('./kd2.js'):root.BP2.KD2;
 const API={setLabOpts,autoFx,chapterView,startChapter,useJobs,jobPreview,advanceJob6,equipSkill,setFxPack,prepPend,savePend,pendOf,boxIdOf,PREFIX,IDB,MV,LAB_POLICY,MYTHIC_HOLD,PRICE_MULT,price,SOURCE_OF,allowedGrades,pickGrade,genBox,nsStorage,nsLocks,cfg,superId,registerSuper,bonusOf,battleSnap,
  shopStock,buyPotion,usePotion,buyItem,useMaster,canSwapMaster,setHunt,open,read,newChar,rebuild,startBattle,act,battleView,endBattle,kingdom,equip,unequip,openBox,sell,sellLogged,build,advanceJob,boxOpened};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).LAB=API;
+if(V2())V2().bind(API);
 })(typeof window!=='undefined'?window:globalThis);

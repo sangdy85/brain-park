@@ -21,7 +21,8 @@ const PORT=+process.env.PORT||8901;
  const br=await chromium.launch();const errs=[];
  try{const ctx=await br.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
   await p.goto(`http://127.0.0.1:${PORT}/`);await p.evaluate(()=>{localStorage.setItem('brainpark-rpg2-save','{"op":1}');localStorage.setItem('brainpark-progress','keep')});
-  await p.goto(`http://127.0.0.1:${PORT}/lab/rpg2-lab.html#tabs`);await p.waitForFunction(()=>window.__labReady===true);
+  await p.goto(`http://127.0.0.1:${PORT}/lab/rpg2-lab.html#tabs&gui=0`);   // 묶음 정보 확인은 기존 탭 화면으로 (게임형 화면은 rpg2-gui 검사)
+  await p.waitForFunction(()=>window.__labReady===true);
   await p.setInputFiles('#rcfile',f('b.json'));await p.waitForSelector('#usem');await p.click('[data-c="tao"]');await p.waitForSelector('#tabs button[data-t]');
   await p.click('#tabs button[data-t="me"]');const info=await p.evaluate(()=>(document.querySelector('.rcinfo')||{}).textContent||'');
   check(/synthetic-v12/.test(info)&&/lab-1/.test(info),'내 정보 화면에 묶음·정책 버전 표시 ('+info.slice(0,80)+')');

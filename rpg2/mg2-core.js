@@ -36,6 +36,11 @@ const LIST=[
  ['14','colorsequence','색깔 누르기',[null,null,null,null]],
  ['15','ubongo','우봉고 퍼즐',[15,30,null,null]]];
 
+/* v2.0 (PHASE 11.2) 새 표시 이름. 내부 ID·저장 기록은 그대로. 시험 화면(BP2.MG2_NAMES_V2=true)에서만 화면 이름으로 쓴다 (운영 화면 적용은 별도 승인) */
+const NAMES_V2=Object.freeze({pattern:'규칙 찾기',balance:'저울 무게 맞추기',longcat:'고양이 길 채우기',connect:'같은 색 연결하기',angle:'대포 각도 맞추기',cardmatch:'기억력 카드 맞추기',
+ stacktower:'블록 높이 쌓기',stroop:'글자 색깔 맞히기',instantmemory:'숫자 위치 기억하기',pong:'공 받아치기',anagram:'글자 순서 맞추기',wordsearch:'숨은 단어 찾기',oddone:'다른 그림 찾기',
+ colorsequence:'색깔 순서 기억하기',ubongo:'도형 퍼즐 맞추기'});
+const nameOf=id=>{const g=REG.get(id)||fixtures.get(id);if(!g)return null;return (root&&root.BP2&&root.BP2.MG2_NAMES_V2&&NAMES_V2[g.key])||g.n};
 /* 게임 정의 (등록부). 게임 구현이 추가되면 register() 로 모듈(문제 생성·검증·화면)을 붙이고 implemented 가 된다 */
 const REG=new Map();
 LIST.forEach(([no,key,n,time,extra])=>{const id=NS+key;
@@ -100,7 +105,7 @@ function rulesOf(id,cf,p){const m=implOf(id);if(!m||m.rules==null)return {};retu
    재도전(생명·기회 소모)·라운드 진행은 풀이 제한 시간을 되돌리지 않는다. 시간 추가는 addTime() 으로만.
    Phase 27.7: snapshot() 으로 진행 상태(단계·생명·기회·점수·라운드·남은 시간 …)를 저장하고, o.restore 로 같은 상태에서 다시 만든다.
    시각은 '남은 ms'로 저장한다 (강제 종료로 꺼져 있던 동안은 시간이 흐르지 않음 — 앱 전환 일시정지 정책과 같다) */
-function createSession(id,cf,o){o=o||{};const now=o.now||(()=>Date.now());const R=Object.assign({memorizeMs:0,memorizeEach:false,retryMemorize:false,lives:null,attempts:null,rounds:1,goal:null,autoGoal:true,submit:'auto'},o.rules||{});
+function createSession(id,cf,o){o=o||{};const now=o.now||(()=>Date.now());const R=Object.assign({memorizeMs:0,memorizeEach:false,retryMemorize:false,lives:null,attempts:null,rounds:1,goal:null,autoGoal:true,submit:'auto',manualRetry:!!o.manualRetry},o.rules||{});
  const limitMs=cf&&cf.timeSec!=null?cf.timeSec*1000:null;
  /* 테스트 전용 시간 배율 (o.timeScale, 화면 테스트에서만). 난이도 값(memMsConfig)은 그대로 두고, 실제 기다리는 시간(memMs)만 줄인다 */
  const scale=o.timeScale>0?o.timeScale:1;
@@ -129,6 +134,8 @@ function createSession(id,cf,o){o=o||{};const now=o.now||(()=>Date.now());const 
   S.stage++;S.phase='memorize';S.memMsConfig=ms;S.memMs=Math.round(ms*scale);S.memEnd=now()+S.memMs;log('memorize',{stage:S.stage,round:S.round,retry:S.retry,ms});emit()}
  S.start=()=>{if(S.phase!=='intro')return false;S.t0=now();enterMemorize();return true};
  /* 기억 단계를 먼저 끝내기 (다 외웠어요 / 순간기억력: 숫자 1 선택). 같은 단계에서 한 번만 */
+ /* 수동 재도전: 대기에서 한 번만 (연속 입력으로 두 번 시작·차감 없음) */
+ S.retryGo=()=>{if(S.phase!=='wait')return false;const n=S.waitNext;S.waitNext=null;log('retryGo',{next:n});if(n==='mem'){S.retry++;S.retries++;log('retry',{round:S.round,retry:S.retry});enterMemorize()}else{S.stage++;enterPlay()}return true};
  S.toPlay=stage=>{if(S.phase!=='memorize'||S.paused)return false;if(stage!=null&&stage!==S.stage)return false;log('memEnd',{stage:S.stage,early:true});enterPlay();return true};
  /* 시간 진행: 화면 타이머가 부른다. 제한 없는 게임은 절대 시간 초과가 없다 */
  S.tick=()=>{if(S.paused)return S.phase;if(S.phase==='memorize'&&now()>=S.memEnd){log('memEnd',{stage:S.stage});enterPlay()}if(S.phase==='play'&&S.deadline!=null&&now()>=S.deadline)finish('timeout','time');return S.phase};
@@ -143,7 +150,9 @@ function createSession(id,cf,o){o=o||{};const now=o.now||(()=>Date.now());const 
   if(R.autoGoal&&S.goal!=null&&S.score>=S.goal){finish('success','goal');return 'success'}return 'ok'};
  /* 오답: 생명 → 기회 순서로 줄이고, 0 이 되면 실패. 둘 다 없는 게임은 오답만 기록 */
  S.answerWrong=()=>{if(!playing())return null;S.wrong++;log('wrong');
-  if(S.lives!=null){S.lives=Math.max(0,S.lives-1);if(S.lives===0){finish('fail','lives');return 'fail'}}
+  if(S.lives!=null){S.lives=Math.max(0,S.lives-1);if(S.lives===0){finish('fail','lives');return 'fail'}
+   /* v2.0 (PHASE 11.4): 수동 재도전 — 기회를 잃으면 '대기'. 플레이어가 다시 도전하기를 눌러야 다음 시도 (대기 중 시간 정지·입력 무시) */
+   if(R.manualRetry){if(S.deadline!=null){paused=Math.max(0,S.deadline-now());S.deadline=null}S.waitNext=R.retryMemorize?'mem':'play';S.phase='wait';S.waits=(S.waits|0)+1;log('wait',{lives:S.lives,next:S.waitNext});emit();return 'wait'}}
   /* 기억력 게임: 같은 라운드를 새 기억 단계부터 다시 (생명은 그대로, 완료한 라운드 유지) */
   if(R.retryMemorize){S.retry++;S.retries++;log('retry',{round:S.round,retry:S.retry});enterMemorize();return 'retry'}
   return 'ok'};
@@ -164,13 +173,13 @@ function createSession(id,cf,o){o=o||{};const now=o.now||(()=>Date.now());const 
   if(S.onResult){const f=S.onResult;S.onResult=null;try{f(res,S)}catch(e){if(typeof console!=='undefined')console.warn(e)}}return true}
  S.finish=finish;
  /* Phase 27.7 복구 저장: 화면(DOM)이 아니라 세션 값. 끝난 판(done)은 결과가 이미 정해진 것이라 복구하지 않는다 (호출하는 쪽이 결과를 따로 저장) */
- S.snapshot=()=>{const t=clock();return {v:1,id,phase:S.phase,result:S.result,reason:S.reason,lives:S.lives,attempts:S.attempts,round:S.round,rounds:S.rounds,score:S.score,goal:S.goal,
+ S.snapshot=()=>{const t=clock();return {v:1,id,phase:S.phase,waitNext:S.phase==='wait'?S.waitNext:null,waits:S.waits|0,result:S.result,reason:S.reason,lives:S.lives,attempts:S.attempts,round:S.round,rounds:S.rounds,score:S.score,goal:S.goal,
   correct:S.correct,wrong:S.wrong,added:S.added,stage:S.stage,retry:S.retry,retries:S.retries,memMs:S.memMs,memMsConfig:S.memMsConfig,
   memLeft:S.phase==='memorize'&&S.memEnd!=null?Math.max(0,S.memEnd-t):null,deadLeft:S.deadline!=null?Math.max(0,S.deadline-t):null,heldLeft:paused,limitStarted:!!S._limitStarted,
   playMs:S.playStart==null?null:Math.max(0,t-S.playStart-playPaused),pausedMs:S.pausedMs,pauses:S.pauses}};
- if(o.restore){const z=o.restore,t=now();if(!z||z.v!==1||z.id!==id||!['intro','memorize','play'].includes(z.phase))throw new Error('복구할 수 없는 미니게임 상태');
+ if(o.restore){const z=o.restore,t=now();if(!z||z.v!==1||z.id!==id||!['intro','memorize','play','wait'].includes(z.phase))throw new Error('복구할 수 없는 미니게임 상태');
   ['lives','attempts','round','rounds','score','goal','correct','wrong','added','stage','retry','retries','memMs','memMsConfig','pausedMs','pauses'].forEach(k=>{if(z[k]!==undefined)S[k]=z[k]});
-  S.phase=z.phase;S._limitStarted=!!z.limitStarted;paused=z.heldLeft!=null?z.heldLeft:null;
+  S.phase=z.phase;S.waitNext=z.waitNext||null;S.waits=z.waits|0;S._limitStarted=!!z.limitStarted;paused=z.heldLeft!=null?z.heldLeft:null;
   if(z.phase!=='intro')S.t0=t;
   S.memEnd=z.phase==='memorize'?t+(z.memLeft||0):null;S.deadline=z.deadLeft!=null?t+z.deadLeft:null;
   if(z.playMs!=null)S.playStart=t-z.playMs;log('restore',{phase:z.phase,memLeft:z.memLeft,deadLeft:z.deadLeft});
@@ -223,7 +232,7 @@ function prepare(id,age,tier,opt){opt=opt||{};let stage='config';
   commitProblem(opt.hist,id,p);markPicked(opt.hist,id);return {cfg:cf,problem:p,rules}}
  catch(e){e.stage=e.stage||stage;throw e}}
 
-const API={NS,AGES,TIERS,TIER_N,LIST,ids,get,implOf,ageKey,tierKey,isImplemented,register,registerFixture,clearFixtures,config,allConfigs,
+const API={NS,AGES,TIERS,TIER_N,LIST,NAMES_V2,nameOf,ids,get,implOf,ageKey,tierKey,isImplemented,register,registerFixture,clearFixtures,config,allConfigs,
  candidates,pick,markPicked,histOf,LIVE,readiness,liveEnabled,rulesOf,createSession,toBattle,createScope,makeProblem,commitProblem,prepare,RECENT};
 if(isNode)module.exports=API;else (root.BP2=root.BP2||{}).MG2=API;
 })(typeof window!=='undefined'?window:globalThis);

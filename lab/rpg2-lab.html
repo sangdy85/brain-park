@@ -2,9 +2,10 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="../rpg2/rpg2.css">
+<link rel="stylesheet" href="../rpg2/lab-gui.css">
 <title>두뇌 RPG 시험 화면 (운영과 분리)</title>
 <style>
 :root{--ink:#2b2140;--line:#d9d2ea;--bg:#f7f4fc;--card:#fff;--paper:#fff;--muted:#6c6485;--sun:#ffcf4a}
@@ -87,12 +88,13 @@ body.tabs .warn .dev{display:none}body.diag .warn .kid{display:none}
 <section id="s-char"><h2>캐릭터</h2><div id="char"></div></section>
 <section id="s-battle"><h2>전투</h2><div id="battle"></div><div id="log"></div></section>
 <section id="s-box"><h2>장비 상자</h2><div id="boxes"></div></section>
-<section id="s-bag"><h2>장비 가방</h2><div class="row"><select id="sort"><option value="recent">최근 획득</option><option value="slot">부위</option><option value="grade">등급</option><option value="level">요구 레벨</option><option value="wearable">착용 가능 먼저</option></select><select id="filter"><option value="">전체</option></select><label class="muted"><input type="checkbox" id="wearOnly">착용 가능만</label></div><div id="bag"></div><div id="detail"></div></section>
+<section id="s-bag"><h2>장비 가방</h2><div class="row"><select id="sort"><option value="recent">최근 획득</option><option value="slot">부위</option><option value="grade">등급</option><option value="level">요구 레벨</option><option value="wearable">착용 가능 먼저</option></select><select id="filter"><option value="">전체</option></select><label class="muted"><input type="checkbox" id="wearOnly">착용 가능만</label></div><div id="v2bag"></div><div id="bag"></div><div id="detail"></div></section>
 <section id="s-eq"><h2>착용 장비</h2><div id="eq"></div></section>
 <section id="s-kingdom"><h2>왕국</h2><div id="kingdom"></div></section>
 <section id="s-shop"><h2>상점·물약 (시험 후보)</h2><div id="shop"></div></section>
 <section id="s-job"><h2>직업·전직 (자리표시 시험 트리)</h2><div id="job"></div></section>
-<section id="s-adv"><h2>모험 — 지역·챕터</h2><div id="adv"></div></section>
+<section id="s-adv"><h2>모험 — 지역·챕터</h2><div id="v2adv"></div><div id="adv"></div></section>
+<section id="s-quest"><h2>이야기·시험</h2><div id="quest"></div></section>
 <section id="s-skill"><h2>스킬 — 원본 v12 전직·습득·장착 (시험)</h2><div id="skill"></div></section>
 </main>
 <div class="r2-mghost" id="mghost"></div>
@@ -148,8 +150,17 @@ body.tabs .warn .dev{display:none}body.diag .warn .kid{display:none}
 <script src="../rpg2/lab-tune.js"></script>
 <script src="../rpg2/lab-screens.js"></script>
 <script src="gfx/gfx-boot.js"></script><!-- G-33 시험용 그래픽: 기본 꺼짐 (#gfx 로 켬). 꺼져 있으면 아무것도 더 읽지 않음 -->
+<script src="../rpg2/kd2-data.js"></script>
+<script src="../rpg2/kd2.js"></script>
+<script src="../rpg2/ep1-v2.js"></script>
+<script src="../rpg2/exam-bank.js"></script>
+<script src="../rpg2/exam.js"></script>
+<script src="../rpg2/lab-v2.js"></script>
 <script src="../rpg2/lab.js"></script>
 <script src="../rpg2/lab-play.js"></script>
+<script src="../rpg2/lab-gui.js"></script>
+<script src="../rpg2/lab-gui-battle.js"></script>
+<script src="../rpg2/lab-v2-ui.js"></script>
 <script src="../rpg2/lab-ui.js"></script>
 </body>
 </html>

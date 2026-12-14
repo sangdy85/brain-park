@@ -77,6 +77,7 @@ function viewAnagram(ctx){const p=ctx.problem,q=p.q,S=ctx.S,P=p.cfg.params;let k
    if(r!=='ok')return;                                                     // 마지막 낱말 → 성공 (세션이 결과 전달)
    pendK='next';ctx.after('next',P.revealMs,goNext);draw();return}
   combo=0;locked=true;const r=S.answerWrong();ctx.hud();ctx.sfx('bad');slots.classList.add('nope');testLog(ctx,'wrong',{k,r,lives:S.lives});
+  if(S.phase==='wait'){ctx.onRetry=()=>{ctx.onRetry=null;goRetry()};return}   // v2.0 수동 재도전: 다시 도전하기를 누르면 같은 낱말 다시
   if(S.phase!=='play')return;                                              // 두 번째 오답 → 실패 (onEnd 가 정답을 보여 준다)
   pendK='retry';ctx.after('retry',400,goRetry)}   // 같은 낱말 다시 (완료 낱말·남은 시간 그대로)
  ctx.scope.on(ctx.area,'click',e=>{const t=e.target.closest('.ag-tile');if(t){tap(t.dataset.id);return}const s=e.target.closest('.ag-slot');if(s)unslot(+s.dataset.slot)});
@@ -179,6 +180,7 @@ function viewOddone(ctx){const p=ctx.problem,q=p.q,S=ctx.S,P=p.cfg.params;let k=
    const r=S.answerCorrect();ctx.hud();if(r!=='ok')return;                // 마지막 문제 → 성공
    const t0=Date.now();pendK='next';ctx.after('next',P.revealMs,()=>{if(ended)return;pendK=null;k++;locked=false;testLog(ctx,'next',{k,ms:Date.now()-t0});draw()});return}   // 정답 공개 뒤 다음 문제 (위치는 문제마다 무작위)
   combo=0;const r=S.answerWrong();ctx.hud();ctx.sfx('bad');btn.classList.remove('nope');void btn.offsetWidth;btn.classList.add('nope');testLog(ctx,'wrong',{k,i,r,lives:S.lives});
+  if(S.phase==='wait'){locked=true;ctx.onRetry=()=>{ctx.onRetry=null;unlock()};return}   // v2.0 수동 재도전
   if(S.phase!=='play')return;locked=true;pendK='unlock';msg.textContent='아니에요! 같은 문제를 다시 봐요';ctx.after('unlock',P.wrongLockMs,unlock);ctx.area.classList.add('locked')}   // 같은 문제 유지
  function unlock(){if(ended)return;pendK=null;locked=false;ctx.area.classList.remove('locked')}
  ctx.scope.on(ctx.area,'click',e=>{const b=e.target.closest('.od-it');if(b)choose(+b.dataset.i)});

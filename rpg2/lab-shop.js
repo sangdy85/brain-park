@@ -52,7 +52,8 @@ function stock(d,pol){return D.EQUIP_SLOTS.map(([slot])=>stockItem(d,slot,pol)).
 function buyItem(d,slot,reqId,pol,ex,newUid){const r=req(d,reqId);if(r)return r;const f=fresh(d,ex);if(f)return f;let item=stockItem(d,slot,pol);if(!item)return {ok:false,why:'item'};
  if(ex.item!=null&&ex.item!==item.uid)return {ok:false,why:'stock-changed'};if(typeof newUid!=='function')return {ok:false,why:'uid'};
  const real=stockItem(d,slot,pol,newUid());if(!real||real.lv!==item.lv||JSON.stringify(real.opts)!==JSON.stringify(item.opts))return {ok:false,why:'item'};item=real;
- if(KD.levelOf(d.kingdom,'market')<SHOP.needMarket)return {ok:false,why:'market'};
+ const K2=isNode?require('./kd2.js'):root.BP2&&root.BP2.KD2;const v2=!!(K2&&d.kd2&&K2.check(d.kd2));   /* v2.0: 시장 레벨은 왕국 v2, 가방 칸 제한 */
+ if(Math.max(KD.levelOf(d.kingdom,'market'),v2?K2.lvOf(d.kd2,'market'):0)<SHOP.needMarket)return {ok:false,why:'market'};if(v2&&K2.bagFree(d.kd2,d)<=0)return {ok:false,why:'bag-full'};
  const price=item.shopPrice;if((d.gold|0)<price)return {ok:false,why:'gold'};delete item.shopPrice;
  d.gold-=price;d.bag.push(item);d.labShopSeq=(d.labShopSeq|0)+1;done(d,reqId);KD.log(d,{id:'shop:'+reqId,kind:'shop',amount:-price,ref:item.uid});return {ok:true,price,uid:item.uid}}
 const API={POTIONS,POTION_RULE,SHOP,potionOf,buyPotion,usePotion,stock,buyItem,capOf,splitOf,leftOf};

@@ -9,6 +9,8 @@
 const TABS=Object.freeze([
  ['kingdom','🏰','왕국·건설',['s-kingdom']],['adv','🗺️','모험',['s-adv']],['battle','⚔️','전투',['s-battle']],
  ['me','🧍','내 정보',['s-char','s-eq']],['bag','🎒','가방',['s-box','s-bag']],['shop','🛒','상점',['s-shop']],['job','📜','직업·스킬',['s-job','s-skill']]]);
+/* v2.0: 통합 개선 시험 캐릭터 화면 = 기존 7개 + 이야기(번외·시험) */
+const TABS_V2=Object.freeze(TABS.slice(0,2).concat([['quest','📖','이야기',['s-quest']]],TABS.slice(2)));
 const START=Object.freeze(['s-char']);
 const CLASS_EMO=Object.freeze({sword:'🗡️',mage:'🔮',archer:'🏹',tao:'☯️'});
 const RANK_EMO=Object.freeze({'일반':'👾','상급':'👹','중간 보스':'😈','군단장':'👺','최종 보스':'🐲'});
@@ -30,8 +32,8 @@ function bgKeys(region,boss){const own=region?['bg.ep1.'+String(region)]:[];cons
 function fxKeys(cls,cat){const t=FX_BY_CLS[cls],i=CAT_I[cat];const k=t&&i!=null?[t[i]]:[];const n=FX_NO[cat];if(n)k.push('fx.'+cls+'.'+n);return [...new Set(k)]}
 const pick=(A,keys)=>{A=A||{};for(const k of keys||[])if(A[k])return {key:k,url:A[k]};return null};
 /* 보여 줄 화면: 캐릭터 없음 → 시작, 전투 진행 중 → 전투, 그 밖에는 고른 화면 (처음엔 왕국) */
-function screenFor(d,cur){if(!d||!d.cls)return 'start';if(d.labBattle&&!d.labBattle.end)return 'battle';if(TABS.some(t=>t[0]===cur))return cur;return d.labBattle&&d.labBattle.end?'battle':'kingdom'}   // 결과를 아직 안 닫았으면(새로고침 뒤 포함) 전투 화면에서 결과 보기
-function sectionsOf(scr){if(scr==='start')return START.slice();const t=TABS.find(x=>x[0]===scr);return t?t[3].slice():[]}
+function screenFor(d,cur){if(!d||!d.cls)return 'start';if(d.labBattle&&!d.labBattle.end)return 'battle';if(TABS_V2.some(t=>t[0]===cur))return cur;return d.labBattle&&d.labBattle.end?'battle':'kingdom'}   // 결과를 아직 안 닫았으면(새로고침 뒤 포함) 전투 화면에서 결과 보기
+function sectionsOf(scr){if(scr==='start')return START.slice();const t=TABS_V2.find(x=>x[0]===scr);return t?t[3].slice():[]}
 /* 그림 연결 현황: 지금 화면에 필요한 키와 실제 파일 유무 (없으면 이모지로 대신) */
 function coverage(A,need){const rows=need.map(n=>{const p=pick(A,n.keys);return {what:n.what,keys:n.keys,file:p?p.key:null,fallback:p?null:n.emo}});return {rows,have:rows.filter(r=>r.file).length,total:rows.length}}
 function needFor(d,M){const out=[];if(d&&d.cls)out.push({what:'직업 '+d.cls,keys:heroKeys(d.cls),emo:CLASS_EMO[d.cls]});
@@ -39,6 +41,6 @@ function needFor(d,M){const out=[];if(d&&d.cls)out.push({what:'직업 '+d.cls,ke
  if(M&&Array.isArray(M.regions))for(const r of M.regions)out.push({what:'배경 '+r.name,keys:bgKeys(r.name),emo:'🌄'});
  for(const [s,e] of Object.entries(SLOT_EMO))out.push({what:'장비 '+s,keys:itemKeys({slot:s},d&&d.cls||'sword'),emo:e});
  for(const [c,n] of Object.entries(FX_NO))out.push({what:'효과 '+c,keys:fxKeys(d&&d.cls||'sword',c),emo:'💥'});return out}
-const API={TABS,START,CLASS_EMO,RANK_EMO,SLOT_EMO,FX_BY_CLS,REG_BG,WEAPON_STAGE,heroKeys,monKeys,itemKeys,bgKeys,fxKeys,pick,screenFor,sectionsOf,coverage,needFor};
+const API={TABS,TABS_V2,START,CLASS_EMO,RANK_EMO,SLOT_EMO,FX_BY_CLS,REG_BG,WEAPON_STAGE,heroKeys,monKeys,itemKeys,bgKeys,fxKeys,pick,screenFor,sectionsOf,coverage,needFor};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.BP2=root.BP2||{};root.BP2.LAB_SCREENS=API}
 })(typeof self!=='undefined'?self:this);

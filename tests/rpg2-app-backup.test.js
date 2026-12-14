@@ -11,7 +11,7 @@ const snap=p=>p.evaluate(async()=>{const {L,LAB}=window.__lab;const d=LAB.read(L
  const raw={};keys.forEach(k=>raw[k]=localStorage.getItem(k));return {d:JSON.stringify(d),keys,raw,rec:n,cls:d&&d.cls}});
 (async()=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'bp2bk-'));BUILD.build({out:dir,'test-hooks':true});const srv=await serve(PORT,dir);process.on('exit',()=>{try{srv.kill()}catch(e){}});await new Promise(r=>setTimeout(r,800));
  const br=await chromium.launch();const ctx=await br.newContext(ctxOpts({viewport:{width:390,height:844},serviceWorkers:'block',acceptDownloads:true}));await ctx.addInitScript(seedInit(11));
- const p=await ctx.newPage();const errs=[];p.on('console',m=>{if(/warn|error/.test(m.type()))console.log('   [console] '+m.text())});p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());
+ const p=require('./_gui-nav').wrap(await ctx.newPage());const errs=[];/* 출시 모의는 게임형 화면(lab-gui.js)이 켜져 있음: 탭·챕터 누르기를 새 화면 조작으로 옮김 */p.on('console',m=>{if(/warn|error/.test(m.type()))console.log('   [console] '+m.text())});p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());
  await p.goto(`http://127.0.0.1:${PORT}/index.html`);await p.evaluate(()=>localStorage.setItem('brainpark-rpg2-save','OPERATIONAL-SHAPE-DO-NOT-TOUCH'));
  const R=await makePlayer({seed:11,minutes:1.2}).run(p,'mage');await p.waitForFunction(()=>!window.__lab.busy,null,{timeout:60000});
  let S1=await snap(p);for(let i=0;i<20;i++){await p.waitForTimeout(500);const t=await snap(p);if(t.d===S1.d&&t.rec===S1.rec&&JSON.stringify(t.raw)===JSON.stringify(S1.raw))break;S1=t}

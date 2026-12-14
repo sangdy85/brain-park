@@ -21,12 +21,17 @@ function makeProblem(d,cat){if(!d.hist||typeof d.hist!=='object')d.hist={};const
 function queue(){let p=Promise.resolve();return f=>(p=p.then(f,f))}
 const status=v=>({player:{hp:v.B.player.hp,maxHp:v.B.player.maxHp,mp:v.B.player.mp,maxMp:v.B.player.maxMp},mons:v.B.mons.map(m=>({n:m.n,lv:m.lv,hp:m.hp,maxHp:m.maxHp,dead:m.dead,target:m.uid===v.B.target}))});
 const TEST=()=>root.__R2TEST===true;
+/* v2.0 (PHASE 11.3): 미니게임 첫 실행 설명 — 프로필(이 브라우저 시험 저장) 단위 기록. 캐릭터를 새로 만들어도 유지. 규칙이 바뀌면 판(INTRO_VER)을 올려 다시 보여 준다.
+   실제 계정이 없어서 기기 사이 동기화는 안 된다. 자동 검사(#labtest)에서는 __labFirstRun 을 켤 때만 */
+const INTRO_VER=Object.freeze({_all:1});const IKEY='mgintro:v1';
+function introFor(L,id){if(!root.BP2.LAB_V2_MODE||(TEST()&&!root.__labFirstRun))return null;let m={};try{m=JSON.parse(L.ls.getItem(IKEY)||'{}')||{}}catch(e){m={}}const ver=INTRO_VER[id]||INTRO_VER._all;
+ return {seen:m[id]===ver,ver,mark:()=>{let x={};try{x=JSON.parse(L.ls.getItem(IKEY)||'{}')||{}}catch(e){}x[id]=ver;try{L.ls.setItem(IKEY,JSON.stringify(x))}catch(e){}}}}
 async function attack(L,host,o){const v=LAB.battleView(L);if(!v||v.missing||v.rec.end)return {ok:false,why:v&&v.missing?'master-missing':'no-battle'};
- const key={n:v.n,bid:v.rec.bid};const r=await LAB.prepPend(L,Object.assign({kind:o.kind,skill:o.skill},key),makeProblem);if(!r.ok)return r;
+ const key={n:v.n,bid:v.rec.bid};const r=await LAB.prepPend(L,Object.assign({kind:o.kind,skill:o.skill,target:o.target||null},key),makeProblem);if(!r.ok)return r;
  if(r.cur.result==null){const P=r.prep,s=D.SKILL[r.cur.skill];let cf,rules;
   try{cf=MG2.config(P.game,P.age,P.tier);rules=MG2.rulesOf(P.game,cf,P.problem)}catch(e){return {ok:false,why:'config',err:String(e.message||e)}}
   const q=queue();let resSaved=null;const mk=Object.assign({iid:r.cur.iid,game:P.game},key);
-  const out=await BP2.MG2UI.play(host,{id:P.game,cfg:cf,problem:P.problem,rules,skill:s,status:()=>status(LAB.battleView(L)||v),restore:r.cur.state||null,
+  const out=await BP2.MG2UI.play(host,{id:P.game,cfg:cf,problem:P.problem,rules,skill:s,status:()=>status(LAB.battleView(L)||v),restore:r.cur.state||null,firstRun:r.cur.state?null:introFor(L,P.game),
    onCheckpoint:snap=>{q(()=>LAB.savePend(L,mk,{state:snap}))},
    onResult:res=>{resSaved=q(()=>LAB.savePend(L,mk,{result:MG2.toBattle(res)}))},
    autoStart:TEST()&&root.__labAuto===true,fast:TEST()&&!root.__labSlow,timeScale:TEST()&&root.__labMgScale>0?root.__labMgScale:1});

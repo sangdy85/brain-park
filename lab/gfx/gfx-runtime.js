@@ -62,6 +62,8 @@ function cancelAll(){gen++;for(const a of [...LIVE.anims])try{a.cancel()}catch(e
  document.querySelectorAll('#battle img[data-gfx-base]').forEach(im=>{if(im.src!==im.dataset.gfxBase)im.src=im.dataset.gfxBase})}
 function finishAll(){for(const a of [...LIVE.anims])try{a.finish()}catch(e){try{a.cancel()}catch(e2){}}LIVE.anims.clear();for(const n of LIVE.nodes)n.remove();LIVE.nodes.clear();document.querySelectorAll('#battle img[data-gfx-base]').forEach(im=>{if(im.src!==im.dataset.gfxBase)im.src=im.dataset.gfxBase})}
 G.cancelAll=cancelAll;G.skip=()=>{gen++;finishAll()};
+/* 게임형 화면의 전투 연출(lab-gui-battle.js)이 이미 보여 준 장면은 다음 화면 그리기에서 다시 돌리지 않음 */
+G.consume=()=>{G._consumed=true};
 
 /* G-48: 동작별 전용 포즈 (G-46 새 프레임; 없으면 기존 포즈) */
 const ACT_POSE={'sword:power:charge':'pose.hero.sword.power','sword:ult:charge':'pose.hero.sword.power','mage:aoe:special':'pose.hero.mage.aoe','mage:ult:special':'pose.hero.mage.aoe','mage:aoe:charge':'pose.hero.mage.aoe','tao:heal:cast':'pose.hero.tao.heal','tao:barrier:guard':'pose.hero.tao.shield','archer:draw:aim':'pose.hero.archer.draw','archer:ult:charge':'pose.hero.archer.draw','archer:rain:special':'pose.hero.archer.draw'};
@@ -109,6 +111,7 @@ function skillInfo(cls,intent){const D=g.BP2&&g.BP2.DATA;let cat='sub',name='';i
  const fxk=SC&&SC.fxKeys?SC.fxKeys(cls,cat):[];/* G-46: 10차 직업별 이펙트 표(FX_BY_CLS) 먼저 */
  return {cat,name,act,el:(CAT_EL[cls]||{})[cat]||'sword',fx:fxk.find(has)||`fx.${cls}.${FX_NO[cat]||1}`,big:cat==='ult'||(intent&&intent.kind==='super'),sfx:(SKILL_SFX[cls]||{})[cat]}}
 const SKILL_SFX={sword:{sub:'atk.sword',main:'atk.sword2',power:'atk.swordHeavy',ult:'atk.swordWave'},mage:{sub:'atk.missile',main:'atk.magic',power:'atk.magicGather',ult:'atk.magicGather'},tao:{sub:'atk.ki',main:'atk.talisman',power:'atk.ki',ult:'atk.talisman'},archer:{sub:'atk.bowDraw',main:'atk.arrowMulti',power:'atk.arrowPower',ult:'atk.bowDraw'}};
+G.skillInfo=(c,i)=>{try{return skillInfo(c,i)}catch(e){return null}};
 const sfx=(id,o)=>{try{g.dispatchEvent(new CustomEvent('gfx:sfx',{detail:Object.assign({id},o||{})}))}catch(e){}};G.sfx=sfx;
 
 /* ---------- 7. 전투 화면 읽기 ---------- */
@@ -151,6 +154,7 @@ const onRender=guard(function(){const root=document.getElementById('battle');if(
  for(const m of CUR.mons){const pops=[...m.w.querySelectorAll('.pop')].filter(p=>!p.classList.contains('kill'));if(pops.length)ev.atk.push({m,r:pops.some(p=>p.classList.contains('crit'))?'crit':pops.every(p=>p.classList.contains('miss'))?'miss':'dmg'});
   const dead=m.w.classList.contains('dead');if(dead&&!CUR.dead.has(m.uid)){CUR.dead.add(m.uid);if(!newBattle)ev.died.push(m)}}
  if(heroW){const hp=[...heroW.querySelectorAll('.pop')];if(hp.some(p=>p.classList.contains('hurt')))ev.mon='hurt';else if(hp.some(p=>/완전 회피/.test(p.textContent)))ev.mon='evade';else if(hp.some(p=>/막았다/.test(p.textContent)))ev.mon='guard';ev.heroFail=hp.some(p=>/공격 불발/.test(p.textContent))}
+ if(G._consumed&&!newBattle){ev.atk=[];ev.died=[];ev.mon=null;ev.heroFail=false}G._consumed=false;
  const res=root.querySelector('.result');ev.result=res?(res.classList.contains('win')?'win':'lose'):null;if(ev.result&&CUR.result===ev.result&&!newBattle)ev.result=null;CUR.result=res?(res.classList.contains('win')?'win':'lose'):null;
  if(ev.atk.length||ev.died.length||ev.mon||ev.heroFail||ev.result||newBattle){const my=++gen;G.events.push({t:'seq',atk:ev.atk.length,died:ev.died.length,mon:ev.mon,res:ev.result,nb:newBattle});if(G.events.length>200)G.events.splice(0,100);
   seq(ev,my).catch(e=>{G.errors.push(String(e&&e.message||e))})}});
