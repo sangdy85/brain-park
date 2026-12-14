@@ -132,16 +132,17 @@ jobs:
 
   android-emulator:
     needs: android-build
-    name: android emulator (API ${{ matrix.api }}${{ matrix.full && ', 4-class EP1' || ', smoke' }})
+    name: android emulator (API ${{ matrix.api }}${{ matrix.full && ', 4-class EP1' || ', smoke' }}, ${{ matrix.gpu }})
     runs-on: ubuntu-latest
     timeout-minutes: 170
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {api: 35, target: google_apis, full: true}
-          - {api: 26, target: default, full: false}
-          - {api: 36, target: google_apis, full: false}
+          # 14차: swiftshader_indirect(호스트 그리기)에서 플레이 2~5분 뒤 에뮬레이터가 조용히 꺼짐 → 그리기 방식을 나눠 시험
+          - {api: 35, target: google_apis, full: true, gpu: '-gpu guest'}
+          - {api: 26, target: default, full: false, gpu: '-gpu swiftshader_indirect'}
+          - {api: 36, target: google_apis, full: false, gpu: '-gpu swiftshader_indirect -feature -Vulkan'}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -162,7 +163,7 @@ jobs:
           cores: 4
           heap-size: 512M
           disk-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: bash tests/ci-android-emu.sh ${{ matrix.full && 'full' || 'smoke' }} out/android-emu-${{ matrix.api }}
       - uses: actions/upload-artifact@v4
