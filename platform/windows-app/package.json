@@ -1,0 +1,31 @@
+{
+  "name": "brainpark-rpg2-windows",
+  "productName": "Brain Park RPG2",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Brain Park RPG2 Windows 시험판 (Electron). 게임 엔진은 저장소 rpg2/ 그대로, 화면 묶음은 tools/rpg2-app-build.js 가 만든 www/.",
+  "main": "main.js",
+  "author": "(미정 — 사용자 결정)",
+  "license": "UNLICENSED",
+  "scripts": {
+    "www": "node ../../tools/rpg2-app-build.js --out www",
+    "www:test": "node ../../tools/rpg2-app-build.js --out www --test-hooks",
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "@electron/packager": "20.3.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.brainpark.rpg2",
+    "productName": "Brain Park RPG2",
+    "files": ["main.js", "package.json", "www/**/*"],
+    "directories": {"output": "dist"},
+    "asar": true,
+    "win": {"target": ["nsis", "portable", "zip"], "signAndEditExecutable": false},
+    "nsis": {"oneClick": false, "perMachine": false, "allowElevation": false, "allowToChangeInstallationDirectory": true, "deleteAppDataOnUninstall": false, "artifactName": "BrainPark-RPG2-${version}-setup-x64.${ext}"},
+    "portable": {"artifactName": "BrainPark-RPG2-${version}-portable-x64.${ext}"},
+    "zip": {"artifactName": "BrainPark-RPG2-${version}-win-x64.${ext}"}
+  }
+}

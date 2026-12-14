@@ -1,0 +1,14 @@
+{
+  "appId": "com.brainpark.rpg2",
+  "appName": "Brain Park RPG2",
+  "webDir": "www",
+  "loggingBehavior": "none",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false
+  },
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": []
+  }
+}

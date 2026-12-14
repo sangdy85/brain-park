@@ -1,0 +1,214 @@
+# 14차: 플랫폼 시험 빌드 (Android APK·AAB, Windows Electron, 웹/PWA) + 설치·실행·플레이 검사.
+# - 출시용 서명 키·스토어 인증정보를 쓰지 않는다. Release APK·AAB 는 실행할 때마다 새로 만드는 버리는 시험 키로만 서명(저장소·아티팩트에 키 없음).
+# - 합성 자료만 쓴다 (비공개 원본·운영 저장 없음). 스토어 제출·배포 단계 없음.
+name: platform
+on:
+  push:
+    branches: [claude/project-thread-efyy7r]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: platform-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+env:
+  SEED: '7'
+jobs:
+  web:
+    name: web (${{ matrix.engine }} run ${{ matrix.run }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+        run: [1]
+        include:
+          - engine: chromium
+            run: 2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: npm install --no-save playwright && npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Release-mock bundle checks
+        if: matrix.engine == 'chromium' && matrix.run == 1
+        run: |
+          node tests/rpg2-app-release.test.js
+          node tests/rpg2-app-backup.test.js
+          node tools/rpg2-app-build.js --out dist/web-app
+          (cd dist && zip -qr ../BrainPark-RPG2-v1.0.0-rc.2-web.zip web-app)
+          sha256sum BrainPark-RPG2-v1.0.0-rc.2-web.zip
+      - name: EP1 play, 4 classes (seed ${{ env.SEED }})
+        env: {PW_BROWSER: '${{ matrix.engine }}'}
+        run: node tests/rpg2-app-web-play.js all --out out/web-${{ matrix.engine }}-${{ matrix.run }} --seed $SEED --minutes 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-${{ matrix.engine }}-${{ matrix.run }}
+          path: |
+            out/
+            BrainPark-RPG2-v1.0.0-rc.2-web.zip
+          if-no-files-found: ignore
+
+  android-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: platform/android-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - name: Tool versions
+        run: |
+          node -v; npm -v; java -version 2>&1 | head -1
+          echo "ANDROID_HOME=$ANDROID_HOME"; ls $ANDROID_HOME/platforms $ANDROID_HOME/build-tools | tr '\n' ' '
+      - name: SDK platform 37 / build-tools
+        run: |
+          SDKM=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
+          yes | $SDKM --licenses > /dev/null || true
+          $SDKM --install "platforms;android-37" "build-tools;37.0.0" > /dev/null || $SDKM --install "platforms;android-37" > /dev/null
+          ls $ANDROID_HOME/platforms $ANDROID_HOME/build-tools | tr '\n' ' '
+      - run: npm ci --no-audit --no-fund
+      - run: npm audit --omit=dev || true
+      - name: Throwaway signing key (never stored)
+        run: |
+          KS=$RUNNER_TEMP/throwaway.jks; PASS=$(openssl rand -hex 16)
+          keytool -genkeypair -keystore $KS -storepass $PASS -keypass $PASS -alias bp-throwaway -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Brain Park RPG2 throwaway test key" -noprompt 2>/dev/null
+          echo "::add-mask::$PASS"; echo "BP_TEST_KS=$KS" >> $GITHUB_ENV; echo "BP_TEST_KS_PASS=$PASS" >> $GITHUB_ENV
+      - name: Build test-hooks debug APK (automation only)
+        run: |
+          npm run www:test && npx cap sync android
+          (cd android && ./gradlew --no-daemon -q assembleDebug)
+          mkdir -p ../../out/android && cp android/app/build/outputs/apk/debug/app-debug.apk ../../out/android/BrainPark-RPG2-1.0.0-testhooks-debug.apk
+          (cd android && ./gradlew --no-daemon -q assembleDebug -PbpVersionCode=2)
+          cp android/app/build/outputs/apk/debug/app-debug.apk ../../out/android/BrainPark-RPG2-1.0.0-testhooks-debug-vc2.apk
+      - name: Build release-mock Debug APK, internal Release APK, test AAB
+        run: |
+          npm run www && npx cap sync android
+          (cd android && ./gradlew --no-daemon clean assembleDebug assembleRelease bundleRelease --warning-mode=summary)
+          O=../../out/android
+          cp android/app/build/outputs/apk/debug/app-debug.apk $O/BrainPark-RPG2-1.0.0-debug.apk
+          cp android/app/build/outputs/apk/release/app-release.apk $O/BrainPark-RPG2-1.0.0-internal-release.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab $O/BrainPark-RPG2-1.0.0-test.aab
+          (cd android && ./gradlew --no-daemon -q lint) || true
+          cp -r android/app/build/reports $O/reports 2>/dev/null || true
+      - name: Inspect packages (manifest, permissions, signing, size, SHA256)
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          O=../../out/android; BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          URL=$(gh api repos/google/bundletool/releases/latest --jq '.assets[] | select(.name|test("^bundletool-all-.*\\.jar$")) | .browser_download_url')
+          curl -sSL -o $RUNNER_TEMP/bundletool.jar "$URL"; echo "bundletool: $URL" | tee $O/tools.txt
+          { echo "build-tools: $BT"; java -version 2>&1 | head -1; node -v; grep -E "gradle:|distributionUrl" android/build.gradle android/gradle/wrapper/gradle-wrapper.properties; cat android/variables.gradle; } >> $O/tools.txt
+          for f in $O/*.apk; do echo "== $(basename $f)"; $BT/aapt2 dump badging $f | grep -E "^package|sdkVersion|targetSdkVersion|uses-permission|application-debuggable|native-code"; $BT/apksigner verify --print-certs --verbose $f | grep -E "Verified using|Signer #1 certificate DN|Number of signers" ; done > $O/apk-inspect.txt 2>&1 || true
+          java -jar $RUNNER_TEMP/bundletool.jar validate --bundle $O/BrainPark-RPG2-1.0.0-test.aab > $O/aab-validate.txt 2>&1
+          java -jar $RUNNER_TEMP/bundletool.jar dump manifest --bundle $O/BrainPark-RPG2-1.0.0-test.aab > $O/aab-manifest.xml
+          java -jar $RUNNER_TEMP/bundletool.jar build-apks --bundle $O/BrainPark-RPG2-1.0.0-test.aab --output $RUNNER_TEMP/test.apks --mode universal --ks $BP_TEST_KS --ks-pass pass:$BP_TEST_KS_PASS --ks-key-alias bp-throwaway --key-pass pass:$BP_TEST_KS_PASS
+          java -jar $RUNNER_TEMP/bundletool.jar get-size total --apks $RUNNER_TEMP/test.apks > $O/aab-size.txt
+          jarsigner -verify -verbose:summary $O/BrainPark-RPG2-1.0.0-test.aab | tail -3 >> $O/aab-validate.txt || true
+          for f in $O/*.apk $O/*.aab; do unzip -l $f | tail -1 | sed "s|^|$(basename $f) entries: |"; done > $O/zip-entries.txt
+          (cd $O && unzip -l BrainPark-RPG2-1.0.0-internal-release.apk > release-apk-files.txt && sha256sum *.apk *.aab > SHA256SUMS.txt && ls -l *.apk *.aab > sizes.txt)
+          cat $O/apk-inspect.txt $O/aab-size.txt $O/SHA256SUMS.txt $O/sizes.txt
+          grep -q 'targetSdkVersion:.3[6-9]' $O/apk-inspect.txt
+          ! grep -E "uses-permission: name='android.permission.(INTERNET|CAMERA|RECORD_AUDIO|ACCESS_|READ_|WRITE_|POST_NOTIFICATIONS)|AD_ID" $O/apk-inspect.txt
+      - name: Package scan (secrets, private names, models, debug)
+        working-directory: .
+        run: node tools/rpg2-pkg-scan.js out/android/*.apk out/android/*.aab --out out/android/pkg-scan.json
+      - uses: actions/upload-artifact@v4
+        with: {name: android-build, path: out/android}
+
+  android-emulator:
+    needs: android-build
+    name: android emulator (API ${{ matrix.api }}${{ matrix.full && ', 4-class EP1' || ', smoke' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {api: 35, target: google_apis, full: true}
+          - {api: 26, target: default, full: false}
+          - {api: 36, target: google_apis, full: false}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - uses: actions/download-artifact@v4
+        with: {name: android-build, path: out/android}
+      - run: npm install --no-save playwright
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          ram-size: 4096M
+          disk-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash tests/ci-android-emu.sh ${{ matrix.full && 'full' || 'smoke' }} out/android-emu-${{ matrix.api }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'android-emu-${{ matrix.api }}', path: 'out/android-emu-${{ matrix.api }}', if-no-files-found: ignore}
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Tool versions
+        run: node -v; npm -v; systeminfo | grep -E "OS Name|OS Version|Total Physical" || true
+      - run: npm ci --no-audit --no-fund
+        working-directory: platform/windows-app
+      - name: Build test-hooks package (automation only)
+        working-directory: platform/windows-app
+        run: |
+          npm run www:test
+          npx electron-packager . "Brain Park RPG2" --platform=win32 --arch=x64 --out=../../out/win-test --overwrite --asar --ignore="^/(dist|out|node_modules/(?!$))" --app-version=1.0.0
+          ls ../../out/win-test
+      - name: Build release-mock Windows packages (zip, portable, per-user installer; unsigned)
+        working-directory: platform/windows-app
+        env: {CSC_IDENTITY_AUTO_DISCOVERY: 'false'}
+        run: |
+          npm run www
+          npx electron-builder --win --x64 --publish never
+          ls -l dist
+      - name: Steam-style depot folder (no Steamworks)
+        run: |
+          mkdir -p out/windows/steam-depot && cp -r "platform/windows-app/dist/win-unpacked/." out/windows/steam-depot/
+          cp platform/windows-app/dist/*.exe platform/windows-app/dist/*.zip out/windows/
+          (cd out/windows && 7z a -bd -tzip BrainPark-RPG2-1.0.0-steam-depot-x64.zip steam-depot > /dev/null && sha256sum *.exe *.zip > SHA256SUMS.txt && ls -l *.exe *.zip > sizes.txt; du -sb steam-depot >> sizes.txt)
+          cat out/windows/SHA256SUMS.txt out/windows/sizes.txt
+      - run: npm install --no-save playwright
+      - name: EP1 play, 4 classes, real exe (seed ${{ env.SEED }})
+        run: node tests/rpg2-app-win-play.js "out/win-test/Brain Park RPG2-win32-x64/Brain Park RPG2.exe" all --out out/windows/play --seed $SEED --minutes 30
+      - name: Release package smoke (zip build, portable mode, per-user install)
+        run: node tests/rpg2-app-win-smoke.js out/windows --out out/windows/smoke
+      - name: Package scan
+        run: node tools/rpg2-pkg-scan.js out/windows/*.zip --out out/windows/pkg-scan.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows
+          path: |
+            out/windows/*.exe
+            out/windows/*.zip
+            out/windows/*.txt
+            out/windows/*.json
+            out/windows/play
+            out/windows/smoke
+          if-no-files-found: ignore
