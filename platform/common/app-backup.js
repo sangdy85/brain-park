@@ -33,7 +33,12 @@ function restore(o){if(window.__lab&&window.__lab.busy)return Promise.resolve({o
  return readyDb().then(function(db){var t=db.transaction(STORES,'readwrite');STORES.forEach(function(s){var st=t.objectStore(s);st.clear();(o.idb[s]||[]).forEach(function(p){if(st.keyPath)st.put(p[1]);else st.put(p[1],p[0])})});
   return new Promise(function(ok,no){t.oncomplete=function(){db.close();ok()};t.onerror=function(){no(t.error)};t.onabort=function(){no(t.error||new Error('abort'))}})})
  .then(function(){var old=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf(PREFIX)===0)old.push(k)}old.forEach(function(k){localStorage.removeItem(k)});
-  Object.keys(o.ls).forEach(function(k){localStorage.setItem(k,o.ls[k])});return{ok:true}})}
+  Object.keys(o.ls).forEach(function(k){localStorage.setItem(k,o.ls[k])});lockAfterRestore();return{ok:true}})}
+/* 14차: 복원한 뒤 새로 불러오기 전까지, 지금 화면(복원 전 상태를 들고 있음)이 앱 저장 키를 다시 쓰지 못하게 막는다.
+   (CI iPad WebKit 에서 복원 뒤 상태가 백업과 달랐던 경쟁 상태 대비. 다음 불러오기에서 풀림) */
+function lockAfterRestore(){window.__bpRestored=true;var P=Storage.prototype,set=P.setItem,rm=P.removeItem;
+ P.setItem=function(k,v){if(this===localStorage&&String(k).indexOf(PREFIX)===0)return;return set.call(this,k,v)};
+ P.removeItem=function(k){if(this===localStorage&&String(k).indexOf(PREFIX)===0)return;return rm.call(this,k)}}
 function saveFile(f){var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform()&&C.nativePromise)return C.nativePromise('BackupFile','save',{name:f.name,text:f.text}).then(function(r){return{saved:!!(r&&r.saved)}});
  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([f.text],{type:'application/json'}));a.download=f.name;document.body.appendChild(a);a.click();
  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},2000);return Promise.resolve({saved:true})}
@@ -49,7 +54,7 @@ function ui(){var d=document.getElementById('bp-backup');if(d){d.showModal();ret
  var fi=d.querySelector('#bp-bk-file');d.querySelector('#bp-bk-load').onclick=function(){fi.value='';fi.click()};
  fi.onchange=function(){var f=fi.files&&fi.files[0];if(!f)return;if(f.size>MAX){msg(WHY.size);return}f.text().then(check).then(function(c){if(!c.ok){msg(WHY[c.why]||'복원하지 못했어요.');return}
   var q='지금 기록을 이 백업 파일('+String(c.data.created).slice(0,10)+')로 바꿔요. 되돌릴 수 없어요.'+(c.sameContent?'':' (게임 자료 버전이 달라요)')+' 계속할까요?';
-  if(!confirm(q)){msg('복원하지 않았어요.');return}return restore(c.data).then(function(r){if(!r.ok){msg(WHY[r.why]||'복원하지 못했어요.');return}msg('복원했어요. 다시 시작해요…');setTimeout(function(){location.reload()},400)})}).catch(function(e){msg('복원하지 못했어요. 기록은 그대로예요.');try{console.warn('bp-backup',e&&e.name,e&&e.message)}catch(x){}})};
+  if(!confirm(q)){msg('복원하지 않았어요.');return}return restore(c.data).then(function(r){if(!r.ok){msg(WHY[r.why]||'복원하지 못했어요.');return}msg('복원했어요. 다시 시작해요…');setTimeout(function(){location.reload()},50)})}).catch(function(e){msg('복원하지 못했어요. 기록은 그대로예요.');try{console.warn('bp-backup',e&&e.name,e&&e.message)}catch(x){}})};
  d.showModal()}
 window.BPBackup={make:make,check:check,restore:restore,ui:ui,PREFIX:PREFIX,IDB:IDB};
 function bind(){var b=document.getElementById('backup');if(b)b.onclick=ui}
