@@ -139,10 +139,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 14차: swiftshader_indirect(호스트 그리기)에서 플레이 2~5분 뒤 에뮬레이터가 조용히 꺼짐 → 그리기 방식을 나눠 시험
+          # 14차: swiftshader_indirect(호스트 그리기)는 Vulkan 을 꺼도 플레이 2~5분 뒤 에뮬레이터가 조용히 꺼짐 → WebView 플레이는 guest(기기 안 그리기)
           - {api: 35, target: google_apis, full: true, gpu: '-gpu guest'}
           - {api: 26, target: default, full: false, gpu: '-gpu swiftshader_indirect'}
-          - {api: 36, target: google_apis, full: false, gpu: '-gpu swiftshader_indirect -feature -Vulkan'}
+          - {api: 36, target: google_apis, full: false, gpu: '-gpu guest'}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
