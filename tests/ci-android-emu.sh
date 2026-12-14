@@ -37,7 +37,12 @@ check_pkg(){ # $1 apk  $2 package  $3 name
   timeout 30 adb shell am force-stop "$2"
 }
 log "내부 Release APK (버리는 시험 키 서명)"; check_pkg "$A/BrainPark-RPG2-1.0.0-internal-release.apk" com.brainpark.rpg2 release
-if grep -q "devtoolsSocket=[1-9]" "$OUT/start-release.txt"; then echo "release WebView debugging is ON"; RC=1; fi
+# Chromium WebView 는 OS 가 디버그 빌드(ro.debuggable=1, 에뮬레이터 google_apis 이미지)면 모든 앱의 디버깅 소켓을 연다.
+#   그런 OS 에서는 소켓이 있어도 앱 설정 탓이 아니므로 판정하지 않고 기록만 남긴다 (14차 API 36: 다른 앱 WebView 소켓도 함께 열려 있었음).
+ROD=$(timeout 20 adb shell getprop ro.debuggable | tr -d '\r'); echo "ro.debuggable=$ROD" >> "$OUT/start-release.txt"
+if grep -q "devtoolsSocket=[1-9]" "$OUT/start-release.txt"; then
+  if [ "$ROD" = 1 ]; then echo "release WebView 디버깅 소켓 있음 — OS 가 디버그 빌드(ro.debuggable=1)라 판정 불가 (미검증)"; else echo "release WebView debugging is ON"; RC=1; fi
+else echo "release WebView 디버깅 소켓 없음 (ro.debuggable=$ROD)"; fi
 log "출시 모의 Debug APK"; adb uninstall com.brainpark.rpg2.debug > /dev/null 2>&1; check_pkg "$A/BrainPark-RPG2-1.0.0-debug.apk" com.brainpark.rpg2.debug debug
 for f in "$OUT"/*.txt "$OUT"/*.json; do [ -f "$f" ] || continue; case "$f" in *logcat-all*|*watch*) continue;; esac; [ -f "$f" ] || continue; echo "::group::$(basename "$f")"; head -c 20000 "$f"; echo; echo "::endgroup::"; done
 timeout 60 adb logcat -d | grep -iE "Capacitor|chromium|WebView|AndroidRuntime" | tail -60
