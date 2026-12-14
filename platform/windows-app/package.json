@@ -20,12 +20,34 @@
   "build": {
     "appId": "com.brainpark.rpg2",
     "productName": "Brain Park RPG2",
-    "files": ["main.js", "package.json", "www/**/*"],
-    "directories": {"output": "dist"},
+    "files": [
+      "main.js",
+      "package.json",
+      "www/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
     "asar": true,
-    "win": {"target": ["nsis", "portable", "zip"], "signAndEditExecutable": false},
-    "nsis": {"oneClick": false, "perMachine": false, "allowElevation": false, "allowToChangeInstallationDirectory": true, "deleteAppDataOnUninstall": false, "artifactName": "BrainPark-RPG2-${version}-setup-x64.${ext}"},
-    "portable": {"artifactName": "BrainPark-RPG2-${version}-portable-x64.${ext}"},
-    "zip": {"artifactName": "BrainPark-RPG2-${version}-win-x64.${ext}"}
+    "win": {
+      "target": [
+        "nsis",
+        "portable",
+        "zip"
+      ],
+      "signAndEditExecutable": false,
+      "artifactName": "BrainPark-RPG2-${version}-win-x64.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "BrainPark-RPG2-${version}-setup-x64.${ext}"
+    },
+    "portable": {
+      "artifactName": "BrainPark-RPG2-${version}-portable-x64.${ext}"
+    }
   }
 }

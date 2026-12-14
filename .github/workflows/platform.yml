@@ -73,7 +73,7 @@ jobs:
         run: |
           SDKM=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
           yes | $SDKM --licenses > /dev/null || true
-          $SDKM --install "platforms;android-37" "build-tools;37.0.0" > /dev/null || $SDKM --install "platforms;android-37" > /dev/null
+          ls -d $ANDROID_HOME/platforms/android-37* > /dev/null 2>&1 || $SDKM --install "platforms;android-37.0" > /dev/null || true
           ls $ANDROID_HOME/platforms $ANDROID_HOME/build-tools | tr '\n' ' '
       - run: npm ci --no-audit --no-fund
       - run: npm audit --omit=dev || true
