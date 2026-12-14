@@ -17,11 +17,11 @@ function lsDump(){var o={};for(var i=0;i<localStorage.length;i++){var k=localSto
 function idbDump(){return openDb().then(function(db){var out={};var t=db.transaction(STORES.filter(function(s){return db.objectStoreNames.contains(s)}),'readonly');
  return Promise.all(STORES.filter(function(s){return db.objectStoreNames.contains(s)}).map(function(s){var st=t.objectStore(s);
   return Promise.all([rq(st.getAllKeys()),rq(st.getAll())]).then(function(r){out[s]=r[0].map(function(k,i){return[k,r[1][i]]})})})).then(function(){db.close();return out})})}
-function body(o){return JSON.stringify({kind:KIND,v:V,app:'com.brainpark.rpg2',version:rel().version||null,contentId:rel().contentId||null,created:o.created,ls:o.ls,idb:o.idb})}
+function body(o){return JSON.stringify({kind:KIND,v:V,app:'com.brainpark.kingdom',version:rel().version||null,contentId:rel().contentId||null,created:o.created,ls:o.ls,idb:o.idb})}
 function make(){return idbDump().then(function(idb){var created=new Date().toISOString();var b=body({created:created,ls:lsDump(),idb:idb});
  return sha(b).then(function(h){var o=JSON.parse(b);o.sha256=h;var d=created.slice(0,10).replace(/-/g,'');return{name:'brainpark-rpg2-backup-'+d+'.json',text:JSON.stringify(o)}})})}
 function check(text){var o;if(typeof text!=='string'||text.length>MAX)return Promise.resolve({ok:false,why:'size'});try{o=JSON.parse(text)}catch(e){return Promise.resolve({ok:false,why:'json'})}
- if(!o||o.kind!==KIND||o.v!==V||o.app!=='com.brainpark.rpg2')return Promise.resolve({ok:false,why:'kind'});
+ if(!o||o.kind!==KIND||o.v!==V||(o.app!=='com.brainpark.kingdom'&&o.app!=='com.brainpark.rpg2'))return Promise.resolve({ok:false,why:'kind'});
  if(!o.ls||typeof o.ls!=='object'||!o.idb||typeof o.idb!=='object')return Promise.resolve({ok:false,why:'shape'});
  for(var k in o.ls){if(k.indexOf(PREFIX)!==0||typeof o.ls[k]!=='string')return Promise.resolve({ok:false,why:'key'})}
  for(var s in o.idb){if(STORES.indexOf(s)<0||!Array.isArray(o.idb[s]))return Promise.resolve({ok:false,why:'store'})}

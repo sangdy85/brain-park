@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // 14차: 앱 업데이트(같은 서명, versionCode 1 → 2) 뒤 저장 유지 확인. 합성 자료로 플레이해 둔 상태(검사용 Debug APK)에서 실행.
-//   사용: node tests/rpg2-app-android-update.js <vc2.apk> [--out dir] [--pkg com.brainpark.rpg2.debug]
+//   사용: node tests/rpg2-app-android-update.js <vc2.apk> [--out dir] [--pkg com.brainpark.kingdom.debug]
 'use strict';
 const {chromium}=require('playwright');const cp=require('child_process');const ADB=require('./_adb');const fs=require('fs'),path=require('path');
-const A=process.argv.slice(2);const opt=(k,d)=>{const i=A.indexOf('--'+k);return i<0?d:A[i+1]};const APK=A[0],OUT=opt('out','/tmp/app-update'),PKG=opt('pkg','com.brainpark.rpg2.debug');fs.mkdirSync(OUT,{recursive:true});
+const A=process.argv.slice(2);const opt=(k,d)=>{const i=A.indexOf('--'+k);return i<0?d:A[i+1]};const APK=A[0],OUT=opt('out','/tmp/app-update'),PKG=opt('pkg','com.brainpark.kingdom.debug');fs.mkdirSync(OUT,{recursive:true});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{const dev=ADB.device();const sh=async c=>(await dev.shell(c)).toString();const vc=async()=>(/versionCode=(\d+)/.exec(await sh(`dumpsys package ${PKG}`))||[])[1];
  const read=async()=>{await sh(`am start -W -n ${PKG}/com.brainpark.rpg2.MainActivity`);const wv=await dev.webView({pkg:PKG},{timeout:30000});const p=await wv.page();await p.waitForFunction(()=>window.__labReady===true,null,{timeout:60000});

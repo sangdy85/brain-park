@@ -11,7 +11,8 @@ android {
     namespace = "com.brainpark.rpg2"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.brainpark.rpg2"
+        // 14차: 패키지 이름(스토어 ID)은 사용자가 com.brainpark.kingdom 으로 확정 (2026-12-14). 자바 패키지(namespace)는 그대로 둠
+        applicationId "com.brainpark.kingdom"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode((project.findProperty("bpVersionCode") ?: "1") as Integer)
         versionName "1.0.0"
