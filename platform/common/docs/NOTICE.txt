@@ -1,0 +1,14 @@
+Brain Park RPG2 — 제3자 고지 (v1.0.0-rc.2 시험판)
+
+[게임 화면 묶음]
+제3자 소스 코드·라이브러리·글꼴 파일·소리·그림 파일이 들어 있지 않아요.
+화면 글꼴은 기기의 시스템 글꼴, 몬스터·아이템 기본 표시는 기기의 시스템 이모지를 써요.
+인터넷으로 요청을 보내지 않아요.
+
+[Android 앱]
+Capacitor (MIT License, Copyright (c) 2017-present Drifty Co.)
+AndroidX 라이브러리 (Apache License 2.0)
+
+[Windows 앱]
+Electron (MIT License, Copyright (c) Electron contributors / GitHub Inc.)
+Chromium·Node.js 등 Electron 구성 요소의 라이선스는 설치 폴더의 LICENSE, LICENSES.chromium.html 에 있어요.

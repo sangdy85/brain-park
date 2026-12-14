@@ -159,6 +159,9 @@ jobs:
       - run: node tests/rpg2-lab-plan.test.js
       - run: node tests/rpg2-round5-qa.test.js
       - run: node tests/rpg2-lab-mg15.test.js
+      # 14차: 출시 모의 묶음(개발 기능 노출 없음·CSP·외부 요청 0·저장 분리)과 앱 백업·복원
+      - run: node tests/rpg2-app-release.test.js
+      - run: node tests/rpg2-app-backup.test.js
       # 미니게임 브라우저 검사가 실패하면 진단(씨앗·서명·세션·물리 상태·프레임 시간·입력·콘솔·스크린샷·Playwright trace)을 올린다
       - if: failure()
         uses: actions/upload-artifact@v4
