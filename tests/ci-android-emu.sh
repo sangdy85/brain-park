@@ -37,4 +37,4 @@ if grep -q "devtoolsSocket=[1-9]" "$OUT/start-release.txt"; then echo "release W
 log "출시 모의 Debug APK"; adb uninstall com.brainpark.rpg2.debug > /dev/null 2>&1; check_pkg "$A/BrainPark-RPG2-1.0.0-debug.apk" com.brainpark.rpg2.debug debug
 for f in "$OUT"/*.txt "$OUT"/*.json; do [ -f "$f" ] || continue; echo "::group::$(basename "$f")"; head -c 20000 "$f"; echo; echo "::endgroup::"; done
 adb logcat -d | grep -iE "Capacitor|chromium|WebView|AndroidRuntime" | tail -60
-log "결과 rc=$RC"; exit $RC
+adb devices; log "결과 rc=$RC"; exit $RC
