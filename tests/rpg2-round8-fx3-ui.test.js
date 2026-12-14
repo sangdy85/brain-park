@@ -59,5 +59,5 @@ try{const ctx=await br.newContext({viewport:{width:390,height:844},isMobile:true
  check(life.some(x=>x>0),'특수 지속 기록 (판정별 켜짐 수) '+life.join(''));
  check(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'모바일 가로 넘침 없음');
  check(!errs.length,'페이지 오류 없음 '+errs.join(' | '));
-}finally{await br.close();srv.kill&&srv.kill();fs.rmSync(tmp,{recursive:true,force:true})}
+}finally{await br.close();srv.kill&&srv.kill();await new Promise(r=>{if(!srv||srv.exitCode!==null||srv.signalCode)return r();srv.once('exit',r);setTimeout(r,5000)});/* Windows: 꺼진 서버가 폴더를 놓은 뒤 지움 */fs.rmSync(tmp,{recursive:true,force:true})}
 done('8차 전투 화면 특수 스킬')})();

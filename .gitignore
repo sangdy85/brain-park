@@ -16,3 +16,7 @@ lab/art/*.png
 lab/art/*.webp
 lab/art/index.json
 dist/
+
+# G-33 시험용 그래픽 후보 (자동 추천, 사용자 승인 아님): 그림과 생성 목록은 Git 에 올리지 않음
+lab/gfx/art/
+lab/gfx/gfx-manifest.js

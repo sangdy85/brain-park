@@ -30,5 +30,5 @@ const PORT=+process.env.PORT||8901;
   check(ks.filter(k=>!/^brainpark-/.test(k)).every(k=>/^bp2lab:/.test(k)),'시험판 저장은 bp2lab: 키만');
   const nf=await p.goto(`http://127.0.0.1:${PORT}/index.html`);check(nf.status()===404,'패키지에는 운영 화면이 없음 (404)');
   check(!errs.length,'페이지 오류 없음 '+errs.join(' | '));
- }finally{await br.close();srv.kill();fs.rmSync(tmp,{recursive:true,force:true})}
+ }finally{await br.close();srv.kill();await new Promise(r=>{if(!srv||srv.exitCode!==null||srv.signalCode)return r();srv.once('exit',r);setTimeout(r,5000)});/* Windows: 꺼진 서버가 폴더를 놓은 뒤 지움 */fs.rmSync(tmp,{recursive:true,force:true})}
  done('8차 시험판 패키지')})();

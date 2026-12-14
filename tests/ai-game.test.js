@@ -67,6 +67,6 @@ const mock = require('./mock-comfy');
     check(miss.length && miss.every(f => f === 'mon-lava-slime.png'), '404는 일부러 지운 파일뿐: ' + miss.join(','));
     const real = errs.filter(e => !/Failed to load resource: .*404/.test(e));
     check(!real.length, '페이지 오류 없음: ' + real.join(' | '));
-  } finally { await b.close(); srv.kill(); fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally { await b.close(); srv.kill(); await new Promise(r=>{if(!srv||srv.exitCode!==null||srv.signalCode)return r();srv.once('exit',r);setTimeout(r,5000)});/* Windows: 꺼진 서버가 폴더를 놓은 뒤 지움 */fs.rmSync(tmp, { recursive: true, force: true }); }
   done('ai-game');
 })().catch(e => { console.error(e); process.exitCode = 1; });

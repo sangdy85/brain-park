@@ -99,5 +99,5 @@ const server=dir=>new Promise((res,rej)=>{const s=cp.spawn(process.execPath,[pat
   check(await p.evaluate(()=>!window.__lab.LAB.read(window.__lab.L)||!window.__lab.LAB.read(window.__lab.L).cls),'초기화 뒤 새 캐릭터 상태');
   check(!errs.length,'페이지 오류 없음 '+errs.join(' | '));
   if(process.env.RCPLAY_OUT)fs.writeFileSync(process.env.RCPLAY_OUT,JSON.stringify(R,null,1));console.log('시험 설정:',R.setup.join(' / '));
- }finally{if(ctx)await ctx.close().catch(()=>{});if(srv)srv.kill();fs.rmSync(tmp,{recursive:true,force:true})}
+ }finally{if(ctx)await ctx.close().catch(()=>{});if(srv)srv.kill();await new Promise(r=>{if(!srv||srv.exitCode!==null||srv.signalCode)return r();srv.once('exit',r);setTimeout(r,5000)});/* Windows: 꺼진 서버가 폴더를 놓은 뒤 지움 */fs.rmSync(tmp,{recursive:true,force:true})}
  done('9차 시험판 플레이 흐름')})();

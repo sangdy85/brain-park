@@ -44,5 +44,5 @@ const png=(w,h)=>{const data=new Uint8Array(w*h*4);for(let i=0;i<w*h;i++){data[i
    const od=GEN.keepOld(cfg,f);check(fs.readdirSync(od).some(n=>/^hero-sword\..+\.png$/.test(n))&&fs.existsSync(f),'다시 만들기 전 이전 후보를 _old 에 보관');
   }finally{if(env0==null)delete process.env.BP_AI_ROOT;else process.env.BP_AI_ROOT=env0;fs.rmSync(aiRoot,{recursive:true,force:true})}
   check(!errs.length,'페이지 오류 없음 '+errs.join(' | '));
- }finally{await br.close();srv.kill&&srv.kill();fs.rmSync(tmp,{recursive:true,force:true})}
+ }finally{await br.close();srv.kill&&srv.kill();await new Promise(r=>{if(!srv||srv.exitCode!==null||srv.signalCode)return r();srv.once('exit',r);setTimeout(r,5000)});/* Windows: 꺼진 서버가 폴더를 놓은 뒤 지움 */fs.rmSync(tmp,{recursive:true,force:true})}
  done('8차 시험 화면 전용 그림 경로')})();
