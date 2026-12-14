@@ -18,7 +18,7 @@ function page(html,ver){let h=html;
  const rep=(a,b)=>{if(!h.includes(a))throw new Error('출시 화면 변환 실패 (시험 화면이 바뀜?): '+a.slice(0,40));h=h.replace(a,b)};
  h=h.replace(/<title>[^<]*<\/title>/,'<title>Brain Park RPG2</title>');
  h=h.replace(/<head>/,`<head>\n<meta http-equiv="Content-Security-Policy" content="${CSP}">`);
- h=h.replace(/<header>[\s\S]*?<\/header>/,'<header><b>Brain Park RPG2</b><button id="backup" type="button">백업</button><button id="reset" class="dng">기록 지우기</button></header>');
+ h=h.replace(/<header>[\s\S]*?<\/header>/,'<header style="flex-wrap:nowrap"><b style="flex:1;min-width:0">Brain Park RPG2</b><button id="backup" type="button" style="min-height:44px;min-width:0;padding:4px 12px;font-size:15px">백업</button><button id="reset" class="dng" style="min-height:44px;min-width:0;padding:4px 12px;font-size:15px">기록 지우기</button></header>');
  h=h.replace(/<div class="warn">[\s\S]*?<\/div>\n/,'');
  rep('<h2>상점·물약 (시험 후보)</h2>','<h2>상점·물약</h2>');rep('<h2>직업·전직 (자리표시 시험 트리)</h2>','<h2>직업·전직</h2>');
  rep('<h2>스킬 — 원본 v12 전직·습득·장착 (시험)</h2>','<h2>스킬</h2>');
@@ -51,7 +51,7 @@ function build(o){o=o||{};const ver=o.version||'1.0.0-rc.2';const out=path.resol
  const files=[];const put=(rel,buf)=>{const p=path.join(out,rel);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,buf);files.push(rel)};
  for(const f of [...list].sort())put(f,fs.readFileSync(path.join(ROOT,f)));for(const f of ['icon-192.png','icon-512.png'])put(f,fs.readFileSync(path.join(ROOT,f)));
  for(const [k,v] of Object.entries(gen))put(k,Buffer.from(v));
- for(const f of ['release/rc/NOTICE.txt','release/rc/KNOWN-ISSUES.md'])if(fs.existsSync(path.join(ROOT,f)))put('docs/'+path.basename(f),fs.readFileSync(path.join(ROOT,f)));
+ for(const f of ['platform/common/docs/NOTICE.txt','platform/common/docs/KNOWN-ISSUES.md'])if(fs.existsSync(path.join(ROOT,f)))put('docs/'+path.basename(f),fs.readFileSync(path.join(ROOT,f)));
  put('app-sw.js',Buffer.from(sw(files.slice().sort(),ver)));
  const man={kind:'bp2-app',version:ver,testHooks:!!o['test-hooks'],commit,contentId:C.contentId,content:'합성 자료 (출시 모의 구조 검증용)',csp:CSP,storage:{prefix:'bp2lab-app:',idb:'brainpark-rpg2-lab-app-ledger'},
   files:files.slice().sort().map(f=>{const b=fs.readFileSync(path.join(out,f));return {path:f,bytes:b.length,sha256:sha256(b)}})};

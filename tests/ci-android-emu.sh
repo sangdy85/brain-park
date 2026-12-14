@@ -6,10 +6,19 @@ log(){ echo "== $*"; }
 adb wait-for-device
 { echo "sdk=$(adb shell getprop ro.build.version.sdk) release=$(adb shell getprop ro.build.version.release) abi=$(adb shell getprop ro.product.cpu.abi)"; adb shell dumpsys webviewupdate | grep -iE "Current WebView package|versionName" | head -3; for w in com.google.android.webview com.android.webview com.android.chrome; do echo "$w $(adb shell dumpsys package $w | grep -m1 versionName)"; done; } | tee "$OUT/device.txt"
 log "검사용 Debug APK 설치"; T0=$(date +%s%N); adb install -r "$A/BrainPark-RPG2-1.0.0-testhooks-debug.apk" | tee "$OUT/install-testhooks.txt"; echo "installMs=$(( ($(date +%s%N)-T0)/1000000 ))" >> "$OUT/install-testhooks.txt"
+WVMAJ=$(adb shell dumpsys package com.google.android.webview | grep -m1 versionName | sed -E 's/.*versionName=([0-9]+).*/\1/' | tr -d '\r')
+[ -n "$WVMAJ" ] || WVMAJ=$(adb shell dumpsys package com.android.webview | grep -m1 versionName | sed -E 's/.*versionName=([0-9]+).*/\1/' | tr -d '\r')
+echo "webviewMajor=$WVMAJ" | tee -a "$OUT/device.txt"
+if [ -n "$WVMAJ" ] && [ "$WVMAJ" -lt 60 ]; then
+  log "시스템 WebView $WVMAJ < 60 (Capacitor 최소) — 게임 실행 불가 예상, 실행·오류 화면·충돌만 확인"; MODE=oldwebview
+  adb logcat -c; adb shell am start -W -n com.brainpark.rpg2.debug/com.brainpark.rpg2.MainActivity > "$OUT/start-oldwebview.txt"; sleep 8
+  adb exec-out screencap -p > "$OUT/screen-oldwebview.png"; adb logcat -d | grep -iE "Capacitor|WebView is not supported|FATAL" | tail -20 >> "$OUT/start-oldwebview.txt"
+  echo "pid=$(adb shell pidof com.brainpark.rpg2.debug | tr -d '\r')" >> "$OUT/start-oldwebview.txt"
+fi
 if [ "$MODE" = full ]; then
   node tests/rpg2-app-android-play.js all --out "$OUT" --seed "${SEED:-7}" --minutes 30 || RC=1
   log "업데이트(versionCode 1→2) 뒤 저장 유지"; node tests/rpg2-app-android-update.js "$A/BrainPark-RPG2-1.0.0-testhooks-debug-vc2.apk" --out "$OUT" || RC=1
-else
+elif [ "$MODE" = smoke ]; then
   node tests/rpg2-app-android-play.js sword --out "$OUT" --seed "${SEED:-7}" --minutes 4 --smoke || RC=1
 fi
 check_pkg(){ # $1 apk  $2 package  $3 name
@@ -17,7 +26,7 @@ check_pkg(){ # $1 apk  $2 package  $3 name
   adb logcat -c; adb shell am start -W -n "$2/com.brainpark.rpg2.MainActivity" > "$OUT/start-$3.txt"; sleep 10
   PID=$(adb shell pidof "$2" | tr -d '\r'); echo "pid=$PID" >> "$OUT/start-$3.txt"
   [ -n "$PID" ] || { echo "not running: $3"; RC=1; }
-  SOCK=$(adb shell cat /proc/net/unix | grep -c "webview_devtools_remote_$PID" || true); echo "devtoolsSocket=$SOCK" >> "$OUT/start-$3.txt"
+  SOCK=$(adb shell cat /proc/net/unix | tr -d '\r' | grep -cE "@webview_devtools_remote_${PID}$" || true); echo "devtoolsSocket=$SOCK" >> "$OUT/start-$3.txt"; adb shell cat /proc/net/unix | grep devtools_remote >> "$OUT/start-$3.txt" || true
   adb shell dumpsys package "$2" | grep -iE "permission|versionName|versionCode|targetSdk|minSdk|flags=" > "$OUT/dumpsys-$3.txt" || true
   adb exec-out screencap -p > "$OUT/screen-$3.png"
   adb logcat -d -b crash > "$OUT/crash-$3.txt"; if grep -q "FATAL" "$OUT/crash-$3.txt"; then echo "crash: $3"; RC=1; fi

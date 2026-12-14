@@ -12,10 +12,10 @@ function device(){const serial=adb(['get-serialno']).toString().trim();let br=nu
   webView:async(sel,o)=>{const until=Date.now()+((o&&o.timeout)||30000);if(br){try{await br.close()}catch(e){}br=null}
    while(Date.now()<until){const pid=adb(['shell','pidof',sel.pkg]).toString().trim().split(/\s+/)[0];
     if(pid&&adb(['shell','cat','/proc/net/unix']).toString().includes('webview_devtools_remote_'+pid)){port++;adb(['forward','tcp:'+port,'localabstract:webview_devtools_remote_'+pid]);
-     try{br=await chromium.connectOverCDP('http://127.0.0.1:'+port,{timeout:15000});
-      for(let i=0;i<40;i++){const pg=br.contexts().flatMap(c=>c.pages()).find(p=>/^https:\/\/localhost\//.test(p.url()));if(pg)return {page:async()=>pg};await sleep(500)}}catch(e){}}
+     try{br=await chromium.connectOverCDP('ws://localhost:'+port+'/devtools/browser',{timeout:15000});   // WebView 의 /json/version 주소에는 포트가 없어 직접 지정
+      for(let i=0;i<40;i++){const pg=br.contexts().flatMap(c=>c.pages()).find(p=>/^https:\/\/localhost\//.test(p.url()));if(pg)return {page:async()=>pg};await sleep(500)}}catch(e){dev.lastError=String(e&&e.message||e).slice(0,300)}}
     await sleep(1000)}
-   throw new Error('WebView 연결 시간 초과 ('+sel.pkg+')')},
+   throw new Error('WebView 연결 시간 초과 ('+sel.pkg+') '+(dev.lastError||''))},
   close:async()=>{if(br)try{await br.close()}catch(e){}try{adb(['forward','--remove-all'])}catch(e){}}};
  return dev}
 module.exports={device,adb};

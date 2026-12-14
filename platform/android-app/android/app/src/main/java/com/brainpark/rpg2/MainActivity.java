@@ -1,5 +1,6 @@
 package com.brainpark.rpg2;
 
+import android.content.pm.ApplicationInfo;
 import android.os.Bundle;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
@@ -18,6 +19,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BackupFilePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        // 14차: WebView 원격 디버깅은 Debug(디버그 가능) 빌드에서만 — Capacitor 기본값과 같지만 Release 에서 확실히 끔
+        WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
