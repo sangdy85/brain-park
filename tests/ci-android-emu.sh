@@ -4,6 +4,10 @@ set -u
 MODE=$1; OUT=$2; A=out/android; mkdir -p "$OUT"; RC=0
 log(){ echo "== $*"; }
 adb wait-for-device
+# 끊김 진단: 20초마다 기기 상태·에뮬레이터 프로세스·메모리, 그리고 로그캣 전체를 파일로
+( while true; do echo "$(date -u +%H:%M:%S) state=$(timeout 10 adb get-state 2>&1) emu=$(pgrep -fc 'qemu-system|emulator' ) mem=$(free -m | awk '/Mem:/{print $7}')MB load=$(cut -d' ' -f1 /proc/loadavg)"; sleep 20; done ) > "$OUT/watch.txt" 2>&1 & WPID=$!
+( adb logcat -v time > "$OUT/logcat-all.txt" 2>&1 ) & LPID=$!
+trap 'kill $WPID $LPID 2>/dev/null; echo "--- watch (끝 15줄)"; tail -15 "$OUT/watch.txt"; echo "--- logcat 끝 60줄 (오류·종료)"; grep -iE "FATAL|ANR|lowmemory|lmkd|Killing|died|watchdog|crash|chromium.*error" "$OUT/logcat-all.txt" | tail -60' EXIT
 { echo "sdk=$(adb shell getprop ro.build.version.sdk) release=$(adb shell getprop ro.build.version.release) abi=$(adb shell getprop ro.product.cpu.abi)"; adb shell dumpsys webviewupdate | grep -iE "Current WebView package|versionName" | head -3; for w in com.google.android.webview com.android.webview com.android.chrome; do echo "$w $(adb shell dumpsys package $w | grep -m1 versionName)"; done; } | tee "$OUT/device.txt"
 log "검사용 Debug APK 설치"; T0=$(date +%s%N); adb install -r "$A/BrainPark-RPG2-1.0.0-testhooks-debug.apk" | tee "$OUT/install-testhooks.txt"; echo "installMs=$(( ($(date +%s%N)-T0)/1000000 ))" >> "$OUT/install-testhooks.txt"
 WVMAJ=$(adb shell dumpsys package com.google.android.webview | grep -m1 versionName | sed -E 's/.*versionName=([0-9]+).*/\1/' | tr -d '\r')
@@ -11,8 +15,8 @@ WVMAJ=$(adb shell dumpsys package com.google.android.webview | grep -m1 versionN
 echo "webviewMajor=$WVMAJ" | tee -a "$OUT/device.txt"
 if [ -n "$WVMAJ" ] && [ "$WVMAJ" -lt 60 ]; then
   log "시스템 WebView $WVMAJ < 60 (Capacitor 최소) — 게임 실행 불가 예상, 실행·오류 화면·충돌만 확인"; MODE=oldwebview
-  adb logcat -c; adb shell am start -W -n com.brainpark.rpg2.debug/com.brainpark.rpg2.MainActivity > "$OUT/start-oldwebview.txt"; sleep 8
-  adb exec-out screencap -p > "$OUT/screen-oldwebview.png"; adb logcat -d | grep -iE "Capacitor|WebView is not supported|FATAL" | tail -20 >> "$OUT/start-oldwebview.txt"
+  timeout 20 adb logcat -c; timeout 90 adb shell am start -W -n com.brainpark.rpg2.debug/com.brainpark.rpg2.MainActivity > "$OUT/start-oldwebview.txt"; sleep 8
+  timeout 30 adb exec-out screencap -p > "$OUT/screen-oldwebview.png"; adb logcat -d | grep -iE "Capacitor|WebView is not supported|FATAL" | tail -20 >> "$OUT/start-oldwebview.txt"
   echo "pid=$(adb shell pidof com.brainpark.rpg2.debug | tr -d '\r')" >> "$OUT/start-oldwebview.txt"
 fi
 if [ "$MODE" = full ]; then
@@ -23,12 +27,12 @@ elif [ "$MODE" = smoke ]; then
 fi
 check_pkg(){ # $1 apk  $2 package  $3 name
   adb install -r "$1" > "$OUT/install-$3.txt" 2>&1 || { echo "install failed: $3"; cat "$OUT/install-$3.txt"; RC=1; return; }
-  adb logcat -c; adb shell am start -W -n "$2/com.brainpark.rpg2.MainActivity" > "$OUT/start-$3.txt"; sleep 10
+  timeout 20 adb logcat -c; timeout 90 adb shell am start -W -n "$2/com.brainpark.rpg2.MainActivity" > "$OUT/start-$3.txt"; sleep 10
   PID=$(adb shell pidof "$2" | tr -d '\r'); echo "pid=$PID" >> "$OUT/start-$3.txt"
   [ -n "$PID" ] || { echo "not running: $3"; RC=1; }
   SOCK=$(adb shell cat /proc/net/unix | tr -d '\r' | grep -cE "@webview_devtools_remote_${PID}$" || true); echo "devtoolsSocket=$SOCK" >> "$OUT/start-$3.txt"; adb shell cat /proc/net/unix | grep devtools_remote >> "$OUT/start-$3.txt" || true
   adb shell dumpsys package "$2" | grep -iE "permission|versionName|versionCode|targetSdk|minSdk|flags=" > "$OUT/dumpsys-$3.txt" || true
-  adb exec-out screencap -p > "$OUT/screen-$3.png"
+  timeout 30 adb exec-out screencap -p > "$OUT/screen-$3.png"
   adb logcat -d -b crash > "$OUT/crash-$3.txt"; if grep -q "FATAL" "$OUT/crash-$3.txt"; then echo "crash: $3"; RC=1; fi
   adb shell am force-stop "$2"
 }
