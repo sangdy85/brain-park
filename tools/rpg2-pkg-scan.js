@@ -32,7 +32,7 @@ function scan(file){const buf=fs.readFileSync(file);const testhooks=/testhooks/i
    let b;try{b=e.read()}catch(err){R.notes.push('읽기 실패 '+n);continue}
    if(isAsar){try{walk(asarEntries(b),n+'!/')}catch(err){R.notes.push('asar 해석 실패 '+n)}continue}
    const s=b.toString(isDex?'latin1':'utf8');if(isText)R.textScanned++;
-   const lic=/(^|\/)(LICENSE[^/]*|LICENSES\.chromium\.html|NOTICE[^/]*)$/i.test(e.name);   // 라이선스 고지 문서는 SDK·이메일 이름이 원래 들어 있음 → 검사 제외(참고만)
+   const lic=/(^|\/)(LICENSE[^/]*|LICENSES\.chromium\.html)$/i.test(e.name);   // 라이선스 고지 문서는 SDK·이메일 이름이 원래 들어 있음 → 검사 제외(참고만)
    if(lic){R.notes.push('라이선스 고지 문서(검사 제외) '+n);continue}
    for(const [re,k] of SDK)if(re.test(s))add(k,n,(re.exec(s)||[''])[0]);
    if(!isText)continue;for(const [re,k] of SECRET)if(re.test(s))add(k,n,'(값 숨김)');for(const [re,k] of PRIVATE)if(re.test(s))add(k,n,'(값 숨김)');
