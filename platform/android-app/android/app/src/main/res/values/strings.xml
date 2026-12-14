@@ -4,4 +4,6 @@
     <string name="title_activity_main">Brain Park RPG2</string>
     <string name="package_name">com.brainpark.rpg2</string>
     <string name="custom_url_scheme">com.brainpark.rpg2</string>
+    <!-- 14차: Capacitor 기본 안내(영어)를 한국어로 덮어씀. WebView 가 없는 기기에서만 보임 -->
+    <string name="no_webview_text">이 앱을 실행하려면 Android System WebView 가 필요해요. Play 스토어에서 \'Android System WebView\' 또는 Chrome 을 설치하거나 업데이트해 주세요.</string>
 </resources>

@@ -19,6 +19,9 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BackupFilePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        // 14차: 기기에 WebView 가 없으면 Capacitor 가 안내 화면(no_webview)만 띄우고 bridge 를 만들지 않는다.
+        //   이때 아래 WebView 호출을 하면 앱이 바로 종료되므로(API 26 기본 이미지에서 확인) 여기서 멈춘다.
+        if (getBridge() == null) return;
         // 14차: WebView 원격 디버깅은 Debug(디버그 가능) 빌드에서만 — Capacitor 기본값과 같지만 Release 에서 확실히 끔
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
