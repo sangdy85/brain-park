@@ -1,7 +1,10 @@
 // 14차: adb 명령(쉘·설치·화면)은 adb CLI 로, 앱 안 WebView 연결은 adb forward + 직접 CDP(tests/_cdp.js) 로 (WebView 는 Debug 빌드만 디버깅 소켓을 연다).
 'use strict';
 const cp=require('child_process'),fs=require('fs');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function adb(args,o){return cp.execFileSync('adb',args,Object.assign({maxBuffer:64*1024*1024},o||{}))}
+function adb1(args,o){return cp.execFileSync('adb',args,Object.assign({maxBuffer:64*1024*1024,timeout:180000},o||{}))}
+// 에뮬레이터가 잠깐 offline 되면(14차 CI) 한 번 다시 붙고 같은 명령을 다시 시도. 다시 붙은 사실은 기록으로 남긴다.
+const RECON=[];function adb(args,o){try{return adb1(args,o)}catch(e){const m=String(e.stderr||'')+String(e.message||'');if(!/device offline|not found|closed/.test(m))throw e;
+ RECON.push({at:new Date().toISOString(),cmd:args.join(' ').slice(0,60)});try{adb1(['reconnect','offline'],{timeout:15000})}catch(_){}try{adb1(['wait-for-device'],{timeout:90000})}catch(_){}return adb1(args,o)}}
 function device(){const serial=adb(['get-serialno']).toString().trim();let cur=null;
  const dev={serial:()=>serial,model:()=>adb(['shell','getprop','ro.product.model']).toString().trim(),
   shell:async c=>{try{return adb(['shell',c],{timeout:120000})}catch(e){return Buffer.from(String(e.stdout||'')+String(e.stderr||''))}},
@@ -18,4 +21,4 @@ function device(){const serial=adb(['get-serialno']).toString().trim();let cur=n
    const page=await require('./_cdp').connect(port,{timeout:to});cur=page;return {page:async()=>page}},
   close:async()=>{if(cur)await cur.close();try{adb(['forward','--remove-all'])}catch(e){}}};
  return dev}
-module.exports={device,adb};
+module.exports={device,adb,RECON};

@@ -24,7 +24,7 @@ const ACT=PKG+'/com.brainpark.rpg2.MainActivity';const sleep=ms=>new Promise(r=>
   R.platform='android';R.fps=await fpsRead(p).catch(()=>null);R.device=info;R.startMs=ms;R.viewport=ready;R.pageErrors=errs;
   R.fatal=(await sh(`logcat -d -b crash`)).split('\n').filter(l=>/FATAL|AndroidRuntime/.test(l)).slice(0,20);
   if(R.errs.length)console.log('['+cls+'] errs:',JSON.stringify(R.errs).slice(0,1500));fs.writeFileSync(f,JSON.stringify(R,null,1));await dev.screenshot({path:path.join(OUT,`android-${cls}-end.png`)});
-  R.golden=golden;sum.push({cls,fps:R.fps,golden:golden.hash,goldenParts:golden,fp:fingerprint(R),finalBoss:R.finalBoss,battles:R.battles,wins:R.wins,losses:R.losses,lv:R.end&&R.end.lv,gold:R.end&&R.end.gold,errs:R.errs.length+errs.length+R.fatal.length,min:R.min,startMs:ms});
+  R.golden=golden;sum.push({cls,reconnects:ADB.RECON.length,fps:R.fps,golden:golden.hash,goldenParts:golden,fp:fingerprint(R),finalBoss:R.finalBoss,battles:R.battles,wins:R.wins,losses:R.losses,lv:R.end&&R.end.lv,gold:R.end&&R.end.gold,errs:R.errs.length+errs.length+R.fatal.length,min:R.min,startMs:ms});
   if(cls===(which==='all'?'archer':which)){ // 마지막 직업 상태로 수명 주기 확인
    const st=()=>p.evaluate(()=>JSON.stringify(window.__lab.LAB.read(window.__lab.L)));const s0=await st();
    await sh('input keyevent 3');await sleep(3000);await start();await sleep(1500);checks.homeResume=(await st())===s0;
