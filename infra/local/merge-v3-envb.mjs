@@ -225,25 +225,46 @@ if (DRY) process.exit(conflicts.length ? 1 : 0);
 
 // 쓰기
 const META = path.join(OUT, '.merge-meta.json');
-if (fs.existsSync(OUT)) {
-  if (!fs.existsSync(META)) die(`${OUT} 이 이미 있고, 이 스크립트가 만든 폴더 표시(.merge-meta.json)가 없어 지우지 않습니다`);
-  fs.rmSync(OUT, { recursive: true, force: true });
-}
+// 폴더째 지우지 않고 맞춘다 (다른 프로그램이 폴더를 열어 두어도 되게): 바뀐 파일만 쓰고, 없어야 할 파일만 지운다
+if (fs.existsSync(OUT) && !fs.existsSync(META) && fs.readdirSync(OUT).length) die(`${OUT} 에 파일이 있는데, 이 스크립트가 만든 폴더 표시(.merge-meta.json)가 없어 손대지 않습니다`);
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(META, JSON.stringify({ state: 'copying' }));
-for (const f of v3Files) {
-  const to = path.join(OUT, f);
-  fs.mkdirSync(path.dirname(to), { recursive: true });
-  fs.copyFileSync(path.join(V3, f), to);
-}
+const want = new Map(v3Files.map((f) => [f, path.join(V3, f)]));
 for (const [rel, data, how] of plan) {
+  if (data === null) want.delete(rel);
+  else if (how === '충돌') want.set(rel + '.merge-conflict', data);
+  else want.set(rel, data);
+}
+want.delete('.merge-meta.json');
+let wrote = 0,
+  removed = 0;
+const busy = [];
+for (const [rel, src] of want) {
   const to = path.join(OUT, rel);
-  if (data === null) {
-    fs.rmSync(to, { force: true });
-    continue;
-  }
+  const data = Buffer.isBuffer(src) ? src : null;
+  const cur = readOrNull(to);
+  if (cur && (data ? Buffer.compare(cur, data) === 0 : cur.length === fs.statSync(src).size && Buffer.compare(cur, fs.readFileSync(src)) === 0)) continue;
   fs.mkdirSync(path.dirname(to), { recursive: true });
-  fs.writeFileSync(how === '충돌' ? to + '.merge-conflict' : to, data);
+  try {
+    if (data) fs.writeFileSync(to, data);
+    else fs.copyFileSync(src, to);
+    wrote++;
+  } catch (e) {
+    busy.push(`${rel} (${e.code || e.message})`);
+  }
+}
+for (const rel of walk(OUT)) {
+  if (rel === '.merge-meta.json' || want.has(rel)) continue;
+  try {
+    fs.rmSync(path.join(OUT, rel), { force: true });
+    removed++;
+  } catch (e) {
+    busy.push(`${rel} 삭제 (${e.code || e.message})`);
+  }
+}
+console.log(`쓴 파일 ${wrote}개, 지운 파일 ${removed}개`);
+if (busy.length) {
+  conflicts.push(...busy.map((b) => '쓰기 실패: ' + b));
 }
 const v3After = newest(V3, walk(V3));
 const meta = {
