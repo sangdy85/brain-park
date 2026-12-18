@@ -72,7 +72,7 @@ npm run dev            # .env: GUARDIAN_CONSENT_MODE=deferred, GAME_STATIC_DIR=.
 
 ## 7. 기존 게임 회귀
 
-(실행 결과를 여기에 적는다)
+CI 목록 그대로 116개를 이 변경 뒤 다시 실행: **112 통과 / 4 실패**. 실패 4개(rpg2-lab-ui·lab-play-ui·lab-master-ui·lab-screens)는 작업 전 기준선과 같은 테스트·같은 원인이다 — 저장소에 넣지 않는 사용자 세계 지도 그림 `lab/art/eresia-world.webp` 404 (13번 문서 5절). 시험 화면이 요청한 없는 파일은 이 그림 하나뿐임을 따로 확인했다 (새로 넣은 `online/` 파일은 404 없음). 앱 빌드·앱 백업·출시 묶음 검사(rpg2-app-*)는 모두 통과.
 
 ## 8. 남은 일
 
