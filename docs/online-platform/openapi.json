@@ -1199,7 +1199,7 @@
         "tags": [
           "saves"
         ],
-        "summary": "내 게임 저장 받기 (없으면 revision 0, keys null)",
+        "summary": "내 두뇌 RPG 저장 받기 (없으면 revision 0, save null)",
         "x-status": "implemented",
         "security": [
           {
@@ -1247,7 +1247,7 @@
         "tags": [
           "saves"
         ],
-        "summary": "내 게임 저장 올리기 (baseRevision 이 서버 번호와 같을 때만, 아니면 409 SAVE_CONFLICT + 현재 번호)",
+        "summary": "내 두뇌 RPG 저장 올리기: 기기 저장소 키 + 장비 정산 기록 (baseRevision 이 서버 번호와 같을 때만, 아니면 409 SAVE_CONFLICT + 현재 번호)",
         "x-status": "implemented",
         "security": [
           {
@@ -1274,21 +1274,84 @@
                     "type": "string",
                     "pattern": "^[A-Za-z0-9_-]{8,64}$"
                   },
-                  "keys": {
+                  "save": {
                     "type": "object",
-                    "propertyNames": {
-                      "type": "string",
-                      "pattern": "^brainpark-(?!.*lab)[a-z0-9][a-z0-9-]{0,59}$"
+                    "properties": {
+                      "format": {
+                        "type": "string",
+                        "const": "bp2-v1"
+                      },
+                      "ls": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9:_.-]{0,100}$"
+                        },
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      },
+                      "idb": {
+                        "type": "object",
+                        "properties": {
+                          "meta": {
+                            "maxItems": 200000,
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {},
+                                {}
+                              ],
+                              "items": false,
+                              "minItems": 2,
+                              "maxItems": 2
+                            }
+                          },
+                          "rec": {
+                            "maxItems": 200000,
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {},
+                                {}
+                              ],
+                              "items": false,
+                              "minItems": 2,
+                              "maxItems": 2
+                            }
+                          },
+                          "quar": {
+                            "maxItems": 200000,
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {},
+                                {}
+                              ],
+                              "items": false,
+                              "minItems": 2,
+                              "maxItems": 2
+                            }
+                          }
+                        },
+                        "additionalProperties": false
+                      }
                     },
-                    "additionalProperties": {
-                      "type": "string"
-                    }
+                    "required": [
+                      "format",
+                      "ls",
+                      "idb"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
                   "baseRevision",
                   "clientId",
-                  "keys"
+                  "save"
                 ],
                 "additionalProperties": false
               }

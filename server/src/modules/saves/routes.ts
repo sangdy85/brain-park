@@ -1,6 +1,6 @@
 /**
  * 게임 저장 API (계정별 클라우드 저장). 플레이어 본인 저장만 — 경로에 계정 ID 를 받지 않는다.
- * - 게임은 지금처럼 브라우저 저장소에서 동작하고, 저장 키 묶음(brainpark-*)을 원문 그대로 서버에 맡긴다.
+ * - 두뇌 RPG 는 지금처럼 기기 저장소에서 동작하고, 저장 전체(localStorage 게임 키 + IndexedDB 장비 정산 기록, gameSaveBundleSchema)를 원문 그대로 서버에 맡긴다.
  *   서버는 내용을 해석·수정하지 않는다 (게임 규칙·보상·저장 형식은 그대로).
  * - 동시 수정 방지: 클라이언트는 마지막으로 받은 revision 을 baseRevision 으로 보내고, 서버의 현재 번호와 다르면 409 SAVE_CONFLICT.
  *   다른 기기의 진행을 모르고 덮어쓰는 일을 막는다. 사용자가 고른 뒤에만 현재 번호로 다시 보내 덮어쓸 수 있다.
@@ -33,13 +33,13 @@ async function writeSave(
   ctx: AppContext,
   accountId: string,
   base: number,
-  keys: Record<string, string>,
+  bundle: unknown,
   sizeBytes: number,
   clientId: string,
   reason: 'UPLOAD' | 'RESTORE',
 ) {
   const now = ctx.now();
-  const data = keys as Prisma.InputJsonValue;
+  const data = bundle as Prisma.InputJsonValue;
   try {
     return await ctx.db.$transaction(async (tx) => {
       let revision: number;
@@ -73,17 +73,17 @@ export function registerSaveRoutes(app: FastifyInstance, ctx: AppContext) {
     const a = player(req);
     await requireConsent(ctx, a.accountId);
     const s = await ctx.db.gameSave.findUnique({ where: { accountId: a.accountId } });
-    if (!s) return ok(req, reply, { revision: 0, keys: null, updatedAt: null, sizeBytes: 0 });
-    return ok(req, reply, { revision: s.revision, keys: s.data, updatedAt: s.updatedAt, sizeBytes: s.sizeBytes });
+    if (!s) return ok(req, reply, { revision: 0, save: null, updatedAt: null, sizeBytes: 0 });
+    return ok(req, reply, { revision: s.revision, save: s.data, updatedAt: s.updatedAt, sizeBytes: s.sizeBytes });
   });
 
   app.put('/players/me/save', { ...pre, bodyLimit }, async (req, reply) => {
     const a = player(req);
     const body = parse(gameSavePutSchema, req.body);
     await requireConsent(ctx, a.accountId);
-    const sizeBytes = Object.entries(body.keys).reduce((n, [k, v]) => n + Buffer.byteLength(k) + Buffer.byteLength(v), 0);
+    const sizeBytes = Buffer.byteLength(JSON.stringify(body.save));
     if (sizeBytes > ctx.config.SAVE_MAX_BYTES) throw err('PAYLOAD_TOO_LARGE');
-    const out = await writeSave(ctx, a.accountId, body.baseRevision, body.keys, sizeBytes, body.clientId, 'UPLOAD');
+    const out = await writeSave(ctx, a.accountId, body.baseRevision, body.save, sizeBytes, body.clientId, 'UPLOAD');
     return ok(req, reply, out);
   });
 
@@ -104,7 +104,7 @@ export function registerSaveRoutes(app: FastifyInstance, ctx: AppContext) {
     await requireConsent(ctx, a.accountId);
     const old = await ctx.db.gameSaveRevision.findUnique({ where: { accountId_revision: { accountId: a.accountId, revision: body.revision } } });
     if (!old) throw err('NOT_FOUND');
-    const out = await writeSave(ctx, a.accountId, body.baseRevision, old.data as Record<string, string>, old.sizeBytes, old.clientId, 'RESTORE');
+    const out = await writeSave(ctx, a.accountId, body.baseRevision, old.data, old.sizeBytes, old.clientId, 'RESTORE');
     await securityEvent(ctx.db, req, 'GAME_SAVE_RESTORED', a.accountId, { from: body.revision, to: out.revision });
     return ok(req, reply, { ...out, restoredFrom: body.revision });
   });

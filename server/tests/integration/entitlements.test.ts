@@ -86,6 +86,8 @@ describe('17.4 구독 권한', () => {
       ...process.env,
       NODE_ENV: 'production',
       APP_ENV: 'PRODUCTION',
+      GUARDIAN_CONSENT_MODE: 'required',
+      GAME_STATIC_DIR: '',
       DATABASE_URL: process.env.TEST_DATABASE_URL,
       EMAIL_PROVIDER: 'none',
       PARENT_CONSENT_PROVIDER: 'none',

@@ -103,19 +103,32 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export type ConsentInput = z.infer<typeof consentInputSchema>;
 
 // ----- 게임 저장 (계정별 클라우드 저장) -----
-/** 서버에 올리는 브라우저 저장 키: 운영 게임 키(brainpark-*)만. 시험 화면(lab) 키는 받지 않는다 */
-export const SAVE_KEY_PATTERN = /^brainpark-(?!.*lab)[a-z0-9][a-z0-9-]{0,59}$/;
-export const SAVE_MAX_KEYS = 32;
+// 두뇌 RPG(lab/rpg2-lab.html·앱)의 저장 전체: localStorage 게임 이름 공간 키(앞머리 bp2lab: 를 뗀 이름) + IndexedDB 장비 정산 기록.
+// 앱 백업(platform/common/app-backup.js)과 같은 범위. 서버는 내용을 해석하지 않고 원문 그대로 보관한다.
+export const SAVE_FORMAT = 'bp2-v1';
+export const SAVE_LS_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9:_.-]{0,100}$/;
+export const SAVE_MAX_KEYS = 64;
+const idbRows = z.array(z.tuple([z.unknown(), z.unknown()])).max(200_000);
+
+export const gameSaveBundleSchema = z
+  .object({
+    format: z.literal(SAVE_FORMAT),
+    /** 저장 키(이름 공간 앞머리 없음) → 원문 문자열 */
+    ls: z
+      .record(z.string().regex(SAVE_LS_KEY_PATTERN), z.string())
+      .refine((o) => Object.keys(o).length <= SAVE_MAX_KEYS, { message: `저장 키는 ${SAVE_MAX_KEYS}개까지` }),
+    /** IndexedDB 장비 정산 기록: 저장소별 [키, 값] 목록 */
+    idb: z.object({ meta: idbRows, rec: idbRows, quar: idbRows }).partial().strict(),
+  })
+  .strict()
+  .refine((b) => Object.keys(b.ls).length > 0 || Object.values(b.idb).some((r) => r && r.length > 0), { message: '빈 저장은 올리지 않습니다' });
 
 export const gameSavePutSchema = z
   .object({
     /** 이 기기가 마지막으로 받은(또는 올린) 서버 저장 번호. 처음이면 0 */
     baseRevision: z.number().int().min(0),
     clientId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
-    /** 저장 키 → 원문 문자열 (게임이 localStorage 에 쓴 값 그대로) */
-    keys: z
-      .record(z.string().regex(SAVE_KEY_PATTERN), z.string())
-      .refine((o) => Object.keys(o).length >= 1 && Object.keys(o).length <= SAVE_MAX_KEYS, { message: `저장 키는 1~${SAVE_MAX_KEYS}개` }),
+    save: gameSaveBundleSchema,
   })
   .strict();
 

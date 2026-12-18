@@ -47,11 +47,11 @@ export const OPERATIONS: Op[] = [
   { method: 'get', path: '/players/me', summary: '플레이어 프로필 (보호자 동의 전이면 restricted:true)', auth: 'user', ok: 200, errors: ['FORBIDDEN'], tag: 'players' },
   { method: 'patch', path: '/players/me', summary: '학습 연령 수정 (보호자 동의 완료 계정만)', auth: 'user', body: S(C.playerUpdateSchema), ok: 200, errors: ['CONSENT_REQUIRED', 'FORBIDDEN'], tag: 'players' },
   { method: 'post', path: '/players/me/link-code', summary: '보호자 연결 코드 발급 (10분, 마지막 코드만 유효)', auth: 'user', ok: 201, errors: ['CONFLICT', 'RATE_LIMITED', 'FORBIDDEN'], tag: 'players' },
-  { method: 'get', path: '/players/me/save', summary: '내 게임 저장 받기 (없으면 revision 0, keys null)', auth: 'user', ok: 200, errors: ['CONSENT_REQUIRED', 'FORBIDDEN'], tag: 'saves' },
+  { method: 'get', path: '/players/me/save', summary: '내 두뇌 RPG 저장 받기 (없으면 revision 0, save null)', auth: 'user', ok: 200, errors: ['CONSENT_REQUIRED', 'FORBIDDEN'], tag: 'saves' },
   {
     method: 'put',
     path: '/players/me/save',
-    summary: '내 게임 저장 올리기 (baseRevision 이 서버 번호와 같을 때만, 아니면 409 SAVE_CONFLICT + 현재 번호)',
+    summary: '내 두뇌 RPG 저장 올리기: 기기 저장소 키 + 장비 정산 기록 (baseRevision 이 서버 번호와 같을 때만, 아니면 409 SAVE_CONFLICT + 현재 번호)',
     auth: 'user',
     body: S(C.gameSavePutSchema),
     ok: 200,

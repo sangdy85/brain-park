@@ -10,8 +10,10 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { AppContext } from '../../context.ts';
 import { err } from '../../common/errors.ts';
 
-const TOP_FILES = new Set(['index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'sw.js']);
-const TOP_DIRS = new Set(['assets', 'learn', 'rpg', 'rpg2', 'data', 'online']);
+const TOP_FILES = new Set(['manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png']);
+/** 두뇌 RPG(lab/rpg2-lab.html)가 쓰는 폴더만. 옛 학습 왕국(index.html·learn·rpg)은 제공하지 않는다 */
+const TOP_DIRS = new Set(['lab', 'rpg2', 'assets', 'data', 'online']);
+export const GAME_ENTRY = '/lab/rpg2-lab.html';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -56,7 +58,6 @@ export function resolveGamePath(root: string, urlPath: string): string | null {
   } catch {
     return null;
   }
-  if (p === '/' || p === '') p = '/index.html';
   if (p.includes('\0') || p.includes('\\')) return null;
   const segs = p.split('/').filter(Boolean);
   if (!segs.length || segs.some((s) => s === '..' || s === '.' || s.startsWith('.'))) return null;
@@ -101,6 +102,6 @@ export function registerGameStatic(app: FastifyInstance, ctx: AppContext) {
     if (head) return reply.send();
     return reply.send(createReadStream(file));
   };
-  app.get('/', noLimit, (req, reply) => serve('/index.html', reply, false));
+  app.get('/', noLimit, (_req, reply) => reply.redirect(GAME_ENTRY, 302));
   app.get('/*', noLimit, (req, reply) => serve(req.url, reply, false));
 }

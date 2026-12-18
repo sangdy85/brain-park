@@ -1,7 +1,7 @@
 # Brain Park 서버 (Phase ONLINE-01)
 
 계정·인증·권한·부모-자녀 연결·동의 기록·기능 권한·관리자 감사 로그를 담당하는 API 서버.
-게임 화면도 같은 주소에서 제공하고(`GAME_STATIC_DIR`), 플레이어 계정으로 로그인하면 게임 저장이 계정에 자동 저장된다 (`../online/account.js`, 문서 17).
+두뇌 RPG 화면(`lab/rpg2-lab.html`)도 같은 주소에서 제공하고(`GAME_STATIC_DIR`), 플레이어 계정으로 로그인하면 게임 저장(기기 저장소 + 장비 정산 기록)이 계정에 자동 저장된다 (`../online/account.js`, 문서 17).
 
 - 기술: Node.js 22 · TypeScript · Fastify 5 · PostgreSQL 16 · Prisma 7 · Zod 4 · Argon2id · Vitest
 - 공통 계약(코드값·요청 스키마): `../packages/shared-contracts`
@@ -15,7 +15,7 @@ docker compose -f ../infra/docker/docker-compose.yml --env-file ../infra/docker/
 cp .env.example .env                                   # DB 비밀번호·비밀키 4개 입력
 npm ci
 npm run db:migrate
-npm run dev                                            # 게임: http://127.0.0.1:4000/  ·  API: /api/v1/health
+npm run dev                                            # 두뇌 RPG: http://127.0.0.1:4000/  ·  API: /api/v1/health
 ```
 
 ## 명령

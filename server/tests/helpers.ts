@@ -45,6 +45,9 @@ export async function makeEnv(over: Partial<Record<string, string>> = {}, consen
     RATE_LIMIT_GLOBAL_PER_MIN: '100000',
     RATE_LIMIT_AUTH_PER_MIN: '100000',
     LOG_LEVEL: 'info',
+    // 개발 .env 값과 무관하게 테스트 기본값은 운영과 같은 '보호자 동의 필수', 게임 화면 제공 없음
+    GUARDIAN_CONSENT_MODE: 'required',
+    GAME_STATIC_DIR: '',
     ...over,
   });
   const mail = new MemoryMailer();

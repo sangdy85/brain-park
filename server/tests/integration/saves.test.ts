@@ -2,7 +2,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client, PW_PLAYER, childOf, makeEnv, parentLoggedIn, uid, type TestEnv } from '../helpers.ts';
 
-const SAVE = (n: number) => ({ 'brainpark-rpg2-v1': JSON.stringify({ lv: n, gold: n * 10 }), 'brainpark-v2': JSON.stringify({ coins: n }) });
+const SAVE = (n: number) => ({
+  format: 'bp2-v1',
+  ls: { 'brainpark-rpg2-v1': JSON.stringify({ lv: n, gold: n * 10 }), 'brainpark-rpg2-backup-v1': JSON.stringify({ lv: n }) },
+  idb: { meta: [['meta', { k: 'meta', v: 1, seq: n }]], rec: [[`sell:${n}`, { id: `sell:${n}`, seq: n, st: 'done' }]] },
+});
+type Bundle = ReturnType<typeof SAVE> | Record<string, unknown>;
 
 async function soloPlayer(env: TestEnv, loginId = uid('kid')) {
   const c = new Client(env.app);
@@ -17,7 +22,8 @@ const login = async (env: TestEnv, loginId: string) => {
   await c.post('/auth/login', { accountType: 'PLAYER', identifier: loginId, password: PW_PLAYER });
   return c;
 };
-const put = (c: Client, base: number, keys: Record<string, string>, clientId = 'device-aaaa') => c.put('/players/me/save', { baseRevision: base, clientId, keys });
+const put = (c: Client, base: number, save: Bundle, clientId = 'device-aaaa') => c.put('/players/me/save', { baseRevision: base, clientId, save });
+const lsOnly = (ls: Record<string, string>) => ({ format: 'bp2-v1', ls, idb: {} });
 
 describe('보호자 동의 보류 모드 (deferred, 개발·시험)', () => {
   let env: TestEnv;
@@ -30,13 +36,13 @@ describe('보호자 동의 보류 모드 (deferred, 개발·시험)', () => {
     const me = await c.get('/players/me');
     expect(me.j.data).toMatchObject({ status: 'ACTIVE', consentState: 'REQUIRED', restricted: false, guardianMode: 'deferred' });
     const g0 = await c.get('/players/me/save');
-    expect(g0.j.data).toMatchObject({ revision: 0, keys: null });
+    expect(g0.j.data).toMatchObject({ revision: 0, save: null });
     const p1 = await put(c, 0, SAVE(1));
     expect(p1.statusCode).toBe(200);
     expect(p1.j.data.revision).toBe(1);
     const g1 = await c.get('/players/me/save');
     expect(g1.j.data.revision).toBe(1);
-    expect(g1.j.data.keys).toEqual(SAVE(1));
+    expect(g1.j.data.save).toEqual(SAVE(1));
   });
 
   it('SAVE-02 다른 기기에서 이어하기 + 충돌: 옛 번호로 올리면 409 와 현재 번호, 현재 번호로 다시 올리면 성공', async () => {
@@ -44,13 +50,13 @@ describe('보호자 동의 보류 모드 (deferred, 개발·시험)', () => {
     expect((await put(a, 0, SAVE(1), 'device-A111')).j.data.revision).toBe(1);
     const b = await login(env, loginId);
     const gb = await b.get('/players/me/save');
-    expect(gb.j.data.keys).toEqual(SAVE(1)); // 새 기기에서 그대로 이어짐
+    expect(gb.j.data.save).toEqual(SAVE(1)); // 새 기기에서 그대로 이어짐
     expect((await put(a, 1, SAVE(2), 'device-A111')).j.data.revision).toBe(2);
     const stale = await put(b, 1, SAVE(9), 'device-B222');
     expect(stale.statusCode).toBe(409);
     expect(stale.j.error.code).toBe('SAVE_CONFLICT');
     expect(stale.j.error.details.revision).toBe(2);
-    expect((await b.get('/players/me/save')).j.data.keys).toEqual(SAVE(2)); // 덮어쓰지 않았음
+    expect((await b.get('/players/me/save')).j.data.save).toEqual(SAVE(2)); // 덮어쓰지 않았음
     const forced = await put(b, 2, SAVE(9), 'device-B222');
     expect(forced.j.data.revision).toBe(3);
   });
@@ -65,18 +71,20 @@ describe('보호자 동의 보류 모드 (deferred, 개발·시험)', () => {
     expect((await c.get('/players/me/save')).j.data.revision).toBe(2);
   });
 
-  it('SAVE-04 입력 검사: 게임 저장 키만, 시험 화면 키 거부, 크기·개수 한도', async () => {
+  it('SAVE-04 입력 검사: 형식·키 이름·정산 저장소 이름·빈 저장·크기·개수 한도', async () => {
     const { c } = await soloPlayer(env);
-    expect((await put(c, 0, { 'other-key': 'x' })).statusCode).toBe(400);
-    expect((await put(c, 0, { 'brainpark-rpg2-lab-ledger': 'x' })).statusCode).toBe(400);
-    expect((await put(c, 0, { 'bp2lab:brainpark-rpg2-v1': 'x' })).statusCode).toBe(400);
-    expect((await put(c, 0, {})).statusCode).toBe(400);
-    const many = Object.fromEntries(Array.from({ length: 33 }, (_, i) => [`brainpark-k${i}`, 'x']));
-    expect((await put(c, 0, many)).statusCode).toBe(400);
-    const big = await put(c, 0, { 'brainpark-rpg2-v1': 'x'.repeat(20001) });
+    expect((await put(c, 0, { ...SAVE(1), format: 'other' })).statusCode).toBe(400);
+    expect((await put(c, 0, lsOnly({ '../x': 'x' }))).statusCode).toBe(400);
+    expect((await put(c, 0, lsOnly({ 'bad key': 'x' }))).statusCode).toBe(400);
+    expect((await put(c, 0, { format: 'bp2-v1', ls: { a: 'x' }, idb: { other: [] } })).statusCode).toBe(400);
+    expect((await put(c, 0, { format: 'bp2-v1', ls: { a: 1 }, idb: {} })).statusCode).toBe(400);
+    expect((await put(c, 0, lsOnly({}))).statusCode).toBe(400); // 빈 저장
+    const many = Object.fromEntries(Array.from({ length: 65 }, (_, i) => [`k${i}`, 'x']));
+    expect((await put(c, 0, lsOnly(many))).statusCode).toBe(400);
+    const big = await put(c, 0, lsOnly({ 'brainpark-rpg2-v1': 'x'.repeat(20001) }));
     expect(big.statusCode).toBe(413);
     expect(big.j.error.code).toBe('PAYLOAD_TOO_LARGE');
-    expect((await c.put('/players/me/save', { baseRevision: 0, clientId: 'device-aaaa', keys: SAVE(1), accountId: 'x' })).statusCode).toBe(400);
+    expect((await c.put('/players/me/save', { baseRevision: 0, clientId: 'device-aaaa', save: SAVE(1), accountId: 'x' })).statusCode).toBe(400);
     expect((await c.get('/players/me/save')).j.data.revision).toBe(0);
   });
 
@@ -87,13 +95,13 @@ describe('보호자 동의 보류 모드 (deferred, 개발·시험)', () => {
     expect((await b.c.get('/players/me/save')).j.data.revision).toBe(0);
     const p = await parentLoggedIn(env);
     expect((await p.c.get('/players/me/save')).statusCode).toBe(403);
-    expect((await p.c.put('/players/me/save', { baseRevision: 0, clientId: 'device-aaaa', keys: SAVE(1) })).statusCode).toBe(403);
+    expect((await p.c.put('/players/me/save', { baseRevision: 0, clientId: 'device-aaaa', save: SAVE(1) })).statusCode).toBe(403);
     expect((await new Client(env.app).get('/players/me/save')).statusCode).toBe(401);
   });
 
   it('SAVE-06 쿠키 로그인의 저장 올리기는 CSRF 토큰 필요', async () => {
     const { c } = await soloPlayer(env);
-    const r = await c.req('PUT', '/players/me/save', { baseRevision: 0, clientId: 'device-aaaa', keys: SAVE(1) }, { 'x-csrf-token': 'wrong' });
+    const r = await c.req('PUT', '/players/me/save', { baseRevision: 0, clientId: 'device-aaaa', save: SAVE(1) }, { 'x-csrf-token': 'wrong' });
     expect(r.statusCode).toBe(403);
     expect(r.j.error.code).toBe('CSRF_FAILED');
   });
@@ -107,7 +115,7 @@ describe('보호자 동의 보류 모드 (deferred, 개발·시험)', () => {
     expect((await c.post('/players/me/save/restore', { revision: 3, baseRevision: 4 })).statusCode).toBe(409); // 옛 번호
     const r = await c.post('/players/me/save/restore', { revision: 3, baseRevision: 5 });
     expect(r.j.data).toMatchObject({ revision: 6, restoredFrom: 3 });
-    expect((await c.get('/players/me/save')).j.data.keys).toEqual(SAVE(3));
+    expect((await c.get('/players/me/save')).j.data.save).toEqual(SAVE(3));
   });
 
   it('SAVE-08 보호자가 동의를 철회한 자녀는 보류 모드에서도 저장 차단', async () => {
@@ -124,7 +132,7 @@ describe('보호자 동의 보류 모드 (deferred, 개발·시험)', () => {
   it('SAVE-09 저장 내용은 서버 로그에 남지 않음', async () => {
     const { c } = await soloPlayer(env);
     const marker = 'SECRET-SAVE-MARKER-' + uid();
-    await put(c, 0, { 'brainpark-rpg2-v1': marker });
+    await put(c, 0, lsOnly({ 'brainpark-rpg2-v1': marker }));
     expect(env.logs.join('\n')).not.toContain(marker);
   });
 });
@@ -151,11 +159,14 @@ describe('게임 화면 파일 제공 (GAME_STATIC_DIR)', () => {
   afterAll(() => env.close());
   const get = (url: string) => env.app.inject({ method: 'GET', url });
 
-  it('WEB-01 게임 화면·스크립트·온라인 설정 제공', async () => {
-    const home = await get('/');
+  it('WEB-01 두뇌 RPG 화면(첫 화면)·스크립트·온라인 설정 제공', async () => {
+    const root = await get('/');
+    expect(root.statusCode).toBe(302);
+    expect(root.headers.location).toBe('/lab/rpg2-lab.html');
+    const home = await get('/lab/rpg2-lab.html');
     expect(home.statusCode).toBe(200);
     expect(home.headers['content-type']).toContain('text/html');
-    expect(home.body).toContain('online/account.js');
+    expect(home.body).toContain('../online/account.js');
     expect(String(home.headers['content-security-policy'])).toContain("connect-src 'self'");
     expect((await get('/rpg2/save.js')).headers['content-type']).toContain('text/javascript');
     const cfg = await get('/online/config.js');
@@ -163,7 +174,7 @@ describe('게임 화면 파일 제공 (GAME_STATIC_DIR)', () => {
     expect(cfg.body).toContain('"api":"/api/v1"');
   });
 
-  it('WEB-02 허용 목록 밖 파일은 열지 않음 (.env·서버 코드·문서·도구·상위 폴더)', async () => {
+  it('WEB-02 허용 목록 밖 파일은 열지 않음 (.env·서버 코드·문서·도구·상위 폴더·옛 학습 왕국)', async () => {
     for (const u of [
       '/server/.env',
       '/server/package.json',
@@ -179,6 +190,9 @@ describe('게임 화면 파일 제공 (GAME_STATIC_DIR)', () => {
       '/rpg2/',
       '/rpg2/save.js%00.png',
       '/README.md',
+      '/index.html',
+      '/learn/core.js',
+      '/sw.js',
     ]) {
       const r = await get(u);
       expect(r.statusCode, u).toBe(404);
