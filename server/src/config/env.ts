@@ -33,6 +33,10 @@ const schema = z.object({
   GUARDIAN_CONSENT_MODE: z.enum(['required', 'deferred']).default('required'),
   /** 게임 화면 파일을 이 서버가 함께 제공할 때 저장소 루트 경로 (비우면 API 만) */
   GAME_STATIC_DIR: z.string().default(''),
+  /** 게임 첫 화면 (서버가 온라인 스크립트를 끼워 넣는 파일) */
+  GAME_ENTRY: z.string().regex(/^\/[A-Za-z0-9_./-]+\.html$/).default('/proto/index.html'),
+  /** 게임 폴더에서 열어 줄 최상위 폴더 (쉼표로 구분) */
+  GAME_DIRS: z.string().regex(/^[A-Za-z0-9_-]+(,[A-Za-z0-9_-]+)*$/).default('proto,game'),
   SAVE_MAX_BYTES: z.coerce.number().int().min(10_000).max(8_000_000).default(2_000_000),
   SAVE_HISTORY_KEEP: z.coerce.number().int().min(1).max(100).default(20),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),

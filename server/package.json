@@ -25,7 +25,8 @@
     "load": "tsx tests/load/run-load.ts",
     "db:backup": "bash ../infra/scripts/db-backup.sh",
     "db:restore": "bash ../infra/scripts/db-restore.sh",
-    "test:e2e": "tsx tests/e2e/online-play.ts"
+    "test:e2e": "tsx tests/e2e/online-play.ts",
+    "db:local": "tsx src/cli/local-db.ts"
   },
   "dependencies": {
     "@brainpark/shared-contracts": "file:../packages/shared-contracts",
@@ -46,6 +47,7 @@
     "@types/node": "22.20.8",
     "@types/pg": "8.23.1",
     "autocannon": "9.0.0",
+    "embedded-postgres": "^16.16.0-beta.19",
     "prisma": "7.10.1",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

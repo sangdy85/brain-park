@@ -1279,7 +1279,10 @@
                     "properties": {
                       "format": {
                         "type": "string",
-                        "const": "bp2-v1"
+                        "enum": [
+                          "bp3-v1",
+                          "bp2-v1"
+                        ]
                       },
                       "ls": {
                         "type": "object",

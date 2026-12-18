@@ -1,9 +1,10 @@
 /** 게임 저장 API (계정별 클라우드 저장) + 보호자 동의 보류 모드 + 게임 화면 파일 제공 */
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client, PW_PLAYER, childOf, makeEnv, parentLoggedIn, uid, type TestEnv } from '../helpers.ts';
 
 const SAVE = (n: number) => ({
-  format: 'bp2-v1',
+  format: 'bp3-v1',
   ls: { 'brainpark-rpg2-v1': JSON.stringify({ lv: n, gold: n * 10 }), 'brainpark-rpg2-backup-v1': JSON.stringify({ lv: n }) },
   idb: { meta: [['meta', { k: 'meta', v: 1, seq: n }]], rec: [[`sell:${n}`, { id: `sell:${n}`, seq: n, st: 'done' }]] },
 });
@@ -23,7 +24,7 @@ const login = async (env: TestEnv, loginId: string) => {
   return c;
 };
 const put = (c: Client, base: number, save: Bundle, clientId = 'device-aaaa') => c.put('/players/me/save', { baseRevision: base, clientId, save });
-const lsOnly = (ls: Record<string, string>) => ({ format: 'bp2-v1', ls, idb: {} });
+const lsOnly = (ls: Record<string, string>) => ({ format: 'bp3-v1', ls, idb: {} });
 
 describe('보호자 동의 보류 모드 (deferred, 개발·시험)', () => {
   let env: TestEnv;
@@ -76,8 +77,8 @@ describe('보호자 동의 보류 모드 (deferred, 개발·시험)', () => {
     expect((await put(c, 0, { ...SAVE(1), format: 'other' })).statusCode).toBe(400);
     expect((await put(c, 0, lsOnly({ '../x': 'x' }))).statusCode).toBe(400);
     expect((await put(c, 0, lsOnly({ 'bad key': 'x' }))).statusCode).toBe(400);
-    expect((await put(c, 0, { format: 'bp2-v1', ls: { a: 'x' }, idb: { other: [] } })).statusCode).toBe(400);
-    expect((await put(c, 0, { format: 'bp2-v1', ls: { a: 1 }, idb: {} })).statusCode).toBe(400);
+    expect((await put(c, 0, { format: 'bp3-v1', ls: { a: 'x' }, idb: { other: [] } })).statusCode).toBe(400);
+    expect((await put(c, 0, { format: 'bp3-v1', ls: { a: 1 }, idb: {} })).statusCode).toBe(400);
     expect((await put(c, 0, lsOnly({}))).statusCode).toBe(400); // 빈 저장
     const many = Object.fromEntries(Array.from({ length: 65 }, (_, i) => [`k${i}`, 'x']));
     expect((await put(c, 0, lsOnly(many))).statusCode).toBe(400);
@@ -153,55 +154,69 @@ describe('보호자 동의 필수 모드 (required, 기본·운영)', () => {
   });
 });
 
-describe('게임 화면 파일 제공 (GAME_STATIC_DIR)', () => {
+describe('게임 화면 파일 제공 (GAME_STATIC_DIR = v3 게임 폴더)', () => {
   let env: TestEnv;
-  beforeAll(async () => (env = await makeEnv({ GAME_STATIC_DIR: '..', GUARDIAN_CONSENT_MODE: 'deferred' })));
+  const FIX = 'tests/fixtures/v3-game';
+  beforeAll(async () => (env = await makeEnv({ GAME_STATIC_DIR: FIX, GUARDIAN_CONSENT_MODE: 'deferred' })));
   afterAll(() => env.close());
   const get = (url: string) => env.app.inject({ method: 'GET', url });
 
-  it('WEB-01 두뇌 RPG 화면(첫 화면)·스크립트·온라인 설정 제공', async () => {
+  it('WEB-01 첫 화면(proto/index.html)에 온라인 스크립트를 게임 스크립트보다 먼저 끼워 보냄, 게임 폴더 파일은 그대로', async () => {
     const root = await get('/');
     expect(root.statusCode).toBe(302);
-    expect(root.headers.location).toBe('/lab/rpg2-lab.html');
-    const home = await get('/lab/rpg2-lab.html');
+    expect(root.headers.location).toBe('/proto/index.html');
+    const home = await get('/proto/index.html');
     expect(home.statusCode).toBe(200);
     expect(home.headers['content-type']).toContain('text/html');
-    expect(home.body).toContain('../online/account.js');
+    const b = home.body;
+    expect(b.indexOf('/online/config.js')).toBeGreaterThan(0);
+    expect(b.indexOf('/online/account.js')).toBeLessThan(b.indexOf('js/safe-area.js'));
+    expect(b.indexOf('/online/account.js')).toBeLessThan(b.indexOf('fake-v3.js'));
+    expect(readFileSync(`${FIX}/proto/index.html`, 'utf8')).not.toContain('/online/');
     expect(String(home.headers['content-security-policy'])).toContain("connect-src 'self'");
-    expect((await get('/rpg2/save.js')).headers['content-type']).toContain('text/javascript');
+    expect((await get('/game/rpg2/fake-v3.js')).headers['content-type']).toContain('text/javascript');
     const cfg = await get('/online/config.js');
     expect(cfg.body).toContain('window.BP_ONLINE=');
     expect(cfg.body).toContain('"api":"/api/v1"');
+    const acc = await get('/online/account.js');
+    expect(acc.statusCode).toBe(200);
+    expect(acc.body).toContain("'bp-v3-acct'");
   });
 
-  it('WEB-02 허용 목록 밖 파일은 열지 않음 (.env·서버 코드·문서·도구·상위 폴더·옛 학습 왕국)', async () => {
+  it('WEB-02 허용 목록 밖 파일은 열지 않음 (도구·숨김 파일·상위 폴더·서버 쪽 파일)', async () => {
     for (const u of [
-      '/server/.env',
-      '/server/package.json',
-      '/.git/config',
-      '/.gitignore',
-      '/%2e%2e/server/.env',
-      '/rpg2/..%2f..%2fserver/.env',
-      '/rpg2/%2e%2e/server/.env',
-      '/docs/online-platform/openapi.json',
-      '/tools/assets.js',
-      '/tests/_util.js',
-      '/infra/docker/.env',
-      '/rpg2/',
-      '/rpg2/save.js%00.png',
-      '/README.md',
+      '/tools/static-server.js',
+      '/.env',
+      '/proto/.env',
+      '/%2e%2e/%2e%2e/.env.example',
+      '/proto/..%2f..%2f..%2f.env.example',
+      '/proto/%2e%2e/tools/static-server.js',
+      '/proto/',
+      '/proto/index.html%00.png',
+      '/online/config.ts',
+      '/online/..%2fpackage.json',
       '/index.html',
-      '/learn/core.js',
-      '/sw.js',
+      '/compare.html',
     ]) {
       const r = await get(u);
       expect(r.statusCode, u).toBe(404);
     }
   });
 
-  it('WEB-03 API 응답의 보안 정책은 그대로 (default-src none), 화면 파일은 요청 제한에서 제외', async () => {
+  it('WEB-03 API 응답의 보안 정책은 그대로 (default-src none)', async () => {
     const h = await get('/api/v1/health');
     expect(String(h.headers['content-security-policy'])).toContain("default-src 'none'");
     expect(h.headers['cache-control']).toBe('no-store');
+  });
+});
+
+describe('옛 두뇌 RPG 시험판 형식(bp2-v1)도 받음', () => {
+  let env: TestEnv;
+  beforeAll(async () => (env = await makeEnv({ GUARDIAN_CONSENT_MODE: 'deferred' })));
+  afterAll(() => env.close());
+  it('SAVE-11 bp2-v1 저장, 모르는 형식은 거절', async () => {
+    const { c } = await soloPlayer(env);
+    expect((await put(c, 0, { format: 'bp2-v1', ls: { a: 'x' }, idb: {} })).statusCode).toBe(200);
+    expect((await put(c, 1, { format: 'bp9-v1', ls: { a: 'x' }, idb: {} })).statusCode).toBe(400);
   });
 });

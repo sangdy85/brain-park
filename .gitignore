@@ -30,3 +30,4 @@ server/src/generated/
 server/.dev-mail/
 server/.backups/
 server/test-results/
+server/.local-pg/

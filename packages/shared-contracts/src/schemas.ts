@@ -103,16 +103,18 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export type ConsentInput = z.infer<typeof consentInputSchema>;
 
 // ----- 게임 저장 (계정별 클라우드 저장) -----
-// 두뇌 RPG(lab/rpg2-lab.html·앱)의 저장 전체: localStorage 게임 이름 공간 키(앞머리 bp2lab: 를 뗀 이름) + IndexedDB 장비 정산 기록.
-// 앱 백업(platform/common/app-backup.js)과 같은 범위. 서버는 내용을 해석하지 않고 원문 그대로 보관한다.
-export const SAVE_FORMAT = 'bp2-v1';
+// 게임 저장 전체: localStorage 게임 이름 공간 키(앞머리를 뗀 이름) + IndexedDB 장비 정산 기록. 서버는 내용을 해석하지 않고 원문 그대로 보관한다.
+// bp3-v1: Brain Park v3 (proto/index.html, 이름 공간 'bp2lab-v3:<계정>:', 화면 상태 등 계정별 키는 x.* 이름)
+// bp2-v1: 이전 두뇌 RPG 시험판 (lab/rpg2-lab.html, 이름 공간 'bp2lab:')
+export const SAVE_FORMATS = ['bp3-v1', 'bp2-v1'] as const;
+export const SAVE_FORMAT = SAVE_FORMATS[0];
 export const SAVE_LS_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9:_.-]{0,100}$/;
 export const SAVE_MAX_KEYS = 64;
 const idbRows = z.array(z.tuple([z.unknown(), z.unknown()])).max(200_000);
 
 export const gameSaveBundleSchema = z
   .object({
-    format: z.literal(SAVE_FORMAT),
+    format: z.enum(SAVE_FORMATS),
     /** 저장 키(이름 공간 앞머리 없음) → 원문 문자열 */
     ls: z
       .record(z.string().regex(SAVE_LS_KEY_PATTERN), z.string())
