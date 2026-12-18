@@ -18,6 +18,8 @@ import { registerPlayerRoutes } from './modules/players/routes.ts';
 import { registerParentRoutes } from './modules/parents/routes.ts';
 import { registerEntitlementRoutes } from './modules/entitlements/routes.ts';
 import { registerAdminRoutes } from './modules/admin/routes.ts';
+import { registerSaveRoutes } from './modules/saves/routes.ts';
+import { registerGameStatic } from './modules/game/static.ts';
 
 /** 로그에서 지우는 값: 인증 헤더·쿠키·Set-Cookie. 요청·응답 본문은 애초에 로그에 남기지 않는다 */
 export const LOG_REDACT = ['req.headers.authorization', 'req.headers.cookie', 'req.headers["x-csrf-token"]', 'res.headers["set-cookie"]'];
@@ -35,7 +37,8 @@ export async function buildApp(ctx: AppContext, opts: { logger?: object | boolea
   // 등록된 API 목록 (OpenAPI 명세와 비교하는 테스트용)
   const registered: string[] = [];
   app.addHook('onRoute', (r) => {
-    for (const m of [r.method].flat()) if (m !== 'HEAD' && !(m === 'OPTIONS' && r.url === '*')) registered.push(`${m} ${r.url}`);
+    if (!r.url.startsWith('/api/')) return; // API 만 (게임 화면 파일 경로 제외)
+    for (const m of [r.method].flat()) if (m !== 'HEAD' && m !== 'OPTIONS') registered.push(`${m} ${r.url}`);
   });
   app.decorate('registeredRoutes', registered);
   app.decorateRequest('auth', null);
@@ -53,7 +56,7 @@ export async function buildApp(ctx: AppContext, opts: { logger?: object | boolea
       cb(null, ctx.config.corsOrigins.includes(origin));
     },
     credentials: true,
-    methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowedHeaders: ['content-type', 'authorization', 'x-csrf-token'],
   });
   await app.register(cookie);
@@ -91,8 +94,11 @@ export async function buildApp(ctx: AppContext, opts: { logger?: object | boolea
       registerParentRoutes(api, ctx);
       registerEntitlementRoutes(api, ctx);
       registerAdminRoutes(api, ctx);
+      registerSaveRoutes(api, ctx);
     },
     { prefix: '/api/v1' },
   );
+  // 게임 화면 파일 (GAME_STATIC_DIR 가 있을 때만). API 와 같은 주소라 로그인 쿠키를 그대로 쓴다
+  if (ctx.config.GAME_STATIC_DIR) await app.register(async (g) => registerGameStatic(g, ctx));
   return app;
 }

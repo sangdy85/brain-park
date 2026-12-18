@@ -29,6 +29,7 @@ export const MESSAGES: Record<ErrorCode, string> = {
   NOT_AVAILABLE_IN_ENVIRONMENT: '이 환경에서는 사용할 수 없는 기능입니다.',
   NOT_FOUND: '대상을 찾을 수 없습니다.',
   CONFLICT: '이미 처리되었거나 사용할 수 없는 요청입니다.',
+  SAVE_CONFLICT: '다른 기기에서 더 최근에 저장했습니다.',
   PAYLOAD_TOO_LARGE: '요청이 너무 큽니다.',
   RATE_LIMITED: '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.',
   INTERNAL_ERROR: '일시적인 오류가 발생했습니다.',

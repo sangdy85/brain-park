@@ -110,6 +110,7 @@ describe('환경 설정 (운영 안전장치)', () => {
     ['http CORS', { CORS_ORIGINS: 'http://p.example' }],
     ['같은 비밀키 재사용', { CSRF_SECRET: '1'.repeat(64) }],
     ['NODE_ENV 불일치', { NODE_ENV: 'development' }],
+    ['보호자 동의 보류 모드', { GUARDIAN_CONSENT_MODE: 'deferred' }],
   ])('운영: %s → 시작 거부', (_n, over) => {
     expect(() => loadConfig({ ...prod, ...over } as NodeJS.ProcessEnv)).toThrow(ConfigError);
   });

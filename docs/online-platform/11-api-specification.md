@@ -11,11 +11,11 @@
 { "success": false, "error": { "code": "FORBIDDEN", "message": "접근 권한이 없습니다." }, "requestId": "req_…" }
 ```
 
-오류 코드 ↔ HTTP: VALIDATION_FAILED·PASSWORD_POLICY 400 · UNAUTHENTICATED·INVALID_CREDENTIALS·TOKEN_INVALID·MFA_REQUIRED 401 · FORBIDDEN·CSRF_FAILED·CONSENT_REQUIRED·EMAIL_NOT_VERIFIED·GUARDIAN_NOT_VERIFIED·ENTITLEMENT_REQUIRED·NOT_AVAILABLE_IN_ENVIRONMENT 403 · NOT_FOUND 404 · CONFLICT 409 · PAYLOAD_TOO_LARGE 413 · (JSON 아닌 형식 415) · RATE_LIMITED 429 · INTERNAL_ERROR 500 · SERVICE_UNAVAILABLE 503. 내부 SQL·접속 정보·스택은 응답에 넣지 않는다 (SEC-06).
+오류 코드 ↔ HTTP: VALIDATION_FAILED·PASSWORD_POLICY 400 · UNAUTHENTICATED·INVALID_CREDENTIALS·TOKEN_INVALID·MFA_REQUIRED 401 · FORBIDDEN·CSRF_FAILED·CONSENT_REQUIRED·EMAIL_NOT_VERIFIED·GUARDIAN_NOT_VERIFIED·ENTITLEMENT_REQUIRED·NOT_AVAILABLE_IN_ENVIRONMENT 403 · NOT_FOUND 404 · CONFLICT·SAVE_CONFLICT 409 · PAYLOAD_TOO_LARGE 413 · (JSON 아닌 형식 415) · RATE_LIMITED 429 · INTERNAL_ERROR 500 · SERVICE_UNAVAILABLE 503. 내부 SQL·접속 정보·스택은 응답에 넣지 않는다 (SEC-06).
 
-## 2. 실제 구현 API (37개)
+## 2. 실제 구현 API (41개)
 
-지침 13.1 의 19개 + 운영에 필요한 18개.
+지침 13.1 의 19개 + 운영에 필요한 18개 + 게임 저장 4개 (17번 문서).
 
 | Method | 경로 | 인증 | 지침 13.1 |
 |---|---|---|---|
@@ -34,6 +34,10 @@
 | GET | /players/me | 플레이어 | ✓ |
 | PATCH | /players/me | 플레이어 (동의 완료) | 추가 (동의 검증 대상) |
 | POST | /players/me/link-code | 플레이어 | 추가 (연결 방식 B 1단계) |
+| GET | /players/me/save | 플레이어 | 추가 (게임 저장 받기) |
+| PUT | /players/me/save | 플레이어 | 추가 (게임 저장 올리기, 충돌 409 SAVE_CONFLICT) |
+| GET | /players/me/save/revisions | 플레이어 | 추가 (이전 저장 목록) |
+| POST | /players/me/save/restore | 플레이어 | 추가 (이전 저장으로 되돌리기) |
 | GET | /parents/me | 부모 | ✓ |
 | GET | /parents/children | 부모 | ✓ |
 | GET | /parents/children/{id} | 부모 (연결 자녀) | 추가 |

@@ -101,3 +101,22 @@ export const adminCreateSchema = z
 export type PlayerRegisterInput = z.infer<typeof playerRegisterSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ConsentInput = z.infer<typeof consentInputSchema>;
+
+// ----- 게임 저장 (계정별 클라우드 저장) -----
+/** 서버에 올리는 브라우저 저장 키: 운영 게임 키(brainpark-*)만. 시험 화면(lab) 키는 받지 않는다 */
+export const SAVE_KEY_PATTERN = /^brainpark-(?!.*lab)[a-z0-9][a-z0-9-]{0,59}$/;
+export const SAVE_MAX_KEYS = 32;
+
+export const gameSavePutSchema = z
+  .object({
+    /** 이 기기가 마지막으로 받은(또는 올린) 서버 저장 번호. 처음이면 0 */
+    baseRevision: z.number().int().min(0),
+    clientId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+    /** 저장 키 → 원문 문자열 (게임이 localStorage 에 쓴 값 그대로) */
+    keys: z
+      .record(z.string().regex(SAVE_KEY_PATTERN), z.string())
+      .refine((o) => Object.keys(o).length >= 1 && Object.keys(o).length <= SAVE_MAX_KEYS, { message: `저장 키는 1~${SAVE_MAX_KEYS}개` }),
+  })
+  .strict();
+
+export const gameSaveRestoreSchema = z.object({ revision: z.number().int().min(1), baseRevision: z.number().int().min(0) }).strict();

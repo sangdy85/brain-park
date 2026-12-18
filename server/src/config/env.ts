@@ -29,6 +29,12 @@ const schema = z.object({
   EMAIL_PROVIDER: z.enum(['file', 'memory', 'none']),
   EMAIL_FILE_DIR: z.string().default('.dev-mail'),
   PARENT_CONSENT_PROVIDER: z.enum(['mock', 'none']),
+  /** required: 플레이어는 보호자 동의 후에만 게임 저장 등 사용 / deferred: 보호자 기능은 나중 단계 — 스스로 가입한 플레이어도 바로 플레이 (운영 금지) */
+  GUARDIAN_CONSENT_MODE: z.enum(['required', 'deferred']).default('required'),
+  /** 게임 화면 파일을 이 서버가 함께 제공할 때 저장소 루트 경로 (비우면 API 만) */
+  GAME_STATIC_DIR: z.string().default(''),
+  SAVE_MAX_BYTES: z.coerce.number().int().min(10_000).max(8_000_000).default(2_000_000),
+  SAVE_HISTORY_KEEP: z.coerce.number().int().min(1).max(100).default(20),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   RATE_LIMIT_GLOBAL_PER_MIN: z.coerce.number().int().min(1).default(300),
   RATE_LIMIT_AUTH_PER_MIN: z.coerce.number().int().min(1).default(10),
@@ -59,6 +65,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     if (c.PARENT_CONSENT_PROVIDER === 'mock') bad.push('운영 환경에서 Mock 보호자 확인을 쓸 수 없습니다');
     if (c.EMAIL_PROVIDER === 'file' || c.EMAIL_PROVIDER === 'memory') bad.push('운영 환경에서 개발용 메일(file/memory)을 쓸 수 없습니다');
     if (!c.COOKIE_SECURE) bad.push('운영 환경은 COOKIE_SECURE=true 여야 합니다');
+    if (c.GUARDIAN_CONSENT_MODE !== 'required') bad.push('운영 환경은 GUARDIAN_CONSENT_MODE=required 여야 합니다 (보호자 동의 없는 플레이 금지)');
     if (c.ADMIN_BOOTSTRAP_ENABLED) bad.push('운영 서버 실행 중에는 ADMIN_BOOTSTRAP_ENABLED=false 여야 합니다 (초기화는 CLI 로만)');
     if (corsOrigins.some((o) => !o.startsWith('https://'))) bad.push('운영 CORS 허용 주소는 https 만');
     if (!c.APP_BASE_URL.startsWith('https://')) bad.push('운영 APP_BASE_URL 은 https 여야 합니다');

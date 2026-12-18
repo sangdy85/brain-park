@@ -1,7 +1,7 @@
 # Brain Park 서버 (Phase ONLINE-01)
 
 계정·인증·권한·부모-자녀 연결·동의 기록·기능 권한·관리자 감사 로그를 담당하는 API 서버.
-게임 화면(정적 웹)과는 아직 연결하지 않았다 — 게임은 기존처럼 브라우저 저장소로 동작한다.
+게임 화면도 같은 주소에서 제공하고(`GAME_STATIC_DIR`), 플레이어 계정으로 로그인하면 게임 저장이 계정에 자동 저장된다 (`../online/account.js`, 문서 17).
 
 - 기술: Node.js 22 · TypeScript · Fastify 5 · PostgreSQL 16 · Prisma 7 · Zod 4 · Argon2id · Vitest
 - 공통 계약(코드값·요청 스키마): `../packages/shared-contracts`
@@ -15,7 +15,7 @@ docker compose -f ../infra/docker/docker-compose.yml --env-file ../infra/docker/
 cp .env.example .env                                   # DB 비밀번호·비밀키 4개 입력
 npm ci
 npm run db:migrate
-npm run dev                                            # http://127.0.0.1:4000/api/v1/health
+npm run dev                                            # 게임: http://127.0.0.1:4000/  ·  API: /api/v1/health
 ```
 
 ## 명령
@@ -26,6 +26,7 @@ npm run dev                                            # http://127.0.0.1:4000/a
 | `npm run typecheck` | 타입 검사 |
 | `npm test` | 단위 + 통합 테스트 (`TEST_DATABASE_URL` 을 매번 초기화) |
 | `npm run verify` | 타입 검사 + 전체 테스트 |
+| `npm run test:e2e` | 브라우저 시험 (Chromium 두 개로 가입·이어하기·충돌·로그아웃) |
 | `npm run load` | 부하 검증 (`LOAD_DATABASE_URL`, 약 1분) → `test-results/load-report.json` |
 | `npm run db:migrate` | 마이그레이션 적용 (`migrate deploy`) |
 | `npm run db:seed` | LOCAL/TEST 예시 데이터 |
@@ -34,6 +35,7 @@ npm run dev                                            # http://127.0.0.1:4000/a
 
 ## 개발 환경 주의
 
+- `GUARDIAN_CONSENT_MODE=deferred`: 아이가 스스로 가입해도 바로 플레이 (보호자 기능은 다음 단계). 운영 설정에서는 거부된다.
 - 보호자 확인은 Mock(`method: "MOCK"`, `token: "mock-approve"`) — 운영 설정에서는 서버가 시작을 거부한다.
 - 메일은 `server/.dev-mail/` 에 JSON 파일로만 저장되고 실제로 발송되지 않는다.
 - `.env`, `.dev-mail/`, `.backups/`, `test-results/`, `src/generated/` 는 Git 에 올리지 않는다.

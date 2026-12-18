@@ -82,6 +82,7 @@
                   "NOT_AVAILABLE_IN_ENVIRONMENT",
                   "NOT_FOUND",
                   "CONFLICT",
+                  "SAVE_CONFLICT",
                   "PAYLOAD_TOO_LARGE",
                   "RATE_LIMITED",
                   "INTERNAL_ERROR",
@@ -1171,6 +1172,310 @@
           },
           "429": {
             "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR (내부 정보 미노출)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-csrf": "쿠키 세션의 POST/PATCH/DELETE 는 X-CSRF-Token 헤더 필요"
+      }
+    },
+    "/players/me/save": {
+      "get": {
+        "tags": [
+          "saves"
+        ],
+        "summary": "내 게임 저장 받기 (없으면 revision 0, keys null)",
+        "x-status": "implemented",
+        "security": [
+          {
+            "userCookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "성공",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CONSENT_REQUIRED, FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR (내부 정보 미노출)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-csrf": "쿠키 세션의 POST/PATCH/DELETE 는 X-CSRF-Token 헤더 필요"
+      },
+      "put": {
+        "tags": [
+          "saves"
+        ],
+        "summary": "내 게임 저장 올리기 (baseRevision 이 서버 번호와 같을 때만, 아니면 409 SAVE_CONFLICT + 현재 번호)",
+        "x-status": "implemented",
+        "security": [
+          {
+            "userCookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "baseRevision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "clientId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{8,64}$"
+                  },
+                  "keys": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^brainpark-(?!.*lab)[a-z0-9][a-z0-9-]{0,59}$"
+                    },
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "baseRevision",
+                  "clientId",
+                  "keys"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "성공",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CONSENT_REQUIRED, CSRF_FAILED, FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SAVE_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR (내부 정보 미노출)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-csrf": "쿠키 세션의 POST/PATCH/DELETE 는 X-CSRF-Token 헤더 필요"
+      }
+    },
+    "/players/me/save/revisions": {
+      "get": {
+        "tags": [
+          "saves"
+        ],
+        "summary": "보관된 이전 저장 목록 (최근 SAVE_HISTORY_KEEP 개)",
+        "x-status": "implemented",
+        "security": [
+          {
+            "userCookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "성공",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CONSENT_REQUIRED, FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR (내부 정보 미노출)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-csrf": "쿠키 세션의 POST/PATCH/DELETE 는 X-CSRF-Token 헤더 필요"
+      }
+    },
+    "/players/me/save/restore": {
+      "post": {
+        "tags": [
+          "saves"
+        ],
+        "summary": "이전 저장을 새 번호로 되돌리기",
+        "x-status": "implemented",
+        "security": [
+          {
+            "userCookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "baseRevision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "revision",
+                  "baseRevision"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "성공",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CONSENT_REQUIRED, CSRF_FAILED, FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SAVE_CONFLICT",
             "content": {
               "application/json": {
                 "schema": {

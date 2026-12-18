@@ -11,7 +11,9 @@ import { securityEvent } from '../audit.ts';
 /** 보호자 동의가 필요한 기능: 활성 계정 + 동의 GRANTED 일 때만 (동의 철회·미완료 계정 차단) */
 export async function requireConsent(ctx: AppContext, accountId: string) {
   const p = await ctx.db.playerProfile.findUnique({ where: { accountId }, include: { account: true } });
-  if (!p || p.account.status !== 'ACTIVE' || p.consentState !== 'GRANTED') throw err('CONSENT_REQUIRED');
+  if (!p || p.account.status !== 'ACTIVE') throw err('CONSENT_REQUIRED');
+  // deferred(개발·시험): 활성 계정이면 동의 전이라도 허용. 운영은 설정에서 required 만 허용된다
+  if (p.consentState !== 'GRANTED' && ctx.config.GUARDIAN_CONSENT_MODE !== 'deferred') throw err('CONSENT_REQUIRED');
   return p;
 }
 
@@ -30,7 +32,8 @@ export function registerPlayerRoutes(app: FastifyInstance, ctx: AppContext) {
       learningAge: p.learningAge,
       guardianState: p.guardianState,
       consentState: p.consentState,
-      restricted: acc.status !== 'ACTIVE' || p.consentState !== 'GRANTED',
+      restricted: acc.status !== 'ACTIVE' || (p.consentState !== 'GRANTED' && ctx.config.GUARDIAN_CONSENT_MODE !== 'deferred'),
+      guardianMode: ctx.config.GUARDIAN_CONSENT_MODE,
       createdAt: acc.createdAt,
       lastLoginAt: acc.lastLoginAt,
     });

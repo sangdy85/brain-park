@@ -5,8 +5,8 @@
 // - DB 에서만 표현 가능한 규칙(부분 UNIQUE, 감사 로그 수정·삭제 금지 트리거, CHECK)은 migrations/*/migration.sql 에 직접 적었다.
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
   moduleFormat = "esm"
 }
 
@@ -48,21 +48,23 @@ model Account {
   createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  roles           AccountRole[]
-  playerProfile   PlayerProfile?
-  parentProfile   ParentProfile?
-  adminProfile    AdminProfile?
-  sessions        AuthSession[]
-  securityEvents  AccountSecurityEvent[]
-  emailVerifs     EmailVerification[]
-  resetTokens     PasswordResetToken[]
-  childLinks      ParentChildLink[]      @relation("LinkParent")
-  parentLinks     ParentChildLink[]      @relation("LinkPlayer")
-  linkCodes       LinkCode[]             @relation("LinkCodePlayer")
-  consentsGiven   ParentalConsent[]      @relation("ConsentParent")
-  consentsFor     ParentalConsent[]      @relation("ConsentPlayer")
-  subscriptions   Subscription[]
-  auditLogs       AdminAuditLog[]
+  roles             AccountRole[]
+  playerProfile     PlayerProfile?
+  gameSave          GameSave?
+  gameSaveRevisions GameSaveRevision[]
+  parentProfile     ParentProfile?
+  adminProfile      AdminProfile?
+  sessions          AuthSession[]
+  securityEvents    AccountSecurityEvent[]
+  emailVerifs       EmailVerification[]
+  resetTokens       PasswordResetToken[]
+  childLinks        ParentChildLink[]      @relation("LinkParent")
+  parentLinks       ParentChildLink[]      @relation("LinkPlayer")
+  linkCodes         LinkCode[]             @relation("LinkCodePlayer")
+  consentsGiven     ParentalConsent[]      @relation("ConsentParent")
+  consentsFor       ParentalConsent[]      @relation("ConsentPlayer")
+  subscriptions     Subscription[]
+  auditLogs         AdminAuditLog[]
 
   @@index([accountType, status])
   @@map("accounts")
@@ -187,21 +189,21 @@ enum LinkMethod {
 }
 
 model ParentChildLink {
-  id              String     @id @default(uuid()) @db.Uuid
-  parentAccountId String     @map("parent_account_id") @db.Uuid
-  playerAccountId String     @map("player_account_id") @db.Uuid
+  id              String            @id @default(uuid()) @db.Uuid
+  parentAccountId String            @map("parent_account_id") @db.Uuid
+  playerAccountId String            @map("player_account_id") @db.Uuid
   status          LinkStatus
   method          LinkMethod
-  requestedAt     DateTime   @default(now()) @map("requested_at") @db.Timestamptz(3)
-  expiresAt       DateTime?  @map("expires_at") @db.Timestamptz(3)
-  activatedAt     DateTime?  @map("activated_at") @db.Timestamptz(3)
-  revokedAt       DateTime?  @map("revoked_at") @db.Timestamptz(3)
-  revokedBy       String?    @map("revoked_by") @db.Uuid
-  version         Int        @default(1)
-  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
-  parent          Account    @relation("LinkParent", fields: [parentAccountId], references: [id])
-  player          Account    @relation("LinkPlayer", fields: [playerAccountId], references: [id])
+  requestedAt     DateTime          @default(now()) @map("requested_at") @db.Timestamptz(3)
+  expiresAt       DateTime?         @map("expires_at") @db.Timestamptz(3)
+  activatedAt     DateTime?         @map("activated_at") @db.Timestamptz(3)
+  revokedAt       DateTime?         @map("revoked_at") @db.Timestamptz(3)
+  revokedBy       String?           @map("revoked_by") @db.Uuid
+  version         Int               @default(1)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  parent          Account           @relation("LinkParent", fields: [parentAccountId], references: [id])
+  player          Account           @relation("LinkPlayer", fields: [playerAccountId], references: [id])
   consents        ParentalConsent[]
 
   @@index([parentAccountId, status])
@@ -290,15 +292,15 @@ model AuthSession {
 }
 
 model RefreshToken {
-  id          String      @id @default(uuid()) @db.Uuid
-  sessionId   String      @map("session_id") @db.Uuid
-  tokenHash   String      @unique @map("token_hash") @db.VarChar(64)
-  expiresAt   DateTime    @map("expires_at") @db.Timestamptz(3)
-  usedAt      DateTime?   @map("used_at") @db.Timestamptz(3)
-  replacedBy  String?     @map("replaced_by") @db.Uuid
-  revokedAt   DateTime?   @map("revoked_at") @db.Timestamptz(3)
-  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  session     AuthSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  id         String      @id @default(uuid()) @db.Uuid
+  sessionId  String      @map("session_id") @db.Uuid
+  tokenHash  String      @unique @map("token_hash") @db.VarChar(64)
+  expiresAt  DateTime    @map("expires_at") @db.Timestamptz(3)
+  usedAt     DateTime?   @map("used_at") @db.Timestamptz(3)
+  replacedBy String?     @map("replaced_by") @db.Uuid
+  revokedAt  DateTime?   @map("revoked_at") @db.Timestamptz(3)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  session    AuthSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@index([sessionId])
   @@map("refresh_tokens")
@@ -438,4 +440,41 @@ model Subscription {
 
   @@index([parentAccountId, status, endsAt])
   @@map("subscriptions")
+}
+
+// ----- 게임 저장 (ONLINE-02 선행: 계정별 클라우드 저장) -----
+// 게임은 지금처럼 브라우저 저장소(localStorage)에서 동작하고, 그 키 묶음을 계정에 통째로 맡긴다.
+// 저장 형식·게임 규칙은 서버가 해석하지 않는다 (원문 그대로 보관). 동시 수정은 revision 으로 막는다 (낙관적 잠금).
+
+/// 계정의 최신 게임 저장 1건
+model GameSave {
+  accountId String   @id @map("account_id") @db.Uuid
+  /// 1부터 1씩 증가. 클라이언트는 받은 번호를 baseRevision 으로 돌려보내야 덮어쓸 수 있다
+  revision  Int
+  /// { "brainpark-rpg2-v1": "<원문>", ... }
+  data      Json     @db.JsonB
+  sizeBytes Int      @map("size_bytes")
+  /// 마지막으로 올린 기기 표시 (무작위 값, 개인정보 아님)
+  clientId  String   @map("client_id") @db.VarChar(64)
+  updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@map("game_saves")
+}
+
+/// 이전 저장 보관 (복구용, 계정마다 최근 SAVE_HISTORY_KEEP 개)
+model GameSaveRevision {
+  id        BigInt   @id @default(autoincrement())
+  accountId String   @map("account_id") @db.Uuid
+  revision  Int
+  data      Json     @db.JsonB
+  sizeBytes Int      @map("size_bytes")
+  clientId  String   @map("client_id") @db.VarChar(64)
+  /// UPLOAD | RESTORE
+  reason    String   @db.VarChar(16)
+  createdAt DateTime @map("created_at") @db.Timestamptz(3)
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, revision])
+  @@map("game_save_revisions")
 }

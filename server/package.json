@@ -24,7 +24,8 @@
     "verify": "npm run typecheck && npm test",
     "load": "tsx tests/load/run-load.ts",
     "db:backup": "bash ../infra/scripts/db-backup.sh",
-    "db:restore": "bash ../infra/scripts/db-restore.sh"
+    "db:restore": "bash ../infra/scripts/db-restore.sh",
+    "test:e2e": "tsx tests/e2e/online-play.ts"
   },
   "dependencies": {
     "@brainpark/shared-contracts": "file:../packages/shared-contracts",

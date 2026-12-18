@@ -90,6 +90,7 @@ export class Client {
   }
   get = (u: string) => this.req('GET', u);
   post = (u: string, b?: unknown, h?: Record<string, string>) => this.req('POST', u, b ?? {}, h);
+  put = (u: string, b?: unknown) => this.req('PUT', u, b ?? {});
   patch = (u: string, b?: unknown) => this.req('PATCH', u, b ?? {});
   del = (u: string) => this.req('DELETE', u);
 }

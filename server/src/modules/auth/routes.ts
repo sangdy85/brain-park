@@ -145,15 +145,17 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext) {
         });
         return ok(req, reply, out, 201);
       }
+      // 보호자 동의 보류 모드(deferred, 개발·시험 전용): 바로 ACTIVE 로 플레이. 동의 상태는 REQUIRED 그대로 남겨 나중에 보호자 연결로 채운다
+      const status = ctx.config.GUARDIAN_CONSENT_MODE === 'deferred' ? 'ACTIVE' : 'PENDING_CONSENT';
       const out = await ctx.db.$transaction(async (tx) => {
         const a = await tx.account.create({
-          data: { accountType: 'PLAYER', status: 'PENDING_CONSENT', loginId, passwordHash: hash, createdAt: now, passwordChangedAt: now },
+          data: { accountType: 'PLAYER', status, loginId, passwordHash: hash, createdAt: now, passwordChangedAt: now },
         });
         await tx.accountRole.create({ data: { accountId: a.id, roleCode: 'PLAYER' } });
         await tx.playerProfile.create({ data: { accountId: a.id, learningAge: body.learningAge } });
         const code = await issueLinkCode(ctx, tx, a.id);
-        await securityEvent(tx, req, 'PLAYER_REGISTERED', a.id);
-        return { accountId: a.id, status: 'PENDING_CONSENT', linkCode: code.code, linkCodeExpiresAt: code.expiresAt };
+        await securityEvent(tx, req, 'PLAYER_REGISTERED', a.id, { guardianMode: ctx.config.GUARDIAN_CONSENT_MODE });
+        return { accountId: a.id, status, linkCode: code.code, linkCodeExpiresAt: code.expiresAt };
       });
       return ok(req, reply, out, 201);
     } catch (e) {
@@ -308,7 +310,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext) {
     const a = requireAuth(req);
     const acc = await ctx.db.account.findUniqueOrThrow({ where: { id: a.accountId } });
     return ok(req, reply, {
-      account: { id: acc.id, accountType: acc.accountType, status: acc.status, lastLoginAt: acc.lastLoginAt, createdAt: acc.createdAt },
+      account: { id: acc.id, accountType: acc.accountType, status: acc.status, loginId: acc.loginId, lastLoginAt: acc.lastLoginAt, createdAt: acc.createdAt },
       roles: a.roles,
       permissions: [...a.permissions].sort(),
       csrfToken: a.via === 'cookie' ? csrfFor(ctx, a.sessionId) : null,
