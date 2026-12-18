@@ -1,0 +1,27 @@
+# Brain Park 온라인 플랫폼 · 개발용 PostgreSQL (LOCAL 전용)
+# - 운영 DB 가 아니다. 비밀번호는 .env 의 POSTGRES_PASSWORD 로 넘긴다 (기본값 없음 → 꼭 설정)
+# - 로컬 컴퓨터에서만 접속 (127.0.0.1 바인딩)
+# 실행:  docker compose -f infra/docker/docker-compose.yml --env-file infra/docker/.env up -d
+name: brainpark-online
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-brainpark}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD 를 infra/docker/.env 에 설정하세요}
+      POSTGRES_DB: ${POSTGRES_DB:-brainpark_dev}
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+volumes:
+  pgdata:

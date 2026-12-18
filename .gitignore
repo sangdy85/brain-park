@@ -20,3 +20,13 @@ dist/
 # G-33 시험용 그래픽 후보 (자동 추천, 사용자 승인 아님): 그림과 생성 목록은 Git 에 올리지 않음
 lab/gfx/art/
 lab/gfx/gfx-manifest.js
+
+# ONLINE-01 온라인 플랫폼: 비밀값·로컬 DB·생성 파일은 Git 에 올리지 않음
+server/.env
+server/.env.*
+!server/.env.example
+infra/docker/.env
+server/src/generated/
+server/.dev-mail/
+server/.backups/
+server/test-results/

@@ -1,0 +1,441 @@
+// Brain Park 온라인 플랫폼 · ONLINE-01 데이터베이스 스키마
+// - 실제 마이그레이션 범위(지침 7.6): 공통 회원·역할, 3종 프로필, 인증·세션, 부모·자녀 연결, 보호자 동의, 관리자 감사 로그, 구독 상품·기능 권한
+// - 게임 저장·학습 기록·개인 문제은행·결제 테이블은 docs/online-platform/03-database-design.md 에 설계만 있고 여기에는 없다 (후속 마이그레이션)
+// - 모든 시각은 UTC (timestamptz). 내부 식별자는 UUID.
+// - DB 에서만 표현 가능한 규칙(부분 UNIQUE, 감사 로그 수정·삭제 금지 트리거, CHECK)은 migrations/*/migration.sql 에 직접 적었다.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- 공통 회원 ----------
+
+enum AccountType {
+  PLAYER
+  PARENT
+  ADMIN
+}
+
+enum AccountStatus {
+  PENDING_CONSENT // 플레이어: 보호자 동의 전 (제한 기능 차단)
+  PENDING_EMAIL // 부모: 이메일 인증 전
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+model Account {
+  id                String        @id @default(uuid()) @db.Uuid
+  accountType       AccountType   @map("account_type")
+  status            AccountStatus
+  /// 플레이어·관리자 로그인 ID (소문자 정규화). 캐릭터 닉네임과 별개이며 외부에 노출하지 않는다
+  loginId           String?       @unique @map("login_id") @db.VarChar(32)
+  /// 부모 이메일 (소문자 정규화)
+  email             String?       @unique @db.VarChar(254)
+  passwordHash      String        @map("password_hash")
+  passwordChangedAt DateTime      @default(now()) @map("password_changed_at") @db.Timestamptz(3)
+  failedLoginCount  Int           @default(0) @map("failed_login_count")
+  lockedUntil       DateTime?     @map("locked_until") @db.Timestamptz(3)
+  lastLoginAt       DateTime?     @map("last_login_at") @db.Timestamptz(3)
+  deletedAt         DateTime?     @map("deleted_at") @db.Timestamptz(3)
+  version           Int           @default(1)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  roles           AccountRole[]
+  playerProfile   PlayerProfile?
+  parentProfile   ParentProfile?
+  adminProfile    AdminProfile?
+  sessions        AuthSession[]
+  securityEvents  AccountSecurityEvent[]
+  emailVerifs     EmailVerification[]
+  resetTokens     PasswordResetToken[]
+  childLinks      ParentChildLink[]      @relation("LinkParent")
+  parentLinks     ParentChildLink[]      @relation("LinkPlayer")
+  linkCodes       LinkCode[]             @relation("LinkCodePlayer")
+  consentsGiven   ParentalConsent[]      @relation("ConsentParent")
+  consentsFor     ParentalConsent[]      @relation("ConsentPlayer")
+  subscriptions   Subscription[]
+  auditLogs       AdminAuditLog[]
+
+  @@index([accountType, status])
+  @@map("accounts")
+}
+
+model Role {
+  code        String           @id @db.VarChar(40)
+  description String
+  /// 관리자 역할 여부 (공개 가입으로 부여 불가)
+  isAdmin     Boolean          @default(false) @map("is_admin")
+  permissions RolePermission[]
+  accounts    AccountRole[]
+
+  @@map("roles")
+}
+
+model Permission {
+  code        String           @id @db.VarChar(60)
+  description String
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleCode       String     @map("role_code") @db.VarChar(40)
+  permissionCode String     @map("permission_code") @db.VarChar(60)
+  role           Role       @relation(fields: [roleCode], references: [code], onDelete: Cascade)
+  permission     Permission @relation(fields: [permissionCode], references: [code], onDelete: Cascade)
+
+  @@id([roleCode, permissionCode])
+  @@map("role_permissions")
+}
+
+model AccountRole {
+  accountId String   @map("account_id") @db.Uuid
+  roleCode  String   @map("role_code") @db.VarChar(40)
+  grantedBy String?  @map("granted_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  role      Role     @relation(fields: [roleCode], references: [code])
+
+  @@id([accountId, roleCode])
+  @@index([roleCode])
+  @@map("account_roles")
+}
+
+// ---------- 프로필 ----------
+
+enum GuardianLinkState {
+  NONE
+  PENDING
+  LINKED
+}
+
+enum ConsentState {
+  REQUIRED
+  GRANTED
+  WITHDRAWN
+}
+
+model PlayerProfile {
+  accountId     String            @id @map("account_id") @db.Uuid
+  /// 학습 연령(6~10). 법적 연령 판단에 쓰지 않는다
+  learningAge   Int               @map("learning_age") @db.SmallInt
+  guardianState GuardianLinkState @default(NONE) @map("guardian_state")
+  consentState  ConsentState      @default(REQUIRED) @map("consent_state")
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  account       Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@map("player_profiles")
+}
+
+enum GuardianVerification {
+  UNVERIFIED
+  VERIFIED
+}
+
+model ParentProfile {
+  accountId                String               @id @map("account_id") @db.Uuid
+  emailVerifiedAt          DateTime?            @map("email_verified_at") @db.Timestamptz(3)
+  /// 법정대리인 확인 상태. 이메일 인증과 별개
+  guardianVerification     GuardianVerification @default(UNVERIFIED) @map("guardian_verification")
+  guardianVerifiedAt       DateTime?            @map("guardian_verified_at") @db.Timestamptz(3)
+  guardianVerificationMeth String?              @map("guardian_verification_method") @db.VarChar(40)
+  createdAt                DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  account                  Account              @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@map("parent_profiles")
+}
+
+model AdminProfile {
+  accountId     String    @id @map("account_id") @db.Uuid
+  /// TOTP 비밀값 (AES-256-GCM 암호문, 키는 MFA_ENCRYPTION_KEY)
+  mfaSecretEnc  String?   @map("mfa_secret_enc")
+  mfaEnabledAt  DateTime? @map("mfa_enabled_at") @db.Timestamptz(3)
+  /// 마지막으로 사용한 TOTP 시간 구간 (같은 코드 재사용 방지)
+  mfaLastStep   BigInt?   @map("mfa_last_step")
+  isTestAccount Boolean   @default(false) @map("is_test_account")
+  createdBy     String?   @map("created_by") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  account       Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@map("admin_profiles")
+}
+
+// ---------- 부모·자녀 연결, 보호자 동의 ----------
+
+enum LinkStatus {
+  PENDING
+  ACTIVE
+  REVOKED
+  EXPIRED
+}
+
+enum LinkMethod {
+  PARENT_CREATED
+  LINK_CODE
+}
+
+model ParentChildLink {
+  id              String     @id @default(uuid()) @db.Uuid
+  parentAccountId String     @map("parent_account_id") @db.Uuid
+  playerAccountId String     @map("player_account_id") @db.Uuid
+  status          LinkStatus
+  method          LinkMethod
+  requestedAt     DateTime   @default(now()) @map("requested_at") @db.Timestamptz(3)
+  expiresAt       DateTime?  @map("expires_at") @db.Timestamptz(3)
+  activatedAt     DateTime?  @map("activated_at") @db.Timestamptz(3)
+  revokedAt       DateTime?  @map("revoked_at") @db.Timestamptz(3)
+  revokedBy       String?    @map("revoked_by") @db.Uuid
+  version         Int        @default(1)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  parent          Account    @relation("LinkParent", fields: [parentAccountId], references: [id])
+  player          Account    @relation("LinkPlayer", fields: [playerAccountId], references: [id])
+  consents        ParentalConsent[]
+
+  @@index([parentAccountId, status])
+  @@index([playerAccountId, status])
+  @@map("parent_child_links")
+}
+
+/// 플레이어가 발급하는 일회용 연결 코드 (해시만 저장)
+model LinkCode {
+  id                 String    @id @default(uuid()) @db.Uuid
+  playerAccountId    String    @map("player_account_id") @db.Uuid
+  codeHash           String    @unique @map("code_hash") @db.VarChar(64)
+  expiresAt          DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt         DateTime? @map("consumed_at") @db.Timestamptz(3)
+  consumedByParentId String?   @map("consumed_by_parent_id") @db.Uuid
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  player             Account   @relation("LinkCodePlayer", fields: [playerAccountId], references: [id], onDelete: Cascade)
+
+  @@index([playerAccountId])
+  @@map("link_codes")
+}
+
+enum ConsentRecordStatus {
+  GRANTED
+  WITHDRAWN
+}
+
+model ParentalConsent {
+  id                 String              @id @default(uuid()) @db.Uuid
+  playerAccountId    String              @map("player_account_id") @db.Uuid
+  parentAccountId    String              @map("parent_account_id") @db.Uuid
+  linkId             String?             @map("link_id") @db.Uuid
+  documentVersion    String              @map("document_version") @db.VarChar(40)
+  /// 동의 항목 코드 목록
+  items              Json
+  purpose            String
+  /// 확인 수단 (예: MOCK, 향후 휴대폰 본인확인 등)
+  verificationMethod String              @map("verification_method") @db.VarChar(40)
+  verificationRef    String?             @map("verification_ref") @db.VarChar(120)
+  verificationResult String              @map("verification_result") @db.VarChar(20)
+  /// Mock 확인으로 기록된 동의. 운영 환경에서는 생성 자체가 차단된다
+  isMock             Boolean             @map("is_mock")
+  environment        String              @db.VarChar(20)
+  status             ConsentRecordStatus
+  grantedAt          DateTime            @map("granted_at") @db.Timestamptz(3)
+  withdrawnAt        DateTime?           @map("withdrawn_at") @db.Timestamptz(3)
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  player             Account             @relation("ConsentPlayer", fields: [playerAccountId], references: [id])
+  parent             Account             @relation("ConsentParent", fields: [parentAccountId], references: [id])
+  link               ParentChildLink?    @relation(fields: [linkId], references: [id])
+
+  @@index([playerAccountId, status])
+  @@map("parental_consents")
+}
+
+// ---------- 인증·세션 ----------
+
+enum ClientType {
+  WEB
+  MOBILE
+}
+
+model AuthSession {
+  id              String         @id @default(uuid()) @db.Uuid
+  accountId       String         @map("account_id") @db.Uuid
+  clientType      ClientType     @map("client_type")
+  /// 웹 세션 쿠키 값 또는 모바일 Access Token 의 SHA-256
+  tokenHash       String         @unique @map("token_hash") @db.VarChar(64)
+  /// 관리자: MFA 를 아직 통과하지 않은 세션 (관리 API 사용 불가)
+  mfaPending      Boolean        @default(false) @map("mfa_pending")
+  mfaVerifiedAt   DateTime?      @map("mfa_verified_at") @db.Timestamptz(3)
+  accessExpiresAt DateTime?      @map("access_expires_at") @db.Timestamptz(3)
+  idleExpiresAt   DateTime       @map("idle_expires_at") @db.Timestamptz(3)
+  expiresAt       DateTime       @map("expires_at") @db.Timestamptz(3)
+  revokedAt       DateTime?      @map("revoked_at") @db.Timestamptz(3)
+  revokeReason    String?        @map("revoke_reason") @db.VarChar(40)
+  userAgent       String?        @map("user_agent") @db.VarChar(200)
+  ipHash          String?        @map("ip_hash") @db.VarChar(64)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt      DateTime       @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  account         Account        @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  refreshTokens   RefreshToken[]
+
+  @@index([accountId, revokedAt])
+  @@map("auth_sessions")
+}
+
+model RefreshToken {
+  id          String      @id @default(uuid()) @db.Uuid
+  sessionId   String      @map("session_id") @db.Uuid
+  tokenHash   String      @unique @map("token_hash") @db.VarChar(64)
+  expiresAt   DateTime    @map("expires_at") @db.Timestamptz(3)
+  usedAt      DateTime?   @map("used_at") @db.Timestamptz(3)
+  replacedBy  String?     @map("replaced_by") @db.Uuid
+  revokedAt   DateTime?   @map("revoked_at") @db.Timestamptz(3)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  session     AuthSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("refresh_tokens")
+}
+
+model EmailVerification {
+  id        String    @id @default(uuid()) @db.Uuid
+  accountId String    @map("account_id") @db.Uuid
+  email     String    @db.VarChar(254)
+  tokenHash String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@map("email_verifications")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  accountId String    @map("account_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@map("password_reset_tokens")
+}
+
+model AccountSecurityEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  accountId String?  @map("account_id") @db.Uuid
+  type      String   @db.VarChar(40)
+  /// IP 의 HMAC (원본 IP 는 저장하지 않음)
+  ipHash    String?  @map("ip_hash") @db.VarChar(64)
+  /// 토큰·비밀번호·개인정보를 넣지 않는다
+  detail    Json?
+  requestId String?  @map("request_id") @db.VarChar(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  account   Account? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+
+  @@index([accountId, type, createdAt])
+  @@index([type, createdAt])
+  @@map("account_security_events")
+}
+
+// ---------- 관리자 감사 로그 (수정·삭제 금지: DB 트리거) ----------
+
+model AdminAuditLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  adminAccountId String   @map("admin_account_id") @db.Uuid
+  adminRoles     String[] @map("admin_roles")
+  action         String   @db.VarChar(60)
+  targetType     String?  @map("target_type") @db.VarChar(40)
+  targetId       String?  @map("target_id") @db.VarChar(64)
+  reason         String?
+  /// 변경 전후의 최소 범위 (비밀번호·토큰 금지)
+  before         Json?
+  after          Json?
+  requestId      String?  @map("request_id") @db.VarChar(64)
+  success        Boolean
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  admin          Account  @relation(fields: [adminAccountId], references: [id], onDelete: Restrict)
+
+  @@index([adminAccountId, createdAt])
+  @@index([action, createdAt])
+  @@index([targetType, targetId])
+  @@map("admin_audit_logs")
+}
+
+// ---------- 구독 상품·기능 권한 (결제 없음) ----------
+
+model Feature {
+  code        String        @id @db.VarChar(60)
+  description String
+  /// 무료 기능은 구독과 관계없이 모든 부모 회원에게 허용
+  isFree      Boolean       @map("is_free")
+  plans       PlanFeature[]
+
+  @@map("features")
+}
+
+model SubscriptionPlan {
+  id            String         @id @default(uuid()) @db.Uuid
+  code          String         @unique @db.VarChar(20)
+  name          String
+  /// 개발·시험 전용 상품 (운영 환경에서 부여 불가). 가격은 미정
+  isDevOnly     Boolean        @default(true) @map("is_dev_only")
+  active        Boolean        @default(true)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  features      PlanFeature[]
+  subscriptions Subscription[]
+
+  @@map("subscription_plans")
+}
+
+model PlanFeature {
+  planId      String           @map("plan_id") @db.Uuid
+  featureCode String           @map("feature_code") @db.VarChar(60)
+  /// 이용 한도 (null = 한도 없음 또는 미정)
+  usageLimit  Int?             @map("usage_limit")
+  plan        SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  feature     Feature          @relation(fields: [featureCode], references: [code])
+
+  @@id([planId, featureCode])
+  @@map("plan_features")
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCELED
+}
+
+enum SubscriptionSource {
+  DEV_GRANT
+}
+
+model Subscription {
+  id              String             @id @default(uuid()) @db.Uuid
+  parentAccountId String             @map("parent_account_id") @db.Uuid
+  planId          String             @map("plan_id") @db.Uuid
+  status          SubscriptionStatus
+  source          SubscriptionSource
+  environment     String             @db.VarChar(20)
+  startsAt        DateTime           @map("starts_at") @db.Timestamptz(3)
+  endsAt          DateTime           @map("ends_at") @db.Timestamptz(3)
+  createdBy       String?            @map("created_by") @db.Uuid
+  version         Int                @default(1)
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  parent          Account            @relation(fields: [parentAccountId], references: [id])
+  plan            SubscriptionPlan   @relation(fields: [planId], references: [id])
+
+  @@index([parentAccountId, status, endsAt])
+  @@map("subscriptions")
+}

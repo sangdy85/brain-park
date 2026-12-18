@@ -1,0 +1,55 @@
+{
+  "name": "@brainpark/server",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Brain Park 온라인 플랫폼 API 서버 (ONLINE-01: 회원·인증·권한·부모 자녀 연결·구독 권한 기반). 기존 게임 코드와 분리된 별도 패키지.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "postinstall": "prisma generate",
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:seed": "tsx src/cli/seed.ts",
+    "db:seed:load": "tsx src/cli/seed-load.ts",
+    "admin:create": "tsx src/cli/create-admin.ts",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "verify": "npm run typecheck && npm test",
+    "load": "tsx tests/load/run-load.ts",
+    "db:backup": "bash ../infra/scripts/db-backup.sh",
+    "db:restore": "bash ../infra/scripts/db-restore.sh"
+  },
+  "dependencies": {
+    "@brainpark/shared-contracts": "file:../packages/shared-contracts",
+    "@fastify/cookie": "11.1.6",
+    "@fastify/cors": "11.4.3",
+    "@fastify/helmet": "13.2.1",
+    "@fastify/rate-limit": "11.3.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "argon2": "0.45.3",
+    "fastify": "5.12.10",
+    "pg": "8.23.1",
+    "tsx": "4.23.16",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/autocannon": "7.12.7",
+    "@types/node": "22.20.8",
+    "@types/pg": "8.23.1",
+    "autocannon": "9.0.0",
+    "prisma": "7.10.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "effect": "3.22.6"
+  }
+}
