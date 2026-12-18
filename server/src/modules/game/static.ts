@@ -54,7 +54,7 @@ const PAGE_CSP = [
   "img-src 'self' data: blob:",
   "media-src 'self' data: blob:",
   "connect-src 'self'",
-  "worker-src 'self'",
+  "worker-src 'self' blob:", // 그래픽 모듈(pixi)이 blob: 워커를 만든다
   "object-src 'none'",
   "base-uri 'none'",
   "frame-ancestors 'none'",

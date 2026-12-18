@@ -123,8 +123,10 @@ var CSS='#bpacc{position:fixed;inset:0;z-index:2147483000;background:rgba(20,16,
 '#bpacc .go{width:100%;margin-top:16px;background:#6a4cff;color:#fff}#bpacc .alt{display:block;width:100%;margin-top:12px;background:none;border:0;box-shadow:none;text-decoration:underline;font-size:15px;font-weight:400}'+
 '#bpacc .err{color:#c0262d;font-weight:700;min-height:1.5em;margin-top:8px}#bpacc .ages{display:flex;gap:6px}#bpacc .ages button{flex:1;padding:8px 0}#bpacc .ages button[aria-pressed=true]{background:#6a4cff;color:#fff}'+
 '#bpacc .row{display:flex;gap:8px;margin-top:14px}#bpacc .row button{flex:1}#bpacc .hint{font-size:14px;color:#6d6380}'+
-'#bpchip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(6px + env(safe-area-inset-bottom,0px));z-index:2147482000;font:13px/1.2 system-ui,sans-serif;background:rgba(20,16,36,.72);color:#fff;border:0;border-radius:999px;padding:5px 11px;cursor:pointer;box-shadow:none;min-height:0;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.9}'+
-'#bpchip .t{margin-left:5px}#bpchip[data-s=error],#bpchip[data-s=conflict],#bpchip[data-s=expired]{background:#c0262d}#bpchip[data-s=saving]{background:#1d6fef}';
+'#bpchip{position:fixed;right:calc(4px + env(safe-area-inset-right,0px));top:42%;z-index:2147482000;font:12px/1.2 system-ui,sans-serif;background:rgba(20,16,36,.55);color:#fff;border:0;border-radius:999px;width:30px;height:30px;padding:0;cursor:pointer;box-shadow:none;min-height:0;display:flex;align-items:center;justify-content:center;opacity:.75}'+
+'#bpchip .i{font-size:15px}#bpchip .t{display:none}#bpchip::after{content:"";position:absolute;right:1px;bottom:1px;width:8px;height:8px;border-radius:50%;background:#3ccf6e;border:1px solid #fff}'+
+'#bpchip[data-s=saving]::after,#bpchip[data-s=dirty]::after,#bpchip[data-s=idle]::after{background:#ffcf4a}#bpchip[data-s=error]::after,#bpchip[data-s=conflict]::after,#bpchip[data-s=expired]::after,#bpchip[data-s=offline]::after{background:#ff4d55}#bpchip[data-s=local]::after{background:#9a92ad}'+
+'#bpchip:hover,#bpchip:focus-visible{opacity:1}';
 function el(tag,attrs,kids){var e=document.createElement(tag);if(attrs)Object.keys(attrs).forEach(function(k){if(k==='text')e.textContent=attrs[k];else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),attrs[k]);else e.setAttribute(k,attrs[k])});(kids||[]).forEach(function(c){if(c)e.appendChild(c)});return e}
 function ready(fn){if(document.body)fn();else document.addEventListener('DOMContentLoaded',fn,{once:true})}
 function style(){if(!document.getElementById('bpaccss')){var s=el('style',{id:'bpaccss'});s.textContent=CSS;document.head.appendChild(s)}}
@@ -138,7 +140,7 @@ function chip(){ready(function(){style();var c=document.getElementById('bpchip')
  if(S.mode==='account'){t.textContent=S.loginId+(CHIP[S.sync]?' · '+CHIP[S.sync]:'');c.setAttribute('data-s',S.sync)}
  else if(S.mode==='local'){t.textContent='이 기기에만 저장 중 · 로그인';c.setAttribute('data-s','local')}
  else{c.remove();return}
- c.setAttribute('aria-label',t.textContent)})}
+ c.setAttribute('aria-label',t.textContent);c.title=t.textContent})}
 function menu(){if(S.mode==='local')return loginBox();
  if(S.sync==='expired')return loginBox(S.loginId,'다시 들어가면 이어서 저장해요.');
  box([el('h2',{text:'👤 '+S.loginId}),el('p',{'class':'hint',text:'진행은 계정에 자동으로 저장돼요. (저장 번호 '+S.revision+')'}),

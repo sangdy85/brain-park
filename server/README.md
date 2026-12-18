@@ -13,10 +13,14 @@
 cp ../infra/docker/.env.example ../infra/docker/.env   # POSTGRES_PASSWORD 입력
 docker compose -f ../infra/docker/docker-compose.yml --env-file ../infra/docker/.env up -d
 cp .env.example .env                                   # DB 비밀번호·비밀키 4개 입력
+(cd ../packages/shared-contracts && npm ci)            # 서버가 쓰는 공통 모듈
 npm ci
 npm run db:migrate
-npm run dev                                            # 두뇌 RPG: http://127.0.0.1:4000/  ·  API: /api/v1/health
+npm run dev                                            # 게임: http://127.0.0.1:4000/  ·  API: /api/v1/health
 ```
+
+Docker 가 없는 PC (Windows): Node 22 이상, `.env` 에 `GAME_STATIC_DIR=<v3 게임 app 폴더>` 를 적고 `play-local.cmd`
+(`npm run db:local` 로 개발용 DB → 마이그레이션 → 서버). 자세한 것은 `docs/online-platform/17-account-play.md`.
 
 ## 명령
 
@@ -29,6 +33,7 @@ npm run dev                                            # 두뇌 RPG: http://127.
 | `npm run test:e2e` | 브라우저 시험 (Chromium 두 개로 가입·이어하기·충돌·로그아웃) |
 | `npm run load` | 부하 검증 (`LOAD_DATABASE_URL`, 약 1분) → `test-results/load-report.json` |
 | `npm run db:migrate` | 마이그레이션 적용 (`migrate deploy`) |
+| `npm run db:local` | Docker 없이 개발용 PostgreSQL (embedded-postgres, 데이터 `.local-pg`) |
 | `npm run db:seed` | LOCAL/TEST 예시 데이터 |
 | `npm run admin:create -- --login-id <id> --roles SUPER_ADMIN --reason "<사유>"` | 관리자 생성 (`ADMIN_BOOTSTRAP_ENABLED=true` 필요, 비밀번호·MFA 비밀값은 1회만 출력) |
 | `npm run db:backup` / `npm run db:restore` | `../infra/scripts/` 백업·복구 |

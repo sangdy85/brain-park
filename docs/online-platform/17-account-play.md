@@ -35,9 +35,10 @@ GitHub 의 `index.html`(학습 왕국)·`lab/rpg2-lab.html`(두뇌 RPG 시험판
 ## 4. 실행 (사용자 PC, Docker 없이)
 
 ```
-cd server
+(Node 22 이상. PC 에 Node 20 만 있으면 nodejs.org 휴대용 zip 을 따로 풀어 그 창에서만 씀)
+cd packages\shared-contracts && npm ci && cd ..\..\server
 npm ci
-copy .env.example .env      (비밀번호 CHANGE_ME 를 바꾸고, GAME_STATIC_DIR=D:\AI\BrainPark\v3\app)
+copy .env.example .env      (CHANGE_ME 와 비밀키 4개를 무작위 값으로, GAME_STATIC_DIR=D:\AI\BrainPark\v3\app)
 play-local.cmd              (개발용 DB 켜기 → DB 구조 맞추기 → 서버 시작)
 ```
 
@@ -50,7 +51,8 @@ play-local.cmd              (개발용 DB 켜기 → DB 구조 맞추기 → 서
 | 서버 자동 시험 (vitest) | 104/104 통과 (WEB-01~03 은 v3 모양의 시험용 게임 폴더로 다시 작성, SAVE-11 옛 형식) |
 | 브라우저 시험 (`npm run test:e2e`, Chromium 두 기기) | 30/30 통과. 시험용 가짜 게임(`tests/fixtures/v3-game`)은 실제 v3 의 저장 방식(ACCT·이름 공간·IndexedDB·잠금·시작 시 다시 쓰기)만 흉내 낸다 |
 | 개발용 DB (`db:local`) | 리눅스에서 시작·DB 생성·마이그레이션 적용 확인 |
-| 실제 v3 게임에서 확인 | 사용자 PC 에서 따로 (아래 기록) |
+| 실제 v3 게임에서 확인 (사용자 PC, 2026-12-18) | 첫 화면 로그인 창 → 가입 → 계정 공간(on-…)으로 새로 고침 → 검사 캐릭터 생성·월드맵 정상 → 30초 뒤 서버 저장 1번 → 빈 브라우저에서 같은 아이디로 로그인해 같은 캐릭터. 콘솔 오류·404 없음. 전투로 레벨을 올린 뒤 이어지는지는 아직 확인 안 함 |
+| PC 확인에서 고친 것 | 계정 표시가 월드맵 아래 메뉴(영웅·기술·가방)를 가려 오른쪽 가장자리 작은 아이콘으로 옮김. 그래픽 모듈(pixi)의 blob: 워커가 화면 보안 정책에 막혀 `worker-src blob:` 허용 |
 
 ## 6. 남은 일
 
