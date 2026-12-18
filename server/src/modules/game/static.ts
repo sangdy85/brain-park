@@ -123,6 +123,6 @@ export function registerGameStatic(app: FastifyInstance, ctx: AppContext) {
     reply.header('content-length', st.size);
     return reply.send(createReadStream(file));
   };
-  app.get('/', noLimit, (_req, reply) => reply.redirect(entry, 302));
+  app.get('/', noLimit, (_req, reply) => reply.redirect(ctx.config.GAME_START || entry, 302));
   app.get('/*', noLimit, (req, reply) => serve(req.url, reply));
 }

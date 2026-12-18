@@ -203,6 +203,18 @@ describe('게임 화면 파일 제공 (GAME_STATIC_DIR = v3 게임 폴더)', () 
     }
   });
 
+  it('WEB-04 GAME_START 로 첫 주소 이동 위치를 바꿀 수 있음 (프롤로그 켜기), 끼워 넣기는 그대로', async () => {
+    const e2 = await makeEnv({ GAME_STATIC_DIR: FIX, GUARDIAN_CONSENT_MODE: 'deferred', GAME_START: '/proto/index.html?theme=c&story=all' });
+    try {
+      const r = await e2.app.inject({ method: 'GET', url: '/' });
+      expect(r.headers.location).toBe('/proto/index.html?theme=c&story=all');
+      const h = await e2.app.inject({ method: 'GET', url: '/proto/index.html?theme=c&story=all' });
+      expect(h.body).toContain('/online/account.js');
+    } finally {
+      await e2.close();
+    }
+  });
+
   it('WEB-03 API 응답의 보안 정책은 그대로 (default-src none)', async () => {
     const h = await get('/api/v1/health');
     expect(String(h.headers['content-security-policy'])).toContain("default-src 'none'");

@@ -35,6 +35,11 @@ const schema = z.object({
   GAME_STATIC_DIR: z.string().default(''),
   /** 게임 첫 화면 (서버가 온라인 스크립트를 끼워 넣는 파일) */
   GAME_ENTRY: z.string().regex(/^\/[A-Za-z0-9_./-]+\.html$/).default('/proto/index.html'),
+  /** 첫 주소(/)에서 보낼 곳. 비우면 GAME_ENTRY. 예: /proto/index.html?theme=c&story=all (프롤로그 켜기) */
+  GAME_START: z
+    .string()
+    .regex(/^(\/[A-Za-z0-9_./-]+\.html(\?[A-Za-z0-9_=&.-]*)?)?$/)
+    .default(''),
   /** 게임 폴더에서 열어 줄 최상위 폴더 (쉼표로 구분) */
   GAME_DIRS: z.string().regex(/^[A-Za-z0-9_-]+(,[A-Za-z0-9_-]+)*$/).default('proto,game'),
   SAVE_MAX_BYTES: z.coerce.number().int().min(10_000).max(8_000_000).default(2_000_000),
