@@ -10,7 +10,7 @@ import path from 'node:path';
 import EmbeddedPostgres from 'embedded-postgres';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
-if ((process.env.APP_ENV ?? '').toUpperCase() === 'PROD') throw new Error('운영 환경에서는 쓰지 않습니다');
+if ((process.env.APP_ENV ?? '').toUpperCase().startsWith('PROD')) throw new Error('운영 환경에서는 쓰지 않습니다');
 const main = new URL(process.env.DATABASE_URL ?? '');
 if (!['127.0.0.1', 'localhost'].includes(main.hostname)) throw new Error('DATABASE_URL 은 127.0.0.1 이어야 합니다');
 const user = decodeURIComponent(main.username);
