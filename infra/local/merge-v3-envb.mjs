@@ -4,6 +4,7 @@
  *
  *   node merge-v3-envb.mjs --v3 D:\AI\BrainPark\v3\app --envb D:\AI\BrainPark\v3-envB\app --out D:\AI\BrainPark\v3-merged\app
  *        [--base f283728]   envB 첫 커밋(= v3 를 복사한 시점). 생략하면 envB 의 첫 커밋
+ *        [--story D:\AI\BrainPark\v3-story\app]   오프닝(프롤로그) 사본도 얹기 (envB 저장소의 git worktree, 커밋 안 한 변경 포함)
  *        [--dry]            쓰지 않고 판단만 출력
  *
  * 다시 돌리면 out 폴더를 지우고 처음부터 다시 만든다 (그래서 v3·envB 가 그 뒤 바뀌어도 이 명령 하나로 다시 합친다).
@@ -19,7 +20,9 @@
  *     - proto/index.html 은 v3 것에 envB 가 새로 넣은 줄(envb 스크립트 줄 등)만 같은 자리에 끼운다.
  *     - 그 밖의 두 쪽 모두 고친 글 파일은 3방향 병합(git merge-file). 충돌이 나면 그 파일 목록을 출력하고 실패로 끝난다
  *       (out 은 남겨 두며, 충돌 파일은 <<<<<<< 표시가 든 채로 .merge-conflict 확장자로 따로 둔다).
- *  3. 끝나면 out/.merge-meta.json 에 시점(v3 최신 수정 시각, envB HEAD), 파일별 판단을 남긴다.
+ *  3. --story 가 있으면 그 사본이 갈라진 지점(envB 와의 merge-base)부터 지금 작업 트리까지 바뀐 파일을 얹는다:
+ *     합친 쪽에 없거나 갈라진 지점 그대로인 파일은 story 것, proto/index.html 은 story 가 넣은 태그만 끼움, 그 밖에 양쪽이 고친 파일은 충돌.
+ *  4. 끝나면 out/.merge-meta.json 에 시점(v3 최신 수정 시각, envB HEAD), 파일별 판단을 남긴다.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -132,38 +135,92 @@ function merge3(ours, base, theirs, rel) {
   const eol = eolOf(ours);
   return { ok, data: Buffer.from(eol === '\n' ? out : out.replace(/\n/g, '\r\n'), 'utf8') };
 }
-function mergeIndex(base, ours, theirs) {
+function mergeIndex(base, ours, theirs, who = 'envB') {
   const eol = eolOf(ours);
   const B = new Set(norm(base, 'x.html').split('\n'));
   const O = norm(ours, 'x.html').split('\n');
   const T = norm(theirs, 'x.html').split('\n');
-  const srcs = (l) => [...l.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]);
+  // script src 와 link href 를 같이 본다
+  const refs = (l) => [...l.matchAll(/<(?:script[^>]*\ssrc|link[^>]*\shref)="([^"]+)"/g)].map((m) => m[1]);
+  const has = (r) => O.some((o) => refs(o).includes(r));
+  // 1) 통째로 새로 넣은 줄 (그 줄의 파일이 하나도 없음): 앞 줄과 같은 자리 뒤에 줄째 끼운다
   for (let i = 0; i < T.length; i++) {
     const line = T[i];
-    if (B.has(line) || O.includes(line)) continue; // envB 가 새로 넣은 줄만
-    if (!line.trim()) continue;
-    if (srcs(line).every((s) => O.some((o) => srcs(o).includes(s)))) continue; // 이미 v3 에 같은 스크립트가 있음 (예: c5-art·c5-atk)
-    // 바로 앞 줄의 마지막 스크립트가 있는 v3 줄 뒤에 끼운다
+    if (B.has(line) || O.includes(line) || !line.trim()) continue;
+    const rs = refs(line);
+    if (!rs.length || rs.some(has)) continue; // 기존 줄에 몇 개 덧붙인 경우는 2) 에서
     let at = -1;
     for (let j = i - 1; j >= 0 && at < 0; j--) {
-      const s = srcs(T[j]).pop();
-      if (s) at = O.findIndex((o) => srcs(o).includes(s));
+      const r = refs(T[j]).pop();
+      if (r) at = O.findIndex((o) => refs(o).includes(r));
       else if (T[j].trim()) at = O.indexOf(T[j]);
     }
-    if (at < 0) die('index.html: envB 새 줄을 끼울 자리를 찾지 못함: ' + line.slice(0, 120));
+    if (at < 0) die(`index.html: ${who} 새 줄을 끼울 자리를 찾지 못함: ` + line.slice(0, 120));
     O.splice(at + 1, 0, line);
   }
-  const miss = T.flatMap(srcs).filter((s) => !O.some((o) => srcs(o).includes(s)));
-  if (miss.length) die('index.html: 합친 결과에 envB 스크립트가 빠짐: ' + miss.join(', '));
-  return Buffer.from(O.join(eol), 'utf8');
+  // 2) 기존 줄에 덧붙인 태그: 바로 앞 태그(합친 쪽에도 있는 것) 뒤에 끼운다
+  let text = O.join('\n');
+  const TAG = /<script[^>]*\ssrc="([^"]+)"[^>]*>\s*<\/script>|<link[^>]*\shref="([^"]+)"[^>]*>/g;
+  const tags = [...T.join('\n').matchAll(TAG)].map((m) => ({ ref: m[1] || m[2], html: m[0] }));
+  const present = (r) => refs(text).includes(r);
+  for (let k = 0; k < tags.length; k++) {
+    if (present(tags[k].ref)) continue;
+    let p = k - 1;
+    while (p >= 0 && !present(tags[p].ref)) p--;
+    if (p < 0) die(`index.html: ${who} 태그를 끼울 자리를 찾지 못함: ` + tags[k].html);
+    const m = [...text.matchAll(TAG)].find((x) => (x[1] || x[2]) === tags[p].ref);
+    const end = m.index + m[0].length;
+    text = text.slice(0, end) + tags[k].html + text.slice(end);
+  }
+  const miss = tags.map((t) => t.ref).filter((r) => !present(r));
+  if (miss.length) die(`index.html: 합친 결과에 ${who} 파일이 빠짐: ` + miss.join(', '));
+  return Buffer.from(text.split('\n').join(eol), 'utf8');
+}
+
+// 오프닝(프롤로그) 사본
+const STORY = args.story && args.story !== true ? path.resolve(args.story) : null;
+const storyInfo = STORY ? { dir: STORY } : null;
+if (STORY) {
+  const sg = (...a) => execFileSync('git', ['-C', STORY, '-c', 'core.quotepath=off', ...a], { maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'pipe'] });
+  const sHead = sg('rev-parse', 'HEAD').toString().trim();
+  const mb = sg('merge-base', sHead, HEAD).toString().trim();
+  Object.assign(storyInfo, { head: sHead, branch: sg('rev-parse', '--abbrev-ref', 'HEAD').toString().trim(), mergeBase: mb, uncommitted: !!sg('status', '--porcelain').toString().trim() });
+  const tracked = sg('diff', '--name-status', '-z', '--no-renames', mb).toString().split('\0').filter(Boolean)
+    .reduce((acc, x, i, all) => (i % 2 === 0 ? acc.concat([[x, all[i + 1]]]) : acc), []);
+  const untracked = sg('ls-files', '--others', '--exclude-standard', '-z').toString().split('\0').filter(Boolean).map((f) => ['A', f]);
+  const planMap = new Map(plan.map(([r, d]) => [r, d]));
+  const outNow = (rel) => (planMap.has(rel) ? planMap.get(rel) : readOrNull(path.join(V3, rel)));
+  const sblob = (rel) => {
+    try {
+      return sg('cat-file', 'blob', `${mb}:${rel}`);
+    } catch {
+      return null;
+    }
+  };
+  for (const [st, rel] of [...tracked, ...untracked]) {
+    const base = sblob(rel), theirs = st === 'D' ? null : readOrNull(path.join(STORY, rel)), ours = outNow(rel);
+    let how, data;
+    if (same(ours, theirs, rel)) how = 'same';
+    else if (ours === null || same(ours, base, rel)) (how = st === 'D' ? 'story-delete' : 'story'), (data = theirs);
+    else if (theirs === null) how = '합친 쪽 유지 (story 삭제했지만 합친 쪽이 고침)';
+    else if (rel === 'proto/index.html') (how = 'index: + story 태그'), (data = mergeIndex(base || ours, ours, theirs, 'story'));
+    else (how = '충돌'), conflicts.push(rel), (data = theirs);
+    decisions.push({ file: rel, story: st, how });
+    if (data !== undefined) {
+      const i = plan.findIndex(([r]) => r === rel);
+      if (i >= 0) plan.splice(i, 1);
+      plan.push([rel, data, how]);
+    }
+  }
 }
 
 // 출력
 console.log(`v3   ${V3}  (파일 ${v3Files.length}개, 최신 수정 ${new Date(v3Newest.t).toISOString()} ${v3Newest.f})`);
 console.log(`envB ${ENVB}  ${BASE.slice(0, 7)} → ${HEAD.slice(0, 7)}  변경 ${changes.length}개`);
+if (storyInfo) console.log(`story ${STORY}  ${storyInfo.branch} ${storyInfo.head.slice(0, 7)} (갈라진 곳 ${storyInfo.mergeBase.slice(0, 7)}${storyInfo.uncommitted ? ', 커밋 안 한 변경 포함' : ''})`);
 const count = decisions.reduce((m, d) => ((m[d.how] = (m[d.how] || 0) + 1), m), {});
 for (const [k, v] of Object.entries(count)) console.log(`  ${k}: ${v}`);
-for (const d of decisions.filter((d) => !['same', 'envb'].includes(d.how))) console.log(`  - ${d.file}: ${d.how}`);
+for (const d of decisions.filter((d) => !['same', 'envb', 'story'].includes(d.how))) console.log(`  - ${d.file}: ${d.how}`);
 if (DRY) process.exit(conflicts.length ? 1 : 0);
 
 // 쓰기
@@ -194,6 +251,7 @@ const meta = {
   mergedAt: new Date().toISOString(),
   v3: { dir: V3, files: v3Files.length, newest: new Date(v3Newest.t).toISOString(), newestFile: v3Newest.f, changedDuringCopy: v3After.t > v3Newest.t ? v3After.f : null },
   envb: { dir: ENVB, base: BASE, head: HEAD, dirty: !!dirty },
+  story: storyInfo,
   conflicts,
   decisions,
 };
