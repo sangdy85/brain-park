@@ -1,0 +1,48 @@
+/* 2026-12-18 미니게임 가로 화면 배치 (사용자 요청)
+   가로 화면: 왼쪽 50% = 게임판, 오른쪽 = [제출 · 도움말 · 포기] 단추 → 게임 이름·설명 → 시간·기회 → 전투 상태.
+   세로 화면은 기존 배치 그대로. 규칙·난이도·판정은 건드리지 않음 (화면 배치만).
+   게임판이 판보다 크면 js/mg-land.js 가 판 안의 내용만 비율대로 줄여 잘리지 않게 한다. */
+@media (orientation:landscape){
+ html[data-theme] .b-mg,html[data-theme] .scr-battle .b-mg{top:var(--sa-t,0px);bottom:var(--sa-b,0px);left:var(--sa-l,0px);right:var(--sa-r,0px);background:radial-gradient(ellipse at 30% 50%,rgba(5,8,24,.55),rgba(5,8,24,.85))}
+ html[data-theme] .b-mg .m2{padding:max(6px,1.2vmin)}
+ html[data-theme] .b-mg .m2-box{width:100%;max-width:none;height:100%;isolation:isolate;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-rows:auto auto auto auto minmax(0,1fr);
+  grid-template-areas:"area act" "area name" "area how" "area hud" "area top";
+  column-gap:max(8px,1.4vmin);row-gap:max(6px,1vmin);align-content:stretch}
+ /* 게임판: 왼쪽 절반, 위에서 아래까지 */
+ html[data-theme] .b-mg .m2-area{grid-area:area;min-height:0;height:100%}
+ /* 오른쪽: 이름·설명 틀 (이름 줄 + 설명 줄을 감싸는 금테 패널) */
+ html[data-theme] .b-mg .m2-head{display:contents}
+ html[data-theme] .b-mg .m2-box::before{content:"";grid-column:2;grid-row:2/4;z-index:-1;border:var(--frame-w) solid transparent;border-image:var(--frame) var(--frame-slice) fill / var(--frame-w) stretch}
+ html[data-theme] .b-mg .m2-head::before{grid-column:2;grid-row:2;align-self:end;justify-self:start;margin:calc(var(--frame-w) + .2em) 0 0 calc(var(--frame-w) + .3em);width:2.6rem;height:2.6rem}
+ html[data-theme] .b-mg .m2-name{grid-area:name;align-self:end;padding:calc(var(--frame-w) + .25em) calc(var(--frame-w) + .4em) 0 calc(var(--frame-w) + 3.4rem);min-height:2.6rem;display:flex;align-items:center;line-height:1.15;font-size:clamp(18px,min(3.4vw,5.6vh),30px)}
+ html[data-theme] .b-mg .m2-how{grid-area:how;align-self:start;padding:.3em calc(var(--frame-w) + .5em) calc(var(--frame-w) + .35em);color:var(--ink-strong,#fff);opacity:.92;font-size:clamp(13px,min(1.7vw,3.4vh),17px);line-height:1.4}
+ [data-theme="b"] .b-mg .m2-how{color:#3b2714}
+ /* 오른쪽 맨 위: 제출(확인) · 도움말 · 포기 */
+ html[data-theme] .b-mg .m2-btns{grid-area:act;margin:0;display:flex;gap:max(6px,1vmin);justify-content:flex-end}
+ html[data-theme] .b-mg .m2-btns .m2-hbtn{flex:1 1 0;min-height:max(44px,min(9vh,56px));font-size:clamp(14px,min(1.8vw,3.6vh),19px);padding:0 .6em;white-space:nowrap}
+ html[data-theme] .b-mg .m2-box:has(.m2-foot) .m2-btns{margin-left:calc(min(46%,15em) + max(6px,1vmin))}
+ html[data-theme] .b-mg .m2-foot{grid-area:act;justify-self:start;align-self:stretch;width:min(46%,15em);margin:0;display:flex}
+ html[data-theme] .b-mg .m2-foot .m2-submit{flex:1;min-width:0;min-height:max(44px,min(9vh,56px));margin:0;padding:0 .6em;font:900 clamp(15px,min(1.9vw,3.8vh),20px) var(--font-ui);color:var(--btn-ink,#22170a);background:var(--btn,#f0c95c);border:2px solid var(--btn-edge,#5b3d0c);border-radius:var(--radius,10px);box-shadow:0 3px 0 var(--btn-edge,#5b3d0c);cursor:pointer}
+ html[data-theme] .b-mg .m2-foot .m2-submit:disabled{opacity:.5;filter:grayscale(.5);cursor:not-allowed;box-shadow:none}
+ /* 시간·기회: 읽기 쉬운 어두운 칩 */
+ html[data-theme] .b-mg .m2-hud{grid-area:hud;padding:0}
+ html[data-theme] .b-mg .m2-hud .m2-chip{background:rgba(10,12,34,.88);border:2px solid var(--line,#c9a24a);color:#fff}
+ html[data-theme] .b-mg .m2-hud .m2-chip *{color:#fff}
+ html[data-theme] .b-mg .m2-time{flex-basis:100%}
+ /* 전투 상태(HP·MP·몬스터): 전투 HUD 를 덮으므로 오른쪽 아래에 간단히 */
+ html[data-theme] .b-mg .m2-top{grid-area:top;display:block;align-self:end;min-height:0;overflow:hidden}
+ html[data-theme] .b-mg .m2-top:empty{display:none}
+ html[data-theme] .b-mg .m2-bstat{background:rgba(10,12,34,.78);border:2px solid var(--line,#c9a24a);color:#fff;font-size:12px;gap:4px 10px;padding:4px 8px}
+ html[data-theme] .b-mg .m2-bstat small,html[data-theme] .b-mg .m2-bstat b{color:#fff}
+ html[data-theme] .b-mg .m2-skill{background:rgba(255,255,255,.12);border-color:var(--line,#c9a24a);color:var(--gold,#ffd76a);margin-left:0}
+ /* 도움말 창: 오른쪽 칸 안에 (게임판을 가리지 않음) */
+ html[data-theme] .b-mg .m2-help{left:calc(50% + max(4px,.7vmin));right:0;bottom:0;max-height:calc(100% - max(52px,10vh))}
+ /* 낮은 가로 화면(휴대폰): 전투 상태는 공간이 남을 때만 */
+ @media (max-height:420px){
+  html[data-theme] .b-mg .m2-bstat .m2-mons{display:none}
+  html[data-theme] .b-mg .m2-head::before{width:2.1rem;height:2.1rem}
+  html[data-theme] .b-mg .m2-name{min-height:2.1rem;padding-left:calc(var(--frame-w) + 2.8rem)}
+ }
+}

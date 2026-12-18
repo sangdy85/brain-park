@@ -1,0 +1,839 @@
+{
+ "map": {
+  "uncommon": {
+   "c5.sword.ready": "../game/lab/art/c6/uncommon/c5.sword.ready.webp",
+   "c5.sword.windup": "../game/lab/art/c6/uncommon/c5.sword.windup.webp",
+   "c5.sword.accel": "../game/lab/art/c6/uncommon/c5.sword.accel.webp",
+   "c5.sword.strike": "../game/lab/art/c6/uncommon/c5.sword.strike.webp",
+   "c5.sword.follow": "../game/lab/art/c6/uncommon/c5.sword.follow.webp",
+   "c0.sword.ready": "../game/lab/art/c6/uncommon/c0.sword.ready.webp",
+   "c0.sword.windup": "../game/lab/art/c6/uncommon/c0.sword.windup.webp",
+   "c0.sword.strike": "../game/lab/art/c6/uncommon/c0.sword.strike.webp",
+   "c0.sword.follow": "../game/lab/art/c6/uncommon/c0.sword.follow.webp",
+   "c5.archer.ready": "../game/lab/art/c6/uncommon/c5.archer.ready.webp",
+   "c5.archer.raise": "../game/lab/art/c6/uncommon/c5.archer.raise.webp",
+   "c5.archer.nock": "../game/lab/art/c6/uncommon/c5.archer.nock.webp",
+   "c5.archer.full": "../game/lab/art/c6/uncommon/c5.archer.full.webp",
+   "c5.archer.release": "../game/lab/art/c6/uncommon/c5.archer.release.webp",
+   "c5.archer.follow": "../game/lab/art/c6/uncommon/c5.archer.follow.webp",
+   "c0.archer.ready": "../game/lab/art/c6/uncommon/c0.archer.ready.webp",
+   "c0.archer.windup": "../game/lab/art/c6/uncommon/c0.archer.windup.webp",
+   "c0.archer.strike": "../game/lab/art/c6/uncommon/c0.archer.strike.webp",
+   "c0.archer.follow": "../game/lab/art/c6/uncommon/c0.archer.follow.webp",
+   "c0.archer.front": "../game/lab/art/c6/uncommon/c0.archer.front.webp",
+   "c0.archer.side": "../game/lab/art/c6/uncommon/c0.archer.side.webp",
+   "c0.archer.rest": "../game/lab/art/c6/uncommon/c0.archer.rest.webp",
+   "c0.archer.walk": "../game/lab/art/c6/uncommon/c0.archer.walk.webp",
+   "c5.tao.ready": "../game/lab/art/c6/uncommon/c5.tao.ready.webp",
+   "c5.tao.gather": "../game/lab/art/c6/uncommon/c5.tao.gather.webp",
+   "c5.tao.palm": "../game/lab/art/c6/uncommon/c5.tao.palm.webp",
+   "c0.tao.ready": "../game/lab/art/c6/uncommon/c0.tao.ready.webp",
+   "c0.tao.windup": "../game/lab/art/c6/uncommon/c0.tao.windup.webp",
+   "c0.tao.strike": "../game/lab/art/c6/uncommon/c0.tao.strike.webp",
+   "c0.tao.follow": "../game/lab/art/c6/uncommon/c0.tao.follow.webp",
+   "c0.tao.front": "../game/lab/art/c6/uncommon/c0.tao.front.webp",
+   "c0.tao.side": "../game/lab/art/c6/uncommon/c0.tao.side.webp",
+   "c0.tao.rest": "../game/lab/art/c6/uncommon/c0.tao.rest.webp",
+   "c0.tao.walk": "../game/lab/art/c6/uncommon/c0.tao.walk.webp",
+   "c5.mage.ready": "../game/lab/art/c6/uncommon/c5.mage.ready.webp",
+   "c5.mage.windup": "../game/lab/art/c6/uncommon/c5.mage.windup.webp",
+   "c5.mage.strike": "../game/lab/art/c6/uncommon/c5.mage.strike.webp",
+   "c5.mage.follow": "../game/lab/art/c6/uncommon/c5.mage.follow.webp",
+   "c0.mage.ready": "../game/lab/art/c6/uncommon/c0.mage.ready.webp",
+   "c0.mage.windup": "../game/lab/art/c6/uncommon/c0.mage.windup.webp",
+   "c0.mage.strike": "../game/lab/art/c6/uncommon/c0.mage.strike.webp",
+   "c0.mage.follow": "../game/lab/art/c6/uncommon/c0.mage.follow.webp",
+   "c0.mage.front": "../game/lab/art/c6/uncommon/c0.mage.front.webp",
+   "c0.mage.side": "../game/lab/art/c6/uncommon/c0.mage.side.webp",
+   "c0.mage.rest": "../game/lab/art/c6/uncommon/c0.mage.rest.webp",
+   "c0.mage.walk": "../game/lab/art/c6/uncommon/c0.mage.walk.webp",
+   "c5.sword.run1": "../game/lab/art/c6/uncommon/c5.sword.run1.webp",
+   "c5.sword.run2": "../game/lab/art/c6/uncommon/c5.sword.run2.webp",
+   "c5.sword.run3": "../game/lab/art/c6/uncommon/c5.sword.run3.webp",
+   "c5.sword.run4": "../game/lab/art/c6/uncommon/c5.sword.run4.webp",
+   "c5.sword.run5": "../game/lab/art/c6/uncommon/c5.sword.run5.webp",
+   "c5.sword.run6": "../game/lab/art/c6/uncommon/c5.sword.run6.webp",
+   "c5.sword.run7": "../game/lab/art/c6/uncommon/c5.sword.run7.webp",
+   "c5.sword.run8": "../game/lab/art/c6/uncommon/c5.sword.run8.webp",
+   "c5.sword.back1": "../game/lab/art/c6/uncommon/c5.sword.back1.webp",
+   "c5.sword.back2": "../game/lab/art/c6/uncommon/c5.sword.back2.webp",
+   "c5.sword.back3": "../game/lab/art/c6/uncommon/c5.sword.back3.webp",
+   "c5.sword.back4": "../game/lab/art/c6/uncommon/c5.sword.back4.webp",
+   "c5.sword.back5": "../game/lab/art/c6/uncommon/c5.sword.back5.webp",
+   "c5.sword.back6": "../game/lab/art/c6/uncommon/c5.sword.back6.webp",
+   "c5.sword.back7": "../game/lab/art/c6/uncommon/c5.sword.back7.webp",
+   "c5.sword.back8": "../game/lab/art/c6/uncommon/c5.sword.back8.webp",
+   "c7.sword.xlow": "../game/lab/art/c6/uncommon/c7.sword.xlow.webp",
+   "c7.sword.xup": "../game/lab/art/c6/uncommon/c7.sword.xup.webp",
+   "c7.sword.jump": "../game/lab/art/c6/uncommon/c7.sword.jump.webp",
+   "c7.sword.slam": "../game/lab/art/c6/uncommon/c7.sword.slam.webp",
+   "c7.sword.dash": "../game/lab/art/c6/uncommon/c7.sword.dash.webp",
+   "c5.sword.start": "../game/lab/art/c6/uncommon/c5.sword.start.webp",
+   "c5.sword.decel": "../game/lab/art/c6/uncommon/c5.sword.decel.webp",
+   "c5.sword.lift": "../game/lab/art/c6/uncommon/c5.sword.lift.webp",
+   "c7.mage.bf1": "../game/lab/art/c6/uncommon/c7.mage.bf1.webp",
+   "c7.mage.bf2": "../game/lab/art/c6/uncommon/c7.mage.bf2.webp",
+   "c7.mage.bf3": "../game/lab/art/c6/uncommon/c7.mage.bf3.webp",
+   "c7.mage.bf4": "../game/lab/art/c6/uncommon/c7.mage.bf4.webp",
+   "c7.mage.bf5": "../game/lab/art/c6/uncommon/c7.mage.bf5.webp",
+   "c7.mage.bf6": "../game/lab/art/c6/uncommon/c7.mage.bf6.webp",
+   "c7.mage.bf7": "../game/lab/art/c6/uncommon/c7.mage.bf7.webp",
+   "c7.mage.mt1": "../game/lab/art/c6/uncommon/c7.mage.mt1.webp",
+   "c7.mage.mt2": "../game/lab/art/c6/uncommon/c7.mage.mt2.webp",
+   "c7.mage.mt2b": "../game/lab/art/c6/uncommon/c7.mage.mt2b.webp",
+   "c7.mage.mt3": "../game/lab/art/c6/uncommon/c7.mage.mt3.webp",
+   "c7.mage.mt4": "../game/lab/art/c6/uncommon/c7.mage.mt4.webp",
+   "c7.mage.mt4b": "../game/lab/art/c6/uncommon/c7.mage.mt4b.webp",
+   "c7.mage.mt5": "../game/lab/art/c6/uncommon/c7.mage.mt5.webp",
+   "c7.mage.mt6": "../game/lab/art/c6/uncommon/c7.mage.mt6.webp",
+   "c7.mage.mt7": "../game/lab/art/c6/uncommon/c7.mage.mt7.webp",
+   "c8.mage.hurt": "../game/lab/art/c6/uncommon/c8.mage.hurt.webp",
+   "c8.mage.hurtBig": "../game/lab/art/c6/uncommon/c8.mage.hurtBig.webp",
+   "c9.mage.guard1": "../game/lab/art/c6/uncommon/c9.mage.guard1.webp",
+   "c9.mage.guard2": "../game/lab/art/c6/uncommon/c9.mage.guard2.webp",
+   "c9.mage.down": "../game/lab/art/c6/uncommon/c9.mage.down.webp"
+  },
+  "rare": {
+   "c5.sword.ready": "../game/lab/art/c6/rare/c5.sword.ready.webp",
+   "c5.sword.windup": "../game/lab/art/c6/rare/c5.sword.windup.webp",
+   "c5.sword.accel": "../game/lab/art/c6/rare/c5.sword.accel.webp",
+   "c5.sword.strike": "../game/lab/art/c6/rare/c5.sword.strike.webp",
+   "c5.sword.follow": "../game/lab/art/c6/rare/c5.sword.follow.webp",
+   "c0.sword.ready": "../game/lab/art/c6/rare/c0.sword.ready.webp",
+   "c0.sword.windup": "../game/lab/art/c6/rare/c0.sword.windup.webp",
+   "c0.sword.strike": "../game/lab/art/c6/rare/c0.sword.strike.webp",
+   "c0.sword.follow": "../game/lab/art/c6/rare/c0.sword.follow.webp",
+   "c5.archer.ready": "../game/lab/art/c6/rare/c5.archer.ready.webp",
+   "c5.archer.raise": "../game/lab/art/c6/rare/c5.archer.raise.webp",
+   "c5.archer.nock": "../game/lab/art/c6/rare/c5.archer.nock.webp",
+   "c5.archer.full": "../game/lab/art/c6/rare/c5.archer.full.webp",
+   "c5.archer.release": "../game/lab/art/c6/rare/c5.archer.release.webp",
+   "c5.archer.follow": "../game/lab/art/c6/rare/c5.archer.follow.webp",
+   "c0.archer.ready": "../game/lab/art/c6/rare/c0.archer.ready.webp",
+   "c0.archer.windup": "../game/lab/art/c6/rare/c0.archer.windup.webp",
+   "c0.archer.strike": "../game/lab/art/c6/rare/c0.archer.strike.webp",
+   "c0.archer.follow": "../game/lab/art/c6/rare/c0.archer.follow.webp",
+   "c0.archer.front": "../game/lab/art/c6/rare/c0.archer.front.webp",
+   "c0.archer.side": "../game/lab/art/c6/rare/c0.archer.side.webp",
+   "c0.archer.rest": "../game/lab/art/c6/rare/c0.archer.rest.webp",
+   "c0.archer.walk": "../game/lab/art/c6/rare/c0.archer.walk.webp",
+   "c5.tao.ready": "../game/lab/art/c6/rare/c5.tao.ready.webp",
+   "c5.tao.gather": "../game/lab/art/c6/rare/c5.tao.gather.webp",
+   "c5.tao.palm": "../game/lab/art/c6/rare/c5.tao.palm.webp",
+   "c0.tao.ready": "../game/lab/art/c6/rare/c0.tao.ready.webp",
+   "c0.tao.windup": "../game/lab/art/c6/rare/c0.tao.windup.webp",
+   "c0.tao.strike": "../game/lab/art/c6/rare/c0.tao.strike.webp",
+   "c0.tao.follow": "../game/lab/art/c6/rare/c0.tao.follow.webp",
+   "c0.tao.front": "../game/lab/art/c6/rare/c0.tao.front.webp",
+   "c0.tao.side": "../game/lab/art/c6/rare/c0.tao.side.webp",
+   "c0.tao.rest": "../game/lab/art/c6/rare/c0.tao.rest.webp",
+   "c0.tao.walk": "../game/lab/art/c6/rare/c0.tao.walk.webp",
+   "c5.mage.ready": "../game/lab/art/c6/rare/c5.mage.ready.webp",
+   "c5.mage.windup": "../game/lab/art/c6/rare/c5.mage.windup.webp",
+   "c5.mage.strike": "../game/lab/art/c6/rare/c5.mage.strike.webp",
+   "c5.mage.follow": "../game/lab/art/c6/rare/c5.mage.follow.webp",
+   "c0.mage.ready": "../game/lab/art/c6/rare/c0.mage.ready.webp",
+   "c0.mage.windup": "../game/lab/art/c6/rare/c0.mage.windup.webp",
+   "c0.mage.strike": "../game/lab/art/c6/rare/c0.mage.strike.webp",
+   "c0.mage.follow": "../game/lab/art/c6/rare/c0.mage.follow.webp",
+   "c0.mage.front": "../game/lab/art/c6/rare/c0.mage.front.webp",
+   "c0.mage.side": "../game/lab/art/c6/rare/c0.mage.side.webp",
+   "c0.mage.rest": "../game/lab/art/c6/rare/c0.mage.rest.webp",
+   "c0.mage.walk": "../game/lab/art/c6/rare/c0.mage.walk.webp",
+   "c5.sword.run1": "../game/lab/art/c6/rare/c5.sword.run1.webp",
+   "c5.sword.run2": "../game/lab/art/c6/rare/c5.sword.run2.webp",
+   "c5.sword.run3": "../game/lab/art/c6/rare/c5.sword.run3.webp",
+   "c5.sword.run4": "../game/lab/art/c6/rare/c5.sword.run4.webp",
+   "c5.sword.run5": "../game/lab/art/c6/rare/c5.sword.run5.webp",
+   "c5.sword.run6": "../game/lab/art/c6/rare/c5.sword.run6.webp",
+   "c5.sword.run7": "../game/lab/art/c6/rare/c5.sword.run7.webp",
+   "c5.sword.run8": "../game/lab/art/c6/rare/c5.sword.run8.webp",
+   "c5.sword.back1": "../game/lab/art/c6/rare/c5.sword.back1.webp",
+   "c5.sword.back2": "../game/lab/art/c6/rare/c5.sword.back2.webp",
+   "c5.sword.back3": "../game/lab/art/c6/rare/c5.sword.back3.webp",
+   "c5.sword.back4": "../game/lab/art/c6/rare/c5.sword.back4.webp",
+   "c5.sword.back5": "../game/lab/art/c6/rare/c5.sword.back5.webp",
+   "c5.sword.back6": "../game/lab/art/c6/rare/c5.sword.back6.webp",
+   "c5.sword.back7": "../game/lab/art/c6/rare/c5.sword.back7.webp",
+   "c5.sword.back8": "../game/lab/art/c6/rare/c5.sword.back8.webp",
+   "c7.sword.xlow": "../game/lab/art/c6/rare/c7.sword.xlow.webp",
+   "c7.sword.xup": "../game/lab/art/c6/rare/c7.sword.xup.webp",
+   "c7.sword.jump": "../game/lab/art/c6/rare/c7.sword.jump.webp",
+   "c7.sword.slam": "../game/lab/art/c6/rare/c7.sword.slam.webp",
+   "c7.sword.dash": "../game/lab/art/c6/rare/c7.sword.dash.webp",
+   "c5.sword.start": "../game/lab/art/c6/rare/c5.sword.start.webp",
+   "c5.sword.decel": "../game/lab/art/c6/rare/c5.sword.decel.webp",
+   "c5.sword.lift": "../game/lab/art/c6/rare/c5.sword.lift.webp",
+   "c7.mage.bf1": "../game/lab/art/c6/rare/c7.mage.bf1.webp",
+   "c7.mage.bf2": "../game/lab/art/c6/rare/c7.mage.bf2.webp",
+   "c7.mage.bf3": "../game/lab/art/c6/rare/c7.mage.bf3.webp",
+   "c7.mage.bf4": "../game/lab/art/c6/rare/c7.mage.bf4.webp",
+   "c7.mage.bf5": "../game/lab/art/c6/rare/c7.mage.bf5.webp",
+   "c7.mage.bf6": "../game/lab/art/c6/rare/c7.mage.bf6.webp",
+   "c7.mage.bf7": "../game/lab/art/c6/rare/c7.mage.bf7.webp",
+   "c7.mage.mt1": "../game/lab/art/c6/rare/c7.mage.mt1.webp",
+   "c7.mage.mt2": "../game/lab/art/c6/rare/c7.mage.mt2.webp",
+   "c7.mage.mt2b": "../game/lab/art/c6/rare/c7.mage.mt2b.webp",
+   "c7.mage.mt3": "../game/lab/art/c6/rare/c7.mage.mt3.webp",
+   "c7.mage.mt4": "../game/lab/art/c6/rare/c7.mage.mt4.webp",
+   "c7.mage.mt4b": "../game/lab/art/c6/rare/c7.mage.mt4b.webp",
+   "c7.mage.mt5": "../game/lab/art/c6/rare/c7.mage.mt5.webp",
+   "c7.mage.mt6": "../game/lab/art/c6/rare/c7.mage.mt6.webp",
+   "c7.mage.mt7": "../game/lab/art/c6/rare/c7.mage.mt7.webp",
+   "c8.mage.hurt": "../game/lab/art/c6/rare/c8.mage.hurt.webp",
+   "c8.mage.hurtBig": "../game/lab/art/c6/rare/c8.mage.hurtBig.webp",
+   "c9.mage.guard1": "../game/lab/art/c6/rare/c9.mage.guard1.webp",
+   "c9.mage.guard2": "../game/lab/art/c6/rare/c9.mage.guard2.webp",
+   "c9.mage.down": "../game/lab/art/c6/rare/c9.mage.down.webp"
+  },
+  "epic": {
+   "c5.sword.ready": "../game/lab/art/c6/epic/c5.sword.ready.webp",
+   "c5.sword.windup": "../game/lab/art/c6/epic/c5.sword.windup.webp",
+   "c5.sword.accel": "../game/lab/art/c6/epic/c5.sword.accel.webp",
+   "c5.sword.strike": "../game/lab/art/c6/epic/c5.sword.strike.webp",
+   "c5.sword.follow": "../game/lab/art/c6/epic/c5.sword.follow.webp",
+   "c0.sword.ready": "../game/lab/art/c6/epic/c0.sword.ready.webp",
+   "c0.sword.windup": "../game/lab/art/c6/epic/c0.sword.windup.webp",
+   "c0.sword.strike": "../game/lab/art/c6/epic/c0.sword.strike.webp",
+   "c0.sword.follow": "../game/lab/art/c6/epic/c0.sword.follow.webp",
+   "c5.archer.ready": "../game/lab/art/c6/epic/c5.archer.ready.webp",
+   "c5.archer.raise": "../game/lab/art/c6/epic/c5.archer.raise.webp",
+   "c5.archer.nock": "../game/lab/art/c6/epic/c5.archer.nock.webp",
+   "c5.archer.full": "../game/lab/art/c6/epic/c5.archer.full.webp",
+   "c5.archer.release": "../game/lab/art/c6/epic/c5.archer.release.webp",
+   "c5.archer.follow": "../game/lab/art/c6/epic/c5.archer.follow.webp",
+   "c0.archer.ready": "../game/lab/art/c6/epic/c0.archer.ready.webp",
+   "c0.archer.windup": "../game/lab/art/c6/epic/c0.archer.windup.webp",
+   "c0.archer.strike": "../game/lab/art/c6/epic/c0.archer.strike.webp",
+   "c0.archer.follow": "../game/lab/art/c6/epic/c0.archer.follow.webp",
+   "c0.archer.front": "../game/lab/art/c6/epic/c0.archer.front.webp",
+   "c0.archer.side": "../game/lab/art/c6/epic/c0.archer.side.webp",
+   "c0.archer.rest": "../game/lab/art/c6/epic/c0.archer.rest.webp",
+   "c0.archer.walk": "../game/lab/art/c6/epic/c0.archer.walk.webp",
+   "c5.tao.ready": "../game/lab/art/c6/epic/c5.tao.ready.webp",
+   "c5.tao.gather": "../game/lab/art/c6/epic/c5.tao.gather.webp",
+   "c5.tao.palm": "../game/lab/art/c6/epic/c5.tao.palm.webp",
+   "c0.tao.ready": "../game/lab/art/c6/epic/c0.tao.ready.webp",
+   "c0.tao.windup": "../game/lab/art/c6/epic/c0.tao.windup.webp",
+   "c0.tao.strike": "../game/lab/art/c6/epic/c0.tao.strike.webp",
+   "c0.tao.follow": "../game/lab/art/c6/epic/c0.tao.follow.webp",
+   "c0.tao.front": "../game/lab/art/c6/epic/c0.tao.front.webp",
+   "c0.tao.side": "../game/lab/art/c6/epic/c0.tao.side.webp",
+   "c0.tao.rest": "../game/lab/art/c6/epic/c0.tao.rest.webp",
+   "c0.tao.walk": "../game/lab/art/c6/epic/c0.tao.walk.webp",
+   "c5.mage.ready": "../game/lab/art/c6/epic/c5.mage.ready.webp",
+   "c5.mage.windup": "../game/lab/art/c6/epic/c5.mage.windup.webp",
+   "c5.mage.strike": "../game/lab/art/c6/epic/c5.mage.strike.webp",
+   "c5.mage.follow": "../game/lab/art/c6/epic/c5.mage.follow.webp",
+   "c0.mage.ready": "../game/lab/art/c6/epic/c0.mage.ready.webp",
+   "c0.mage.windup": "../game/lab/art/c6/epic/c0.mage.windup.webp",
+   "c0.mage.strike": "../game/lab/art/c6/epic/c0.mage.strike.webp",
+   "c0.mage.follow": "../game/lab/art/c6/epic/c0.mage.follow.webp",
+   "c0.mage.front": "../game/lab/art/c6/epic/c0.mage.front.webp",
+   "c0.mage.side": "../game/lab/art/c6/epic/c0.mage.side.webp",
+   "c0.mage.rest": "../game/lab/art/c6/epic/c0.mage.rest.webp",
+   "c0.mage.walk": "../game/lab/art/c6/epic/c0.mage.walk.webp",
+   "c5.sword.run1": "../game/lab/art/c6/epic/c5.sword.run1.webp",
+   "c5.sword.run2": "../game/lab/art/c6/epic/c5.sword.run2.webp",
+   "c5.sword.run3": "../game/lab/art/c6/epic/c5.sword.run3.webp",
+   "c5.sword.run4": "../game/lab/art/c6/epic/c5.sword.run4.webp",
+   "c5.sword.run5": "../game/lab/art/c6/epic/c5.sword.run5.webp",
+   "c5.sword.run6": "../game/lab/art/c6/epic/c5.sword.run6.webp",
+   "c5.sword.run7": "../game/lab/art/c6/epic/c5.sword.run7.webp",
+   "c5.sword.run8": "../game/lab/art/c6/epic/c5.sword.run8.webp",
+   "c5.sword.back1": "../game/lab/art/c6/epic/c5.sword.back1.webp",
+   "c5.sword.back2": "../game/lab/art/c6/epic/c5.sword.back2.webp",
+   "c5.sword.back3": "../game/lab/art/c6/epic/c5.sword.back3.webp",
+   "c5.sword.back4": "../game/lab/art/c6/epic/c5.sword.back4.webp",
+   "c5.sword.back5": "../game/lab/art/c6/epic/c5.sword.back5.webp",
+   "c5.sword.back6": "../game/lab/art/c6/epic/c5.sword.back6.webp",
+   "c5.sword.back7": "../game/lab/art/c6/epic/c5.sword.back7.webp",
+   "c5.sword.back8": "../game/lab/art/c6/epic/c5.sword.back8.webp",
+   "c7.sword.xlow": "../game/lab/art/c6/epic/c7.sword.xlow.webp",
+   "c7.sword.xup": "../game/lab/art/c6/epic/c7.sword.xup.webp",
+   "c7.sword.jump": "../game/lab/art/c6/epic/c7.sword.jump.webp",
+   "c7.sword.slam": "../game/lab/art/c6/epic/c7.sword.slam.webp",
+   "c7.sword.dash": "../game/lab/art/c6/epic/c7.sword.dash.webp",
+   "c5.sword.start": "../game/lab/art/c6/epic/c5.sword.start.webp",
+   "c5.sword.decel": "../game/lab/art/c6/epic/c5.sword.decel.webp",
+   "c5.sword.lift": "../game/lab/art/c6/epic/c5.sword.lift.webp",
+   "c7.mage.bf1": "../game/lab/art/c6/epic/c7.mage.bf1.webp",
+   "c7.mage.bf2": "../game/lab/art/c6/epic/c7.mage.bf2.webp",
+   "c7.mage.bf3": "../game/lab/art/c6/epic/c7.mage.bf3.webp",
+   "c7.mage.bf4": "../game/lab/art/c6/epic/c7.mage.bf4.webp",
+   "c7.mage.bf5": "../game/lab/art/c6/epic/c7.mage.bf5.webp",
+   "c7.mage.bf6": "../game/lab/art/c6/epic/c7.mage.bf6.webp",
+   "c7.mage.bf7": "../game/lab/art/c6/epic/c7.mage.bf7.webp",
+   "c7.mage.mt1": "../game/lab/art/c6/epic/c7.mage.mt1.webp",
+   "c7.mage.mt2": "../game/lab/art/c6/epic/c7.mage.mt2.webp",
+   "c7.mage.mt2b": "../game/lab/art/c6/epic/c7.mage.mt2b.webp",
+   "c7.mage.mt3": "../game/lab/art/c6/epic/c7.mage.mt3.webp",
+   "c7.mage.mt4": "../game/lab/art/c6/epic/c7.mage.mt4.webp",
+   "c7.mage.mt4b": "../game/lab/art/c6/epic/c7.mage.mt4b.webp",
+   "c7.mage.mt5": "../game/lab/art/c6/epic/c7.mage.mt5.webp",
+   "c7.mage.mt6": "../game/lab/art/c6/epic/c7.mage.mt6.webp",
+   "c7.mage.mt7": "../game/lab/art/c6/epic/c7.mage.mt7.webp",
+   "c8.mage.hurt": "../game/lab/art/c6/epic/c8.mage.hurt.webp",
+   "c8.mage.hurtBig": "../game/lab/art/c6/epic/c8.mage.hurtBig.webp",
+   "c9.mage.guard1": "../game/lab/art/c6/epic/c9.mage.guard1.webp",
+   "c9.mage.guard2": "../game/lab/art/c6/epic/c9.mage.guard2.webp",
+   "c9.mage.down": "../game/lab/art/c6/epic/c9.mage.down.webp"
+  },
+  "legendary": {
+   "c5.sword.ready": "../game/lab/art/c6/legendary/c5.sword.ready.webp",
+   "c5.sword.windup": "../game/lab/art/c6/legendary/c5.sword.windup.webp",
+   "c5.sword.accel": "../game/lab/art/c6/legendary/c5.sword.accel.webp",
+   "c5.sword.strike": "../game/lab/art/c6/legendary/c5.sword.strike.webp",
+   "c5.sword.follow": "../game/lab/art/c6/legendary/c5.sword.follow.webp",
+   "c0.sword.ready": "../game/lab/art/c6/legendary/c0.sword.ready.webp",
+   "c0.sword.windup": "../game/lab/art/c6/legendary/c0.sword.windup.webp",
+   "c0.sword.strike": "../game/lab/art/c6/legendary/c0.sword.strike.webp",
+   "c0.sword.follow": "../game/lab/art/c6/legendary/c0.sword.follow.webp",
+   "c5.archer.ready": "../game/lab/art/c6/legendary/c5.archer.ready.webp",
+   "c5.archer.raise": "../game/lab/art/c6/legendary/c5.archer.raise.webp",
+   "c5.archer.nock": "../game/lab/art/c6/legendary/c5.archer.nock.webp",
+   "c5.archer.full": "../game/lab/art/c6/legendary/c5.archer.full.webp",
+   "c5.archer.release": "../game/lab/art/c6/legendary/c5.archer.release.webp",
+   "c5.archer.follow": "../game/lab/art/c6/legendary/c5.archer.follow.webp",
+   "c0.archer.ready": "../game/lab/art/c6/legendary/c0.archer.ready.webp",
+   "c0.archer.windup": "../game/lab/art/c6/legendary/c0.archer.windup.webp",
+   "c0.archer.strike": "../game/lab/art/c6/legendary/c0.archer.strike.webp",
+   "c0.archer.follow": "../game/lab/art/c6/legendary/c0.archer.follow.webp",
+   "c0.archer.front": "../game/lab/art/c6/legendary/c0.archer.front.webp",
+   "c0.archer.side": "../game/lab/art/c6/legendary/c0.archer.side.webp",
+   "c0.archer.rest": "../game/lab/art/c6/legendary/c0.archer.rest.webp",
+   "c0.archer.walk": "../game/lab/art/c6/legendary/c0.archer.walk.webp",
+   "c5.tao.ready": "../game/lab/art/c6/legendary/c5.tao.ready.webp",
+   "c5.tao.gather": "../game/lab/art/c6/legendary/c5.tao.gather.webp",
+   "c5.tao.palm": "../game/lab/art/c6/legendary/c5.tao.palm.webp",
+   "c0.tao.ready": "../game/lab/art/c6/legendary/c0.tao.ready.webp",
+   "c0.tao.windup": "../game/lab/art/c6/legendary/c0.tao.windup.webp",
+   "c0.tao.strike": "../game/lab/art/c6/legendary/c0.tao.strike.webp",
+   "c0.tao.follow": "../game/lab/art/c6/legendary/c0.tao.follow.webp",
+   "c0.tao.front": "../game/lab/art/c6/legendary/c0.tao.front.webp",
+   "c0.tao.side": "../game/lab/art/c6/legendary/c0.tao.side.webp",
+   "c0.tao.rest": "../game/lab/art/c6/legendary/c0.tao.rest.webp",
+   "c0.tao.walk": "../game/lab/art/c6/legendary/c0.tao.walk.webp",
+   "c5.mage.ready": "../game/lab/art/c6/legendary/c5.mage.ready.webp",
+   "c5.mage.windup": "../game/lab/art/c6/legendary/c5.mage.windup.webp",
+   "c5.mage.strike": "../game/lab/art/c6/legendary/c5.mage.strike.webp",
+   "c5.mage.follow": "../game/lab/art/c6/legendary/c5.mage.follow.webp",
+   "c0.mage.ready": "../game/lab/art/c6/legendary/c0.mage.ready.webp",
+   "c0.mage.windup": "../game/lab/art/c6/legendary/c0.mage.windup.webp",
+   "c0.mage.strike": "../game/lab/art/c6/legendary/c0.mage.strike.webp",
+   "c0.mage.follow": "../game/lab/art/c6/legendary/c0.mage.follow.webp",
+   "c0.mage.front": "../game/lab/art/c6/legendary/c0.mage.front.webp",
+   "c0.mage.side": "../game/lab/art/c6/legendary/c0.mage.side.webp",
+   "c0.mage.rest": "../game/lab/art/c6/legendary/c0.mage.rest.webp",
+   "c0.mage.walk": "../game/lab/art/c6/legendary/c0.mage.walk.webp",
+   "c5.sword.run1": "../game/lab/art/c6/legendary/c5.sword.run1.webp",
+   "c5.sword.run2": "../game/lab/art/c6/legendary/c5.sword.run2.webp",
+   "c5.sword.run3": "../game/lab/art/c6/legendary/c5.sword.run3.webp",
+   "c5.sword.run4": "../game/lab/art/c6/legendary/c5.sword.run4.webp",
+   "c5.sword.run5": "../game/lab/art/c6/legendary/c5.sword.run5.webp",
+   "c5.sword.run6": "../game/lab/art/c6/legendary/c5.sword.run6.webp",
+   "c5.sword.run7": "../game/lab/art/c6/legendary/c5.sword.run7.webp",
+   "c5.sword.run8": "../game/lab/art/c6/legendary/c5.sword.run8.webp",
+   "c5.sword.back1": "../game/lab/art/c6/legendary/c5.sword.back1.webp",
+   "c5.sword.back2": "../game/lab/art/c6/legendary/c5.sword.back2.webp",
+   "c5.sword.back3": "../game/lab/art/c6/legendary/c5.sword.back3.webp",
+   "c5.sword.back4": "../game/lab/art/c6/legendary/c5.sword.back4.webp",
+   "c5.sword.back5": "../game/lab/art/c6/legendary/c5.sword.back5.webp",
+   "c5.sword.back6": "../game/lab/art/c6/legendary/c5.sword.back6.webp",
+   "c5.sword.back7": "../game/lab/art/c6/legendary/c5.sword.back7.webp",
+   "c5.sword.back8": "../game/lab/art/c6/legendary/c5.sword.back8.webp",
+   "c7.sword.xlow": "../game/lab/art/c6/legendary/c7.sword.xlow.webp",
+   "c7.sword.xup": "../game/lab/art/c6/legendary/c7.sword.xup.webp",
+   "c7.sword.jump": "../game/lab/art/c6/legendary/c7.sword.jump.webp",
+   "c7.sword.slam": "../game/lab/art/c6/legendary/c7.sword.slam.webp",
+   "c7.sword.dash": "../game/lab/art/c6/legendary/c7.sword.dash.webp",
+   "c5.sword.start": "../game/lab/art/c6/legendary/c5.sword.start.webp",
+   "c5.sword.decel": "../game/lab/art/c6/legendary/c5.sword.decel.webp",
+   "c5.sword.lift": "../game/lab/art/c6/legendary/c5.sword.lift.webp",
+   "c7.mage.bf1": "../game/lab/art/c6/legendary/c7.mage.bf1.webp",
+   "c7.mage.bf2": "../game/lab/art/c6/legendary/c7.mage.bf2.webp",
+   "c7.mage.bf3": "../game/lab/art/c6/legendary/c7.mage.bf3.webp",
+   "c7.mage.bf4": "../game/lab/art/c6/legendary/c7.mage.bf4.webp",
+   "c7.mage.bf5": "../game/lab/art/c6/legendary/c7.mage.bf5.webp",
+   "c7.mage.bf6": "../game/lab/art/c6/legendary/c7.mage.bf6.webp",
+   "c7.mage.bf7": "../game/lab/art/c6/legendary/c7.mage.bf7.webp",
+   "c7.mage.mt1": "../game/lab/art/c6/legendary/c7.mage.mt1.webp",
+   "c7.mage.mt2": "../game/lab/art/c6/legendary/c7.mage.mt2.webp",
+   "c7.mage.mt2b": "../game/lab/art/c6/legendary/c7.mage.mt2b.webp",
+   "c7.mage.mt3": "../game/lab/art/c6/legendary/c7.mage.mt3.webp",
+   "c7.mage.mt4": "../game/lab/art/c6/legendary/c7.mage.mt4.webp",
+   "c7.mage.mt4b": "../game/lab/art/c6/legendary/c7.mage.mt4b.webp",
+   "c7.mage.mt5": "../game/lab/art/c6/legendary/c7.mage.mt5.webp",
+   "c7.mage.mt6": "../game/lab/art/c6/legendary/c7.mage.mt6.webp",
+   "c7.mage.mt7": "../game/lab/art/c6/legendary/c7.mage.mt7.webp",
+   "c8.mage.hurt": "../game/lab/art/c6/legendary/c8.mage.hurt.webp",
+   "c8.mage.hurtBig": "../game/lab/art/c6/legendary/c8.mage.hurtBig.webp",
+   "c9.mage.guard1": "../game/lab/art/c6/legendary/c9.mage.guard1.webp",
+   "c9.mage.guard2": "../game/lab/art/c6/legendary/c9.mage.guard2.webp",
+   "c9.mage.down": "../game/lab/art/c6/legendary/c9.mage.down.webp"
+  },
+  "mythic": {
+   "c5.sword.ready": "../game/lab/art/c6/mythic/c5.sword.ready.webp",
+   "c5.sword.windup": "../game/lab/art/c6/mythic/c5.sword.windup.webp",
+   "c5.sword.accel": "../game/lab/art/c6/mythic/c5.sword.accel.webp",
+   "c5.sword.strike": "../game/lab/art/c6/mythic/c5.sword.strike.webp",
+   "c5.sword.follow": "../game/lab/art/c6/mythic/c5.sword.follow.webp",
+   "c0.sword.ready": "../game/lab/art/c6/mythic/c0.sword.ready.webp",
+   "c0.sword.windup": "../game/lab/art/c6/mythic/c0.sword.windup.webp",
+   "c0.sword.strike": "../game/lab/art/c6/mythic/c0.sword.strike.webp",
+   "c0.sword.follow": "../game/lab/art/c6/mythic/c0.sword.follow.webp",
+   "c5.archer.ready": "../game/lab/art/c6/mythic/c5.archer.ready.webp",
+   "c5.archer.raise": "../game/lab/art/c6/mythic/c5.archer.raise.webp",
+   "c5.archer.nock": "../game/lab/art/c6/mythic/c5.archer.nock.webp",
+   "c5.archer.full": "../game/lab/art/c6/mythic/c5.archer.full.webp",
+   "c5.archer.release": "../game/lab/art/c6/mythic/c5.archer.release.webp",
+   "c5.archer.follow": "../game/lab/art/c6/mythic/c5.archer.follow.webp",
+   "c0.archer.ready": "../game/lab/art/c6/mythic/c0.archer.ready.webp",
+   "c0.archer.windup": "../game/lab/art/c6/mythic/c0.archer.windup.webp",
+   "c0.archer.strike": "../game/lab/art/c6/mythic/c0.archer.strike.webp",
+   "c0.archer.follow": "../game/lab/art/c6/mythic/c0.archer.follow.webp",
+   "c0.archer.front": "../game/lab/art/c6/mythic/c0.archer.front.webp",
+   "c0.archer.side": "../game/lab/art/c6/mythic/c0.archer.side.webp",
+   "c0.archer.rest": "../game/lab/art/c6/mythic/c0.archer.rest.webp",
+   "c0.archer.walk": "../game/lab/art/c6/mythic/c0.archer.walk.webp",
+   "c5.tao.ready": "../game/lab/art/c6/mythic/c5.tao.ready.webp",
+   "c5.tao.gather": "../game/lab/art/c6/mythic/c5.tao.gather.webp",
+   "c5.tao.palm": "../game/lab/art/c6/mythic/c5.tao.palm.webp",
+   "c0.tao.ready": "../game/lab/art/c6/mythic/c0.tao.ready.webp",
+   "c0.tao.windup": "../game/lab/art/c6/mythic/c0.tao.windup.webp",
+   "c0.tao.strike": "../game/lab/art/c6/mythic/c0.tao.strike.webp",
+   "c0.tao.follow": "../game/lab/art/c6/mythic/c0.tao.follow.webp",
+   "c0.tao.front": "../game/lab/art/c6/mythic/c0.tao.front.webp",
+   "c0.tao.side": "../game/lab/art/c6/mythic/c0.tao.side.webp",
+   "c0.tao.rest": "../game/lab/art/c6/mythic/c0.tao.rest.webp",
+   "c0.tao.walk": "../game/lab/art/c6/mythic/c0.tao.walk.webp",
+   "c5.mage.ready": "../game/lab/art/c6/mythic/c5.mage.ready.webp",
+   "c5.mage.windup": "../game/lab/art/c6/mythic/c5.mage.windup.webp",
+   "c5.mage.strike": "../game/lab/art/c6/mythic/c5.mage.strike.webp",
+   "c5.mage.follow": "../game/lab/art/c6/mythic/c5.mage.follow.webp",
+   "c0.mage.ready": "../game/lab/art/c6/mythic/c0.mage.ready.webp",
+   "c0.mage.windup": "../game/lab/art/c6/mythic/c0.mage.windup.webp",
+   "c0.mage.strike": "../game/lab/art/c6/mythic/c0.mage.strike.webp",
+   "c0.mage.follow": "../game/lab/art/c6/mythic/c0.mage.follow.webp",
+   "c0.mage.front": "../game/lab/art/c6/mythic/c0.mage.front.webp",
+   "c0.mage.side": "../game/lab/art/c6/mythic/c0.mage.side.webp",
+   "c0.mage.rest": "../game/lab/art/c6/mythic/c0.mage.rest.webp",
+   "c0.mage.walk": "../game/lab/art/c6/mythic/c0.mage.walk.webp",
+   "c5.sword.run1": "../game/lab/art/c6/mythic/c5.sword.run1.webp",
+   "c5.sword.run2": "../game/lab/art/c6/mythic/c5.sword.run2.webp",
+   "c5.sword.run3": "../game/lab/art/c6/mythic/c5.sword.run3.webp",
+   "c5.sword.run4": "../game/lab/art/c6/mythic/c5.sword.run4.webp",
+   "c5.sword.run5": "../game/lab/art/c6/mythic/c5.sword.run5.webp",
+   "c5.sword.run6": "../game/lab/art/c6/mythic/c5.sword.run6.webp",
+   "c5.sword.run7": "../game/lab/art/c6/mythic/c5.sword.run7.webp",
+   "c5.sword.run8": "../game/lab/art/c6/mythic/c5.sword.run8.webp",
+   "c5.sword.back1": "../game/lab/art/c6/mythic/c5.sword.back1.webp",
+   "c5.sword.back2": "../game/lab/art/c6/mythic/c5.sword.back2.webp",
+   "c5.sword.back3": "../game/lab/art/c6/mythic/c5.sword.back3.webp",
+   "c5.sword.back4": "../game/lab/art/c6/mythic/c5.sword.back4.webp",
+   "c5.sword.back5": "../game/lab/art/c6/mythic/c5.sword.back5.webp",
+   "c5.sword.back6": "../game/lab/art/c6/mythic/c5.sword.back6.webp",
+   "c5.sword.back7": "../game/lab/art/c6/mythic/c5.sword.back7.webp",
+   "c5.sword.back8": "../game/lab/art/c6/mythic/c5.sword.back8.webp",
+   "c7.sword.xlow": "../game/lab/art/c6/mythic/c7.sword.xlow.webp",
+   "c7.sword.xup": "../game/lab/art/c6/mythic/c7.sword.xup.webp",
+   "c7.sword.jump": "../game/lab/art/c6/mythic/c7.sword.jump.webp",
+   "c7.sword.slam": "../game/lab/art/c6/mythic/c7.sword.slam.webp",
+   "c7.sword.dash": "../game/lab/art/c6/mythic/c7.sword.dash.webp",
+   "c5.sword.start": "../game/lab/art/c6/mythic/c5.sword.start.webp",
+   "c5.sword.decel": "../game/lab/art/c6/mythic/c5.sword.decel.webp",
+   "c5.sword.lift": "../game/lab/art/c6/mythic/c5.sword.lift.webp",
+   "c7.mage.bf1": "../game/lab/art/c6/mythic/c7.mage.bf1.webp",
+   "c7.mage.bf2": "../game/lab/art/c6/mythic/c7.mage.bf2.webp",
+   "c7.mage.bf3": "../game/lab/art/c6/mythic/c7.mage.bf3.webp",
+   "c7.mage.bf4": "../game/lab/art/c6/mythic/c7.mage.bf4.webp",
+   "c7.mage.bf5": "../game/lab/art/c6/mythic/c7.mage.bf5.webp",
+   "c7.mage.bf6": "../game/lab/art/c6/mythic/c7.mage.bf6.webp",
+   "c7.mage.bf7": "../game/lab/art/c6/mythic/c7.mage.bf7.webp",
+   "c7.mage.mt1": "../game/lab/art/c6/mythic/c7.mage.mt1.webp",
+   "c7.mage.mt2": "../game/lab/art/c6/mythic/c7.mage.mt2.webp",
+   "c7.mage.mt2b": "../game/lab/art/c6/mythic/c7.mage.mt2b.webp",
+   "c7.mage.mt3": "../game/lab/art/c6/mythic/c7.mage.mt3.webp",
+   "c7.mage.mt4": "../game/lab/art/c6/mythic/c7.mage.mt4.webp",
+   "c7.mage.mt4b": "../game/lab/art/c6/mythic/c7.mage.mt4b.webp",
+   "c7.mage.mt5": "../game/lab/art/c6/mythic/c7.mage.mt5.webp",
+   "c7.mage.mt6": "../game/lab/art/c6/mythic/c7.mage.mt6.webp",
+   "c7.mage.mt7": "../game/lab/art/c6/mythic/c7.mage.mt7.webp",
+   "c8.mage.hurt": "../game/lab/art/c6/mythic/c8.mage.hurt.webp",
+   "c8.mage.hurtBig": "../game/lab/art/c6/mythic/c8.mage.hurtBig.webp",
+   "c9.mage.guard1": "../game/lab/art/c6/mythic/c9.mage.guard1.webp",
+   "c9.mage.guard2": "../game/lab/art/c6/mythic/c9.mage.guard2.webp",
+   "c9.mage.down": "../game/lab/art/c6/mythic/c9.mage.down.webp"
+  }
+ },
+ "log": {
+  "c5.mage.strike": {
+   "roi_px": 8851,
+   "parts": {
+    "crystal": 913,
+    "metal": 899,
+    "shaft": 2881
+   }
+  },
+  "c5.sword.run1": {
+   "roi_px": 7500,
+   "parts": {
+    "blade": 4610,
+    "metal": 951,
+    "grip": 301
+   }
+  },
+  "c5.sword.run2": {
+   "roi_px": 7438,
+   "parts": {
+    "blade": 4617,
+    "metal": 925,
+    "grip": 326
+   }
+  },
+  "c5.sword.run3": {
+   "roi_px": 7539,
+   "parts": {
+    "blade": 4641,
+    "metal": 925,
+    "grip": 278
+   }
+  },
+  "c5.sword.run4": {
+   "roi_px": 7533,
+   "parts": {
+    "blade": 4603,
+    "metal": 921,
+    "grip": 298
+   }
+  },
+  "c5.sword.run5": {
+   "roi_px": 7496,
+   "parts": {
+    "blade": 4608,
+    "metal": 915,
+    "grip": 260
+   }
+  },
+  "c5.sword.run6": {
+   "roi_px": 7494,
+   "parts": {
+    "blade": 4650,
+    "metal": 936,
+    "grip": 324
+   }
+  },
+  "c5.sword.run7": {
+   "roi_px": 7526,
+   "parts": {
+    "blade": 4613,
+    "metal": 964,
+    "grip": 285
+   }
+  },
+  "c5.sword.run8": {
+   "roi_px": 7560,
+   "parts": {
+    "blade": 4612,
+    "metal": 958,
+    "grip": 307
+   }
+  },
+  "c5.sword.back1": {
+   "roi_px": 7506,
+   "parts": {
+    "blade": 4619,
+    "metal": 950,
+    "grip": 310
+   }
+  },
+  "c5.sword.back2": {
+   "roi_px": 7451,
+   "parts": {
+    "blade": 4613,
+    "metal": 938,
+    "grip": 328
+   }
+  },
+  "c5.sword.back3": {
+   "roi_px": 7540,
+   "parts": {
+    "blade": 4641,
+    "metal": 917,
+    "grip": 287
+   }
+  },
+  "c5.sword.back4": {
+   "roi_px": 7537,
+   "parts": {
+    "blade": 4607,
+    "metal": 917,
+    "grip": 291
+   }
+  },
+  "c5.sword.back5": {
+   "roi_px": 7501,
+   "parts": {
+    "blade": 4611,
+    "metal": 926,
+    "grip": 266
+   }
+  },
+  "c5.sword.back6": {
+   "roi_px": 7485,
+   "parts": {
+    "blade": 4621,
+    "metal": 931,
+    "grip": 327
+   }
+  },
+  "c5.sword.back7": {
+   "roi_px": 7526,
+   "parts": {
+    "blade": 4622,
+    "metal": 955,
+    "grip": 290
+   }
+  },
+  "c5.sword.back8": {
+   "roi_px": 7570,
+   "parts": {
+    "blade": 4605,
+    "metal": 966,
+    "grip": 279
+   }
+  },
+  "c7.sword.xlow": {
+   "roi_px": 4090,
+   "parts": {
+    "blade": 2595,
+    "metal": 295,
+    "grip": 103
+   }
+  },
+  "c7.sword.xup": {
+   "roi_px": 5576,
+   "parts": {
+    "blade": 3062,
+    "metal": 411,
+    "grip": 355
+   }
+  },
+  "c7.sword.jump": {
+   "roi_px": 5389,
+   "parts": {
+    "blade": 3435,
+    "metal": 187,
+    "grip": 152
+   }
+  },
+  "c7.sword.slam": {
+   "roi_px": 6453,
+   "parts": {
+    "blade": 3408,
+    "metal": 527,
+    "grip": 561
+   }
+  },
+  "c7.sword.dash": {
+   "roi_px": 2948,
+   "parts": {
+    "blade": 1612,
+    "metal": 266,
+    "grip": 134
+   }
+  },
+  "c5.sword.start": {
+   "roi_px": 7488,
+   "parts": {
+    "blade": 4612,
+    "metal": 926,
+    "grip": 270
+   }
+  },
+  "c5.sword.decel": {
+   "roi_px": 7649,
+   "parts": {
+    "blade": 4621,
+    "metal": 944,
+    "grip": 323
+   }
+  },
+  "c5.sword.lift": {
+   "roi_px": 5318,
+   "parts": {
+    "blade": 3323,
+    "metal": 589,
+    "grip": 146
+   }
+  },
+  "c7.mage.bf1": {
+   "roi_px": 8382,
+   "parts": {
+    "crystal": 1131,
+    "metal": 743,
+    "shaft": 3092
+   }
+  },
+  "c7.mage.bf2": {
+   "roi_px": 7962,
+   "parts": {
+    "crystal": 1108,
+    "metal": 697,
+    "shaft": 3061
+   }
+  },
+  "c7.mage.bf3": {
+   "roi_px": 8965,
+   "parts": {
+    "crystal": 1227,
+    "metal": 832,
+    "shaft": 3281
+   }
+  },
+  "c7.mage.bf4": {
+   "roi_px": 8194,
+   "parts": {
+    "crystal": 1053,
+    "metal": 700,
+    "shaft": 3108
+   }
+  },
+  "c7.mage.bf5": {
+   "roi_px": 8011,
+   "parts": {
+    "crystal": 1066,
+    "metal": 702,
+    "shaft": 2989
+   }
+  },
+  "c7.mage.bf6": {
+   "roi_px": 8151,
+   "parts": {
+    "crystal": 1102,
+    "metal": 655,
+    "shaft": 3230
+   }
+  },
+  "c7.mage.bf7": {
+   "roi_px": 8298,
+   "parts": {
+    "crystal": 1094,
+    "metal": 716,
+    "shaft": 3154
+   }
+  },
+  "c7.mage.mt1": {
+   "roi_px": 8551,
+   "parts": {
+    "crystal": 1021,
+    "metal": 618,
+    "shaft": 3654
+   }
+  },
+  "c7.mage.mt2": {
+   "roi_px": 9242,
+   "parts": {
+    "crystal": 1193,
+    "metal": 483,
+    "shaft": 3552
+   }
+  },
+  "c7.mage.mt2b": {
+   "roi_px": 5779,
+   "parts": {
+    "crystal": 763,
+    "metal": 514,
+    "shaft": 1575
+   }
+  },
+  "c7.mage.mt3": {
+   "roi_px": 5825,
+   "parts": {
+    "crystal": 579,
+    "metal": 341,
+    "shaft": 2261
+   }
+  },
+  "c7.mage.mt4": {
+   "roi_px": 7724,
+   "parts": {
+    "crystal": 1043,
+    "metal": 663,
+    "shaft": 2351
+   }
+  },
+  "c7.mage.mt4b": {
+   "roi_px": 8039,
+   "parts": {
+    "crystal": 899,
+    "metal": 715,
+    "shaft": 2139
+   }
+  },
+  "c7.mage.mt5": {
+   "roi_px": 5790,
+   "parts": {
+    "crystal": 1174,
+    "metal": 114,
+    "shaft": 1454
+   }
+  },
+  "c7.mage.mt6": {
+   "roi_px": 5739,
+   "parts": {
+    "crystal": 751,
+    "metal": 201,
+    "shaft": 1712
+   }
+  },
+  "c7.mage.mt7": {
+   "roi_px": 5606,
+   "parts": {
+    "crystal": 758,
+    "metal": 208,
+    "shaft": 1772
+   }
+  },
+  "c8.mage.hurt": {
+   "roi_px": 7741,
+   "parts": {
+    "crystal": 871,
+    "metal": 663,
+    "shaft": 2893
+   }
+  },
+  "c8.mage.hurtBig": {
+   "roi_px": 7982,
+   "parts": {
+    "crystal": 958,
+    "metal": 264,
+    "shaft": 3391
+   }
+  },
+  "c9.mage.guard1": {
+   "roi_px": 8164,
+   "parts": {
+    "crystal": 995,
+    "metal": 880,
+    "shaft": 2532
+   }
+  },
+  "c9.mage.guard2": {
+   "roi_px": 7598,
+   "parts": {
+    "crystal": 1045,
+    "metal": 599,
+    "shaft": 2916
+   }
+  },
+  "c9.mage.down": {
+   "roi_px": 7563,
+   "parts": {
+    "crystal": 980,
+    "metal": 499,
+    "shaft": 2638
+   }
+  }
+ }
+}

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D-37 렌더러 비교 벤치마크 (CSS/DOM · Canvas 2D · PixiJS WebGL)</title>
+<style>html,body{margin:0;background:#111;color:#eee;font:14px system-ui}#st{position:relative;width:960px;height:540px;overflow:hidden;background:#234}#st img.p{position:absolute;left:0;top:0;will-change:transform;mix-blend-mode:screen}#st canvas{position:absolute;inset:0}#o{padding:8px;white-space:pre}</style>
+</head><body><div id="st"></div><div id="o">?mode=dom|canvas|pixi&n=파티클수&sec=초</div>
+<script src="js/vendor/pixi.min.js"></script>
+<script>
+/* 같은 장면을 세 방식으로: 배경 1장 + 캐릭터 그림 6장(이동·회전·크기) + 더하기 혼합 파티클 n개(회전·크기·투명도 변화) + 발광 4개.
+   측정: 프레임 간격 평균·95퍼센타일·최악, 그리기 함수 자체 시간(CPU). 결과는 window.__bench 로 읽음. */
+const Q=new URLSearchParams(location.search),MODE=Q.get('mode')||'pixi',N=+Q.get('n')||1000,SEC=+Q.get('sec')||4;const W=960,H=540;
+const ART='../game/lab/gfx/';const BG=ART+'art/bg.forest.webp';
+const st=document.getElementById('st');
+/* 파티클 점 그림 (공용) */
+const dot=document.createElement('canvas');dot.width=dot.height=32;{const x=dot.getContext('2d');const g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.4,'rgba(255,200,120,.7)');g.addColorStop(1,'rgba(255,120,40,0)');x.fillStyle=g;x.fillRect(0,0,32,32)}
+const P=[];for(let i=0;i<N;i++)P.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*200,vy:(Math.random()-.5)*200,r:Math.random()*6,s:.3+Math.random()*1.2,a:Math.random()});
+const step=(p,s)=>{p.x+=p.vx*s;p.y+=p.vy*s;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;p.r+=s*3;p.a=(p.a+s*.7)%1};
+const ft=[],cpu=[];let last=0,t0=0;
+function done(){const a=ft.slice(5).sort((p,q)=>p-q);const avg=a.reduce((s,v)=>s+v,0)/a.length;const c=cpu.slice(5).reduce((s,v)=>s+v,0)/Math.max(1,cpu.length-5);
+ window.__bench={mode:MODE,n:N,frames:a.length,avgMs:+avg.toFixed(2),fps:+(1000/avg).toFixed(1),p95:+a[Math.floor(a.length*.95)].toFixed(2),worst:+a[a.length-1].toFixed(2),cpuMs:+c.toFixed(2),renderer:window.__rn||MODE};
+ document.getElementById('o').textContent=JSON.stringify(window.__bench)}
+function loop(draw){const f=now=>{if(last)ft.push(now-last);last=now;const c0=performance.now();draw(now/1000);cpu.push(performance.now()-c0);if(now-t0<SEC*1000)requestAnimationFrame(f);else done()};requestAnimationFrame(n=>{t0=n;f(n)})}
+const chars=['art/mon.goblin.webp','art/mon.orc.webp','art/mon.slime.webp','art/hero.sword.webp','art/hero.mage.webp','art/mon.skeletonSoldier.webp'].map(f=>ART+f);
+(async()=>{
+if(MODE==='dom'){const bg=new Image();bg.src=BG;bg.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover';st.appendChild(bg);
+ const cs=chars.map((s,i)=>{const im=new Image();im.src=s;im.style.cssText='position:absolute;left:0;top:0;width:150px;will-change:transform';st.appendChild(im);return im});
+ const url=dot.toDataURL();const els=P.map(()=>{const e=document.createElement('img');e.className='p';e.src=url;st.appendChild(e);return e});
+ loop(t=>{const s=1/60;cs.forEach((e,i)=>e.style.transform=`translate(${100+i*130+Math.sin(t*2+i)*30}px,${300+Math.cos(t*3+i)*20}px) rotate(${Math.sin(t+i)*8}deg) scale(${1+Math.sin(t*4+i)*.05})`);
+  P.forEach((p,i)=>{step(p,s);const e=els[i];e.style.transform=`translate(${p.x}px,${p.y}px) rotate(${p.r}rad) scale(${p.s})`;e.style.opacity=1-p.a})})}
+else if(MODE==='canvas'){const cv=document.createElement('canvas');cv.width=W;cv.height=H;st.appendChild(cv);const x=cv.getContext('2d');const ld=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=s});const bg=await ld(BG);const cs=await Promise.all(chars.map(ld));
+ loop(t=>{const s=1/60;x.globalCompositeOperation='source-over';x.globalAlpha=1;x.drawImage(bg,0,0,W,H);cs.forEach((im,i)=>{x.save();x.translate(175+i*130+Math.sin(t*2+i)*30,375+Math.cos(t*3+i)*20);x.rotate(Math.sin(t+i)*8*Math.PI/180);x.drawImage(im,-75,-75,150,150);x.restore()});
+  x.globalCompositeOperation='lighter';for(const p of P){step(p,s);x.globalAlpha=1-p.a;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.scale(p.s,p.s);x.drawImage(dot,-16,-16);x.restore()}})}
+else{const app=new PIXI.Application();await app.init({width:W,height:H,background:'#234',preference:'webgl',antialias:false});st.appendChild(app.canvas);app.ticker.stop();
+ const gl=app.renderer.gl;try{const e=gl.getExtension('WEBGL_debug_renderer_info');window.__rn=e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):'webgl'}catch(e){}
+ const bg=PIXI.Sprite.from(await PIXI.Assets.load(BG));bg.width=W;bg.height=H;app.stage.addChild(bg);const ts=await Promise.all(chars.map(s=>PIXI.Assets.load(s)));
+ const cs=ts.map(t=>{const s=new PIXI.Sprite(t);s.anchor.set(.5);s.width=s.height=150;app.stage.addChild(s);return s});
+ const pc=new PIXI.ParticleContainer({dynamicProperties:{position:true,rotation:true,vertex:true,color:true}});pc.blendMode='add';app.stage.addChild(pc);const dt=PIXI.Texture.from(dot);
+ const ps=P.map(p=>{const q=new PIXI.Particle({texture:dt,x:p.x,y:p.y,anchorX:.5,anchorY:.5});pc.addParticle(q);return q});
+ loop(t=>{const s=1/60;cs.forEach((c,i)=>{c.position.set(175+i*130+Math.sin(t*2+i)*30,375+Math.cos(t*3+i)*20);c.rotation=Math.sin(t+i)*8*Math.PI/180});
+  P.forEach((p,i)=>{step(p,s);const q=ps[i];q.x=p.x;q.y=p.y;q.rotation=p.r;q.scaleX=q.scaleY=p.s;q.alpha=1-p.a});app.render()})}
+})();
+</script></body></html>

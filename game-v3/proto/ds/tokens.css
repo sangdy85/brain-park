@@ -1,0 +1,107 @@
+/* Brain Park RPG2 — 디자인 토큰 (D-03)
+   하나의 컴포넌트 구조 + 3개 테마(A 클래식 / B 카툰 / C 프리미엄). 화면 코드는 토큰만 쓰고 색·모양을 직접 쓰지 않는다.
+   프레임은 SVG 9-slice(border-image) — 이미지 안에 글자 없음, 늘어나는 패널·버튼에 그대로 사용. */
+:root{
+ /* 공통 크기 (화면 크기에 따라 자동) */
+ --u:clamp(4px,.42vmin + 1.6px,8px);            /* 기본 간격 단위 */
+ --fs-xs:clamp(12px,1.05vmin + 4px,13.5px);
+ --fs-sm:clamp(12.5px,1.25vmin + 4.5px,15px);
+ --fs-md:clamp(14px,1.45vmin + 5px,17px);
+ --fs-lg:clamp(16px,1.9vmin + 5px,22px);
+ --fs-xl:clamp(19px,2.6vmin + 5px,30px);
+ --fs-xxl:clamp(24px,4vmin + 6px,44px);
+ --fs-hero:clamp(34px,7.2vmin + 6px,78px);
+ --tap:clamp(44px,6.4vmin + 14px,64px);         /* 최소 터치 영역 */
+ --ease-out:cubic-bezier(.2,.8,.25,1);
+ --ease-back:cubic-bezier(.34,1.56,.64,1);
+ --t-fast:140ms;--t-mid:260ms;--t-slow:520ms;
+ /* 등급 테두리 (게임 등급: 일반·희귀·영웅·전설 + 기존 장비 등급 표시용 확장) */
+ --r-common:#a7b0bd;--r-uncommon:#57c96f;--r-rare:#3d8bff;--r-epic:#a55cff;--r-legendary:#ffae1f;--r-myth:#ff4f6e;
+ /* 상태 */
+ --hp-a:#ff5a5f;--hp-b:#c81e3a;--mp-a:#4fb3ff;--mp-b:#2754d8;--exp-a:#ffe27a;--exp-b:#e39b13;--sp-a:#ffd43b;--sp-b:#f08c00;
+ --ok:#3ccf6e;--bad:#ff4d5a;--warn:#ffb020;--info:#55b8ff;
+}
+
+/* ---------------- A안 · 클래식 판타지 RPG ----------------
+   남색 + 금색, 2중 금테·리벳, 세리프 제목, 밝은 전투 배경, 전통 명령창 */
+[data-theme="a"]{
+ --font-ui:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+ --font-title:"Batang","Gungsuh","Noto Serif KR",Georgia,serif;
+ --fw-title:800;
+ --bg-0:#0b1433;--bg-1:#14234f;--bg-grad:radial-gradient(120% 90% at 50% 0%,#1d3270 0%,#0f1a40 55%,#080f27 100%);
+ --panel:#14204a;--panel-2:#1b2b5e;--panel-in:#0e173a;
+ --line:#d9b45a;--line-2:#8f6d2a;--gold:#f2d27a;--gold-2:#c99a3b;
+ --ink:#f5ecd2;--ink-dim:#b9b2a0;--ink-strong:#fff8e1;--ink-on-btn:#1a1430;
+ --accent:#f2d27a;--accent-2:#5fa8ff;
+ --radius:6px;--radius-lg:8px;
+ --title-fill:linear-gradient(180deg,#fff6cf 0%,#f2d27a 45%,#b8862c 100%);--title-stroke:#2a1a05;
+ --shadow:0 6px 18px rgba(0,0,0,.45);
+ --stage-grade:none;--stage-vignette:radial-gradient(130% 100% at 50% 40%,transparent 62%,rgba(5,10,30,.35) 100%);
+ --frame:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96' width='96' height='96'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fbe7a4'/><stop offset='.5' stop-color='%23d9a944'/><stop offset='1' stop-color='%238f621f'/></linearGradient><linearGradient id='f' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%231e2f66'/><stop offset='1' stop-color='%230f1940'/></linearGradient></defs><rect x='1.5' y='1.5' width='93' height='93' rx='8' fill='url(%23g)' stroke='%234a3510' stroke-width='1.5'/><rect x='7' y='7' width='82' height='82' rx='4' fill='url(%23f)' stroke='%234a3510' stroke-width='1.2'/><rect x='11.5' y='11.5' width='73' height='73' rx='2' fill='none' stroke='%23c9a24e' stroke-opacity='.55' stroke-width='1'/><g fill='url(%23g)' stroke='%234a3510' stroke-width='1'><circle cx='7' cy='7' r='5.5'/><circle cx='89' cy='7' r='5.5'/><circle cx='7' cy='89' r='5.5'/><circle cx='89' cy='89' r='5.5'/></g><g fill='%23fff6cf'><circle cx='6' cy='6' r='1.6'/><circle cx='88' cy='6' r='1.6'/><circle cx='6' cy='88' r='1.6'/><circle cx='88' cy='88' r='1.6'/></g></svg>");
+ --frame-slice:24;--frame-w:30px;
+ --frame-thin:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' width='48' height='48'><rect x='1.5' y='1.5' width='45' height='45' rx='5' fill='%23101a42' fill-opacity='.92' stroke='%23d9b45a' stroke-width='2'/></svg>");
+ --btn:linear-gradient(180deg,#fff1b8 0%,#f0c95c 48%,#c48e2c 52%,#e7b850 100%);--btn-ink:#22170a;--btn-edge:#5b3d0c;
+ --btn-2:linear-gradient(180deg,#2a3f86 0%,#18275c 100%);--btn-2-ink:#f5ecd2;--btn-2-edge:#d9b45a;
+ --btn-shape:polygon(0 0,100% 0,100% 100%,0 100%);
+ --slot-bg:radial-gradient(circle at 50% 35%,#24377a,#0f1840 75%);--slot-edge:#d9b45a;
+ --hud-bg:linear-gradient(180deg,rgba(12,22,60,.95),rgba(12,22,60,.82));
+ --cmd-bg:linear-gradient(180deg,#14214d,#0a1236);
+ --dock-bg:linear-gradient(180deg,rgba(16,27,66,.96),rgba(8,14,40,.98));
+}
+
+/* ---------------- B안 · 밝은 모험형 카툰 RPG ----------------
+   풀잎·하늘·햇살 색, 둥근 두꺼운 외곽선, 눌리는 입체 버튼, 나무 판자 프레임 */
+[data-theme="b"]{
+ --font-ui:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+ --font-title:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+ --fw-title:900;
+ --bg-0:#7fd3ff;--bg-1:#bfe9ff;--bg-grad:linear-gradient(180deg,#8fdcff 0%,#c9f0ff 46%,#9ddc72 46.2%,#6fc24f 100%);
+ --panel:#fff6dc;--panel-2:#ffe9b0;--panel-in:#fffbef;
+ --line:#5a3a1e;--line-2:#a8743d;--gold:#ffc83d;--gold-2:#e0901a;
+ --ink:#3b2714;--ink-dim:#7a5b3c;--ink-strong:#2a1a0b;--ink-on-btn:#ffffff;
+ --accent:#ff8a1f;--accent-2:#2fb5ff;
+ --radius:16px;--radius-lg:22px;
+ --title-fill:linear-gradient(180deg,#fffbe0 0%,#ffd84a 50%,#ff9f1c 100%);--title-stroke:#5a2d06;
+ --shadow:0 5px 0 rgba(90,58,30,.35),0 10px 18px rgba(40,60,20,.18);
+ --stage-grade:none;--stage-vignette:none;
+ --frame:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96' width='96' height='96'><rect x='3' y='5' width='90' height='88' rx='22' fill='%23a8743d'/><rect x='3' y='3' width='90' height='86' rx='22' fill='%23fff6dc' stroke='%235a3a1e' stroke-width='5'/><rect x='10' y='9' width='76' height='8' rx='4' fill='%23ffffff' fill-opacity='.7'/></svg>");
+ --frame-slice:30;--frame-w:24px;
+ --frame-thin:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' width='48' height='48'><rect x='2' y='2' width='44' height='44' rx='13' fill='%23fffbef' stroke='%235a3a1e' stroke-width='3.5'/></svg>");
+ --btn:linear-gradient(180deg,#7fe05a 0%,#3fb93a 100%);--btn-ink:#ffffff;--btn-edge:#1f6e22;
+ --btn-2:linear-gradient(180deg,#ffffff 0%,#ffeec2 100%);--btn-2-ink:#5a3a1e;--btn-2-edge:#5a3a1e;
+ --btn-shape:polygon(0 0,100% 0,100% 100%,0 100%);
+ --slot-bg:radial-gradient(circle at 50% 35%,#fffdf3,#ffe6a6 80%);--slot-edge:#5a3a1e;
+ --hud-bg:linear-gradient(180deg,#ffd77a,#ffbf47);
+ --cmd-bg:linear-gradient(180deg,#c98b4b 0%,#a8743d 100%);
+ --dock-bg:linear-gradient(180deg,#b97d43,#8c5a2b);
+}
+
+/* ---------------- C안 · 프리미엄 판타지 RPG ----------------
+   깊은 남보라 + 금 장식, 유리 패널, 정교한 모서리 문양, 캐릭터 중심, 비네트·색보정된 무대 */
+[data-theme="c"]{
+ --font-ui:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+ --font-title:"Batang","Gungsuh","Noto Serif KR",Georgia,serif;
+ --fw-title:800;
+ --bg-0:#070a18;--bg-1:#120f2a;--bg-grad:radial-gradient(110% 80% at 50% 10%,#2a2358 0%,#121030 48%,#06070f 100%);
+ --panel:rgba(14,14,34,.84);--panel-2:rgba(32,28,66,.9);--panel-in:rgba(6,6,18,.6);
+ --line:#caa45c;--line-2:#6f5524;--gold:#f0d08a;--gold-2:#b5853a;
+ --ink:#ece6f6;--ink-dim:#a49cbc;--ink-strong:#ffffff;--ink-on-btn:#1c1206;
+ --accent:#f0d08a;--accent-2:#8f7dff;
+ --radius:4px;--radius-lg:6px;
+ --title-fill:linear-gradient(180deg,#ffffff 0%,#f6e3b0 38%,#d6a64e 62%,#8c5d1c 100%);--title-stroke:#1a0f02;
+ --shadow:0 10px 30px rgba(0,0,0,.6);
+ --stage-grade:linear-gradient(180deg,rgba(40,20,80,.18),rgba(0,0,0,0) 40%,rgba(20,10,40,.28));
+ --stage-vignette:radial-gradient(120% 95% at 50% 42%,transparent 55%,rgba(4,4,14,.72) 100%);
+ --frame:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96' width='96' height='96'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fff1c4'/><stop offset='.45' stop-color='%23d6a64e'/><stop offset='1' stop-color='%237a521a'/></linearGradient><linearGradient id='f' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23211c48' stop-opacity='.95'/><stop offset='1' stop-color='%230a0919' stop-opacity='.95'/></linearGradient></defs><rect x='4' y='4' width='88' height='88' fill='url(%23f)'/><rect x='4.5' y='4.5' width='87' height='87' fill='none' stroke='url(%23g)' stroke-width='2.6'/><rect x='10' y='10' width='76' height='76' fill='none' stroke='%23caa45c' stroke-opacity='.45' stroke-width='.9'/><g fill='url(%23g)' stroke='%233a2708' stroke-width='.7'><path d='M1 1h20l-4 4H5v12l-4 4z'/><path d='M95 1H75l4 4h12v12l4 4z'/><path d='M1 95h20l-4-4H5V79l-4-4z'/><path d='M95 95H75l4-4h12V79l4-4z'/><path d='M10 10l5 0-5 5z'/><path d='M86 10h-5l5 5z'/><path d='M10 86h5l-5-5z'/><path d='M86 86h-5l5-5z'/><path d='M48 0l6 5-6 5-6-5z'/><path d='M48 86l6 5-6 5-6-5z'/><path d='M0 48l5-6 5 6-5 6z'/><path d='M96 48l-5-6-5 6 5 6z'/></g></svg>");
+ --frame-slice:22;--frame-w:30px;
+ --frame-thin:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' width='48' height='48'><rect x='1' y='1' width='46' height='46' fill='%230c0b1e' fill-opacity='.86' stroke='%23caa45c' stroke-width='1.4'/><g fill='%23f0d08a'><path d='M1 1h7l-2 2H3v3l-2 2z'/><path d='M47 1h-7l2 2h3v3l2 2z'/><path d='M1 47h7l-2-2H3v-3l-2-2z'/><path d='M47 47h-7l2-2h3v-3l2-2z'/></g></svg>");
+ --btn:linear-gradient(180deg,#fff0c4 0%,#e9c475 40%,#b9862f 100%);--btn-ink:#1c1206;--btn-edge:#4a3008;
+ --btn-2:linear-gradient(180deg,rgba(46,40,92,.95),rgba(18,16,40,.95));--btn-2-ink:#f0d08a;--btn-2-edge:#caa45c;
+ --btn-shape:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%);
+ --slot-bg:radial-gradient(circle at 50% 30%,#2d2862,#0c0b1e 78%);--slot-edge:#caa45c;
+ --hud-bg:linear-gradient(180deg,rgba(8,8,22,.92),rgba(8,8,22,.55) 80%,rgba(8,8,22,0));
+ --cmd-bg:linear-gradient(0deg,rgba(6,6,16,.97),rgba(10,9,26,.9) 70%,rgba(10,9,26,0));
+ --dock-bg:linear-gradient(180deg,rgba(14,12,34,.94),rgba(6,6,16,.98));
+}
+/* 좁은 화면: 테두리를 줄여 내용 공간 확보 */
+@media (max-width:600px),(max-height:520px){[data-theme="a"],[data-theme="c"]{--frame-w:20px}[data-theme="b"]{--frame-w:18px}}

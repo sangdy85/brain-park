@@ -1,0 +1,10 @@
+/* 2026-12-18 챕터 이야기·EP1 이벤트 창(#evbox) 글자 색 (사용자 요청: 밝은 바탕에 밝은 글자라 거의 안 보임)
+   창 바탕은 기존 그대로(크림색), 글자·단추만 어두운 색으로. 내용·순서·판정은 그대로. */
+#evbox>div{color:#2b2140}
+#evbox h2,#evbox h3{color:#7a3d0a;font-weight:800}
+#evbox .ev-line{color:#2b2140}
+#evbox .ev-line b{color:#5a3fc0}
+#evbox p,#evbox small,#evbox li,#evbox dd,#evbox dt,#evbox span{color:inherit}
+#evbox button{color:#2b2140}
+#evbox button.pri{min-width:140px;min-height:52px;padding:6px 22px;border:2px solid var(--btn-edge,#5b3d0c);border-radius:12px;background:var(--btn,#f0c95c);color:var(--btn-ink,#22170a);font-weight:900;box-shadow:0 3px 0 var(--btn-edge,#5b3d0c);cursor:pointer}
+#evbox button.pri:disabled{opacity:.5;box-shadow:none}

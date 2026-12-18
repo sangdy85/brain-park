@@ -1,0 +1,1407 @@
+{
+  "state": "ok",
+  "mergedAt": "2026-12-18T12:49:28.380Z",
+  "v3": {
+    "dir": "D:\\AI\\BrainPark\\v3\\app",
+    "files": 2734,
+    "newest": "2026-12-18T12:35:44.228Z",
+    "newestFile": "proto/index.html",
+    "changedDuringCopy": null
+  },
+  "envb": {
+    "dir": "D:\\AI\\BrainPark\\v3-envB\\app",
+    "base": "f2837287d72b33cce0ef2d488dd3260dbae804e0",
+    "head": "62a0562b0e10ef8b65bd726b281af7c1f9606e1f",
+    "dirty": false
+  },
+  "story": {
+    "dir": "D:\\AI\\BrainPark\\v3-story\\app",
+    "head": "9e5b366cf9e86705a5893180f43924f9563ec24c",
+    "branch": "story-player",
+    "mergeBase": "9e5b366cf9e86705a5893180f43924f9563ec24c",
+    "uncommitted": true
+  },
+  "conflicts": [],
+  "decisions": [
+    {
+      "file": "game/lab/art/c0/c0-install.json",
+      "envb": "M",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c0/c0.mage.strike.webp",
+      "envb": "M",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkD2.1.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkD2.2.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkD2.3.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkD2.4.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkD2.5.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkD2.6.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkD2.7.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkD2.8.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkL2.1.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkL2.2.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkL2.3.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkL2.4.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkL2.5.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkL2.6.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkL2.7.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkL2.8.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkR2.1.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkR2.2.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkR2.3.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkR2.4.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkR2.5.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkR2.6.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkR2.7.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkR2.8.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkU2.1.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkU2.2.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkU2.3.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkU2.4.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkU2.5.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkU2.6.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkU2.7.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/archer.walkU2.8.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkD2.1.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkD2.2.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkD2.3.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkD2.4.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkD2.5.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkD2.6.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkD2.7.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkD2.8.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkL2.1.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkL2.2.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkL2.3.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkL2.4.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkL2.5.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkL2.6.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkL2.7.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkL2.8.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkR2.1.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkR2.2.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkR2.3.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkR2.4.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkR2.5.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkR2.6.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkR2.7.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkR2.8.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkU2.1.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkU2.2.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkU2.3.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkU2.4.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkU2.5.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkU2.6.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkU2.7.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/mage.walkU2.8.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkD2.1.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkD2.2.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkD2.3.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkD2.4.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkD2.5.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkD2.6.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkD2.7.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkD2.8.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkL2.1.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkL2.2.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkL2.3.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkL2.4.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkL2.5.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkL2.6.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkL2.7.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkL2.8.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkR2.1.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkR2.2.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkR2.3.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkR2.4.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkR2.5.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkR2.6.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkR2.7.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkR2.8.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkU2.1.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkU2.2.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkU2.3.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkU2.4.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkU2.5.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkU2.6.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkU2.7.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/sword.walkU2.8.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkD2.1.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkD2.2.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkD2.3.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkD2.4.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkD2.5.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkD2.6.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkD2.7.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkD2.8.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkL2.1.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkL2.2.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkL2.3.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkL2.4.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkL2.5.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkL2.6.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkL2.7.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkL2.8.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkR2.1.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkR2.2.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkR2.3.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkR2.4.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkR2.5.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkR2.6.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkR2.7.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkR2.8.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkU2.1.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkU2.2.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkU2.3.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkU2.4.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkU2.5.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkU2.6.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkU2.7.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c4/tao.walkU2.8.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c5/c5-install.json",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "game/lab/art/c5/c5.archer.follow.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c5/c5.archer.full.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c5/c5.archer.nock.webp",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "game/lab/art/c5/c5.archer.raise.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c5/c5.archer.ready.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c5/c5.archer.release.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c5/c5.mage.follow.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c5/c5.mage.ready.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c5/c5.mage.strike.webp",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "game/lab/art/c5/c5.mage.windup.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.accel.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.back1.webp",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.back2.webp",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.back3.webp",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.back4.webp",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.back5.webp",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.back6.webp",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.back7.webp",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.back8.webp",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.follow.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.ready.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.run1.webp",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.run2.webp",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.run3.webp",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.run4.webp",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.run5.webp",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.run6.webp",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.run7.webp",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.run8.webp",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.strike.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c5/c5.sword.windup.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c5/c5.tao.gather.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c5/c5.tao.palm.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/c5/c5.tao.ready.webp",
+      "envb": "A",
+      "how": "same"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r0-r9.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r0-r9d.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r0b-r9.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r1-r7.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r1-r9.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r1b-b11.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r1b-r7.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r1b-r9.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r2-r9.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r2b-r9.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r3-r7.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r3-r9.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r3b-b11.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r3b-r7.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r3b-r9.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r4-b11.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r4-r9.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r4b-r9.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r5-r7.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r5-r9.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r5b-r7.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.ep.r5b-r9.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.gate-r9.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.gate-r9c.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/battle/bg.gate.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/ch02/ground-r4.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/ch02/ground.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/ep1/ep1-map-1024.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/ep1/ep1-map-r2-1024.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/ep1/ep1-map-r2.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/ep1/ep1-map-r3-1024.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/ep1/ep1-map-r3.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/ep1/ep1-map.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/kd/house.a.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/kd/house.b.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/kd/house.c.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/props/fence-r4.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/props/fence.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/props/post-r4.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/region/r0-r3.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/region/r0-s2.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/region/r1-r3.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/region/r1-s2.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/region/r2-s2.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/region/r2-s3.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/region/r3-s2.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/region/r4-s2.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/region/r4-s3.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/region/r4-s3b.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/region/r4-s3c.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/region/r4-s3d.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/region/r4-u1.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/region/r5-s2.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/region/r5-s2b.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/region/r5-s2c.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/region/r5-s2d.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/region/r5-u1.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/world/base-2048.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/world/t1_1.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/lab/art/envb/world/t2_1.webp",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "game/rpg2/lab-ev-ui.js",
+      "envb": "M",
+      "how": "envb"
+    },
+    {
+      "file": "proto/index.html",
+      "envb": "M",
+      "how": "index: v3 + envB 새 줄"
+    },
+    {
+      "file": "proto/js/battle.js",
+      "envb": "M",
+      "how": "3방향 병합"
+    },
+    {
+      "file": "proto/js/envb/envb-b11.js",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "proto/js/envb/envb-battle.js",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "proto/js/envb/envb-bsize.js",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "proto/js/envb/envb-ch02.js",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "proto/js/envb/envb-core.js",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "proto/js/envb/envb-kingdom.js",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "proto/js/envb/envb-mapdata.js",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "proto/js/envb/envb-maps.js",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "proto/js/envb/envb-minimap.js",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "proto/js/envb/envb-names.js",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "proto/js/envb/envb-world.js",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "proto/js/envb/envb-zones.js",
+      "envb": "A",
+      "how": "envb"
+    },
+    {
+      "file": "proto/js/v3/c0-art.js",
+      "envb": "M",
+      "how": "same"
+    },
+    {
+      "file": "proto/js/v3/c4-walk.js",
+      "envb": "M",
+      "how": "same"
+    },
+    {
+      "file": "proto/js/v3/c5-art.js",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "proto/js/v3/c5-atk.js",
+      "envb": "A",
+      "how": "v3 (캐릭터·그림 작업 소유)"
+    },
+    {
+      "file": "proto/js/v3/v3-core.js",
+      "envb": "M",
+      "how": "envb"
+    },
+    {
+      "file": "proto/js/v3/v3-explore.js",
+      "envb": "M",
+      "how": "3방향 병합"
+    },
+    {
+      "file": "proto/js/v3/v3-world.js",
+      "envb": "M",
+      "how": "envb"
+    },
+    {
+      "file": "proto/js/v3/v31-ch01.js",
+      "envb": "M",
+      "how": "envb"
+    },
+    {
+      "file": "proto/js/v3/v33-world.js",
+      "envb": "M",
+      "how": "envb"
+    },
+    {
+      "file": "proto/index.html",
+      "story": "M",
+      "how": "index: + story 태그"
+    },
+    {
+      "file": "game/lab/art/story/CG14.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/CG17b.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/SC01.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/SC02.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/SC03.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/SC04.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/SC05.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/SC06.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/SC07.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/SC08.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/SC09.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/SC10.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/SC11.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/SC12.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/SC13.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/SC15.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/SC16.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/SC17.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/SC18.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/SC19.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/SC19p.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "game/lab/art/story/SC20.jpg",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "proto/ds/story.css",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "proto/js/story/prologue-v22.js",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "proto/js/story/story-hook-v3.js",
+      "story": "A",
+      "how": "story"
+    },
+    {
+      "file": "proto/js/story/story-player.js",
+      "story": "A",
+      "how": "story"
+    }
+  ]
+}

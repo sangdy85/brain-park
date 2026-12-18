@@ -1,0 +1,2 @@
+/* tools/kael-cut.cjs 가 만든 파일: 아르테온의 카엘 직업별 그림 (로컬 FLUX.2 Klein 4B 시안 3차(검 v3/sword-edit-101 칼집, 활 v3/archer-t2i-101 평상시, 부채 v2/tao-edit-20261518, 지팡이 20261417), 사용자 승인 전 · 시험 화면 전용) */
+(function(g){g.BP_ASSETS_LAB=Object.assign(g.BP_ASSETS_LAB||{},{"npc.kael.sword":"art/kael/kael-sword.webp","npc.kael.archer":"art/kael/kael-archer.webp","npc.kael.tao":"art/kael/kael-tao.webp","npc.kael.mage":"art/kael/kael-mage.webp"});g.BP_KAEL_ART={"seed":"final","approved":false};})(self);

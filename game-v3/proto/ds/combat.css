@@ -1,0 +1,67 @@
+/* D-17·D-19·D-31 전투 연출 층 · 공통 정렬 보정 (테마 A/B/C 공통) */
+.cp-cv{position:absolute;inset:0;pointer-events:none}
+.cp-cv.back{z-index:2}
+.cp-cv.front{z-index:108}
+.b-actors{z-index:3}
+.actor.acting .spr{animation:none}
+.actor .body{will-change:transform}
+.actor.gone{visibility:hidden;pointer-events:none}
+.actor .tag{bottom:calc(100% + 6px + var(--tag-up,0px))}
+.actor.mon.boss .tag .n{font-size:var(--fs-sm)}
+.boss-crown{font-style:normal;font-size:.72em;padding:1px 5px;border-radius:6px;background:linear-gradient(#ffd96b,#d98f1a);color:#3a2000;-webkit-text-stroke:0;text-shadow:none;vertical-align:2px}
+/* 숫자 자릿수가 바뀌어도 칸이 흔들리지 않게 (D-17) */
+.gm-bar .t,.b-party .pn,.b-turn .tt,.gm-skill .mp,.dmg{font-variant-numeric:tabular-nums}
+.b-party .pn b{display:inline-block;min-width:2ch;text-align:right}
+/* 건너뛰기 */
+.cp-skip{position:absolute;right:max(10px,2vw);bottom:max(10px,2vh);z-index:130;font:800 var(--fs-sm)/1 var(--font-ui,inherit);color:#fff;background:rgba(10,12,30,.62);border:1.5px solid rgba(255,255,255,.45);border-radius:999px;padding:.55em 1em;min-height:40px;cursor:pointer;backdrop-filter:blur(3px)}
+.cp-skip:active{transform:scale(.96)}
+/* 필살기 컷인: 무대 위쪽 띠만 사용 (캐릭터·몬스터를 가리지 않음) */
+.cp-cutin{position:absolute;left:0;right:0;top:4%;height:min(36%,240px);z-index:125;pointer-events:none;overflow:hidden;--in:0;--out:0}
+.cp-cutin .band{position:absolute;inset:0;transform:translateX(calc((1 - var(--in))*-100% + var(--out)*100%)) skewY(-4deg);background:linear-gradient(100deg,rgba(8,10,30,.0) 0%,rgba(8,10,30,.88) 18%,rgba(20,24,64,.92) 60%,rgba(8,10,30,.0) 100%);border-top:3px solid var(--cut-c,#ffd36b);border-bottom:3px solid var(--cut-c,#ffd36b);opacity:calc(1 - var(--out))}
+.cp-cutin .lines{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.0) 0 18px,rgba(255,255,255,.18) 18px 20px);mask:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent);animation:cp-lines .25s linear infinite}
+.cp-cutin .por{position:absolute;right:6%;bottom:-6%;height:118%;transform:translateX(calc((1 - var(--in))*40%)) skewY(4deg);filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))}
+.cp-cutin .nm{position:absolute;left:8%;top:50%;transform:translateY(-50%) skewY(4deg);display:flex;flex-direction:column;gap:.15em;color:#fff;text-shadow:0 3px 0 #000,0 0 18px var(--cut-c,#ffd36b)}
+.cp-cutin .nm small{font:800 clamp(13px,2.2vmin,20px)/1 var(--font-ui,inherit);color:var(--cut-c,#ffd36b);letter-spacing:.12em}
+.cp-cutin .nm b{font:900 clamp(28px,6vmin,60px)/1.05 var(--font-title,inherit);-webkit-text-stroke:2px #1a1030;paint-order:stroke fill}
+.cp-cutin.sword{--cut-c:#ffe08a}.cp-cutin.mage{--cut-c:#ff9a4a}.cp-cutin.archer{--cut-c:#9fe6ff}.cp-cutin.tao{--cut-c:#c9b8ff}
+@keyframes cp-lines{to{background-position:20px 0}}
+.b-banner.ult b{font-size:1.25em;color:#ffe066}
+.b-banner.ult small{display:block;font-size:.6em;color:#fff;margin-top:.2em}
+.b-banner .boss{color:#ffcf5a}
+.dmg.skill{color:#fff;font-size:clamp(16px,3vmin,26px);-webkit-text-stroke:1.5px #1a1030}
+body.rm .cp-cutin .lines{animation:none}
+/* D-17 공통 슬롯 규격: 등급 테두리 두께가 바뀌어도 바깥 크기 고정 */
+.gm-slot{box-sizing:border-box;flex:none;width:var(--sz,56px);height:var(--sz,56px)}
+.gm-slot>img{max-width:100%;max-height:100%;object-fit:contain}
+.gm-skill{box-sizing:border-box}
+.gm-skill .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+
+/* ===== D-17 공통 UI 정렬 수정 (감사 결과 기반, 개선 디자인 유지) ===== */
+/* 스킬 이름: 칸 크기는 그대로, 이름은 두 줄까지 (한글 단어 단위) */
+.gm-skill .nm{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;text-overflow:clip;font-size:max(11px,calc(var(--sk,84px)*.14));letter-spacing:-.02em}
+.si-sk{align-items:start}
+/* 등급 테두리는 안쪽 그림자로만: 칸 크기 불변 */
+.gm-slot{box-sizing:border-box;flex:none}
+/* 숫자 폭 고정: 자릿수가 바뀌어도 버튼·게이지가 밀리지 않음 */
+.gm-res{font-variant-numeric:tabular-nums;min-width:4.6em;justify-content:flex-end}
+.gm-bar .t{min-width:5ch;text-align:center}
+/* 버튼 높이 3단계 토큰 */
+:root{--btn-h-l:clamp(48px,7vmin,60px);--btn-h-m:44px;--btn-h-s:36px}
+.gm-btn{min-height:var(--btn-h-m)}
+/* 좁은 세로 화면: 상단 바 장소 이름이 재화와 겹침 → 숨김 (아래 메뉴에 현재 화면이 강조됨) */
+@media (max-width:560px){.gm-topbar .gm-place{display:none}}
+/* 세로 화면 왕국: 건물 이름표 겹침 → 작은 글씨·좁은 여백 */
+@media (orientation:portrait){
+ .k-name{font-size:10px;padding:0 .45em;letter-spacing:-.03em;line-height:1.5}
+ .k-b{z-index:1}.k-b:hover,.k-b.sel{z-index:3}
+ /* 장비: 장비 칸 5개가 능력치 줄을 덮음 → 칸 작게·이름 숨김·설명 숨김 */
+ .eq-slots{gap:6px}.eq-slots .gm-slot{--sz:46px!important}.eq-slots .gm-slot .lbl{display:none}.eq-note{display:none}
+ .eq-char{grid-template-rows:minmax(0,1fr) auto}
+}
+/* 퀘스트 게시판: 목록이 판 높이를 넘어 아래 메뉴 뒤로 내려가던 문제 */
+.q-board{box-sizing:border-box;display:flex;flex-direction:column}.q-notes{height:auto;flex:1 1 0;min-height:0}
+@media (orientation:portrait){.k-b{width:clamp(56px,15vw,90px)}}
+.t-dev{position:absolute;right:12px;bottom:12px;z-index:40;padding:.5em .9em;border-radius:6px;background:rgba(20,16,40,.85);color:#f0d08a;font-weight:800;font-size:13px;text-decoration:none;box-shadow:inset 0 0 0 1px #f0d08a66}
+/* 건너뛰기 단추: 아래 명령 줄(전투 메뉴)에 가려져 눌리지 않던 문제 → 무대 오른쪽 가운데 */
+.cp-skip{top:40%;bottom:auto!important;right:max(10px,1.6vw)}
+@media (orientation:portrait){.inv-detail{min-height:72px}.eq-inv{grid-template-rows:auto auto minmax(110px,1fr) auto}}

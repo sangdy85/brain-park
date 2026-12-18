@@ -1,0 +1,7 @@
+/* D-43 고급 연출 렌더러: 캔버스는 배경~효과 층, DOM 은 클릭 영역·이름표·HP·피해 숫자(카메라 밖 UI 층) */
+.acx-cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.b-world.acx-on .b-actors{z-index:3}
+.b-world.acx-on .actor .spr,.b-world.acx-on .actor .wpn,.b-world.acx-on .actor>.shadow{opacity:0!important}
+.b-world.acx-on .actor .body{transform:none!important;filter:none!important}
+.b-world.acx-on .b-grade{display:none}
+.b-world.acx-on .b-fx{z-index:6}

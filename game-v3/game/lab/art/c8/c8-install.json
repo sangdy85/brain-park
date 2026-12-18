@@ -1,0 +1,958 @@
+{
+ "c8.sword.hurt": {
+  "f": "../game/lab/art/c8/c8.sword.hurt.webp",
+  "w": 733,
+  "h": 733,
+  "b": [
+   0.2906,
+   0.3956,
+   0.7394,
+   0.9495
+  ],
+  "rh": 0.5716,
+  "face": "right",
+  "c8": "hurt",
+  "foot": [
+   0.4993,
+   0.9495
+  ],
+  "src": "C8.sword.hurt.0",
+  "sha": "3ef8a74c342aeb16"
+ },
+ "c8.sword.hurtBig": {
+  "f": "../game/lab/art/c8/c8.sword.hurtBig.webp",
+  "w": 733,
+  "h": 733,
+  "b": [
+   0.2619,
+   0.3984,
+   0.7422,
+   0.9495
+  ],
+  "rh": 0.5716,
+  "face": "right",
+  "c8": "hurtBig",
+  "foot": [
+   0.4993,
+   0.9495
+  ],
+  "src": "C8.sword.hurtBig.1",
+  "sha": "2875bdcf0735388d"
+ },
+ "c8.sword.guard": {
+  "f": "../game/lab/art/c8/c8.sword.guard.webp",
+  "w": 733,
+  "h": 733,
+  "b": [
+   0.2906,
+   0.397,
+   0.7353,
+   0.9495
+  ],
+  "rh": 0.5716,
+  "face": "right",
+  "c8": "guard",
+  "foot": [
+   0.4993,
+   0.9495
+  ],
+  "src": "C8.sword.guard.1",
+  "sha": "2d428b319add54cc"
+ },
+ "c8.sword.evade": {
+  "f": "../game/lab/art/c8/c8.sword.evade.webp",
+  "w": 733,
+  "h": 733,
+  "b": [
+   0.1719,
+   0.397,
+   0.8267,
+   0.9495
+  ],
+  "rh": 0.5716,
+  "face": "right",
+  "c8": "evade",
+  "foot": [
+   0.5,
+   0.9495
+  ],
+  "src": "SPIFFY.guard_a.perfectGuard.20261218",
+  "sha": "4f29d04da815a397",
+  "label": "완벽 방어"
+ },
+ "c8.sword.win": {
+  "f": "../game/lab/art/c8/c8.sword.win.webp",
+  "w": 733,
+  "h": 733,
+  "b": [
+   0.2756,
+   0.3793,
+   0.7231,
+   0.9495
+  ],
+  "rh": 0.5716,
+  "face": "right",
+  "c8": "win",
+  "foot": [
+   0.5007,
+   0.9495
+  ],
+  "src": "C8.sword.win.1",
+  "sha": "385b2d8788786437"
+ },
+ "c8.sword.down": {
+  "f": "../game/lab/art/c8/c8.sword.down.webp",
+  "w": 733,
+  "h": 733,
+  "b": [
+   0.2865,
+   0.3997,
+   0.719,
+   0.9495
+  ],
+  "rh": 0.5716,
+  "face": "right",
+  "c8": "down",
+  "foot": [
+   0.5,
+   0.9495
+  ],
+  "src": "C8.sword.down2.2",
+  "sha": "f08e0c366ca82193"
+ },
+ "c8.archer.hurt": {
+  "f": "../game/lab/art/c8/c8.archer.hurt.webp",
+  "w": 689,
+  "h": 689,
+  "b": [
+   0.2888,
+   0.4093,
+   0.7054,
+   0.9507
+  ],
+  "rh": 0.5718,
+  "face": "right",
+  "c8": "hurt",
+  "foot": [
+   0.5,
+   0.9507
+  ],
+  "src": "C8.archer.hurt.2",
+  "sha": "bb2f6c37f9c37569"
+ },
+ "c8.archer.hurtBig": {
+  "f": "../game/lab/art/c8/c8.archer.hurtBig.webp",
+  "w": 689,
+  "h": 689,
+  "b": [
+   0.27,
+   0.4398,
+   0.6952,
+   0.9507
+  ],
+  "rh": 0.5718,
+  "face": "right",
+  "c8": "hurtBig",
+  "foot": [
+   0.5007,
+   0.9507
+  ],
+  "src": "C8.archer.hurtBig.2",
+  "sha": "4d749468c5ef297b"
+ },
+ "c8.archer.evade": {
+  "f": "../game/lab/art/c8/c8.archer.evade.webp",
+  "w": 689,
+  "h": 689,
+  "b": [
+   0.1843,
+   0.418,
+   0.611,
+   0.9507
+  ],
+  "rh": 0.5718,
+  "face": "right",
+  "c8": "evade",
+  "foot": [
+   0.5,
+   0.9507
+  ],
+  "src": "C8.archer.evade.2",
+  "sha": "32bb18c230283b1f"
+ },
+ "c8.archer.win": {
+  "f": "../game/lab/art/c8/c8.archer.win.webp",
+  "w": 689,
+  "h": 689,
+  "b": [
+   0.2888,
+   0.4093,
+   0.6996,
+   0.9507
+  ],
+  "rh": 0.5718,
+  "face": "right",
+  "c8": "win",
+  "foot": [
+   0.5,
+   0.9507
+  ],
+  "src": "C8.archer.win.0",
+  "sha": "9e91158f9c19cec7"
+ },
+ "c8.archer.down": {
+  "f": "../game/lab/art/c8/c8.archer.down.webp",
+  "w": 689,
+  "h": 689,
+  "b": [
+   0.2946,
+   0.4253,
+   0.7141,
+   0.9507
+  ],
+  "rh": 0.5718,
+  "face": "right",
+  "c8": "down",
+  "foot": [
+   0.5,
+   0.9507
+  ],
+  "src": "C8.archer.down2.1",
+  "sha": "0e0cfa692c24777c"
+ },
+ "c8.archer.guard": {
+  "f": "../game/lab/art/c8/c8.archer.guard.webp",
+  "w": 689,
+  "h": 689,
+  "b": [
+   0.2874,
+   0.4107,
+   0.7039,
+   0.9507
+  ],
+  "rh": 0.5718,
+  "face": "right",
+  "c8": "guard",
+  "foot": [
+   0.4993,
+   0.9507
+  ],
+  "src": "C8.archer.guard2.2",
+  "sha": "6125f3c1663c4c14"
+ },
+ "c8.tao.hurt": {
+  "f": "../game/lab/art/c8/c8.tao.hurt.webp",
+  "w": 803,
+  "h": 803,
+  "b": [
+   0.2976,
+   0.3861,
+   0.6687,
+   0.9502
+  ],
+  "rh": 0.5716,
+  "face": "right",
+  "c8": "hurt",
+  "foot": [
+   0.5,
+   0.9502
+  ],
+  "src": "C8.tao.hurt.0",
+  "sha": "78ace711393f0672"
+ },
+ "c8.tao.hurtBig": {
+  "f": "../game/lab/art/c8/c8.tao.hurtBig.webp",
+  "w": 803,
+  "h": 803,
+  "b": [
+   0.2914,
+   0.3948,
+   0.6476,
+   0.9502
+  ],
+  "rh": 0.5716,
+  "face": "right",
+  "c8": "hurtBig",
+  "foot": [
+   0.5,
+   0.9502
+  ],
+  "src": "C8.tao.hurtBig.0",
+  "sha": "ab34c4831a21e32c"
+ },
+ "c8.tao.guard": {
+  "f": "../game/lab/art/c8/c8.tao.guard.webp",
+  "w": 803,
+  "h": 803,
+  "b": [
+   0.325,
+   0.3861,
+   0.7248,
+   0.9502
+  ],
+  "rh": 0.5716,
+  "face": "right",
+  "c8": "guard",
+  "foot": [
+   0.5,
+   0.9502
+  ],
+  "src": "C8.tao.guard.1",
+  "sha": "ce2e68b804cfa436"
+ },
+ "c8.tao.evade": {
+  "f": "../game/lab/art/c8/c8.tao.evade.webp",
+  "w": 803,
+  "h": 803,
+  "b": [
+   0.2889,
+   0.406,
+   0.6862,
+   0.9502
+  ],
+  "rh": 0.5716,
+  "face": "right",
+  "c8": "evade",
+  "foot": [
+   0.5006,
+   0.9502
+  ],
+  "src": "C8.tao.evade.0",
+  "sha": "45b5abe819bdc5ea"
+ },
+ "c8.tao.win": {
+  "f": "../game/lab/art/c8/c8.tao.win.webp",
+  "w": 803,
+  "h": 803,
+  "b": [
+   0.2976,
+   0.3811,
+   0.6488,
+   0.9502
+  ],
+  "rh": 0.5716,
+  "face": "right",
+  "c8": "win",
+  "foot": [
+   0.5,
+   0.9502
+  ],
+  "src": "C8.tao.win.0",
+  "sha": "e1ba187bdc096864"
+ },
+ "c8.tao.down": {
+  "f": "../game/lab/art/c8/c8.tao.down.webp",
+  "w": 803,
+  "h": 803,
+  "b": [
+   0.3861,
+   0.4035,
+   0.7671,
+   0.9502
+  ],
+  "rh": 0.5716,
+  "face": "right",
+  "c8": "down",
+  "foot": [
+   0.4994,
+   0.9502
+  ],
+  "src": "C8.tao.down2.1",
+  "sha": "13790442e156b9a5"
+ },
+ "c8.mage.hurt": {
+  "f": "../game/lab/art/c8/c8.mage.hurt.webp",
+  "w": 696,
+  "h": 696,
+  "b": [
+   0.2744,
+   0.4109,
+   0.773,
+   0.9497
+  ],
+  "rh": 0.5718,
+  "face": "right",
+  "c8": "hurt",
+  "foot": [
+   0.5007,
+   0.9497
+  ],
+  "src": "C8.mage.hurt.0",
+  "sha": "248f4fb7f619d25c"
+ },
+ "c8.mage.hurtBig": {
+  "f": "../game/lab/art/c8/c8.mage.hurtBig.webp",
+  "w": 696,
+  "h": 696,
+  "b": [
+   0.1394,
+   0.4138,
+   0.648,
+   0.9497
+  ],
+  "rh": 0.5718,
+  "face": "right",
+  "c8": "hurtBig",
+  "foot": [
+   0.4993,
+   0.9497
+  ],
+  "src": "C8.mage.hurtBig.0",
+  "sha": "730eb1cf411da9f4"
+ },
+ "c8.mage.guard": {
+  "f": "../game/lab/art/c8/c8.mage.guard.webp",
+  "w": 696,
+  "h": 696,
+  "b": [
+   0.2816,
+   0.4124,
+   0.7816,
+   0.9497
+  ],
+  "rh": 0.5718,
+  "face": "right",
+  "c8": "guard",
+  "foot": [
+   0.4993,
+   0.9497
+  ],
+  "src": "C8.mage.guard.1",
+  "sha": "4f9895f064911f4c"
+ },
+ "c8.mage.evade": {
+  "f": "../game/lab/art/c8/c8.mage.evade.webp",
+  "w": 696,
+  "h": 696,
+  "b": [
+   0.3807,
+   0.4612,
+   0.8879,
+   0.9497
+  ],
+  "rh": 0.5718,
+  "face": "right",
+  "c8": "evade",
+  "foot": [
+   0.5,
+   0.9497
+  ],
+  "src": "C8.mage.evade.0",
+  "sha": "52b2fb80e7226d2a"
+ },
+ "c8.mage.win": {
+  "f": "../game/lab/art/c8/c8.mage.win.webp",
+  "w": 696,
+  "h": 696,
+  "b": [
+   0.2557,
+   0.3822,
+   0.6523,
+   0.9497
+  ],
+  "rh": 0.5718,
+  "face": "right",
+  "c8": "win",
+  "foot": [
+   0.4993,
+   0.9497
+  ],
+  "src": "C8.mage.win.1",
+  "sha": "9a15a8335a33152e"
+ },
+ "c8.mage.down": {
+  "f": "../game/lab/art/c8/c8.mage.down.webp",
+  "w": 696,
+  "h": 696,
+  "b": [
+   0.2701,
+   0.4239,
+   0.7701,
+   0.9497
+  ],
+  "rh": 0.5718,
+  "face": "right",
+  "c8": "down",
+  "foot": [
+   0.5007,
+   0.9497
+  ],
+  "src": "C8.mage.down2.1",
+  "sha": "f8cd403cadb50a89"
+ },
+ "c8.mon.goblin.hit": {
+  "f": "../game/lab/art/c8/c8.mon.goblin.hit.webp",
+  "w": 512,
+  "h": 512,
+  "wh": [
+   512,
+   512
+  ],
+  "b": [
+   0.1406,
+   0.1133,
+   0.9199,
+   0.9609
+  ],
+  "rh": 0.8789,
+  "face": "left",
+  "c8": "hit",
+  "foot": [
+   0.7031,
+   0.9609
+  ],
+  "src": "C8.mon.goblin.hit.1",
+  "dy": 17,
+  "sha": "92e9241f260cd719"
+ },
+ "c8.mon.goblin.hitBig": {
+  "f": "../game/lab/art/c8/c8.mon.goblin.hitBig.webp",
+  "w": 512,
+  "h": 512,
+  "wh": [
+   512,
+   512
+  ],
+  "b": [
+   0.0527,
+   0.1035,
+   0.9609,
+   0.9609
+  ],
+  "rh": 0.8789,
+  "face": "left",
+  "c8": "hitBig",
+  "foot": [
+   0.7031,
+   0.9609
+  ],
+  "src": "C8.mon.goblin.hitBig.0",
+  "dy": 12,
+  "sha": "a92e662c1b352477"
+ },
+ "c8.mon.goblin.windup": {
+  "f": "../game/lab/art/c8/c8.mon.goblin.windup.webp",
+  "w": 512,
+  "h": 512,
+  "wh": [
+   512,
+   512
+  ],
+  "b": [
+   0.1484,
+   0.0449,
+   0.8477,
+   0.9609
+  ],
+  "rh": 0.8789,
+  "face": "left",
+  "c8": "windup",
+  "foot": [
+   0.7031,
+   0.9609
+  ],
+  "src": "C8.mon.goblin.windup.0",
+  "dy": 0,
+  "sha": "bc62dd099051f90b"
+ },
+ "c8.mon.orc.hit": {
+  "f": "../game/lab/art/c8/c8.mon.orc.hit.webp",
+  "w": 512,
+  "h": 512,
+  "wh": [
+   512,
+   512
+  ],
+  "b": [
+   0.1094,
+   0.082,
+   0.8926,
+   0.9609
+  ],
+  "rh": 0.8789,
+  "face": "left",
+  "c8": "hit",
+  "foot": [
+   0.5547,
+   0.9609
+  ],
+  "src": "C8.mon.orc.hit.0",
+  "dy": 0,
+  "sha": "10acb2f3e83f11f2"
+ },
+ "c8.mon.orc.ready": {
+  "f": "../game/lab/art/c8/c8.mon.orc.ready.webp",
+  "w": 512,
+  "h": 512,
+  "wh": [
+   512,
+   512
+  ],
+  "b": [
+   0.1094,
+   0.082,
+   0.8926,
+   0.9609
+  ],
+  "rh": 0.8789,
+  "face": "left",
+  "c8": "ready",
+  "foot": [
+   0.5547,
+   0.9609
+  ],
+  "src": "C8.mon.orc.ready.0",
+  "dy": 1,
+  "sha": "ceccd5d0b7e499ef"
+ },
+ "c8.mon.slime.jump": {
+  "f": "../game/lab/art/c8/c8.mon.slime.jump.webp",
+  "w": 512,
+  "h": 512,
+  "wh": [
+   512,
+   512
+  ],
+  "b": [
+   0.293,
+   0.0625,
+   0.7148,
+   0.9434
+  ],
+  "rh": 0.8418,
+  "face": "left",
+  "c8": "jump",
+  "foot": [
+   0.4971,
+   0.9609
+  ],
+  "src": "C8.mon.slime.jump.1",
+  "dy": 0,
+  "sha": "c0ad16506b2d7ab6"
+ },
+ "c8.mon.slime.hitBig": {
+  "f": "../game/lab/art/c8/c8.mon.slime.hitBig.webp",
+  "w": 512,
+  "h": 512,
+  "wh": [
+   512,
+   512
+  ],
+  "b": [
+   0.0977,
+   0.1191,
+   0.9316,
+   0.9609
+  ],
+  "rh": 0.8418,
+  "face": "left",
+  "c8": "hitBig",
+  "foot": [
+   0.4971,
+   0.9609
+  ],
+  "src": "C8.mon.slime.hitBig.1",
+  "dy": 0,
+  "sha": "8db5366fc652ad49"
+ },
+ "c8.mon.wolf.windup": {
+  "f": "../game/lab/art/c8/c8.mon.wolf.windup.webp",
+  "w": 512,
+  "h": 512,
+  "wh": [
+   512,
+   512
+  ],
+  "b": [
+   0.041,
+   0.1523,
+   0.9531,
+   0.9609
+  ],
+  "rh": 0.8379,
+  "face": "left",
+  "c8": "windup",
+  "foot": [
+   0.5371,
+   0.9609
+  ],
+  "src": "C8.mon.wolf.windup.2",
+  "dy": 3,
+  "sha": "c46551b301291176"
+ },
+ "c8.mon.wolf.hitBig": {
+  "f": "../game/lab/art/c8/c8.mon.wolf.hitBig.webp",
+  "w": 512,
+  "h": 512,
+  "wh": [
+   512,
+   512
+  ],
+  "b": [
+   0.0684,
+   0.2148,
+   0.9453,
+   0.9609
+  ],
+  "rh": 0.8379,
+  "face": "left",
+  "c8": "hitBig",
+  "foot": [
+   0.5371,
+   0.9609
+  ],
+  "src": "C8.mon.wolf.hitBig.0",
+  "dy": 49,
+  "sha": "9c118c982b30fab2"
+ },
+ "c8.mon.wolf.down": {
+  "f": "../game/lab/art/c8/c8.mon.wolf.down.webp",
+  "w": 512,
+  "h": 512,
+  "wh": [
+   512,
+   512
+  ],
+  "b": [
+   0.0645,
+   0.3887,
+   0.9707,
+   0.9609
+  ],
+  "rh": 0.8379,
+  "face": "left",
+  "c8": "down",
+  "foot": [
+   0.5371,
+   0.9609
+  ],
+  "src": "C8.mon.wolf.down.0",
+  "dy": 114,
+  "sha": "eef894c97005d39a"
+ },
+ "c8.mon.skeletonMage.windup": {
+  "f": "../game/lab/art/c8/c8.mon.skeletonMage.windup.webp",
+  "w": 512,
+  "h": 512,
+  "wh": [
+   512,
+   512
+  ],
+  "b": [
+   0.168,
+   0.0508,
+   0.8438,
+   0.9609
+  ],
+  "rh": 0.8809,
+  "face": "left",
+  "c8": "windup",
+  "foot": [
+   0.5605,
+   0.9609
+  ],
+  "src": "C8.mon.skeletonMage.windup.1",
+  "dy": 0,
+  "sha": "d11bb8959c3a6dc1"
+ },
+ "c8.mon.skeletonMage.attack": {
+  "f": "../game/lab/art/c8/c8.mon.skeletonMage.attack.webp",
+  "w": 512,
+  "h": 512,
+  "wh": [
+   512,
+   512
+  ],
+  "b": [
+   0.0352,
+   0.0898,
+   0.8691,
+   0.9609
+  ],
+  "rh": 0.8809,
+  "face": "left",
+  "c8": "attack",
+  "foot": [
+   0.5605,
+   0.9609
+  ],
+  "src": "C8.mon.skeletonMage.attack.1",
+  "dy": 3,
+  "sha": "9d58e378a31ebb83"
+ },
+ "c8.mon.skeletonMage.hit": {
+  "f": "../game/lab/art/c8/c8.mon.skeletonMage.hit.webp",
+  "w": 512,
+  "h": 512,
+  "wh": [
+   512,
+   512
+  ],
+  "b": [
+   0.2031,
+   0.082,
+   0.791,
+   0.9609
+  ],
+  "rh": 0.8809,
+  "face": "left",
+  "c8": "hit",
+  "foot": [
+   0.5605,
+   0.9609
+  ],
+  "src": "C8.mon.skeletonMage.hit.1",
+  "dy": 0,
+  "sha": "0d0240c7e701e426"
+ },
+ "c8.mon.skeletonMage.down": {
+  "f": "../game/lab/art/c8/c8.mon.skeletonMage.down.webp",
+  "w": 512,
+  "h": 512,
+  "wh": [
+   512,
+   512
+  ],
+  "b": [
+   0.209,
+   0.1562,
+   0.7949,
+   0.9609
+  ],
+  "rh": 0.8809,
+  "face": "left",
+  "c8": "down",
+  "foot": [
+   0.5605,
+   0.9609
+  ],
+  "src": "C8.mon.skeletonMage.down.1",
+  "dy": 35,
+  "sha": "1bd1ae8e816587ec"
+ },
+ "c8.mon.earthGiant.windup": {
+  "f": "../game/lab/art/c8/c8.mon.earthGiant.windup.webp",
+  "w": 512,
+  "h": 512,
+  "wh": [
+   512,
+   512
+  ],
+  "b": [
+   0.1836,
+   0.5195,
+   0.8301,
+   1.0
+  ],
+  "rh": 1.3184,
+  "face": "left",
+  "c8": "windup",
+  "foot": [
+   1.0,
+   1.4395
+  ],
+  "src": "C8.mon.earthGiant.windup.0",
+  "dy": 245,
+  "sha": "90909d1ddc833d1a"
+ },
+ "c8.mon.earthGiant.hitBig": {
+  "f": "../game/lab/art/c8/c8.mon.earthGiant.hitBig.webp",
+  "w": 512,
+  "h": 512,
+  "wh": [
+   512,
+   512
+  ],
+  "b": [
+   0.1367,
+   0.5664,
+   0.8926,
+   1.0
+  ],
+  "rh": 1.3184,
+  "face": "left",
+  "c8": "hitBig",
+  "foot": [
+   1.0,
+   1.4395
+  ],
+  "src": "C8.mon.earthGiant.hitBig.1",
+  "dy": 252,
+  "sha": "a43b90f7c898b42b"
+ },
+ "c8.mon.earthGiant.down": {
+  "f": "../game/lab/art/c8/c8.mon.earthGiant.down.webp",
+  "w": 512,
+  "h": 512,
+  "wh": [
+   512,
+   512
+  ],
+  "b": [
+   0.1602,
+   0.5801,
+   0.8828,
+   1.0
+  ],
+  "rh": 1.3184,
+  "face": "left",
+  "c8": "down",
+  "foot": [
+   1.0,
+   1.4395
+  ],
+  "src": "C8.mon.earthGiant.down.0",
+  "dy": 250,
+  "sha": "a51c30bd7c54bac3"
+ },
+ "c8.mon.earthGiant.intro": {
+  "f": "../game/lab/art/c8/c8.mon.earthGiant.intro.webp",
+  "w": 512,
+  "h": 512,
+  "wh": [
+   512,
+   512
+  ],
+  "b": [
+   0.041,
+   0.5586,
+   0.9766,
+   1.0
+  ],
+  "rh": 1.3184,
+  "face": "left",
+  "c8": "intro",
+  "foot": [
+   1.0,
+   1.4395
+  ],
+  "src": "C8.mon.earthGiant.intro.1",
+  "dy": 245,
+  "sha": "79059f5b7adeaa59"
+ },
+ "c8.mon.goblinKing.intro": {
+  "f": "../game/lab/art/c8/c8.mon.goblinKing.intro.webp",
+  "w": 512,
+  "h": 512,
+  "wh": [
+   512,
+   512
+  ],
+  "b": [
+   0.0332,
+   0.5605,
+   0.9766,
+   1.0
+  ],
+  "rh": 1.3203,
+  "face": "left",
+  "c8": "intro",
+  "foot": [
+   0.9375,
+   1.4414
+  ],
+  "src": "C8.mon.goblinKing.intro.1",
+  "dy": 246,
+  "sha": "a9122f4065aed16e"
+ }
+}

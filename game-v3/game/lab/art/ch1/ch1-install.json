@@ -1,0 +1,90 @@
+{
+ "cp.mon.orc.down": {
+  "from": "generated-ch1/orig/CH.cp.mon.orc.down.1.png",
+  "sha": "c2acf5fa41b06d38"
+ },
+ "cp.mon.orc.hitBig": {
+  "from": "generated-ch1/orig/CH.cp.mon.orc.hitBig.0.png",
+  "sha": "c6fce66fb649579c"
+ },
+ "cp.mon.orc.windup": {
+  "from": "generated-ch1/orig/CH.cp.mon.orc.windup.1.png",
+  "sha": "0668d0406c623316"
+ },
+ "pose.mon.orc.attack": {
+  "from": "generated-ch1/orig/CH.pose.mon.orc.attack.1.png",
+  "sha": "ea74d34b12ac673d"
+ },
+ "cp.mon.skeletonSoldier.hitBig": {
+  "from": "generated-ch1/orig/CH.cp.mon.skeletonSoldier.hitBig.2.png",
+  "sha": "98443d0d0332e240"
+ },
+ "cp.mon.skeletonSoldier.swing": {
+  "from": "generated-ch1/orig/CH.cp.mon.skeletonSoldier.swing.1.png",
+  "sha": "533bd4f5a4a8c0b9"
+ },
+ "pose.mon.skeletonSoldier.attack": {
+  "from": "generated-ch1/orig/CH.pose.mon.skeletonSoldier.attack.1.png",
+  "sha": "16226498782c5cdb"
+ },
+ "pose.mon.skeletonSoldier.hit": {
+  "from": "generated-ch1/orig/CH.pose.mon.skeletonSoldier.hit.0.png",
+  "sha": "59b70a5bb393e027"
+ },
+ "pose.mon.skeletonSoldier.ready": {
+  "from": "generated-ch1/orig/CH.pose.mon.skeletonSoldier.ready.0.png",
+  "sha": "42f7a8838b492ba3"
+ },
+ "pose.mon.hobgoblin.attack": {
+  "from": "generated-ch1/orig/CH.pose.mon.hobgoblin.attack.2.png",
+  "sha": "1ec1bf1cbf6ec511"
+ },
+ "pose.mon.hobgoblin.hit": {
+  "from": "generated-ch1/orig/CH.pose.mon.hobgoblin.hit.2.png",
+  "sha": "4e6fa300b3f7b3eb"
+ },
+ "pose.mon.hobgoblin.ready": {
+  "from": "generated-ch1/orig/CH.pose.mon.hobgoblin.ready.2.png",
+  "sha": "1e4de3145d6d849b"
+ },
+ "pose.mon.goblin.ready": {
+  "from": "generated-ch1/orig/CH.pose.mon.goblin.ready.0.png",
+  "sha": "982f380d0629d36a"
+ },
+ "pose.mon.goblin.special": {
+  "from": "generated-ch1/orig/CH.pose.mon.goblin.special.2.png",
+  "sha": "525a877660597754"
+ },
+ "cp.mon.slime.body": {
+  "from": "generated-ch1/orig/SL.cp.mon.slime.body.2.png",
+  "sha": "37f020d5e6198da8"
+ },
+ "cp.mon.slime.dizzy": {
+  "from": "generated-ch1/orig/SL.cp.mon.slime.dizzy.1.png",
+  "sha": "77ceb436e61ac6e5"
+ },
+ "cp.mon.slime.down": {
+  "from": "generated-ch1/orig/SL.cp.mon.slime.down.2.png",
+  "sha": "c33df5dd08bfc731"
+ },
+ "cp.mon.slime.hitBig": {
+  "from": "generated-ch1/orig/SL.cp.mon.slime.hitBig.1.png",
+  "sha": "4b6585572ee8160c"
+ },
+ "cp.mon.slime.jump": {
+  "from": "generated-ch1/orig/SL.cp.mon.slime.jump.1.png",
+  "sha": "e59929f8f1963756"
+ },
+ "pose.mon.slime.attack": {
+  "from": "사용자 고른 후보 ../game/lab/gfx/art/pose.mon.slime.attack.webp"
+ },
+ "pose.mon.slime.hit": {
+  "from": "사용자 고른 후보 ../game/lab/gfx/art/pose.mon.slime.hit.webp"
+ },
+ "pose.mon.slime.ready": {
+  "from": "사용자 고른 후보 ../game/lab/gfx/art/pose.mon.slime.ready.webp"
+ },
+ "pose.mon.slime.special": {
+  "from": "사용자 고른 후보 ../game/lab/gfx/art/pose.mon.slime.special.webp"
+ }
+}

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="c">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Brain Park RPG2 · v3.1 그래픽·UI 시험판 (로컬 전용)</title>
+<link rel="stylesheet" href="../game/rpg2/rpg2.css">
+<link rel="stylesheet" href="ds/tokens.css">
+<link rel="stylesheet" href="ds/components.css">
+<link rel="stylesheet" href="ds/screens.css">
+<link rel="stylesheet" href="ds/combat.css">
+<link rel="stylesheet" href="ds/acx.css">
+<link rel="stylesheet" href="ds/arena.css"><!-- 결투장 01 -->
+<link rel="stylesheet" href="ds/android-fix.css">
+<link rel="stylesheet" href="ds/kb.css"><!-- 왕국 건설 KB --><link rel="stylesheet" href="ds/v3.css"><link rel="stylesheet" href="ds/v31.css"><link rel="stylesheet" href="ds/v33.css"><link rel="stylesheet" href="ds/v33b.css"><link rel="stylesheet" href="ds/story.css"><link rel="stylesheet" href="ds/mg-land.css"><link rel="stylesheet" href="ds/ev-read.css"><!-- 2026-12-18 이야기 창 글자 색 --><!-- 2026-12-18 미니게임 가로 배치 --><!-- v3.0 통합 디자인 (마지막) --><!-- 2026-12-15 Android 교정: 마지막에 -->
+</head>
+<body>
+<div id="app"></div>
+<script src="js/safe-area.js"></script><!-- 2026-12-15 안전 여백 (한 곳에서 계산) -->
+<!-- 실제 RPG2 게임 모듈 (계산·판정·데이터): 수정 없이 그대로 읽음 -->
+<script src="../game/rpg2/rng.js"></script>
+<script src="../game/rpg2/rules.js"></script>
+<script src="../game/rpg2/data.js"></script>
+<script src="../game/rpg2/minigames.js"></script>
+<script src="../game/rpg2/mg2-profiles.js"></script>
+<script src="../game/rpg2/mg2-bank.js"></script>
+<script src="../game/rpg2/mg2-core.js"></script>
+<script src="../game/rpg2/mg2-puzzles.js"></script>
+<script src="../game/rpg2/mg2-memory.js"></script>
+<script src="../game/rpg2/mg2-physics.js"></script>
+<script src="../game/rpg2/mg2-vocab.js"></script>
+<script src="../game/rpg2/mg2-words.js"></script>
+<script src="../game/rpg2/mg2-lang.js"></script>
+<script src="../game/rpg2/mana.js"></script>
+<script src="../game/rpg2/growth.js"></script>
+<script src="../game/rpg2/damage.js"></script>
+<script src="../game/rpg2/defense.js"></script>
+<script src="../game/rpg2/battle.js"></script>
+<script src="../game/rpg2/hunt.js"></script>
+<script src="../game/rpg2/mg2-ui.js"></script>
+<script src="../game/rpg2/mg2-puzzle-views.js"></script>
+<script src="../game/rpg2/mg2-memory-views.js"></script>
+<script src="../game/rpg2/mg2-physics-views.js"></script>
+<script src="../game/rpg2/mg2-lang-views.js"></script>
+<script src="../game/rpg2/kd2-data.js"></script>
+<script src="../game/rpg2/kd2.js"></script>
+<script src="../game/rpg2/ep1-v2.js"></script>
+<script src="../game/rpg2/arena-engine.js"></script><script src="../game/rpg2/arena-ai.js"></script><script src="../game/rpg2/arena-run.js"></script><!-- 결투장 01 -->
+<!-- v3.0 통합: 실제 RPG2 시험 게임층 (저장·챕터·보상·물약·왕국·이벤트). 운영 저장과 분리된 bp2lab-v3: 공간 -->
+<script src="../game/rpg2/store.js"></script><script src="../game/rpg2/save.js"></script><script src="../game/rpg2/recovery.js"></script><script src="../game/rpg2/ledger.js"></script><script src="../game/rpg2/equip-data.js"></script><script src="../game/rpg2/equip-gen.js"></script><script src="../game/rpg2/equip.js"></script><script src="../game/rpg2/equip-bag.js"></script><script src="../game/rpg2/super-gauge.js"></script><script src="../game/rpg2/lab-kingdom.js"></script><script src="../game/rpg2/lab-shop.js"></script><script src="../game/rpg2/lab-jobs.js"></script><script src="../game/rpg2/lab-fx2.js"></script><script src="../game/rpg2/lab-fx3.js"></script><script src="../game/rpg2/lab-fxlink.js"></script><script src="../game/rpg2/lab-fx4.js"></script><script src="../game/rpg2/lab-v12.js"></script><script src="../game/rpg2/lab-jobs6.js"></script><script src="../game/rpg2/lab-world.js"></script><script src="../game/rpg2/lab-master.js"></script><script src="../game/rpg2/lab-plan.js"></script><script src="../game/rpg2/lab-chapter.js"></script><script src="../game/rpg2/lab-tune.js"></script><script src="../game/rpg2/ep1-events.js"></script><script src="../game/rpg2/exam-bank.js"></script><script src="../game/rpg2/exam.js"></script><script src="../game/rpg2/lab-v2.js"></script><script src="../game/rpg2/lab.js"></script>
+<script src="../game/lab/art/kael-lab.js"></script><script src="../game/rpg2/lab-ev-ui.js"></script><!-- EP1 이벤트 화면 (신호·숲·두 갈래) -->
+<!-- 기존 자체 합성 효과음 (lab/gfx) -->
+<script src="../game/lab/gfx/gfx-sound.js"></script>
+<!-- 디자인 시안 화면층 -->
+<script src="js/art-meta.js"></script>
+<script src="js/core.js"></script>
+<script src="js/ui.js"></script>
+<!-- D-16~D-35 전투 연출 고도화 -->
+<script src="js/dev-flag.js"></script>
+<script src="js/combat/cp-art.js"></script>
+<script src="js/combat/cp-face.js"></script>
+<script src="js/combat/cp-foot.js"></script>
+<script src="js/combat/cp-meta.js"></script>
+<script src="js/combat/cp-ground.js"></script>
+<script src="js/combat/cp-fx.js"></script>
+<script src="js/combat/cp-engine.js"></script>
+<script src="js/combat/cp-sound-norm.js"></script>
+<script src="js/combat/cp-sound.js"></script>
+<script src="js/combat/cp-registry.js"></script>
+<script src="js/combat/cp-skills.js"></script>
+<!-- D-36~D-55 고급 연출 (PixiJS v8 MIT, WebGL) -->
+<script src="js/vendor/pixi.min.js"></script>
+<script src="js/acx/acx-core.js"></script>
+<script src="js/acx/acx-vfx.js"></script>
+<script src="js/acx/acx-rig-data.js"></script>
+<script src="js/acx/acx-poses.js"></script>
+<script src="js/acx/acx-rig.js"></script>
+<script src="js/acx/acx-actors.js"></script>
+<script src="js/acx/acx-art.js"></script>
+<script src="js/acx/acx-fb.js"></script>
+<script src="js/acx/acx-sound.js"></script>
+<script src="js/acx/acx-timeline.js"></script>
+<script src="js/acx/acx-kit.js"></script>
+<script src="js/acx/acx-sk-sword.js"></script>
+<script src="js/acx/acx-sk-mage.js"></script>
+<script src="js/acx/acx-sk-archer.js"></script>
+<script src="js/acx/acx-sk-tao.js"></script>
+<script>document.write('<script src="js/'+(/[?&]legacy=1/.test(location.search)?'legacy/battle-old.js':'battle.js')+'"><\/script>')</script>
+<script src="js/kb/kb-art-meta.js"></script><script src="js/v3/v3-art.js"></script><script src="js/v3/v31-art.js"></script><script src="js/v3/v33-art.js"></script><script src="js/v3/v33b-art.js"></script><script src="js/v3/v33b-blade.js"></script><script src="js/v3/c0-art.js"></script><script src="js/v3/c5-art.js"></script><script src="js/v3/c7-art.js"></script><script src="js/v3/ch1-art.js"></script><script src="js/v3/c4-walk.js"></script><script src="js/v3/v3-syn-ep1.js"></script><script src="js/v3/v3-core.js"></script>
+<script src="js/screens.js"></script><script src="js/arena/arena-screen.js"></script><script src="js/ds-page.js"></script>
+<script src="js/kb/kb-core.js"></script><script src="js/kb/kb-view.js"></script><script src="js/kb/kb-life.js"></script><script src="js/kb/kb-ui.js"></script><!-- KB-01~14 왕국 -->
+<script src="js/v3/v3-world.js"></script><script src="js/v3/v33-world.js"></script><script src="js/v3/v33-region.js"></script><script src="js/v3/v33b-fx.js"></script><script src="js/v3/c5-atk.js"></script><script src="js/v3/v33b-gear.js"></script><script src="js/v3/c6-gear.js"></script><script src="js/v3/c7-skills.js"></script><script src="js/v3/c7-fireball.js"></script><script src="js/v3/c7-bigfire.js"></script><script src="js/v3/c7-meteor.js"></script><script src="js/v3/c8-motion.js"></script><script src="js/v3/c8-mon.js"></script><script src="js/v3/c8-art.js"></script><script src="js/v3/c9-mage-react.js"></script><script src="js/v3/c7-tao.js"></script><script src="js/v3/c12-archer-ult.js"></script><script src="js/v3/c13-archer-react.js"></script><script src="js/v3/v3-explore.js"></script><script src="js/v3/v31-ch01.js"></script><script src="js/v3/v3-screens.js"></script><script src="js/story/story-player.js"></script><script src="js/story/prologue-v22.js"></script><script src="js/story/story-hook-v3.js"></script><script src="js/v3/c14-archer-select.js"></script>
+<script src="js/envb/envb-core.js"></script><script src="js/envb/envb-ch02.js"></script><script src="js/envb/envb-minimap.js"></script><script src="js/envb/envb-battle.js"></script><script src="js/envb/envb-bsize.js"></script><script src="js/envb/envb-b11.js"></script><script src="js/envb/envb-kingdom.js"></script><script src="js/envb/envb-world.js"></script><script src="js/envb/envb-zones.js"></script><script src="js/envb/envb-mapdata.js"></script><script src="js/envb/envb-maps.js"></script><script src="js/envb/envb-names.js"></script><!-- B 트랙 환경 (?envB=0 끔) -->
+<script src="js/mg-land.js"></script><!-- 2026-12-18 미니게임 가로: 게임판 맞춤 -->
+<script src="js/app.js"></script>
+</body>
+</html>

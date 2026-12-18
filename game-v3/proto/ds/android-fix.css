@@ -1,0 +1,141 @@
+/* 2026-12-15 Android 전투 화면 교정 (마지막에 읽음 — 앞 규칙을 덮어씀)
+   - 시스템 바: 안전 여백 --sa-t/r/b/l 은 js/safe-area.js 한 곳에서만 계산. 여기서는 읽기만 한다 (기기 수치 없음).
+   - 배경·장식만 화면 끝까지, HUD·대상·이름표·스킬·방어·메뉴·미니게임·팝업은 안전 사각형 안.
+   - 전투 세로/가로 공통: 위 HUD(내용 높이) · 무대(남는 공간) · 아래 조작부(상태줄+스킬+버튼). 무대 배경은 세 줄 전체에 깐다. */
+:root{--sa-t:0px;--sa-r:0px;--sa-b:0px;--sa-l:0px}
+
+/* ---------- 전투 화면 틀 ---------- */
+html[data-theme] .scr-battle{grid-template-rows:auto minmax(0,1fr) auto}
+html[data-theme] .scr-battle .b-stage{grid-row:1/4;background:var(--ground-fill,#05060c)}
+html[data-theme] .scr-battle .b-top{grid-row:1;position:relative;padding:calc(var(--sa-t) + 6px) calc(var(--sa-r) + 8px) 8px calc(var(--sa-l) + 8px);min-height:0}
+html[data-theme] .scr-battle .b-cmd{grid-row:3;align-self:end;padding:4px calc(var(--sa-r) + 10px) calc(var(--sa-b) + 8px) calc(var(--sa-l) + 10px);gap:8px;grid-template-rows:none}
+html[data-theme] .scr-battle .b-actors{inset:0;top:0;bottom:0}
+/* 배경 그림: 위치·크기는 battle.js 가 CP.stageComp 결과(바닥이 무대 안에 보이게)를 px 로 지정 */
+html[data-theme] .scr-battle .b-bg.comp{inset:auto;object-fit:fill;max-width:none}
+
+/* ---------- 상태줄 (턴·차례 한 줄 + 짧은 안내) : 스킬 바로 위 ---------- */
+.b-status{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:.5em;min-height:26px;flex-wrap:nowrap;overflow:hidden;pointer-events:none}
+.b-status .b-turn{position:static!important;transform:none!important;flex:none;display:inline-flex;flex-direction:row;align-items:baseline;gap:.35em;padding:.15em .7em;border-radius:999px;background:rgba(0,0,0,.55);box-shadow:0 0 0 1px var(--line,#caa45c);white-space:nowrap}
+.b-status .b-turn .tt{font-family:var(--font-title);font-weight:900;font-size:var(--fs-sm);color:var(--gold);text-shadow:none}
+.b-status .b-turn .ts{font-weight:900;font-size:var(--fs-sm);padding:0;border:0!important;background:none!important;box-shadow:none!important;color:#ffb3b3}
+.b-status .b-turn .ts::before{content:"·";margin-right:.35em;color:var(--ink-dim,#aaa)}
+.b-status .b-turn[data-ph="me"] .ts{color:#7dffa6}
+.b-status .b-hint{position:static!important;transform:none!important;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:800;color:#fff;background:rgba(0,0,0,.45);padding:.2em .8em;border-radius:999px;white-space:nowrap}
+.b-status .b-hint:empty{display:none}
+/* 작은 적 선택 목록 (무대가 좁아 그림을 줄여야 할 때·4마리 이상) */
+.b-status{flex-wrap:wrap;row-gap:4px}
+.b-tlist{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;pointer-events:auto}
+.b-tlist:not([hidden])~.b-hint,.b-status:has(.b-tlist:not([hidden])) .b-hint{display:none}
+.b-tlist[hidden]{display:none}
+.b-tlist button{min-height:40px;min-width:48px;padding:0 .8em;border-radius:999px;border:1px solid var(--line,#caa45c);background:rgba(0,0,0,.55);color:#fff;font-weight:800;font-size:12px}
+.b-tlist button.on{background:var(--gold,#f0d08a);color:#1a1230}
+.b-tlist button:disabled{opacity:.35}
+
+/* ---------- 스킬·버튼: 터치 목표 48×48 이상, 세로는 2×2 유지 ---------- */
+html[data-theme] .scr-battle .b-side .gm-btn{min-height:48px}
+html[data-theme] .scr-battle .b-skills .gm-skill{min-height:max(52px,min(11dvh,88px))}
+.b-pause{position:relative}
+.b-pause::after{content:"";position:absolute;inset:-8px}/* 마름모 단추의 터치 영역을 48px 이상으로 */
+html[data-theme] .scr-battle .b-def{inset:0;padding:10px calc(var(--sa-r) + 14px) calc(var(--sa-b) + 10px) calc(var(--sa-l) + 14px)}
+html[data-theme] .scr-battle .b-def .b-press{min-height:max(56px,calc(var(--tap)*1.2))}
+/* 미니게임: HUD 아래 ~ 아래 안전 여백 위, 좌우 안전 여백 안 (닫기·도움말·다시 도전 단추 포함) */
+html[data-theme] .scr-battle .b-mg{top:var(--hud-b,calc(var(--sa-t) + 58px));bottom:var(--sa-b);left:var(--sa-l);right:var(--sa-r)}
+.cp-skip{margin-bottom:0}
+/* 팝업·메뉴: 안전 사각형 안 */
+.gm-modal{padding:max(10px,calc(var(--sa-t) + 6px)) max(10px,calc(var(--sa-r) + 6px)) max(10px,calc(var(--sa-b) + 6px)) max(10px,calc(var(--sa-l) + 6px))}
+.gm-modal>.gm-frame{max-height:100%;overflow:auto}
+/* 전투 밖 화면: 조작부가 시스템 바 아래로 가지 않게 (배경은 #app 이 화면 끝까지) */
+.scr:not(.scr-battle){top:var(--sa-t);bottom:var(--sa-b);left:var(--sa-l);right:var(--sa-r)}
+
+/* ---------- 몬스터 상자·접지점 ----------
+   상자(버튼=터치 영역) 가운데 = 접지점 + --ax (보이는 그림 위). 몸·그림자·선택 타원은 접지점(상자 안에서 --ax 만큼 되돌림) */
+.scr-battle .actor{translate:calc(-50% + var(--ax,0px)) -100%}
+.scr-battle .actor .body{left:calc(50% - var(--ax,0px))}
+.scr-battle .actor>.shadow{left:calc(50% - var(--ax,0px))}
+/* 선택 타원: 바닥에 수평으로 고정 (회전 애니메이션 끔), 밝기만 숨쉬듯 */
+.scr-battle .tgt .ring{left:calc(50% - var(--ax,0px));animation:bp-ring-glow 1.4s ease-in-out infinite;rotate:none;border:3px solid #ffd76a;background:radial-gradient(closest-side,rgba(255,215,106,.28),rgba(255,215,106,.08) 70%,transparent);box-shadow:0 0 12px #ffcf4d,inset 0 0 10px rgba(255,215,100,.6)}/* 시안: 실선 금색 고리 */
+@keyframes bp-ring-glow{50%{filter:brightness(1.45);opacity:.78}}
+.scr-battle .tgt .arw{display:none}/* 예전 큰 화살표(이름표와 떨어져 있던 것) → 이름표 바로 위 작은 화살표 */
+.scr-battle .actor .tag{pointer-events:auto;cursor:pointer;bottom:calc(100% + 4px)}/* 이름표를 눌러도 그 몬스터 (뒤의 옆 적으로 새지 않음) */
+.scr-battle .actor .tag .sel{display:block;width:0;height:0;border:7px solid transparent;border-top:10px solid var(--gold,#f0d08a);border-bottom:0;margin-bottom:1px;visibility:hidden;filter:drop-shadow(0 1px 0 #000)}
+.scr-battle .actor.on .tag .sel{visibility:visible;animation:dr-arrow .8s ease-in-out infinite}
+.scr-battle .actor .tag .n{padding:0 .35em;border-radius:6px}
+.scr-battle .actor.on .tag .n{box-shadow:0 0 0 2px var(--gold,#f0d08a);background:rgba(0,0,0,.5)}
+.scr-battle .b-fx,.scr-battle .b-vig,.scr-battle .b-grade,.scr-battle .acx-cv,.scr-battle .b-banner{pointer-events:none}
+
+/* ---------- 가로 (낮은 화면) ---------- */
+@media (orientation:landscape){
+ html[data-theme] .scr-battle .b-cmd{grid-template-columns:minmax(0,1fr) auto;padding-top:2px}
+ html[data-theme] .scr-battle .b-skills{--sk:clamp(52px,min(19dvh,10vw),96px)}
+ html[data-theme] .scr-battle .b-side{flex-direction:column;justify-content:center}
+}
+/* ---------- 세로 ---------- */
+@media (orientation:portrait){
+ html[data-theme] .scr-battle .b-cmd{grid-template-columns:1fr}
+ html[data-theme] .scr-battle .b-skills{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;--sk:100%}
+ html[data-theme] .scr-battle .b-side{flex-direction:row}
+ html[data-theme] .scr-battle .b-side .gm-btn{flex:1;justify-content:center}
+}
+/* 작은 화면: 장식·보조 설명부터 줄임 (글자만 줄이지 않음) */
+@media (orientation:portrait) and (max-height:700px){
+ html[data-theme] .scr-battle .b-skills .gm-skill{min-height:52px;padding-left:min(15vw,58px)}
+ html[data-theme] .scr-battle .b-skills .gm-skill img{width:min(13vw,48px)}
+ html[data-theme] .scr-battle .b-side .gm-btn .ic{display:none}
+ html[data-theme] .scr-battle .b-top{padding-bottom:4px}
+ html[data-theme] .scr-battle .b-foe .sts{display:none}
+}
+@media (max-height:600px) and (orientation:portrait){
+ .b-status .b-hint{display:none}
+}
+@media (max-height:430px) and (orientation:landscape){
+ .b-status .b-hint{display:none}
+ html[data-theme] .scr-battle .b-top{padding-top:calc(var(--sa-t) + 3px);padding-bottom:3px}
+}
+
+/* ---------- 진단 화면 (개발용) ---------- */
+.bp-sa-diag{position:fixed;inset:0;z-index:10000;pointer-events:none;font:12px/1.35 system-ui,sans-serif;color:#fff}
+.bp-sa-diag .unsafe{position:fixed;background:rgba(255,40,40,.35);outline:1px solid #ff4d4d}
+.bp-sa-diag .frame{position:fixed;outline:2px dashed #3dff7a;outline-offset:-2px}
+.bp-sa-diag .box{position:fixed;left:calc(var(--sa-l) + 8px);right:calc(var(--sa-r) + 8px);top:calc(var(--sa-t) + 70px);max-height:calc(100% - var(--sa-t) - var(--sa-b) - 90px);overflow:auto;background:rgba(0,0,0,.86);border:1px solid #3dff7a;border-radius:8px;padding:8px;pointer-events:auto}
+.bp-sa-diag table{border-collapse:collapse;width:100%}.bp-sa-diag td{border-top:1px solid #333;padding:2px 4px;vertical-align:top;word-break:break-all}.bp-sa-diag td:first-child{white-space:nowrap;color:#9fd8ff}
+.bp-sa-diag .acts{display:flex;gap:6px;margin-top:6px}.bp-sa-diag button{min-height:44px;flex:1;border-radius:6px;border:1px solid #3dff7a;background:#123;color:#fff;font-weight:700}
+body.bp-hitmap .scr-battle button,body.bp-hitmap .scr-battle .actor .tag{outline:2px solid rgba(255,230,0,.9)!important;outline-offset:-1px}
+
+/* ---------- 2026-12-15 시안 일치: 턴 표시 (전투 화면 위 가운데) ----------
+   내 차례 = 파랑 계열, 몬스터 차례 = 빨강 계열, 승리 = 금색. 진행 상태 글자(공격 준비·미니게임·스킬 발동·몬스터 공격 준비·방어!·몬스터 공격).
+   차례가 바뀌면 뒤집히듯 바뀜(.swap), 같은 차례 안 상태가 바뀌면 살짝 튐(.tick). 동작 줄이기면 색만 바뀜. */
+html[data-theme] .scr-battle .b-turnbar{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;z-index:6;pointer-events:none;perspective:400px}
+html[data-theme] .scr-battle .b-turnbar .b-turn{position:static!important;transform:none;flex:none;display:inline-flex;flex-direction:row;align-items:center;gap:.45em;padding:.28em 1.1em;border-radius:999px;white-space:nowrap;
+ border:2px solid #f0d08a;box-shadow:0 2px 0 rgba(0,0,0,.45),0 0 14px rgba(60,140,255,.55),inset 0 1px 0 rgba(255,255,255,.25);
+ background:linear-gradient(180deg,#3a86ff,#1c4fb8 60%,#163d8f);transition:background .35s,box-shadow .35s,border-color .35s}
+html[data-theme] .scr-battle .b-turnbar .b-turn .tt{font-family:var(--font-title);font-weight:900;font-size:var(--fs-sm);color:#ffe9a8;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+html[data-theme] .scr-battle .b-turnbar .b-turn .ts{font-weight:900;font-size:var(--fs-sm);color:#fff;padding:0;border:0!important;background:none!important;box-shadow:none!important;border-radius:0;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+html[data-theme] .scr-battle .b-turnbar .b-turn .ts::before{content:"·";margin-right:.45em;color:rgba(255,255,255,.7)}
+html[data-theme] .scr-battle .b-turnbar .b-turn[data-side="foe"]{background:linear-gradient(180deg,#ff5a52,#c0262d 60%,#8a1820);box-shadow:0 2px 0 rgba(0,0,0,.45),0 0 14px rgba(255,70,70,.6),inset 0 1px 0 rgba(255,255,255,.25)}
+html[data-theme] .scr-battle .b-turnbar .b-turn[data-side="win"]{background:linear-gradient(180deg,#ffd766,#c9962a);box-shadow:0 0 16px rgba(255,210,90,.7)}
+html[data-theme] .scr-battle .b-turnbar .b-turn[data-side="lose"]{background:linear-gradient(180deg,#666a78,#3a3d48);border-color:#999}
+.scr-battle .b-turnbar .b-turn.swap{animation:bp-turn-swap .5s cubic-bezier(.3,1.4,.5,1)}
+.scr-battle .b-turnbar .b-turn.tick{animation:bp-turn-tick .3s ease-out}
+.scr-battle .b-turnbar .b-turn.swap.tick{animation:bp-turn-swap .5s cubic-bezier(.3,1.4,.5,1)}
+@keyframes bp-turn-swap{0%{transform:rotateX(90deg) scale(.9);opacity:.2}60%{transform:rotateX(-12deg) scale(1.06);opacity:1}100%{transform:none}}
+@keyframes bp-turn-tick{40%{transform:scale(1.07)}}
+body.rm .scr-battle .b-turnbar .b-turn{animation:none!important}
+@media (prefers-reduced-motion:reduce){.scr-battle .b-turnbar .b-turn{animation:none!important}}
+
+/* 알림 띠(몬스터 공격 준비! 등)는 턴 표시 아래로 */
+html[data-theme] .scr-battle .b-banner{top:var(--stage-mid,calc(var(--hud-b,120px) + 11%))}
+@media (max-height:430px) and (orientation:landscape){html[data-theme] .scr-battle .b-banner .atk{display:none}html[data-theme] .scr-battle .b-banner{padding:.25em 1.6em}}
+/* 방어 단계: 방어 안내가 상태줄 자리에 나오므로 상태줄은 숨김 */
+.scr-battle.defending .b-status,.defending .b-status{visibility:hidden}
+/* 상태 안내 (스킬 바로 위): "대상: 고블린 | 사용할 스킬을 선택하세요" */
+.b-status{justify-content:space-between;gap:.5em;padding:0 2px}
+.b-status .b-tgt{flex:none;display:inline-flex;align-items:baseline;gap:.3em;font-size:13px;font-weight:800;color:#c9cfe6;white-space:nowrap}
+.b-status .b-tgt .nm{color:#ffd76a;font-size:14px;font-weight:900;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+.b-status .sep{font-style:normal;color:rgba(255,255,255,.35);flex:none}
+.b-status .b-hint{flex:1 1 auto;text-align:right;background:none;padding:0;border-radius:0;font-size:12px;color:#e8ecff}
+.b-status[data-mode="busy"] .b-hint{color:#9fc3ff}
+.b-status[data-mode="end"] .b-tgt,.b-status[data-mode="end"] .sep{visibility:hidden}
+.b-status .b-hint:empty{display:block}
+.b-status:has(.b-tlist:not([hidden])) .sep{display:none}
+@media (orientation:landscape){.b-status{justify-content:center}.b-status .b-hint{flex:0 1 auto;text-align:left}}
+@media (max-height:600px) and (orientation:portrait),(max-height:430px) and (orientation:landscape){.b-status .b-hint{display:block}}

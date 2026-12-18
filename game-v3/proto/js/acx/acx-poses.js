@@ -1,0 +1,75 @@
+/* D-40 키포즈 (파츠 리그용). 값 = [회전도, x, y, 가로배율, 세로배율] 또는 회전도 숫자. T자 기준 그림 대비.
+   회전 +는 화면에서 시계 방향. 앞(적 쪽) = 오른쪽. armF = 오른쪽(앞) 팔·무기 손, armR = 왼쪽(뒤) 팔.
+   대기(idle) 위에 덮어쓰므로 각 자세는 바뀌는 뼈만 적는다. z = 그리기 순서 덮어쓰기. */
+(function(g){
+'use strict';
+const P=g.ACX.POSES={};
+P.sword={
+ idle:{"torso":[2],"head":[-2],"armR_up":-118,"armR_lo":-38,"armF_up":72,"armF_lo":-62,"weapon":-16,"legR_up":6,"legF_up":-8,"legR_lo":2,"legF_lo":4},
+ ready:{"torso":[8,0,6],"head":-4,"armR_up":-128,"armR_lo":-30,"armF_up":80,"armF_lo":-60,"weapon":-16,"legR_up":18,"legF_up":-24,"legR_lo":10,"legF_lo":16},
+ run:{"torso":[14],"head":-8,"armR_up":-60,"armR_lo":-40,"armF_up":110,"armF_lo":-20,"weapon":70},
+ windup:{"torso":[-10,-4,8],"head":-6,"armR_up":-40,"armR_lo":-70,"armF_up":-110,"armF_lo":-30,"weapon":39,"legR_up":20,"legF_up":-26,"legF_lo":18,"z":{"armF_up":2}},
+ slash:{"torso":[22,6,10],"head":6,"armR_up":-160,"armR_lo":-20,"armF_up":-8,"armF_lo":-8,"weapon":40,"legR_up":30,"legF_up":-36,"legF_lo":26},
+ follow:{"torso":[28,8,14],"head":10,"armR_up":-170,"armR_lo":-10,"armF_up":66,"armF_lo":2,"weapon":11,"legR_up":34,"legF_up":-40,"legF_lo":30},
+ upswing:{"torso":[-6,0,4],"head":-10,"armR_up":-150,"armR_lo":-60,"armF_up":-70,"armF_lo":-30,"weapon":54,"legR_up":10,"legF_up":-12},
+ raise:{"torso":[-4],"head":-8,"armR_up":-95,"armR_lo":-80,"armF_up":-120,"armF_lo":-20,"weapon":79,"z":{"armF_up":3}},
+ smash:{"torso":[34,6,34,1.04,0.9],"head":14,"armR_up":-190,"armR_lo":-10,"armF_up":70,"armF_lo":10,"weapon":24,"legR_up":44,"legF_up":-50,"legR_lo":-30,"legF_lo":46},
+ iai:{"torso":[18,-4,26,1.02,0.92],"head":4,"armR_up":-205,"armR_lo":-24,"armF_up":118,"armF_lo":-40,"weapon":110,"legR_up":40,"legF_up":-46,"legR_lo":-20,"legF_lo":52,"z":{"armF_up":2}},
+ lunge:{"torso":[28,8,24],"head":18,"armR_up":-30,"armR_lo":-20,"armF_up":150,"armF_lo":-10,"weapon":64,"legR_up":62,"legF_up":-58,"legR_lo":-10,"legF_lo":58,"z":{"armF_up":2}},
+ flashEnd:{"torso":[24,4,18],"head":-6,"armR_up":-170,"armR_lo":-20,"armF_up":-20,"armF_lo":10,"weapon":52,"legR_up":34,"legF_up":-38,"legF_lo":30},
+ sheathe:{"torso":[0],"head":-12,"armR_up":-70,"armR_lo":-30,"armF_up":96,"armF_lo":-30,"weapon":63},
+ guard:{"torso":[-6,-4,6],"head":-6,"armR_up":-120,"armR_lo":-70,"armF_up":40,"armF_lo":-120,"weapon":24,"legR_up":16,"legF_up":-18},
+ hurt:{"torso":[-16,-8,4],"head":-14,"armR_up":-40,"armR_lo":-30,"armF_up":110,"armF_lo":-10,"weapon":54,"legR_up":-6,"legF_up":10},
+ charge:{"torso":[6,0,16,1.02,0.94],"head":2,"armR_up":-120,"armR_lo":-50,"armF_up":90,"armF_lo":-80,"weapon":-60,"legR_up":26,"legF_up":-30,"legR_lo":-6,"legF_lo":30},
+ win:{"torso":[-4],"head":-10,"armR_up":-75,"armR_lo":-20,"armF_up":-120,"armF_lo":-10,"weapon":84,"z":{"armF_up":3}}};
+P.mage={
+ idle:{"torso":[1],"head":-2,"armR_up":-110,"armR_lo":-40,"armF_up":72,"armF_lo":-74,"weapon":12},
+ ready:{"torso":[5,0,4],"head":-4,"armR_up":-120,"armR_lo":-30,"armF_up":64,"armF_lo":-70,"weapon":0},
+ run:{"torso":[10],"armR_up":-60,"armR_lo":-40,"armF_up":96,"armF_lo":-70,"weapon":10},
+ flick:{"torso":[6],"head":-2,"armR_up":-140,"armR_lo":-20,"armF_up":-10,"armF_lo":-10,"weapon":40},
+ point:{"torso":[10,0,4],"head":2,"armR_up":-90,"armR_lo":-40,"armF_up":-6,"armF_lo":0,"weapon":90},
+ palmUp:{"torso":[0],"head":-4,"armR_up":-170,"armR_lo":-60,"armF_up":50,"armF_lo":-110,"weapon":60},
+ throw:{"torso":[18,4,8],"head":8,"armR_up":-200,"armR_lo":-10,"armF_up":-20,"armF_lo":10,"weapon":70,"legF_lo":10},
+ raise:{"torso":[-8,0,-6],"head":-16,"armR_up":-40,"armR_lo":-70,"armF_up":-75,"armF_lo":-20,"weapon":95},
+ summon:{"torso":[-12,0,-10,0.98,1.04],"head":-22,"armR_up":40,"armR_lo":-40,"armF_up":-85,"armF_lo":-25,"weapon":110},
+ thrust:{"torso":[16,6,8],"head":6,"armR_up":-170,"armR_lo":-20,"armF_up":-2,"armF_lo":0,"weapon":92,"legF_lo":14},
+ plant:{"torso":[8,0,10,1.02,0.95],"head":4,"armR_up":-150,"armR_lo":-50,"armF_up":40,"armF_lo":-40,"weapon":2},
+ circle:{"torso":[0,0,4],"head":-6,"armR_up":-30,"armR_lo":-30,"armF_up":20,"armF_lo":-110,"weapon":90},
+ guard:{"torso":[-6],"head":-8,"armR_up":-120,"armR_lo":-90,"armF_up":30,"armF_lo":-120,"weapon":80},
+ hurt:{"torso":[-14,-6,4],"head":-12,"armR_up":-40,"armR_lo":-40,"armF_up":100,"armF_lo":-30,"weapon":-40},
+ charge:{"torso":[2,0,8,1.02,0.96],"head":-6,"armR_up":-160,"armR_lo":-70,"armF_up":60,"armF_lo":-100,"weapon":40},
+ win:{"torso":[-4],"head":-10,"armR_up":-70,"armR_lo":-40,"armF_up":-80,"armF_lo":-15,"weapon":95}};
+P.archer={
+ idle:{"torso":[2],"head":-2,"armR_up":-110,"armR_lo":-50,"armF_up":74,"armF_lo":-56,"weapon":12},
+ ready:{"torso":[4,0,4],"armR_up":-120,"armR_lo":-40,"armF_up":40,"armF_lo":-30,"weapon":-6,"legR_up":12,"legF_up":-14},
+ run:{"torso":[12],"armR_up":-60,"armR_lo":-40,"armF_up":90,"armF_lo":-40,"weapon":-50},
+ nock:{"torso":[6],"head":2,"armR_up":-150,"armR_lo":-40,"armF_up":4,"armF_lo":-4,"weapon":2,"legR_up":12,"legF_up":-16},
+ draw:{"torso":[4,-2,2],"head":4,"armR_up":-30,"armR_lo":-150,"armF_up":-2,"armF_lo":0,"weapon":4,"legR_up":14,"legF_up":-18,"z":{"armR_up":5,"armR_lo":5.5}},
+ fulldraw:{"torso":[0,-6,4],"head":6,"armR_up":-12,"armR_lo":-160,"armF_up":-4,"armF_lo":2,"weapon":6,"legR_up":18,"legF_up":-22,"z":{"armR_up":5,"armR_lo":5.5}},
+ release:{"torso":[-6,-6,2],"head":-2,"armR_up":10,"armR_lo":-60,"armF_up":-2,"armF_lo":2,"weapon":4,"legR_up":18,"legF_up":-22},
+ skyAim:{"torso":[-16,-4,4],"head":-16,"armR_up":10,"armR_lo":-150,"armF_up":-46,"armF_lo":2,"weapon":0,"legR_up":10,"legF_up":-12,"z":{"armR_up":5,"armR_lo":5.5}},
+ kneel:{"torso":[4,-4,58,1,0.96],"head":2,"armR_up":-20,"armR_lo":-160,"armF_up":-2,"armF_lo":2,"weapon":4,"legR_up":84,"legR_lo":-86,"legF_up":-70,"legF_lo":72,"z":{"armR_up":5,"armR_lo":5.5}},
+ kneelRelease:{"torso":[-4,-8,58,1,0.96],"head":-4,"armR_up":14,"armR_lo":-50,"armF_up":-2,"armF_lo":2,"weapon":4,"legR_up":84,"legR_lo":-86,"legF_up":-70,"legF_lo":72},
+ leap:{"torso":[-10,-6,0],"head":-6,"armR_up":-20,"armR_lo":-150,"armF_up":-8,"armF_lo":0,"weapon":0,"legR_up":-60,"legR_lo":80,"legF_up":-80,"legF_lo":90,"z":{"armR_up":5,"armR_lo":5.5}},
+ guard:{"torso":[-8],"head":-8,"armR_up":-120,"armR_lo":-80,"armF_up":20,"armF_lo":-100,"weapon":80},
+ hurt:{"torso":[-14,-6,4],"head":-12,"armR_up":-40,"armR_lo":-30,"armF_up":100,"armF_lo":-30,"weapon":-40},
+ charge:{"torso":[2,0,8,1.02,0.96],"head":-4,"armR_up":-150,"armR_lo":-60,"armF_up":70,"armF_lo":-80,"weapon":10},
+ win:{"torso":[-4],"head":-10,"armR_up":-70,"armR_lo":-30,"armF_up":-110,"armF_lo":-10,"weapon":120,"z":{"armF_up":3}}};
+P.tao={
+ idle:{"torso":[2],"head":-2,"armR_up":-112,"armR_lo":-60,"armF_up":76,"armF_lo":-70},
+ ready:{"torso":[4,0,8,1.02,0.96],"head":-2,"armR_up":-140,"armR_lo":-70,"armF_up":50,"armF_lo":-90,"legR_up":0,"legF_up":0},
+ run:{"torso":[12],"armR_up":-60,"armR_lo":-60,"armF_up":100,"armF_lo":-60},
+ seal:{"torso":[0,0,4],"head":6,"armR_up":-120,"armR_lo":-70,"armF_up":120,"armF_lo":-120,"z":{"armR_up":5,"armR_lo":5.5}},
+ palm:{"torso":[14,6,6],"head":4,"armR_up":-120,"armR_lo":-80,"armF_up":-4,"armF_lo":-6},
+ push:{"torso":[10,6,22,1.03,0.92],"head":2,"armR_up":-178,"armR_lo":-4,"armF_up":-6,"armF_lo":-4},
+ gather:{"torso":[-2,0,10,1.02,0.95],"head":-4,"armR_up":-130,"armR_lo":-60,"armF_up":110,"armF_lo":-100,"z":{"armR_up":5,"armR_lo":5.5}},
+ circle1:{"torso":[-6,0,14],"head":-8,"armR_up":-20,"armR_lo":-40,"armF_up":-80,"armF_lo":-40},
+ circle2:{"torso":[8,0,16],"head":4,"armR_up":-210,"armR_lo":10,"armF_up":120,"armF_lo":-30},
+ raise:{"torso":[-6],"head":-14,"armR_up":-30,"armR_lo":-40,"armF_up":-110,"armF_lo":-10,"z":{"armF_up":3}},
+ talisman:{"torso":[4],"head":-2,"armR_up":-120,"armR_lo":-60,"armF_up":-30,"armF_lo":-70},
+ flingTal:{"torso":[16,4,6],"head":6,"armR_up":-170,"armR_lo":-20,"armF_up":-20,"armF_lo":20},
+ guard:{"torso":[-6],"head":-8,"armR_up":-120,"armR_lo":-100,"armF_up":40,"armF_lo":-130},
+ hurt:{"torso":[-14,-6,4],"head":-12,"armR_up":-40,"armR_lo":-30,"armF_up":100,"armF_lo":-30},
+ charge:{"torso":[0,0,12,1.02,0.94],"head":-6,"armR_up":-150,"armR_lo":-100,"armF_up":100,"armF_lo":-140},
+ win:{"torso":[-4],"head":-10,"armR_up":-70,"armR_lo":-40,"armF_up":-110,"armF_lo":-20,"z":{"armF_up":3}}};
+})(window);

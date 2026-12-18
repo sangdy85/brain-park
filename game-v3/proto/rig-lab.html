@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ACX 리그 실험실 (개발용)</title>
+<style>body{margin:0;background:#2b3a2f;color:#fff;font:14px sans-serif}#w{position:relative;width:1200px;height:520px;overflow:hidden}#w .b-actors{position:absolute;inset:0}
+.bar{padding:6px}select,button{font-size:14px}</style></head>
+<body><div class="bar">자세 <select id="ps"></select> <button id="anim">동작 순환</button> <label><input type="checkbox" id="dbg"> 골격 표시(기준점·부위 틀·부모·그리는 순서)</label> <span id="info"></span></div><div id="w"><div class="b-actors"></div></div>
+<script src="js/vendor/pixi.min.js"></script>
+<script>window.CP={};</script>
+<script src="js/combat/cp-art.js"></script><script src="js/combat/cp-meta.js"></script><script src="js/combat/cp-fx.js"></script><script src="js/combat/cp-engine.js"></script>
+<script src="js/acx/acx-core.js"></script><script src="js/acx/acx-vfx.js"></script><script src="js/acx/acx-rig-data.js"></script><script src="js/acx/acx-rig.js"></script><script src="js/acx/acx-poses.js"></script>
+<script>
+(async()=>{const Q=new URLSearchParams(location.search);if(!Q.get('only'))Q.delete('only');ACX.opts.on=true;const w=document.getElementById('w');await ACX.mount(w,w,null);CP.start();await ACX.loadRigs();
+ const PL=Q.get('poses')?Q.get('poses').split(','):null;const cls=PL?PL.map(()=>Q.get('cls')):Q.get('only')?Q.get('only').split(','):['sword','mage','archer','tao'];const gap=1200/cls.length;const rigs=cls.map((c,i)=>{const r=ACX.Rig(c);r.root.position.set(gap*(i+.5)-20,500);r.root.scale.set(+(Q.get('sc')||.42));ACX.L.chars.addChild(r.root);return r});
+ const names=[...new Set(cls.flatMap(c=>Object.keys(ACX.POSES[c])))];const ps=document.getElementById('ps');names.forEach(n=>ps.add(new Option(n,n)));
+ const show=n=>{rigs.forEach(r=>{if(ACX.POSES[r.cls][n])r.to(n,Q.get('ms')?+Q.get('ms'):0);r.breath=false})};
+ ps.onchange=()=>show(ps.value);
+ CP.clock.hooks.add(dt=>rigs.forEach(r=>r.step(dt)));
+ window.__show=show;window.__rigs=rigs;
+ /* 무기 끝 표시 */const dot=new PIXI.Graphics();ACX.L.impact.addChild(dot);CP.clock.hooks.add(()=>{dot.clear();rigs.forEach(r=>{const t=r.tip();if(t)dot.circle(t.x,t.y,5).fill(0xff0000);const h=r.hand('F');if(h)dot.circle(h.x,h.y,4).fill(0x00ff00);if(r.bones.weapon&&r.bones.weapon.def.tips){[r.tip('tips0'),r.tip('tips1')].forEach(p=>p&&dot.circle(p.x,p.y,4).fill(0x00aaff))}})});
+ if(PL){rigs.forEach((r,i)=>{r.to(PL[i],0);r.breath=false});const lab=document.getElementById('info');lab.textContent=PL.join(' | ')}else show(Q.get('pose')||'idle');window.__ready=1;
+/* 2026-12-15 개발용 골격 덮개 (?dbg=1 또는 체크): 부위 틀(초록) · 기준점(빨강) · 부모 기준점으로 선(노랑) · 이름:z (그리는 순서). 팔 꺾임 원인 확인용 */
+ const ov=new PIXI.Graphics();ACX.L.screen.addChild(ov);const labs=new PIXI.Container();ACX.L.screen.addChild(labs);const lab={};const dbgEl=document.getElementById("dbg");dbgEl.checked=Q.get("dbg")==="1";
+ CP.clock.hooks.add(()=>{ov.clear();labs.visible=dbgEl.checked;if(!dbgEl.checked)return;rigs.forEach((r,ri)=>{for(const n in r.bones){const b=r.bones[n];const B=b.s.getBounds();ov.rect(B.x,B.y,B.width,B.height).stroke({width:1,color:0x3dff7a,alpha:.8});
+  const p=b.c.getGlobalPosition();ov.circle(p.x,p.y,3).fill(0xff3030);if(b.def.p&&r.bones[b.def.p]){const q=r.bones[b.def.p].c.getGlobalPosition();ov.moveTo(p.x,p.y).lineTo(q.x,q.y).stroke({width:1,color:0xffe14d,alpha:.9})}
+  const id=ri+":"+n;let t=lab[id];if(!t){t=lab[id]=new PIXI.Text({text:"",style:{fontSize:10,fill:0xffffff,stroke:{color:0x000000,width:3}}});labs.addChild(t)}t.text=n+" z"+b.c.zIndex;t.position.set(p.x+4,p.y-6)}})});
+ let ai=0;document.getElementById('anim').onclick=()=>{setInterval(()=>{const n=names[ai++%names.length];ps.value=n;rigs.forEach(r=>{if(ACX.POSES[r.cls][n])r.springTo(n,{k:220,z:.45})})},700)};
+})();
+</script></body></html>

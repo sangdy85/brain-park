@@ -1,0 +1,1408 @@
+{
+ "source": "derived-from-spec (첨부 arena_trial_1_cases.json 미수령)",
+ "config": "trial-1",
+ "note": "A=선공, B=후공. expect 는 독립 참조 구현으로 계산. 종료 뒤 라운드 칸은 실행하지 않음",
+ "cases": [
+  {
+   "id": "C01",
+   "title": "필수 예시: 마지막 공격으로 동시 탈락 무승부",
+   "rounds": [
+    {
+     "A_attack": "power",
+     "B_shield": 50,
+     "B_attack": "power",
+     "A_shield": 50
+    },
+    {
+     "A_attack": "ult",
+     "B_shield": 30,
+     "B_attack": "ult",
+     "A_shield": 30
+    },
+    {
+     "A_attack": "sub",
+     "B_shield": 80,
+     "B_attack": "sub",
+     "A_shield": 80
+    },
+    {
+     "A_attack": "main",
+     "B_shield": 100,
+     "B_attack": "main",
+     "A_shield": 100
+    }
+   ],
+   "expect": {
+    "exchanges": [
+     {
+      "round": 1,
+      "ex": 1,
+      "att": "A",
+      "card": "power",
+      "def": 50,
+      "dmg": 30,
+      "hpA": 100,
+      "hpB": 70,
+      "lastChance": false
+     },
+     {
+      "round": 1,
+      "ex": 2,
+      "att": "B",
+      "card": "power",
+      "def": 50,
+      "dmg": 30,
+      "hpA": 70,
+      "hpB": 70,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 2,
+      "ex": 1,
+      "att": "A",
+      "card": "ult",
+      "def": 30,
+      "dmg": 70,
+      "hpA": 70,
+      "hpB": 0,
+      "lastChance": true
+     },
+     {
+      "round": 2,
+      "ex": 2,
+      "att": "B",
+      "card": "ult",
+      "def": 30,
+      "dmg": 70,
+      "hpA": 0,
+      "hpB": 0,
+      "lastChance": false,
+      "lastAttack": true
+     }
+    ],
+    "end": {
+     "winner": null,
+     "reason": "DOUBLE_KO",
+     "round": 2,
+     "hpA": 0,
+     "hpB": 0,
+     "lastAttack": true
+    }
+   }
+  },
+  {
+   "id": "C02",
+   "title": "필수 예시: 마지막 공격을 80%로 막아 A 승리",
+   "rounds": [
+    {
+     "A_attack": "power",
+     "B_shield": 50,
+     "B_attack": "power",
+     "A_shield": 50
+    },
+    {
+     "A_attack": "ult",
+     "B_shield": 30,
+     "B_attack": "ult",
+     "A_shield": 80
+    },
+    {
+     "A_attack": "sub",
+     "B_shield": 80,
+     "B_attack": "sub",
+     "A_shield": 30
+    },
+    {
+     "A_attack": "main",
+     "B_shield": 100,
+     "B_attack": "main",
+     "A_shield": 100
+    }
+   ],
+   "expect": {
+    "exchanges": [
+     {
+      "round": 1,
+      "ex": 1,
+      "att": "A",
+      "card": "power",
+      "def": 50,
+      "dmg": 30,
+      "hpA": 100,
+      "hpB": 70,
+      "lastChance": false
+     },
+     {
+      "round": 1,
+      "ex": 2,
+      "att": "B",
+      "card": "power",
+      "def": 50,
+      "dmg": 30,
+      "hpA": 70,
+      "hpB": 70,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 2,
+      "ex": 1,
+      "att": "A",
+      "card": "ult",
+      "def": 30,
+      "dmg": 70,
+      "hpA": 70,
+      "hpB": 0,
+      "lastChance": true
+     },
+     {
+      "round": 2,
+      "ex": 2,
+      "att": "B",
+      "card": "ult",
+      "def": 80,
+      "dmg": 20,
+      "hpA": 50,
+      "hpB": 0,
+      "lastChance": false,
+      "lastAttack": true
+     }
+    ],
+    "end": {
+     "winner": "A",
+     "reason": "KO",
+     "round": 2,
+     "hpA": 50,
+     "hpB": 0,
+     "lastAttack": true
+    }
+   }
+  },
+  {
+   "id": "C03",
+   "title": "후공 B 즉시 승리 (A 0, B 생존, A 재공격 없음)",
+   "rounds": [
+    {
+     "A_attack": "sub",
+     "B_shield": 100,
+     "B_attack": "ult",
+     "A_shield": 30
+    },
+    {
+     "A_attack": "main",
+     "B_shield": 80,
+     "B_attack": "power",
+     "A_shield": 50
+    },
+    {
+     "A_attack": "power",
+     "B_shield": 50,
+     "B_attack": "sub",
+     "A_shield": 80
+    },
+    {
+     "A_attack": "ult",
+     "B_shield": 30,
+     "B_attack": "main",
+     "A_shield": 100
+    }
+   ],
+   "expect": {
+    "exchanges": [
+     {
+      "round": 1,
+      "ex": 1,
+      "att": "A",
+      "card": "sub",
+      "def": 100,
+      "dmg": 0,
+      "hpA": 100,
+      "hpB": 100,
+      "lastChance": false
+     },
+     {
+      "round": 1,
+      "ex": 2,
+      "att": "B",
+      "card": "ult",
+      "def": 30,
+      "dmg": 70,
+      "hpA": 30,
+      "hpB": 100,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 2,
+      "ex": 1,
+      "att": "A",
+      "card": "main",
+      "def": 80,
+      "dmg": 8,
+      "hpA": 30,
+      "hpB": 92,
+      "lastChance": false
+     },
+     {
+      "round": 2,
+      "ex": 2,
+      "att": "B",
+      "card": "power",
+      "def": 50,
+      "dmg": 30,
+      "hpA": 0,
+      "hpB": 92,
+      "lastChance": false,
+      "lastAttack": false
+     }
+    ],
+    "end": {
+     "winner": "B",
+     "reason": "KO",
+     "round": 2,
+     "hpA": 0,
+     "hpB": 92,
+     "lastAttack": false
+    }
+   }
+  },
+  {
+   "id": "C04",
+   "title": "4라운드 남은 HP 비교: A 승",
+   "rounds": [
+    {
+     "A_attack": "sub",
+     "B_shield": 30,
+     "B_attack": "sub",
+     "A_shield": 30
+    },
+    {
+     "A_attack": "main",
+     "B_shield": 80,
+     "B_attack": "main",
+     "A_shield": 50
+    },
+    {
+     "A_attack": "power",
+     "B_shield": 100,
+     "B_attack": "power",
+     "A_shield": 80
+    },
+    {
+     "A_attack": "ult",
+     "B_shield": 50,
+     "B_attack": "ult",
+     "A_shield": 100
+    }
+   ],
+   "expect": {
+    "exchanges": [
+     {
+      "round": 1,
+      "ex": 1,
+      "att": "A",
+      "card": "sub",
+      "def": 30,
+      "dmg": 14,
+      "hpA": 100,
+      "hpB": 86,
+      "lastChance": false
+     },
+     {
+      "round": 1,
+      "ex": 2,
+      "att": "B",
+      "card": "sub",
+      "def": 30,
+      "dmg": 14,
+      "hpA": 86,
+      "hpB": 86,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 2,
+      "ex": 1,
+      "att": "A",
+      "card": "main",
+      "def": 80,
+      "dmg": 8,
+      "hpA": 86,
+      "hpB": 78,
+      "lastChance": false
+     },
+     {
+      "round": 2,
+      "ex": 2,
+      "att": "B",
+      "card": "main",
+      "def": 50,
+      "dmg": 20,
+      "hpA": 66,
+      "hpB": 78,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 3,
+      "ex": 1,
+      "att": "A",
+      "card": "power",
+      "def": 100,
+      "dmg": 0,
+      "hpA": 66,
+      "hpB": 78,
+      "lastChance": false
+     },
+     {
+      "round": 3,
+      "ex": 2,
+      "att": "B",
+      "card": "power",
+      "def": 80,
+      "dmg": 12,
+      "hpA": 54,
+      "hpB": 78,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 4,
+      "ex": 1,
+      "att": "A",
+      "card": "ult",
+      "def": 50,
+      "dmg": 50,
+      "hpA": 54,
+      "hpB": 28,
+      "lastChance": false
+     },
+     {
+      "round": 4,
+      "ex": 2,
+      "att": "B",
+      "card": "ult",
+      "def": 100,
+      "dmg": 0,
+      "hpA": 54,
+      "hpB": 28,
+      "lastChance": false,
+      "lastAttack": false
+     }
+    ],
+    "end": {
+     "winner": "A",
+     "reason": "HP",
+     "round": 4,
+     "hpA": 54,
+     "hpB": 28,
+     "lastAttack": false
+    }
+   }
+  },
+  {
+   "id": "C05",
+   "title": "4라운드 남은 HP 비교: B 승",
+   "rounds": [
+    {
+     "A_attack": "sub",
+     "B_shield": 30,
+     "B_attack": "sub",
+     "A_shield": 30
+    },
+    {
+     "A_attack": "main",
+     "B_shield": 50,
+     "B_attack": "main",
+     "A_shield": 80
+    },
+    {
+     "A_attack": "power",
+     "B_shield": 80,
+     "B_attack": "power",
+     "A_shield": 100
+    },
+    {
+     "A_attack": "ult",
+     "B_shield": 100,
+     "B_attack": "ult",
+     "A_shield": 50
+    }
+   ],
+   "expect": {
+    "exchanges": [
+     {
+      "round": 1,
+      "ex": 1,
+      "att": "A",
+      "card": "sub",
+      "def": 30,
+      "dmg": 14,
+      "hpA": 100,
+      "hpB": 86,
+      "lastChance": false
+     },
+     {
+      "round": 1,
+      "ex": 2,
+      "att": "B",
+      "card": "sub",
+      "def": 30,
+      "dmg": 14,
+      "hpA": 86,
+      "hpB": 86,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 2,
+      "ex": 1,
+      "att": "A",
+      "card": "main",
+      "def": 50,
+      "dmg": 20,
+      "hpA": 86,
+      "hpB": 66,
+      "lastChance": false
+     },
+     {
+      "round": 2,
+      "ex": 2,
+      "att": "B",
+      "card": "main",
+      "def": 80,
+      "dmg": 8,
+      "hpA": 78,
+      "hpB": 66,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 3,
+      "ex": 1,
+      "att": "A",
+      "card": "power",
+      "def": 80,
+      "dmg": 12,
+      "hpA": 78,
+      "hpB": 54,
+      "lastChance": false
+     },
+     {
+      "round": 3,
+      "ex": 2,
+      "att": "B",
+      "card": "power",
+      "def": 100,
+      "dmg": 0,
+      "hpA": 78,
+      "hpB": 54,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 4,
+      "ex": 1,
+      "att": "A",
+      "card": "ult",
+      "def": 100,
+      "dmg": 0,
+      "hpA": 78,
+      "hpB": 54,
+      "lastChance": false
+     },
+     {
+      "round": 4,
+      "ex": 2,
+      "att": "B",
+      "card": "ult",
+      "def": 50,
+      "dmg": 50,
+      "hpA": 28,
+      "hpB": 54,
+      "lastChance": false,
+      "lastAttack": false
+     }
+    ],
+    "end": {
+     "winner": "B",
+     "reason": "HP",
+     "round": 4,
+     "hpA": 28,
+     "hpB": 54,
+     "lastAttack": false
+    }
+   }
+  },
+  {
+   "id": "C06",
+   "title": "4라운드 HP 동률 무승부 (연장 없음)",
+   "rounds": [
+    {
+     "A_attack": "sub",
+     "B_shield": 30,
+     "B_attack": "sub",
+     "A_shield": 30
+    },
+    {
+     "A_attack": "main",
+     "B_shield": 50,
+     "B_attack": "main",
+     "A_shield": 50
+    },
+    {
+     "A_attack": "power",
+     "B_shield": 80,
+     "B_attack": "power",
+     "A_shield": 80
+    },
+    {
+     "A_attack": "ult",
+     "B_shield": 100,
+     "B_attack": "ult",
+     "A_shield": 100
+    }
+   ],
+   "expect": {
+    "exchanges": [
+     {
+      "round": 1,
+      "ex": 1,
+      "att": "A",
+      "card": "sub",
+      "def": 30,
+      "dmg": 14,
+      "hpA": 100,
+      "hpB": 86,
+      "lastChance": false
+     },
+     {
+      "round": 1,
+      "ex": 2,
+      "att": "B",
+      "card": "sub",
+      "def": 30,
+      "dmg": 14,
+      "hpA": 86,
+      "hpB": 86,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 2,
+      "ex": 1,
+      "att": "A",
+      "card": "main",
+      "def": 50,
+      "dmg": 20,
+      "hpA": 86,
+      "hpB": 66,
+      "lastChance": false
+     },
+     {
+      "round": 2,
+      "ex": 2,
+      "att": "B",
+      "card": "main",
+      "def": 50,
+      "dmg": 20,
+      "hpA": 66,
+      "hpB": 66,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 3,
+      "ex": 1,
+      "att": "A",
+      "card": "power",
+      "def": 80,
+      "dmg": 12,
+      "hpA": 66,
+      "hpB": 54,
+      "lastChance": false
+     },
+     {
+      "round": 3,
+      "ex": 2,
+      "att": "B",
+      "card": "power",
+      "def": 80,
+      "dmg": 12,
+      "hpA": 54,
+      "hpB": 54,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 4,
+      "ex": 1,
+      "att": "A",
+      "card": "ult",
+      "def": 100,
+      "dmg": 0,
+      "hpA": 54,
+      "hpB": 54,
+      "lastChance": false
+     },
+     {
+      "round": 4,
+      "ex": 2,
+      "att": "B",
+      "card": "ult",
+      "def": 100,
+      "dmg": 0,
+      "hpA": 54,
+      "hpB": 54,
+      "lastChance": false,
+      "lastAttack": false
+     }
+    ],
+    "end": {
+     "winner": null,
+     "reason": "HP_TIE",
+     "round": 4,
+     "hpA": 54,
+     "hpB": 54,
+     "lastAttack": false
+    }
+   }
+  },
+  {
+   "id": "C07",
+   "title": "4라운드 마지막 공격으로 동시 탈락 무승부",
+   "rounds": [
+    {
+     "A_attack": "sub",
+     "B_shield": 80,
+     "B_attack": "sub",
+     "A_shield": 80
+    },
+    {
+     "A_attack": "main",
+     "B_shield": 100,
+     "B_attack": "main",
+     "A_shield": 100
+    },
+    {
+     "A_attack": "power",
+     "B_shield": 50,
+     "B_attack": "power",
+     "A_shield": 50
+    },
+    {
+     "A_attack": "ult",
+     "B_shield": 30,
+     "B_attack": "ult",
+     "A_shield": 30
+    }
+   ],
+   "expect": {
+    "exchanges": [
+     {
+      "round": 1,
+      "ex": 1,
+      "att": "A",
+      "card": "sub",
+      "def": 80,
+      "dmg": 4,
+      "hpA": 100,
+      "hpB": 96,
+      "lastChance": false
+     },
+     {
+      "round": 1,
+      "ex": 2,
+      "att": "B",
+      "card": "sub",
+      "def": 80,
+      "dmg": 4,
+      "hpA": 96,
+      "hpB": 96,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 2,
+      "ex": 1,
+      "att": "A",
+      "card": "main",
+      "def": 100,
+      "dmg": 0,
+      "hpA": 96,
+      "hpB": 96,
+      "lastChance": false
+     },
+     {
+      "round": 2,
+      "ex": 2,
+      "att": "B",
+      "card": "main",
+      "def": 100,
+      "dmg": 0,
+      "hpA": 96,
+      "hpB": 96,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 3,
+      "ex": 1,
+      "att": "A",
+      "card": "power",
+      "def": 50,
+      "dmg": 30,
+      "hpA": 96,
+      "hpB": 66,
+      "lastChance": false
+     },
+     {
+      "round": 3,
+      "ex": 2,
+      "att": "B",
+      "card": "power",
+      "def": 50,
+      "dmg": 30,
+      "hpA": 66,
+      "hpB": 66,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 4,
+      "ex": 1,
+      "att": "A",
+      "card": "ult",
+      "def": 30,
+      "dmg": 70,
+      "hpA": 66,
+      "hpB": 0,
+      "lastChance": true
+     },
+     {
+      "round": 4,
+      "ex": 2,
+      "att": "B",
+      "card": "ult",
+      "def": 30,
+      "dmg": 70,
+      "hpA": 0,
+      "hpB": 0,
+      "lastChance": false,
+      "lastAttack": true
+     }
+    ],
+    "end": {
+     "winner": null,
+     "reason": "DOUBLE_KO",
+     "round": 4,
+     "hpA": 0,
+     "hpB": 0,
+     "lastAttack": true
+    }
+   }
+  },
+  {
+   "id": "C08",
+   "title": "3라운드 B 탈락, 마지막 공격이 못 쓰러뜨려 A 승리",
+   "rounds": [
+    {
+     "A_attack": "sub",
+     "B_shield": 80,
+     "B_attack": "sub",
+     "A_shield": 30
+    },
+    {
+     "A_attack": "power",
+     "B_shield": 50,
+     "B_attack": "main",
+     "A_shield": 50
+    },
+    {
+     "A_attack": "ult",
+     "B_shield": 30,
+     "B_attack": "power",
+     "A_shield": 80
+    },
+    {
+     "A_attack": "main",
+     "B_shield": 100,
+     "B_attack": "ult",
+     "A_shield": 100
+    }
+   ],
+   "expect": {
+    "exchanges": [
+     {
+      "round": 1,
+      "ex": 1,
+      "att": "A",
+      "card": "sub",
+      "def": 80,
+      "dmg": 4,
+      "hpA": 100,
+      "hpB": 96,
+      "lastChance": false
+     },
+     {
+      "round": 1,
+      "ex": 2,
+      "att": "B",
+      "card": "sub",
+      "def": 30,
+      "dmg": 14,
+      "hpA": 86,
+      "hpB": 96,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 2,
+      "ex": 1,
+      "att": "A",
+      "card": "power",
+      "def": 50,
+      "dmg": 30,
+      "hpA": 86,
+      "hpB": 66,
+      "lastChance": false
+     },
+     {
+      "round": 2,
+      "ex": 2,
+      "att": "B",
+      "card": "main",
+      "def": 50,
+      "dmg": 20,
+      "hpA": 66,
+      "hpB": 66,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 3,
+      "ex": 1,
+      "att": "A",
+      "card": "ult",
+      "def": 30,
+      "dmg": 70,
+      "hpA": 66,
+      "hpB": 0,
+      "lastChance": true
+     },
+     {
+      "round": 3,
+      "ex": 2,
+      "att": "B",
+      "card": "power",
+      "def": 80,
+      "dmg": 12,
+      "hpA": 54,
+      "hpB": 0,
+      "lastChance": false,
+      "lastAttack": true
+     }
+    ],
+    "end": {
+     "winner": "A",
+     "reason": "KO",
+     "round": 3,
+     "hpA": 54,
+     "hpB": 0,
+     "lastAttack": true
+    }
+   }
+  },
+  {
+   "id": "C09",
+   "title": "4라운드 B 탈락 후 마지막 공격으로 A도 탈락 → 무승부",
+   "rounds": [
+    {
+     "A_attack": "sub",
+     "B_shield": 80,
+     "B_attack": "sub",
+     "A_shield": 100
+    },
+    {
+     "A_attack": "main",
+     "B_shield": 100,
+     "B_attack": "main",
+     "A_shield": 80
+    },
+    {
+     "A_attack": "power",
+     "B_shield": 50,
+     "B_attack": "ult",
+     "A_shield": 50
+    },
+    {
+     "A_attack": "ult",
+     "B_shield": 30,
+     "B_attack": "power",
+     "A_shield": 30
+    }
+   ],
+   "expect": {
+    "exchanges": [
+     {
+      "round": 1,
+      "ex": 1,
+      "att": "A",
+      "card": "sub",
+      "def": 80,
+      "dmg": 4,
+      "hpA": 100,
+      "hpB": 96,
+      "lastChance": false
+     },
+     {
+      "round": 1,
+      "ex": 2,
+      "att": "B",
+      "card": "sub",
+      "def": 100,
+      "dmg": 0,
+      "hpA": 100,
+      "hpB": 96,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 2,
+      "ex": 1,
+      "att": "A",
+      "card": "main",
+      "def": 100,
+      "dmg": 0,
+      "hpA": 100,
+      "hpB": 96,
+      "lastChance": false
+     },
+     {
+      "round": 2,
+      "ex": 2,
+      "att": "B",
+      "card": "main",
+      "def": 80,
+      "dmg": 8,
+      "hpA": 92,
+      "hpB": 96,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 3,
+      "ex": 1,
+      "att": "A",
+      "card": "power",
+      "def": 50,
+      "dmg": 30,
+      "hpA": 92,
+      "hpB": 66,
+      "lastChance": false
+     },
+     {
+      "round": 3,
+      "ex": 2,
+      "att": "B",
+      "card": "ult",
+      "def": 50,
+      "dmg": 50,
+      "hpA": 42,
+      "hpB": 66,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 4,
+      "ex": 1,
+      "att": "A",
+      "card": "ult",
+      "def": 30,
+      "dmg": 70,
+      "hpA": 42,
+      "hpB": 0,
+      "lastChance": true
+     },
+     {
+      "round": 4,
+      "ex": 2,
+      "att": "B",
+      "card": "power",
+      "def": 30,
+      "dmg": 42,
+      "hpA": 0,
+      "hpB": 0,
+      "lastChance": false,
+      "lastAttack": true
+     }
+    ],
+    "end": {
+     "winner": null,
+     "reason": "DOUBLE_KO",
+     "round": 4,
+     "hpA": 0,
+     "hpB": 0,
+     "lastAttack": true
+    }
+   }
+  },
+  {
+   "id": "C10",
+   "title": "4라운드 B 공격으로 A만 탈락 → B 승리",
+   "rounds": [
+    {
+     "A_attack": "sub",
+     "B_shield": 30,
+     "B_attack": "sub",
+     "A_shield": 80
+    },
+    {
+     "A_attack": "main",
+     "B_shield": 50,
+     "B_attack": "main",
+     "A_shield": 100
+    },
+    {
+     "A_attack": "power",
+     "B_shield": 80,
+     "B_attack": "power",
+     "A_shield": 50
+    },
+    {
+     "A_attack": "ult",
+     "B_shield": 100,
+     "B_attack": "ult",
+     "A_shield": 30
+    }
+   ],
+   "expect": {
+    "exchanges": [
+     {
+      "round": 1,
+      "ex": 1,
+      "att": "A",
+      "card": "sub",
+      "def": 30,
+      "dmg": 14,
+      "hpA": 100,
+      "hpB": 86,
+      "lastChance": false
+     },
+     {
+      "round": 1,
+      "ex": 2,
+      "att": "B",
+      "card": "sub",
+      "def": 80,
+      "dmg": 4,
+      "hpA": 96,
+      "hpB": 86,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 2,
+      "ex": 1,
+      "att": "A",
+      "card": "main",
+      "def": 50,
+      "dmg": 20,
+      "hpA": 96,
+      "hpB": 66,
+      "lastChance": false
+     },
+     {
+      "round": 2,
+      "ex": 2,
+      "att": "B",
+      "card": "main",
+      "def": 100,
+      "dmg": 0,
+      "hpA": 96,
+      "hpB": 66,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 3,
+      "ex": 1,
+      "att": "A",
+      "card": "power",
+      "def": 80,
+      "dmg": 12,
+      "hpA": 96,
+      "hpB": 54,
+      "lastChance": false
+     },
+     {
+      "round": 3,
+      "ex": 2,
+      "att": "B",
+      "card": "power",
+      "def": 50,
+      "dmg": 30,
+      "hpA": 66,
+      "hpB": 54,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 4,
+      "ex": 1,
+      "att": "A",
+      "card": "ult",
+      "def": 100,
+      "dmg": 0,
+      "hpA": 66,
+      "hpB": 54,
+      "lastChance": false
+     },
+     {
+      "round": 4,
+      "ex": 2,
+      "att": "B",
+      "card": "ult",
+      "def": 30,
+      "dmg": 70,
+      "hpA": 0,
+      "hpB": 54,
+      "lastChance": false,
+      "lastAttack": false
+     }
+    ],
+    "end": {
+     "winner": "B",
+     "reason": "KO",
+     "round": 4,
+     "hpA": 0,
+     "hpB": 54,
+     "lastAttack": false
+    }
+   }
+  },
+  {
+   "id": "C11",
+   "title": "완전 방어 100%: 피해 0, 최소 피해 없음 (필살기도 0)",
+   "rounds": [
+    {
+     "A_attack": "ult",
+     "B_shield": 100,
+     "B_attack": "ult",
+     "A_shield": 100
+    },
+    {
+     "A_attack": "power",
+     "B_shield": 80,
+     "B_attack": "power",
+     "A_shield": 80
+    },
+    {
+     "A_attack": "main",
+     "B_shield": 50,
+     "B_attack": "main",
+     "A_shield": 50
+    },
+    {
+     "A_attack": "sub",
+     "B_shield": 30,
+     "B_attack": "sub",
+     "A_shield": 30
+    }
+   ],
+   "expect": {
+    "exchanges": [
+     {
+      "round": 1,
+      "ex": 1,
+      "att": "A",
+      "card": "ult",
+      "def": 100,
+      "dmg": 0,
+      "hpA": 100,
+      "hpB": 100,
+      "lastChance": false
+     },
+     {
+      "round": 1,
+      "ex": 2,
+      "att": "B",
+      "card": "ult",
+      "def": 100,
+      "dmg": 0,
+      "hpA": 100,
+      "hpB": 100,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 2,
+      "ex": 1,
+      "att": "A",
+      "card": "power",
+      "def": 80,
+      "dmg": 12,
+      "hpA": 100,
+      "hpB": 88,
+      "lastChance": false
+     },
+     {
+      "round": 2,
+      "ex": 2,
+      "att": "B",
+      "card": "power",
+      "def": 80,
+      "dmg": 12,
+      "hpA": 88,
+      "hpB": 88,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 3,
+      "ex": 1,
+      "att": "A",
+      "card": "main",
+      "def": 50,
+      "dmg": 20,
+      "hpA": 88,
+      "hpB": 68,
+      "lastChance": false
+     },
+     {
+      "round": 3,
+      "ex": 2,
+      "att": "B",
+      "card": "main",
+      "def": 50,
+      "dmg": 20,
+      "hpA": 68,
+      "hpB": 68,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 4,
+      "ex": 1,
+      "att": "A",
+      "card": "sub",
+      "def": 30,
+      "dmg": 14,
+      "hpA": 68,
+      "hpB": 54,
+      "lastChance": false
+     },
+     {
+      "round": 4,
+      "ex": 2,
+      "att": "B",
+      "card": "sub",
+      "def": 30,
+      "dmg": 14,
+      "hpA": 54,
+      "hpB": 54,
+      "lastChance": false,
+      "lastAttack": false
+     }
+    ],
+    "end": {
+     "winner": null,
+     "reason": "HP_TIE",
+     "round": 4,
+     "hpA": 54,
+     "hpB": 54,
+     "lastAttack": false
+    }
+   }
+  },
+  {
+   "id": "C12",
+   "title": "2라운드 B 탈락 후 남은 공격이 약해 A 승리 (마지막 한 장 규칙 포함)",
+   "rounds": [
+    {
+     "A_attack": "power",
+     "B_shield": 50,
+     "B_attack": "sub",
+     "A_shield": 30
+    },
+    {
+     "A_attack": "ult",
+     "B_shield": 30,
+     "B_attack": "main",
+     "A_shield": 50
+    },
+    {
+     "A_attack": "sub",
+     "B_shield": 80,
+     "B_attack": "power",
+     "A_shield": 80
+    },
+    {
+     "A_attack": "main",
+     "B_shield": 100,
+     "B_attack": "ult",
+     "A_shield": 100
+    }
+   ],
+   "expect": {
+    "exchanges": [
+     {
+      "round": 1,
+      "ex": 1,
+      "att": "A",
+      "card": "power",
+      "def": 50,
+      "dmg": 30,
+      "hpA": 100,
+      "hpB": 70,
+      "lastChance": false
+     },
+     {
+      "round": 1,
+      "ex": 2,
+      "att": "B",
+      "card": "sub",
+      "def": 30,
+      "dmg": 14,
+      "hpA": 86,
+      "hpB": 70,
+      "lastChance": false,
+      "lastAttack": false
+     },
+     {
+      "round": 2,
+      "ex": 1,
+      "att": "A",
+      "card": "ult",
+      "def": 30,
+      "dmg": 70,
+      "hpA": 86,
+      "hpB": 0,
+      "lastChance": true
+     },
+     {
+      "round": 2,
+      "ex": 2,
+      "att": "B",
+      "card": "main",
+      "def": 50,
+      "dmg": 20,
+      "hpA": 66,
+      "hpB": 0,
+      "lastChance": false,
+      "lastAttack": true
+     }
+    ],
+    "end": {
+     "winner": "A",
+     "reason": "KO",
+     "round": 2,
+     "hpA": 66,
+     "hpB": 0,
+     "lastAttack": true
+    }
+   }
+  }
+ ]
+}

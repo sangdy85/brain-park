@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MG2 실제 입력 검사 (시험 전용)</title>
+<link rel="stylesheet" href="../rpg2/rpg2.css">
+<style>html,body{margin:0;height:100%;background:#1b1f2e}#host{position:fixed;inset:0}</style>
+</head>
+<body>
+<!-- 2026-12-15 미니게임 최종 난이도 실제 입력 검사용 화면. 운영 화면이 아니며 저장 데이터를 쓰지 않는다.
+     ?id=mg2:xxx&age=8&tier=main&seed=1 → 실제 출제(MG2.prepare) + 실제 화면(MG2UI.play, 수동 재도전·첫 실행 설명) -->
+<div id="host"></div>
+<script>window.__R2TEST=true</script>
+<script src="../rpg2/rng.js"></script>
+<script src="../rpg2/mg2-profiles.js"></script>
+<script src="../rpg2/mg2-bank.js"></script>
+<script src="../rpg2/mg2-core.js"></script>
+<script src="../rpg2/mg2-puzzles.js"></script>
+<script src="../rpg2/mg2-memory.js"></script>
+<script src="../rpg2/mg2-physics.js"></script>
+<script src="../rpg2/mg2-vocab.js"></script>
+<script src="../rpg2/mg2-words.js"></script>
+<script src="../rpg2/mg2-lang.js"></script>
+<script src="../rpg2/mg2-ui.js"></script>
+<script src="../rpg2/mg2-puzzle-views.js"></script>
+<script src="../rpg2/mg2-memory-views.js"></script>
+<script src="../rpg2/mg2-physics-views.js"></script>
+<script src="../rpg2/mg2-lang-views.js"></script>
+<script>
+(function(){const Q=new URLSearchParams(location.search),MG=BP2.MG2;const id=Q.get('id'),age=+Q.get('age')||8,tier=Q.get('tier')||'main',seed=+Q.get('seed')||1;
+ /* 출제 난수만 씨앗으로 고정 (재현용). 판정·입력은 건드리지 않음 */
+ const o=MG.prepare(id,age,tier,{rng:BP2.RNG.seeded(seed)});const cf=MG.config(id,age,tier);
+ /* 롱캣 검사용 고정 판 (?lcq={n,start,obs}) — 시험 전용 */
+ if(Q.get('lcq')&&id==='mg2:longcat'){const x=JSON.parse(Q.get('lcq'));o.problem.q=Object.assign({},o.problem.q,x,{rv:2});o.problem.a=null;o.problem.sig='longcat-fixed|'+Q.get('lcq')}
+ const rules=MG.rulesOf(id,cf,o.problem);
+ /* 재접속 검사 (?rs=1): 직전 체크포인트(localStorage)로 다시 열기 */
+ let restore=null;if(Q.get('rs')==='1'){try{restore=JSON.parse(localStorage.getItem('mg2-real-rs'))}catch(e){}}
+ window.__saveRs=()=>{const z=window.__m2&&__m2.snapshot&&__m2.snapshot();localStorage.setItem('mg2-real-rs',JSON.stringify(z));return z};
+ window.__real={id,age,tier,seed,stats:o.problem.stats||null,sig:o.problem.sig,t0:null,res:null,retries:0,waits:0};
+ const fr={seen:Q.get('fr')!=='1',ver:1,mark:()=>{window.__real.frMarked=true}};
+ BP2.MG2UI.play(document.getElementById('host'),{id,cfg:cf,problem:o.problem,rules,skill:{cat:tier,n:'시험'},status:()=>({player:{hp:100,maxHp:100,mp:50,maxMp:50},mons:[]}),manualRetry:true,firstRun:fr,restore})
+  .then(out=>{window.__real.res=out;window.__real.t1=performance.now()});
+ window.__realReady=true})();
+</script>
+</body>
+</html>

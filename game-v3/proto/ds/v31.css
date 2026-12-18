@@ -1,0 +1,197 @@
+/* v3.1 그래픽·UI 품질 개선 (마지막에 불러옴). 그림 판은 로컬 생성 UI 자산(game/lab/art/v31/ui.*) 을 9-slice(border-image)로 사용 */
+:root{
+ --u-panel:url(../../game/lab/art/v31/ui.panel.webp);
+ --u-wide:url(../../game/lab/art/v31/ui.wide.webp);
+ --u-red:url(../../game/lab/art/v31/ui.btnRed.webp);
+ --u-blue:url(../../game/lab/art/v31/ui.btnBlue.webp);
+ --u-green:url(../../game/lab/art/v31/ui.btnGreen.webp);
+ --u-round:url(../../game/lab/art/v31/ui.round.webp);
+ --u-por:url(../../game/lab/art/v31/ui.portrait.webp);
+ --u-bar:url(../../game/lab/art/v31/ui.bar.webp);
+ --u-card:url(../../game/lab/art/v31/ui.card.webp);
+ --u-tab:url(../../game/lab/art/v31/ui.tab.webp);
+ --u-ribbon:url(../../game/lab/art/v31/ui.ribbon.webp);
+ --v31-gold:#f3cf6b;--v31-ink:#0c1230;
+}
+/* ---------- 공통 판 (9-slice) ---------- */
+.v31-plate,.gm-modal .gm-frame,.v3-panel,.v3-cinfo,.v3-side,.v3-xbar,#evbox .ev-card,.v31-dlg{
+ border:22px solid transparent!important;border-image:var(--u-panel) 90 fill / 22px / 0 stretch!important;background:none!important;box-shadow:0 8px 24px rgba(0,0,0,.45)!important;border-radius:0!important}
+.v3-xbar{border-width:16px!important;border-image-width:16px!important;padding:2px 6px!important}
+
+/* ---------- 전투 위 HUD: 왼쪽 영웅 · 가운데 챕터/턴 · 오른쪽 초필살·설정 ---------- */
+html[data-theme] .scr-battle .b-top.v31-top{display:grid!important;grid-template-columns:minmax(0,min(36vw,380px)) minmax(0,1fr) auto;align-items:start;gap:8px;
+ padding:calc(var(--sa-t,0px) + 4px) calc(var(--sa-r,0px) + 8px) 4px calc(var(--sa-l,0px) + 8px)!important;background:linear-gradient(180deg,rgba(6,8,24,.85),rgba(6,8,24,.55) 70%,rgba(6,8,24,0))!important;border:0!important}
+.scr-battle .v31-top .b-hero{flex:none!important;margin:0!important;display:flex!important;align-items:center;gap:6px;padding:2px 10px 2px 4px!important;
+ border:14px solid transparent!important;border-image:var(--u-wide) 60 fill / 14px / 0 stretch!important;background:none!important;box-shadow:none!important;min-width:0}
+.scr-battle .v31-top .b-hero .por{width:54px!important;height:54px!important;border-radius:0!important;box-shadow:none!important;background:#141a3a!important;overflow:visible!important;position:relative}
+.scr-battle .v31-top .b-hero .por::after{content:"";position:absolute;inset:-7px;background:var(--u-por) center/100% 100% no-repeat;pointer-events:none}
+.scr-battle .v31-top .b-hero .por img{width:190%!important;left:-46%!important;top:-4%!important;clip-path:inset(0)}
+.scr-battle .v31-top .b-hero .inf{gap:2px!important}
+.scr-battle .v31-top .b-hero .nm{font-size:13px!important;line-height:1.1;color:#fff}
+.scr-battle .v31-top .b-hero .gm-stat{display:grid;grid-template-columns:auto 1fr;gap:2px 5px;align-items:center;font:800 10px/1 inherit;color:#cfd6ff}
+.scr-battle .v31-top .gm-bar{border-radius:3px!important}
+.scr-battle .v31-top .v3-hx{display:block!important;margin:0!important}
+.scr-battle .v31-top .v3-exp{display:block!important;height:9px!important;font-size:8px!important}
+.scr-battle .v31-mid{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;pointer-events:none;padding-top:2px}
+.scr-battle .v31-mid .v3-where{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:800 12px/1.2 inherit;color:#ffe6a3;padding:3px 26px;
+ border:0;background:var(--u-ribbon) center/100% 100% no-repeat;text-shadow:0 1px 0 #000;min-width:180px;text-align:center}
+.scr-battle .v31-mid .b-turn{position:static!important;transform:none!important;display:inline-flex;align-items:center;gap:.45em;padding:.28em 1.1em;border-radius:999px;white-space:nowrap;
+ background:linear-gradient(180deg,#4f78ff,#2443c2 60%,#18308e);box-shadow:0 2px 0 rgba(0,0,0,.45),0 0 14px rgba(80,120,255,.55),inset 0 1px 0 rgba(255,255,255,.3);border:1.5px solid #9fb6ff}
+.scr-battle .v31-mid .b-turn .tt{font-weight:900;font-size:13px;color:#ffe9a8}.scr-battle .v31-mid .b-turn .ts{font-weight:900;font-size:13px;color:#fff}
+.scr-battle .v31-mid .b-turn .ts::before{content:"·";margin-right:.45em;color:rgba(255,255,255,.7)}
+.scr-battle .v31-mid .b-turn[data-side="foe"]{background:linear-gradient(180deg,#ff5a52,#c0262d 60%,#8a1820);border-color:#ffb3ad;box-shadow:0 2px 0 rgba(0,0,0,.45),0 0 14px rgba(255,70,70,.6)}
+.scr-battle .v31-mid .b-turn[data-side="win"]{background:linear-gradient(180deg,#ffd766,#c9962a)}
+.scr-battle .v31-right{display:flex;align-items:center;gap:8px}
+.scr-battle .v31-right .v3-sg{display:flex!important;align-items:center;gap:6px;height:40px;padding:0 12px 0 6px;position:relative;
+ border:12px solid transparent;border-image:var(--u-wide) 60 fill / 12px / 0 stretch;width:auto!important;min-width:150px;background:none!important}
+.scr-battle .v31-right .v3-sg>img{width:26px;height:26px;margin:-8px 0;filter:drop-shadow(0 0 4px #ffd24a)}
+.scr-battle .v31-right .v3-sg .sgw{position:relative;flex:1;height:9px;min-width:56px;border-radius:5px;background:#0a0f26;box-shadow:inset 0 0 0 1px #6b5a2a;overflow:hidden}
+.scr-battle .v31-right .v3-sg .sgw i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ffb52b,#fff07a);transition:width .4s}
+.scr-battle .v31-right .v3-sg>b{font:900 10px/1 inherit;color:#ffe6a3;white-space:nowrap;position:static!important}
+.scr-battle .v31-right .v3-sg.full{filter:drop-shadow(0 0 8px #ffd24a)}
+.scr-battle .v31-right .b-pause{position:static!important;width:46px!important;height:46px!important;min-width:46px;border:0!important;background:var(--u-round) center/100% 100% no-repeat!important;box-shadow:none!important;padding:9px!important}
+/* 몬스터 이름표: 선택한 적은 더 크게 (위 HUD 의 적 정보 상자는 쓰지 않음) */
+.scr-battle .actor.mon .tag{padding:2px 8px 4px!important;border-radius:8px;background:rgba(8,10,30,.78)!important;border:1.5px solid rgba(243,207,107,.55)!important}
+.scr-battle .actor.mon.on .tag{transform:scale(1.15);transform-origin:50% 100%;border-color:#ffd65a!important;box-shadow:0 0 12px rgba(255,210,90,.6)}
+.scr-battle .actor.mon .tag .gm-bar{min-width:76px}
+
+/* ---------- 아래 3단추: 그림 판 ---------- */
+.scr-battle .v3-cmd{border:16px solid transparent!important;background:none!important;box-shadow:none!important;border-radius:0!important;
+ color:#fff!important;font:900 18px/1 inherit!important;text-shadow:0 2px 0 rgba(0,0,0,.7);gap:10px!important;min-height:56px!important;padding:0 12px!important}
+.scr-battle .v3-cmd[data-cmd="attack"]{border-image:var(--u-red) 70 fill / 16px / 0 stretch!important}
+.scr-battle .v3-cmd[data-cmd="skill"]{border-image:var(--u-blue) 70 fill / 16px / 0 stretch!important}
+.scr-battle .v3-cmd[data-cmd="item"]{border-image:var(--u-green) 70 fill / 16px / 0 stretch!important}
+.scr-battle .v3-cmd img{width:38px!important;height:38px!important;margin:-10px 0;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
+.scr-battle .v3-cmd.on,.scr-battle .v3-cmd[aria-pressed="true"]{filter:brightness(1.18) drop-shadow(0 0 10px rgba(255,214,90,.75));transform:translateY(-2px)}
+.scr-battle .v3-cmd:active{transform:translateY(1px) scale(.98)}
+.scr-battle .v3-cmd:disabled{filter:grayscale(.75) brightness(.7)}
+
+/* ---------- 기술 창: 무대 아래쪽 확장 패널 (턴·대상은 위 HUD 와 이름표로 계속 보임) ---------- */
+.scr-battle .v3-panel{left:calc(var(--sa-l,0px) + 8px)!important;right:calc(var(--sa-r,0px) + 8px)!important;max-width:1100px;margin:0 auto;padding:2px 6px 6px!important}
+.scr-battle .v3-panel .v3-tabs{gap:4px!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+.scr-battle .v3-panel .v3-tabs button{flex:0 0 auto;min-height:40px;padding:0 14px!important;border:10px solid transparent!important;border-image:var(--u-tab) 40 fill / 10px / 0 stretch!important;background:none!important;color:#dfe4ff!important;font:900 13px/1 inherit!important;border-radius:0!important;box-shadow:none!important}
+.scr-battle .v3-panel .v3-tabs button.on,.scr-battle .v3-panel .v3-tabs button[aria-selected="true"]{filter:brightness(1.35) saturate(1.2);color:#ffe28a!important}
+.scr-battle .v3-panel .v3-list{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important;gap:8px!important}
+.scr-battle .v3-panel .v3-sk{display:grid!important;grid-template-columns:52px minmax(0,1fr)!important;align-items:center;gap:8px;min-height:72px;padding:8px 10px!important;
+ border:12px solid transparent!important;border-image:var(--u-wide) 60 fill / 12px / 0 stretch!important;background:none!important;box-shadow:none!important;border-radius:0!important}
+.scr-battle .v3-panel .v3-sk img{width:52px!important;height:52px!important;border-radius:10px;box-shadow:0 0 0 2px rgba(243,207,107,.7)}
+.scr-battle .v3-panel .v3-sk .n{font:900 14px/1.15 inherit!important;color:#fff}
+.scr-battle .v3-panel .v3-sk .meta{font-size:11px!important}
+.scr-battle .v3-panel .v3-sk.sel{filter:brightness(1.2);outline:2px solid #ffd65a;outline-offset:-6px}
+.scr-battle .v3-panel .v3-sk.off{filter:grayscale(.8) brightness(.75)}
+@media (max-height:520px) and (orientation:landscape){
+ html[data-theme] .scr-battle .b-top.v31-top{grid-template-columns:minmax(0,min(38vw,330px)) minmax(0,1fr) auto}
+ .scr-battle .v31-top .b-hero .por{width:44px!important;height:44px!important}
+ .scr-battle .v31-mid .v3-where{font-size:11px;padding:2px 20px;min-width:140px}
+ .scr-battle .v31-mid .b-turn{padding:.2em .9em}.scr-battle .v31-mid .b-turn .tt,.scr-battle .v31-mid .b-turn .ts{font-size:12px}
+ .scr-battle .v31-right .v3-sg{min-width:0;height:34px;padding:0 6px}.scr-battle .v31-right .v3-sg>b{display:none}
+ .scr-battle .v31-right .b-pause{width:44px!important;height:44px!important;min-width:44px}
+ .scr-battle .v3-cmd{min-height:48px!important;font-size:16px!important}
+ .scr-battle .v3-panel .v3-sk{min-height:60px;grid-template-columns:44px minmax(0,1fr)!important}.scr-battle .v3-panel .v3-sk img{width:44px!important;height:44px!important}
+}
+@media (orientation:portrait){
+ html[data-theme] .scr-battle .b-top.v31-top{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto}
+ .scr-battle .v31-top .b-hero{grid-column:1;grid-row:1}
+ .scr-battle .v31-right{grid-column:2;grid-row:1;flex-direction:column;align-items:flex-end;gap:4px}
+ .scr-battle .v31-right .v3-sg{min-width:0;height:32px}.scr-battle .v31-right .v3-sg>b{display:none}
+ .scr-battle .v31-mid{grid-column:1 / 3;grid-row:2}
+ .scr-battle .v3-panel .v3-list{grid-template-columns:1fr 1fr!important}
+}
+.scr-battle .b-foe[hidden]{display:none!important}
+.scr-battle .v31-top .b-hero .por{overflow:hidden!important;border:5px solid transparent!important;border-image:var(--u-por) 70 / 5px / 0 stretch!important;box-sizing:border-box}
+.scr-battle .v31-top .b-hero .por::after{display:none}
+.scr-battle .v31-top .b-hero .por img{position:absolute!important;width:230%!important;max-width:none!important;height:auto!important;left:-62%!important;top:-6%!important}
+.scr-battle .v31-mid .b-turn{flex-wrap:nowrap}
+/* 기술 창: 대상 몬스터가 가려지지 않게 높이 제한, 탭은 잘리지 않게 */
+.scr-battle .v3-panel .v3-body{flex:0 1 auto!important;min-height:0}
+
+@media (max-height:520px) and (orientation:landscape){.scr-battle .v3-panel .v3-sk{min-height:52px}}
+@media (orientation:portrait){
+ .scr-battle .v3-panel .v3-ph{flex-wrap:wrap;row-gap:6px}
+ .scr-battle .v3-panel .v3-tabs{order:3;flex:1 0 100%!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible!important}
+ .scr-battle .v3-panel .v3-tabs button{padding:0 2px!important;border-width:8px!important;border-image-width:8px!important;font-size:12px!important;min-width:0;white-space:nowrap}
+ .scr-battle .v3-panel .v3-tabs button small{display:none}
+
+ .scr-battle .v3-cmd{flex-direction:column!important;gap:2px!important;font-size:15px!important;padding:0 4px!important;border-width:12px!important;border-image-width:12px!important;min-height:64px!important;writing-mode:horizontal-tb}
+ .scr-battle .v3-cmd img{margin:-6px 0 0!important;width:32px!important;height:32px!important}
+ .scr-battle .v3-cmd span,.scr-battle .v3-cmd b{white-space:nowrap}
+}
+.scr-battle .v3-panel{overflow-y:auto!important}
+@media (max-height:520px) and (orientation:landscape){
+ .scr-battle .v3-panel{border-width:12px!important;border-image-width:12px!important;padding:0 4px 4px!important}
+ .scr-battle .v3-panel .v3-ph{padding:2px 4px!important;min-height:0}
+ .scr-battle .v3-panel .v3-tabs button{min-height:32px;border-width:7px!important;border-image-width:7px!important;font-size:12px!important}
+ .scr-battle .v3-panel .v3-super{padding:2px 6px!important;min-height:0!important}
+ .scr-battle .v3-panel .v3-super button{min-height:32px!important;padding:0 12px!important}
+}
+/* HUD 높이는 내용대로 (15dvh 제한 때문에 가로 휴대폰에서 위가 잘리던 문제) */
+html[data-theme] .scr-battle .b-top.v31-top{max-height:none!important;height:auto!important}
+@media (max-height:520px) and (orientation:landscape){
+ .scr-battle .v31-top .b-hero{border-width:9px!important;border-image-width:9px!important;padding:0 8px 0 2px!important}
+ .scr-battle .v31-top .b-hero .por{width:40px!important;height:40px!important}
+ .scr-battle .v31-top .b-hero .nm{font-size:12px!important}
+ .scr-battle .v31-top .b-hero .gm-bar{height:10px!important;font-size:9px!important}
+ .scr-battle .v31-top .v3-exp{height:6px!important}.scr-battle .v31-top .v3-exp b{display:none}
+}
+html[data-theme] .scr-battle{overflow:clip!important}
+/* 탐험 */
+.v3-act[hidden]{display:none!important}
+.scr-explore .v3-xbar{border-width:10px!important;border-image-width:10px!important;padding:0 4px!important;gap:8px}
+.scr-explore .v3-xbar .gm-btn{min-height:44px;padding:0 10px;font-size:14px}
+.scr-explore .v3-act{border:14px solid transparent!important;border-image:var(--u-red) 70 fill / 14px / 0 stretch!important;background:none!important;box-shadow:none!important;color:#fff!important;text-shadow:0 2px 0 rgba(0,0,0,.6);border-radius:0!important}
+.v31-say{display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:center}
+.v31-say img{width:110px;height:auto}
+.v31-say b{font-size:17px;color:var(--v31-gold)}.v31-say p{margin:.4em 0;font-size:16px;line-height:1.45}
+.v31-say .acts{grid-column:1 / 3}
+@media (max-height:520px) and (orientation:landscape){.scr-explore .v3-xbar .gm-btn{min-height:40px;font-size:13px}.scr-explore .v3-xst{font-size:12px}}
+/* 지역(챕터) 지도: 장소 그림 + 작은 번호 배지 */
+.v31-lm .v3-node{min-width:0;gap:0}
+.v31-lm .v3-node .lm{width:clamp(76px,10vw,128px);height:auto;filter:drop-shadow(0 5px 6px rgba(0,0,0,.55));transition:transform .2s}
+.v31-lm .v3-node>b{position:absolute;top:2px;left:50%;transform:translate(-120%,0);width:28px!important;height:28px!important;font-size:14px!important;border-width:2px!important}
+.v31-lm .v3-node.boss>b{width:32px!important;height:32px!important}
+.v31-lm .v3-node span{margin-top:-6px;position:relative}
+.v31-lm .v3-node.st-lock .lm{filter:grayscale(.85) brightness(.6) drop-shadow(0 4px 5px rgba(0,0,0,.5))}
+.v31-lm .v3-node.st-cur .lm{animation:v31-bob 1.6s ease-in-out infinite}
+.v31-lm .v3-node.sel .lm{transform:scale(1.1);filter:drop-shadow(0 0 10px rgba(255,214,90,.9)) drop-shadow(0 5px 6px rgba(0,0,0,.5))}
+.v31-lm .v3-node .lk{position:absolute;top:30%;left:50%;transform:translateX(-50%);width:30px}
+@keyframes v31-bob{50%{transform:translateY(-5px)}}
+@media (max-height:520px) and (orientation:landscape){.v31-lm .v3-node .lm{width:clamp(64px,9vw,96px)}}
+@media (orientation:portrait){.v31-lm .v3-node .lm{width:clamp(60px,17vw,90px)}.v31-lm .v3-node span{font-size:11px;max-width:100px}}
+.v31-lm .v3-rmap{position:relative}
+.v31-lm .v3-rmap .v3-rnav{position:absolute!important;left:10px!important;top:10px!important;bottom:auto!important;z-index:5}
+.v31-lm .v3-rmap .v3-rnav .gm-btn{min-height:44px;padding:0 14px;font-size:14px}
+.scr-battle .v3-super .sic{width:36px;height:36px;border-radius:50%;margin:-4px 0;filter:drop-shadow(0 0 6px rgba(255,210,90,.6))}.scr-battle .v3-super.ready .sic{animation:v31-bob 1s ease-in-out infinite}
+/* 왕국 아래 막대: 한 줄로 작게 (성을 가리지 않게) */
+.scr-kingdom .v3-kbar{flex-wrap:nowrap!important;max-width:calc(100% - 140px);overflow-x:auto;scrollbar-width:none;padding:4px 6px!important;gap:4px!important}
+.scr-kingdom .v3-kbar .gm-btn{min-height:44px!important;font-size:13px!important;padding:0 10px!important;white-space:nowrap;flex:0 0 auto}
+@media (orientation:portrait){.scr-kingdom .v3-kbar{max-width:calc(100% - 16px);bottom:calc(var(--sa-b,0px) + 70px)!important}.scr-kingdom .v3-kbar .gm-btn{font-size:12px!important;padding:0 7px!important}}
+@media (orientation:portrait){.scr-kingdom .v3-kbar{display:grid!important;grid-template-columns:1fr 1fr;overflow:visible}.scr-kingdom .v3-kbar .gm-btn{min-height:44px!important}}
+@media (max-height:520px) and (orientation:landscape){
+ .scr-battle .v31-mid{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:4px}
+ .scr-battle .v31-top .b-hero{border-width:7px!important;border-image-width:7px!important}
+ .scr-battle .v31-top .b-hero .por{width:36px!important;height:36px!important}
+ .scr-battle .v31-top .b-hero .inf{gap:1px!important}
+ .scr-battle .v31-top .b-hero .gm-bar{height:9px!important}
+}
+@media (max-height:520px) and (orientation:landscape){
+ .scr-battle .v31-mid{flex-wrap:nowrap!important;align-items:center}
+ .scr-battle .v31-mid .v3-where{min-width:0!important;flex:0 1 auto;padding:2px 14px!important;font-size:10.5px!important}
+ .scr-battle .v31-mid .b-turn{flex:none;padding:.15em .7em!important}
+}
+.scr-battle .v31-mid .b-turn{flex-direction:row!important}
+@media (max-height:520px) and (orientation:landscape){
+ .scr-battle .v31-top .b-hero{border-width:6px!important;border-image-width:6px!important;padding:0 6px 0 2px!important}
+ .scr-battle .v31-top .b-hero .por{width:32px!important;height:32px!important}
+ .scr-battle .v31-top .b-hero .nm{font-size:11px!important;line-height:1!important}
+ .scr-battle .v31-top .b-hero .gm-bar{height:8px!important;font-size:8px!important;line-height:8px!important;min-height:0!important}
+ .scr-battle .v31-top .b-hero .gm-stat{gap:1px 4px!important}
+ .scr-battle .v31-top .v3-exp{height:4px!important}
+}
+@media (max-height:520px) and (orientation:landscape){
+ .scr-battle .v31-top .b-hero .gm-bar{height:12px!important;font-size:10px!important;line-height:12px!important}
+ .scr-battle .v31-top .b-hero .gm-bar b,.scr-battle .v31-top .b-hero .gm-bar span{font-size:10px!important;line-height:12px!important}
+}
+.scr-battle .v31-top .b-hero{height:auto!important;max-height:none!important;min-height:0!important}
+html[data-theme] .scr-battle .b-cmd{padding-bottom:calc(var(--sa-b,0px) + 6px)!important}
+@media (orientation:portrait){.scr-battle .v3-panel .v3-det.empty{display:none!important}}
+@media (orientation:portrait) and (max-width:480px){.scr-battle .v3-panel .v3-list{grid-template-columns:1fr!important}}

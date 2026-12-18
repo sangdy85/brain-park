@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Skill &amp; VFX Studio (개발자 전용)</title>
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:dark;--bg:#14121f;--pn:#1f1c30;--ln:#3a3555;--ink:#ecebf5;--dim:#a19cbc;--acc:#f0d08a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,"Malgun Gothic",sans-serif}
+.app{display:grid;grid-template-columns:300px 1fr;height:100%}
+.side{overflow:auto;padding:10px;background:var(--pn);border-right:1px solid var(--ln)}
+.side h1{font-size:15px;margin:0 0 2px;color:var(--acc)}.side .warn{font-size:11px;color:#ff9a8a;margin:0 0 8px}
+fieldset{border:1px solid var(--ln);border-radius:6px;margin:0 0 8px;padding:6px 8px}legend{color:var(--dim);font-size:11px;padding:0 4px}
+label{display:flex;align-items:center;gap:6px;margin:3px 0}select,button,input[type=number]{font:inherit;color:var(--ink);background:#2a2640;border:1px solid var(--ln);border-radius:5px;padding:4px 6px;min-height:30px}
+select{flex:1}button{cursor:pointer}button.pri{background:#6a4fd0;border-color:#8b74e6;font-weight:700}button:disabled{opacity:.4}
+.row{display:flex;gap:4px;flex-wrap:wrap}.row>button{flex:1}
+.sk{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}.sk button{text-align:left;min-height:42px}.sk button b{display:block;font-size:10px;color:var(--dim)}.sk button.on{outline:2px solid var(--acc)}
+.cat-sub b{color:#57c96f!important}.cat-main b{color:#3d8bff!important}.cat-power b{color:#ff9a2e!important}.cat-ult b{color:#e04aff!important}.cat-super b{color:#ffd54a!important}
+.main{display:grid;grid-template-rows:1fr auto;min-width:0}
+.views{display:grid;grid-template-columns:1fr;gap:6px;padding:6px;min-height:0}.views.cmp{grid-template-columns:1fr 1fr}
+.vw{position:relative;min-height:0;display:flex;flex-direction:column;border:1px solid var(--ln);border-radius:6px;overflow:hidden}
+.vw[hidden]{display:none}.vw .cap{font-size:11px;padding:2px 6px;background:#0008;color:var(--dim)}.vw iframe{flex:1;border:0;width:100%;background:#000}
+.info{max-height:34vh;overflow:auto;padding:6px 10px;border-top:1px solid var(--ln);background:var(--pn);font:12px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap}
+.info .ok{color:#7be39a}.info .bad{color:#ff8a8a}.info .h{color:var(--acc)}
+@media (max-width:760px){.app{grid-template-columns:1fr;grid-template-rows:auto 1fr}.side{max-height:44vh}.views.cmp{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
+</style></head>
+<body>
+<div class="app">
+<aside class="side">
+ <h1>Skill &amp; VFX Studio <a href="index.html?theme=c" style="float:right;font-size:12px;color:#a19cbc">← 게임</a></h1><p class="warn">개발자 전용 시험 도구 · 게임 메뉴에는 없음 · 밸런스·저장 데이터에 영향 없음 (보상 끔)</p>
+ <fieldset><legend>직업 · 스킬</legend>
+  <label>직업 <select id="cls"><option value="sword">검사</option><option value="mage">마법사</option><option value="archer">궁수</option><option value="tao">도사</option></select></label>
+  <div class="sk" id="skills"></div></fieldset>
+ <fieldset><legend>판정 · 몬스터</legend>
+  <label>미니게임 <select id="mg"><option value="success">성공</option><option value="fail">실패 (약한 공격 25% / 불발 75%)</option></select></label>
+  <label>방어 <select id="def"><option value="good">좋은 방어</option><option value="evade">완벽 회피</option><option value="fail">방어 실패</option></select></label>
+  <label>몬스터 <select id="mons">
+   <option value="goblin">고블린 1</option><option value="slime">슬라임 1</option><option value="skeleton">스켈레톤 1</option><option value="golem">골렘 1</option><option value="orc">오크 1</option><option value="goblinKing">고블린 킹 (보스)</option>
+   <option value="goblin,orc,skeleton" selected>여러 마리: 고블린·오크·스켈레톤</option><option value="slime,goblin,golem">여러 마리: 슬라임·고블린·골렘</option><option value="goblinKing,goblin,goblin">보스 + 졸개 2</option></select></label>
+  <label>대상 <select id="tgt"><option value="0">첫째</option><option value="1" selected>둘째</option><option value="2">셋째</option></select></label>
+  <label>씨앗 <input type="number" id="seed" value="7" style="width:80px"><button id="reseed" title="다른 씨앗">🎲</button></label>
+ </fieldset>
+ <fieldset><legend>재생</legend>
+  <div class="row"><button class="pri" id="play">▶ 재생</button><button id="reset">↺ 다시 준비</button></div>
+  <label>속도 <select id="rate"><option value="1">보통</option><option value="0.5">느리게 ½</option><option value="0.25">아주 느리게 ¼</option><option value="0.1">1/10</option></select></label>
+  <div class="row"><button id="pause">⏸ 멈춤</button><button id="step">▷| 한 프레임</button></div>
+  <label><input type="checkbox" id="loop"> 반복 재생</label>
+ </fieldset>
+ <fieldset><legend>보기</legend>
+  <label><input type="radio" name="vis" value="all" checked> 전부</label>
+  <label><input type="radio" name="vis" value="fx"> 이펙트만</label>
+  <label><input type="radio" name="vis" value="char"> 캐릭터만</label>
+  <label><input type="checkbox" id="cmp"> 이전 연출과 나란히 비교</label>
+  <label><input type="checkbox" id="sfx" checked> 효과음</label>
+  <label><input type="checkbox" id="cut" checked> 컷인 (필살기)</label>
+  <label>품질 <select id="q"><option value="high">높음</option><option value="mid">보통</option><option value="low">낮음 (저사양)</option></select></label>
+  <label><input type="checkbox" id="rm"> 동작 줄이기</label>
+ </fieldset>
+ <fieldset><legend>새 렌더러 (게임과 같은 PixiJS 층)</legend>
+  <label><input type="checkbox" id="xcam" checked> 카메라 움직임</label>
+  <label><input type="checkbox" id="xsh" checked> 충격파 셰이더</label>
+  <label><input type="checkbox" id="ximp" checked> 충격 프레임(번쩍임)</label>
+  <label><input type="checkbox" id="xpart" checked> 파티클</label>
+  <label>히트스톱 <select id="xhs"><option value="1">보통</option><option value="0">끔</option><option value="2">2배 (확인용)</option></select></label>
+ </fieldset>
+</aside>
+<section class="main">
+ <div class="views" id="views">
+  <div class="vw" id="vOld" hidden><div class="cap">이전 (D-16~35 연출, acx=0)</div><iframe id="fOld" title="이전 연출"></iframe></div>
+  <div class="vw"><div class="cap" id="capNew">새 연출 (D-36~55 ACX: 관절 리그 + PixiJS 층 + 타임라인)</div><iframe id="fNew" title="새 연출"></iframe></div>
+ </div>
+ <div id="tl" style="border-top:1px solid var(--ln);background:#120f1c;overflow-x:auto"></div>
+ <div class="info" id="info">스킬을 고르고 ▶ 재생을 누르세요.</div>
+</section>
+</div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const SK={sword:[['sword_slash','sub','기본 검 베기'],['sword_x','main','연속 베기(X자)'],['sword_earth','power','대지 가르기'],['sword_flash','ult','섬광검']],
+ mage:[['mage_missile','sub','매직 미사일'],['mage_fireball','main','파이어볼'],['mage_bigfire','power','강화 파이어볼'],['mage_meteor','ult','메테오']],
+ archer:[['archer_shot','sub','기본 활 쏘기'],['archer_triple','main','연속 활 3번 쏘기'],['archer_rain','power','화살 비'],['archer_frozen','ult','프로즌 미사일']],
+ tao:[['tao_ki','sub','기공파'],['tao_lotus','main','연꽃 손바닥'],['tao_dragon','power','청룡부'],['tao_taiji','ult','태극권']]};
+const CATN={sub:'보조',main:'주력',power:'강화',ult:'필살기',super:'초필살기 (시험층만·게임 미연결)'};
+let cur=null,ready={},playing=false;
+function names(){/* 실제 이름은 게임 데이터에서 */try{const D=$('#fNew').contentWindow.BP2&&$('#fNew').contentWindow.BP2.DATA;if(D)for(const c in SK)SK[c].forEach(s=>{const x=D.SKILL[s[0]];if(x)s[2]=x.n})}catch(e){}}
+function drawSkills(){const c=$('#cls').value;const box=$('#skills');box.innerHTML='';
+ [...SK[c],['super_'+c,'super','초필살기']].forEach(([id,cat,n])=>{const b=document.createElement('button');b.className='cat-'+cat+(cur===id?' on':'');b.innerHTML=`<b>${CATN[cat]}</b>${n}`;b.onclick=()=>{cur=id;drawSkills();showReg()};box.appendChild(b)});
+ if(!cur||!(cur.startsWith(c)||cur==='super_'+c))cur=SK[c][0][0]}
+function url(old){const p=new URLSearchParams({s:'battle',theme:'c',cls:$('#cls').value,mons:$('#mons').value,mg:$('#mg').value,def:$('#def').value,noreward:'1',seed:$('#seed').value,q:$('#q').value,rm:$('#rm').checked?'1':'0',fxmode:$('#cut').checked?'full':'quick',studio:'1'});p.set('acx',old?'0':'1');return 'index.html?'+p}
+function load(){ready={};playing=false;$('#fNew').src=url(false);if($('#cmp').checked)$('#fOld').src=url(true);else $('#fOld').removeAttribute('src')}
+function W(f){return $(f).contentWindow}
+function onReady(f,cb){const t0=performance.now();(function chk(){let ok=false;try{const w=W(f);ok=!!(w.__dr&&w.__drUse&&w.__dr.B&&w.__dr.B.phase==='player')}catch(e){}
+ if(ok)return cb();if(performance.now()-t0>20000)return info('<span class="bad">전투 준비 실패 ('+f+')</span>');setTimeout(chk,120)})()}
+function applyView(){for(const f of ['#fNew','#fOld']){let d;try{d=W(f).document}catch(e){continue}if(!d||!d.head)continue;let st=d.getElementById('studio-css');if(!st){st=d.createElement('style');st.id='studio-css';d.head.appendChild(st)}
+ const v=document.querySelector('input[name=vis]:checked').value;
+ st.textContent=(v==='fx'?'.b-actors .actor .body,.b-actors .actor .shadow{opacity:0!important}':'')+(v==='char'?'.cp-cv,.b-fx>*:not(.dmg){opacity:0!important}':'')+'.gm-topbar,.b-menu,.b-skip-hint{display:none!important}';
+ try{const w=W(f);if(w.CP){w.CP.opts.sfx=$('#sfx').checked;w.CP.opts.cutin=$('#cut').checked}
+  if(w.ACX&&w.ACX.opts){const o=w.ACX.opts;o.cam=$('#xcam').checked;o.shader=$('#xsh').checked;o.impactFrame=$('#ximp').checked;o.particles=$('#xpart').checked;o.hitstopMul=+$('#xhs').value}
+  if(w.ACX&&w.ACX.opts&&w.ACX.opts.layers){const Lo=w.ACX.opts.layers;for(const k in Lo){const ch=(k==='chars'||k==='shadow');Lo[k]=v==='fx'?!ch:v==='char'?(ch||k==='bg'):true}}
+  rate(w)}catch(e){}}}
+function rate(w){if(w.CP&&w.CP.clock)w.CP.clock.rate=+$('#rate').value}
+async function fire(f){const w=W(f);const B=w.__dr.B;const a=B.alive();const ti=Math.min(+$('#tgt').value,a.length-1);B.setTarget(a[ti].uid);
+ B.player.mp=B.player.maxMp;/* 스튜디오 미리보기 전용: MP 부족으로 막히지 않게 (게임 규칙·저장과 무관한 일회성 화면 상태) */
+ if(cur.startsWith('super_')){if(!w.CP||!w.CP.SKILL_SCRIPTS)return null;return w.__cpBattle&&w.__cpBattle.previewSuper?w.__cpBattle.previewSuper(cur):null}
+ return w.__drUse(cur)}
+async function play(){if(playing)return;playing=true;$('#play').disabled=true;
+ const fs=['#fNew'].concat($('#cmp').checked?['#fOld']:[]);
+ await Promise.all(fs.map(f=>new Promise(r=>onReady(f,r))));applyView();
+ const t0=performance.now();await Promise.all(fs.map(f=>fire(f)));
+ // 플레이어 행동 + 몬스터 차례가 끝날 때까지
+ await Promise.all(fs.map(f=>new Promise(r=>{(function w(){let done=false;try{const x=W(f);const ph=x.__dr.B.phase;done=(ph==='player'&&!(x.__cpBattle&&x.__cpBattle.isLocked()))||ph==='win'||ph==='lose'}catch(e){done=true}if(done)r();else setTimeout(w,100)})()})));
+ playing=false;$('#play').disabled=false;report(performance.now()-t0);drawTL();
+ if($('#loop').checked){const ph=W('#fNew').__dr.B.phase;if(ph!=='player'){load();onReady('#fNew',()=>setTimeout(play,300))}else setTimeout(play,500)}}
+function showReg(){let r=null;try{const w=W('#fNew');r=cur.startsWith('super_')?(w.CP.SUPER_VISUALS||{})[cur]:(w.CP.SKILL_VISUALS||{})[cur]}catch(e){}
+ info(`<span class="h">${cur}</span>\n`+(r?JSON.stringify(r,null,1).slice(0,1600):'(등록부 불러오는 중)'))}
+function report(wall){let s='';try{const w=W('#fNew');const T=(cur.startsWith('super_')?w.CP.last:w.__cpLast)||{};const reg=(w.CP.SKILL_VISUALS||{})[cur]||(w.CP.SUPER_VISUALS||{})[cur]||{};const tier=cur.startsWith('super_')?'super':(Object.values(SK).flat().find(x=>x[0]===cur)||[])[1];const pol=tier==='super'?{target:reg.duration}:((w.CP.TIER_POLICY||{})[tier]||{});
+ const res=w.__dr.st.log.filter(x=>x.t==='atk').slice(-1)[0]||{};
+ s+=`<span class="h">${cur}</span>  ${tier?CATN[tier]||tier:''}  결과: ${res.outcome||res.mg||'-'}\n`;
+ s+=`연출 시간 ${Math.round(T.ms||0)}ms (등급 목표 ${pol.target?pol.target.join('~'):'-'}ms) · 실제 ${Math.round(T.realMs||0)}ms · 건너뜀 ${T.skipped?'예':'아니오'} · 오류 ${T.error?'<span class="bad">'+T.error+'</span>':'없음'}\n`;
+ s+=`단계: ${(T.log||[]).filter(x=>x.phase).map(x=>x.phase+'@'+Math.round(x.t)).join(' → ')}\n`;
+ s+=`효과음: ${(T.sounds||[]).map(x=>x.id+'@'+x.t).join(', ')}\n`;
+ const sh=w.__cpShown||{};s+=`표시된 피해 ${(sh.dmg||[]).length}건 / 엔진 판정 누적 ${w.__dr.st.log.filter(x=>x.t==='atk').reduce((a,x)=>a+((x.hits||[]).length),0)}건\n`;
+ const fp=w.CP.clock.fps||{};s+=`평균 FPS ${fp.n?(1000/(fp.acc/fp.n)).toFixed(0):'-'} · 가장 긴 프레임 ${Math.round(fp.worst||0)}ms · 새 렌더러 그리기 평균 ${w.ACX&&w.ACX.stats&&w.ACX.stats.drawMs.length?(w.ACX.stats.drawMs.reduce((x,y)=>x+y,0)/w.ACX.stats.drawMs.length).toFixed(2):'-'}ms (CPU)\n`}catch(e){s+='보고 실패: '+e.message}
+ try{const w=W('#fNew'),T=w.__cpLast||{};if(T.tl)s+=`타임라인 사건 ${T.tl.ev.length}개 · 타격 시점 ${T.tl.marks.length}개 (${T.tl.marks.map(m=>m.at+'ms '+m.strength).join(', ')}) · 오류 ${T.tlErr||0}\n`;if(w.ACX&&w.ACX.preloadMs!=null)s+=`전투 시작 전 그림 미리 읽기 ${Math.round(w.ACX.preloadMs)}ms\n`}catch(e){}
+ info(s)}
+function info(h){$('#info').innerHTML=h}
+/* 타임라인 패널: 게임이 실제로 실행한 타임라인(T.tl)과 실행 기록(T.tlLog)을 트랙별로 그림 */
+const TCOL={pose:'#9a8cff',charge:'#4fd1ff',cutin:'#ff7bd5',move:'#8be38b',weapon:'#ffd36a',proj:'#ffa64d',fx:'#c49bff',hit:'#ff5a5a',sound:'#7fb0ff',camera:'#e0e0e0',linger:'#888'};
+const SCOL={light:'#ffd0d0',normal:'#ff9a9a',strong:'#ff5a5a',ult:'#ff2bd0'};
+function drawTL(){const box=$('#tl');let T=null;try{T=W('#fNew').__cpLast}catch(e){}
+ if(!T||!T.tl){box.innerHTML='<div style="padding:6px 10px;color:#a19cbc;font-size:12px">타임라인: 재생하면 이 스킬의 트랙·타격 시점이 표시됩니다.</div>';return}
+ const tl=T.tl,tracks=(W('#fNew').ACX.TRACKS||[]).filter(k=>tl.ev.some(e=>e.track===k));const end=Math.max(tl.end,...(T.tlLog||[]).map(x=>x.at))+100;
+ const WD=Math.max(760,end*.42),RH=18,LX=64,H=tracks.length*RH+28,X=t=>LX+t/end*(WD-LX-10);
+ let g=`<svg width="${WD}" height="${H}" style="display:block;font:10px system-ui">`;
+ for(let t=0;t<=end;t+=250)g+=`<line x1="${X(t)}" x2="${X(t)}" y1="0" y2="${H-14}" stroke="${t%1000?'#2a2540':'#4a4468'}"/>`+(t%500?'':`<text x="${X(t)+2}" y="${H-3}" fill="#a19cbc">${t}ms</text>`);
+ tracks.forEach((k,i)=>{const y=i*RH+4;g+=`<text x="4" y="${y+12}" fill="${TCOL[k]}">${k}</text>`;
+  tl.ev.filter(e=>e.track===k).forEach(e=>{const w=Math.max(3,X(e.at+(e.dur||0))-X(e.at));g+=`<rect x="${X(e.at)}" y="${y+2}" width="${w}" height="${RH-6}" rx="2" fill="${TCOL[k]}" opacity=".75"><title>${e.at}ms · ${e.label}</title></rect>`})});
+ (tl.marks||[]).forEach(m=>{g+=`<line x1="${X(m.at)}" x2="${X(m.at)}" y1="0" y2="${H-14}" stroke="${SCOL[m.strength]||'#f55'}" stroke-width="2"><title>타격 ${m.at}ms · ${m.strength} · ${m.n}건</title></line><text x="${X(m.at)+3}" y="${H-16}" fill="${SCOL[m.strength]||'#f55'}">◆${m.n}</text>`});
+ (T.tlLog||[]).forEach(e=>{if(Math.abs(e.at-e.plan)>40)g+=`<circle cx="${X(e.at)}" cy="${H-20}" r="2.5" fill="#ff0"><title>지연 ${e.at-e.plan}ms · ${e.label}</title></circle>`});
+ box.innerHTML=g+'</svg>'}
+$('#cls').onchange=()=>{cur=null;drawSkills();load()};['#mons','#mg','#def','#seed','#q','#rm'].forEach(s=>$(s).onchange=load);
+$('#reseed').onclick=()=>{$('#seed').value=(Math.random()*1e6|0);load()};
+$('#cmp').onchange=()=>{$('#vOld').hidden=!$('#cmp').checked;$('#views').classList.toggle('cmp',$('#cmp').checked);load()};
+document.querySelectorAll('input[name=vis]').forEach(x=>x.onchange=applyView);['#sfx','#cut','#rate','#xcam','#xsh','#ximp','#xpart','#xhs'].forEach(s=>$(s).addEventListener('change',applyView));
+$('#play').onclick=play;$('#reset').onclick=load;
+$('#pause').onclick=()=>{for(const f of ['#fNew','#fOld'])try{const c=W(f).CP.clock;c.paused=!c.paused;$('#pause').textContent=c.paused?'▶ 계속':'⏸ 멈춤'}catch(e){}};
+$('#step').onclick=()=>{for(const f of ['#fNew','#fOld'])try{const c=W(f).CP.clock;c.paused=true;c.step=(c.step||0)+1}catch(e){};$('#pause').textContent='▶ 계속'};
+$('#fNew').addEventListener('load',()=>{names();drawSkills();applyView();showReg()});$('#fOld').addEventListener('load',applyView);
+drawSkills();load();
+</script>
+</body></html>

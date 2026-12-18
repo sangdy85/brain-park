@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../rpg2/rpg2.css">
+<link rel="stylesheet" href="../rpg2/lab-gui.css">
+<title>두뇌 RPG 시험 화면 (운영과 분리)</title>
+<style>
+:root{--ink:#2b2140;--line:#d9d2ea;--bg:#f7f4fc;--card:#fff;--paper:#fff;--muted:#6c6485;--sun:#ffcf4a}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:var(--bg);font-size:15px}
+header{background:#2b2140;color:#fff;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+header b{font-size:16px}.warn{background:#ffe9a8;color:#5a4300;padding:6px 14px;font-size:13px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;padding:12px;max-width:1280px;margin:0 auto}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+h2{font-size:15px;margin:0 0 8px}button{font:inherit;border:1px solid #8a7fb0;background:#efeaff;color:var(--ink);border-radius:8px;padding:6px 10px;margin:2px;cursor:pointer;min-height:36px}
+button:disabled{opacity:.45;cursor:not-allowed}button.pri{background:#6b4fd8;color:#fff;border-color:#6b4fd8}button.dng{background:#fff0f0;border-color:#e5484d}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.muted{color:#6c6485;font-size:13px}.bar{height:10px;background:#eee;border-radius:5px;overflow:hidden;flex:1;min-width:80px}.bar i{display:block;height:100%;background:#6b4fd8}
+.item{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-left-width:6px;border-radius:8px;padding:6px 8px;margin:4px 0;cursor:pointer}.item.sel{outline:2px solid #6b4fd8}
+.tag{font-size:12px;border-radius:6px;padding:1px 6px;border:1px solid currentColor}ul{margin:4px 0;padding-left:18px}#log{font-size:12px;max-height:140px;overflow:auto;background:#faf9fd;border-radius:8px;padding:6px}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:3px 4px;text-align:left}
+#confirm{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center}#confirm>div{background:#fff;border-radius:12px;padding:16px;max-width:360px;margin:12px}
+/* 물약 상점: 같은 종류의 세 묶음을 한 줄에 같은 크기로. 좁은 화면(560px 이하)에서는 체력·마나 탭 */
+.pshop{margin:4px 0 10px}.ps-have{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:15px;margin:4px 0}.ps-have span{display:inline-flex;align-items:center;gap:4px}.ps-have .ps-bt{width:16px;height:22px}
+.ps-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.ps-tabs button{margin:0}.ps-tiers button{min-width:64px}.ps-lock{margin:10px 0;font-size:16px;font-weight:600}.ps-tabs button[aria-selected=true]{background:#6b4fd8;color:#fff;border-color:#6b4fd8}.ps-msg{min-height:1.3em;margin:4px 0;font-weight:600;color:#8a3b00}
+.ps-grp{margin:6px 0}.ps-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ps-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;margin:0;min-height:112px;padding:10px 6px;background:#fffaf0;border:2px solid #c9a15a;border-radius:14px;color:var(--ink);font-weight:600;text-align:center}
+.ps-card .ps-bt{width:30px;height:40px}.ps-card .ps-t{font-size:15px;line-height:1.3;word-break:keep-all}.ps-n,.ps-g{white-space:nowrap;display:inline-block}
+#confirm.ps-ask .ps-q{display:block;font-size:20px;margin:6px 4px 10px;text-align:center}
+@media (max-width:560px){.ps-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.ps-card .ps-t{font-size:14px}}
+.potprep{border:2px solid #c9a15a;border-radius:12px;padding:8px 10px;margin:8px 0;background:#fffaf0}.potprep .row{gap:4px 12px}.potprep small{font-size:12px}
+/* 6차: 플레이 화면 (#diag·#labtest 제외) — 한 화면씩, 큰 버튼 */
+nav#tabs{display:none}.emo{font-size:20px;line-height:1}.emo.hero,img.art.hero{font-size:40px;width:48px;height:48px;object-fit:contain}.emo.mon,img.art.mon{font-size:30px;width:40px;height:40px;object-fit:contain}img.art.mini{width:22px;height:22px;object-fit:contain;vertical-align:middle}
+#s-battle{background-size:cover;background-position:center}.mon.dead{opacity:.45}.chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}.ch{display:flex;flex-direction:column;align-items:flex-start;text-align:left}.ch.done{background:#fff6d6}.ch.cur{outline:3px solid #6b4fd8}
+.sk{display:flex;flex-wrap:wrap;gap:4px}.sk button.on{background:#e6ffe9}.jobn{border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin:6px 0}h3{font-size:14px;margin:10px 0 4px}
+body.tabs nav#tabs{display:flex;position:sticky;top:0;z-index:5;gap:6px;overflow-x:auto;padding:8px;background:#fff;border-bottom:2px solid var(--line)}
+body.tabs nav#tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:76px;min-height:64px;font-size:14px;font-weight:600;border-radius:14px}
+body.tabs nav#tabs button .ic{font-size:26px;line-height:1.1}body.tabs nav#tabs button.on{background:#6b4fd8;color:#fff;border-color:#6b4fd8}
+body.tabs main{display:block;max-width:820px}body.tabs main>section{display:none;margin-bottom:12px}body.tabs main>section.on{display:block}
+body.tabs{font-size:17px}body.tabs h2{font-size:20px}body.tabs button{min-height:52px;font-size:17px;padding:10px 16px;border-radius:12px}body.tabs .muted{font-size:14px}
+body.tabs #log{max-height:90px}body.tabs .warn{font-size:12px}
+body.tabs header>span{display:none}
+@media (max-width:600px){body.tabs nav#tabs button{min-width:64px;font-size:12px}body.tabs button{min-height:48px;font-size:16px}}
+/* 12차: 6~10세 터치 — 시작 화면 고르기 칸을 손가락 크기로, 직업 카드, 짧은 도움말 */
+body.tabs select{min-height:44px;font-size:17px;padding:4px 8px;border-radius:10px}
+body.tabs input[type=checkbox]{width:26px;height:26px;vertical-align:middle;margin-right:6px}
+body.tabs label.tag.pick,body.tabs label.tag{display:inline-flex;max-width:100%;box-sizing:border-box;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;font-size:15px}
+body.tabs input[type=file]{min-height:44px;font-size:15px;max-width:100%}
+.clsrow{display:grid;align-items:stretch;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+body.tabs button.clscard,button.clscard{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:96px;margin:0}
+button.clscard .ce{font-size:30px;line-height:1}button.clscard .cd{font-size:13px;color:#5b5378}
+.tip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:#fff8db;border:2px solid #ffd43b;border-radius:14px;padding:10px 12px;margin:6px 0;font-size:16px}
+.tip>span:first-child{flex:1 1 220px}.tipb{display:flex;gap:6px}
+.tip button{min-height:44px;margin:0}.tip .tipoff{background:#fff;font-size:14px}
+
+/* 7차: 전투 무대 (실제 플레이). transform·opacity 만 움직임 */
+.stage{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;min-height:190px;padding:10px 10px 14px;border-radius:14px;background:linear-gradient(#cfe8ff,#eaf6e1 62%,#b9dd9a 63%,#9fcd7c);background-size:cover;overflow:hidden;margin-bottom:8px}
+.st-hero,.st-mon{position:relative;display:flex;flex-direction:column;align-items:center}
+.st-mons{display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap;justify-content:flex-end;flex:1}
+img.art.big,.emo.big{width:calc(72px*var(--z,1));height:calc(72px*var(--z,1));font-size:calc(52px*var(--z,1));object-fit:contain;line-height:1;text-align:center;animation:bob 2.4s ease-in-out infinite;will-change:transform}
+.emo.big{display:flex;align-items:center;justify-content:center}
+.st-hero img.art.big,.st-hero .emo.big{--z:1.15;animation-duration:2s}
+.st-name{font-size:12px;background:rgba(255,255,255,.88);border-radius:8px;padding:1px 6px;white-space:nowrap}.st-name small{color:#6a6380;font-size:12px}
+.st-hp{width:calc(64px*var(--z,1));height:8px;border-radius:5px;background:#efe6d6;border:1.5px solid #2b2140;margin:3px 0;overflow:hidden}.st-hp i{display:block;height:100%;background:#16a463;transition:width .35s}
+.st-mon.dead img.art,.st-mon.dead .emo{filter:grayscale(1);opacity:.35;animation:none}
+.st-mon.hit img.art,.st-mon.hit .emo,.st-hero.hit img.art,.st-hero.hit .emo{animation:shake .35s ease-in-out 2}
+.pop{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:20px;font-weight:800;white-space:nowrap;pointer-events:none;text-shadow:0 2px 0 #fff,0 0 4px #fff;animation:popup 1.3s ease-out both}
+.pop.dmg{color:#d6336c}.pop.crit{color:#f08c00;font-size:24px}.pop.miss{color:#5c6bc0}.pop.hurt{color:#e03131}.pop.kill{color:#2b8a3e;top:40%}
+.gauges{display:grid;gap:4px;margin-bottom:8px}.gauge{display:grid;grid-template-columns:52px 1fr auto;gap:6px;align-items:center;font-size:13px}
+.gb{height:12px;border-radius:7px;background:#ece8f4;overflow:hidden;border:1px solid #d5cfe3}.gb i{display:block;height:100%;transition:width .35s}
+.gauge.hp .gb i{background:#2f9e44}.gauge.mp .gb i{background:#3b82f6}.gauge.sp .gb i{background:linear-gradient(90deg,#ffd43b,#f08c00)}.gauge.sp .gv{font-weight:700}
+.cmp{display:flex;flex-wrap:wrap;gap:4px}.cmp span{border-radius:8px;padding:1px 7px;font-size:13px;background:#f1f3f5}.cmp .up{background:#d3f9d8;color:#2b8a3e}.cmp .dn{background:#ffe3e3;color:#c92a2a}
+.fx3{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.fx3b{background:#fff7e0;border-color:#f0c36d}
+.cele{position:fixed;left:50%;top:38%;z-index:50;display:flex;flex-direction:column;align-items:center;gap:4px;background:#fffdf3;border:3px solid #ffd43b;border-radius:18px;padding:14px 22px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:20px;pointer-events:none;animation:popup 1.8s ease-out forwards}.cele.build{border-color:#69db7c}.cele.eq{border-color:#74c0fc}
+.quickpot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes popup{0%{opacity:0;transform:translate(-50%,8px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-34px) scale(1)}}
+/* 12차: 화면 설정 (연출만, 계산과 무관) */
+body.rm *,body.rm *::before,body.rm *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+body.rm .cele{transform:translate(-50%,0)}
+body.lowfx *,body.lowfx *::before,body.lowfx *::after{box-shadow:none!important;text-shadow:none!important;filter:none!important;backdrop-filter:none!important}
+.viewb[aria-pressed="true"]{background:#e6f4ea;border-color:#3a8a55}
+@media (prefers-reduced-motion:reduce){.cele{animation:none;transform:translate(-50%,0)}img.art.big,.emo.big,.st-mon.hit img.art,.st-hero.hit img.art{animation:none}.pop{animation-duration:.01s;animation-fill-mode:forwards;opacity:1}}
+@media (max-width:600px){.stage{min-height:160px}img.art.big,.emo.big{width:calc(56px*var(--z,1));height:calc(56px*var(--z,1));font-size:calc(40px*var(--z,1))}.st-hp{width:calc(50px*var(--z,1))}}
+.result{font-size:20px;font-weight:800;text-align:center;margin:6px 0}.result.win{color:#2b8a3e}.result.lose{color:#c92a2a}
+.rcbox{border:2px dashed #b9a7e6;border-radius:12px;padding:10px;margin:8px 0;background:#faf7ff}.rcinfo{font-size:12px}
+body.tabs .warn .dev{display:none}body.diag .warn .kid{display:none}
+.potprep .qp-row{display:flex;align-items:center;gap:8px;width:100%;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header><b>두뇌 RPG 시험 화면</b><span class="muted" style="color:#d9d2ea">저장 이름 공간 bp2lab: · IndexedDB brainpark-rpg2-lab-ledger · 운영 저장과 분리</span><button id="reset" class="dng">시험 자료 지우기</button></header>
+<div class="warn"><span class="kid">시험판이에요. 여기 기록은 진짜 게임 저장과 따로 보관돼요. 값은 아직 정해지지 않은 후보예요.</span><span class="dev">시험 정책 lab-1 (등급 75/20/4/1, 신화 보류, 판매가 Lv×2/4/8/16)과 초필살기 시험 획득값으로 동작합니다. 운영 정책이 아니며 실제 게임과 연결되지 않습니다. 기본은 실제 플레이(기존 미니게임 15종·타이밍 방어 게이지)이고, 주소 끝 <code>#diag</code> 는 개발 진단용 결과 버튼 화면입니다 (저장도 따로).</span></div>
+<nav id="tabs" aria-label="화면"></nav>
+<main>
+<section id="s-char"><h2>캐릭터</h2><div id="char"></div></section>
+<section id="s-battle"><h2>전투</h2><div id="battle"></div><div id="log"></div></section>
+<section id="s-box"><h2>장비 상자</h2><div id="boxes"></div></section>
+<section id="s-bag"><h2>장비 가방</h2><div class="row"><select id="sort"><option value="recent">최근 획득</option><option value="slot">부위</option><option value="grade">등급</option><option value="level">요구 레벨</option><option value="wearable">착용 가능 먼저</option></select><select id="filter"><option value="">전체</option></select><label class="muted"><input type="checkbox" id="wearOnly">착용 가능만</label></div><div id="v2bag"></div><div id="bag"></div><div id="detail"></div></section>
+<section id="s-eq"><h2>착용 장비</h2><div id="eq"></div></section>
+<section id="s-kingdom"><h2>왕국</h2><div id="kingdom"></div></section>
+<section id="s-shop"><h2>상점</h2><div id="shop"></div></section>
+<section id="s-job"><h2>직업·전직 (자리표시 시험 트리)</h2><div id="job"></div></section>
+<section id="s-adv"><h2>모험 — 지역·챕터</h2><div id="v2adv"></div><div id="adv"></div></section>
+<section id="s-quest"><h2>이야기·시험</h2><div id="quest"></div></section>
+<section id="s-skill"><h2>스킬 — 원본 v12 전직·습득·장착 (시험)</h2><div id="skill"></div></section>
+</main>
+<div class="r2-mghost" id="mghost"></div>
+<div id="confirm"><div><p id="cmsg"></p><div class="row"><button id="cyes" class="pri">확인</button><button id="cno">취소</button></div></div></div>
+<script>window.__BP2_LAB=true;</script>
+<script src="../assets/present.js"></script>
+<script src="art/present-lab.js"></script>
+<script src="art/kael-lab.js"></script>
+<script src="../rpg2/rng.js"></script>
+<script src="../rpg2/rules.js"></script>
+<script src="../rpg2/data.js"></script>
+<script src="../rpg2/minigames.js"></script>
+<script src="../rpg2/mg2-profiles.js"></script>
+<script src="../rpg2/mg2-bank.js"></script>
+<script src="../rpg2/mg2-core.js"></script>
+<script src="../rpg2/mg2-puzzles.js"></script>
+<script src="../rpg2/mg2-memory.js"></script>
+<script src="../rpg2/mg2-physics.js"></script>
+<script src="../rpg2/mg2-vocab.js"></script>
+<script src="../rpg2/mg2-words.js"></script>
+<script src="../rpg2/mg2-lang.js"></script>
+<script src="../rpg2/mana.js"></script>
+<script src="../rpg2/growth.js"></script>
+<script src="../rpg2/damage.js"></script>
+<script src="../rpg2/defense.js"></script>
+<script src="../rpg2/battle.js"></script>
+<script src="../rpg2/hunt.js"></script>
+<script src="../rpg2/store.js"></script>
+<script src="../rpg2/save.js"></script>
+<script src="../rpg2/recovery.js"></script>
+<script src="../rpg2/ledger.js"></script>
+<script src="../rpg2/minigame-ui.js"></script>
+<script src="../rpg2/mg2-ui.js"></script>
+<script src="../rpg2/mg2-puzzle-views.js"></script>
+<script src="../rpg2/mg2-memory-views.js"></script>
+<script src="../rpg2/mg2-physics-views.js"></script>
+<script src="../rpg2/mg2-lang-views.js"></script>
+<script src="../rpg2/defense-ui.js"></script>
+<script src="../rpg2/equip-data.js"></script>
+<script src="../rpg2/equip-gen.js"></script>
+<script src="../rpg2/equip.js"></script>
+<script src="../rpg2/equip-bag.js"></script>
+<script src="../rpg2/super-gauge.js"></script>
+<script src="../rpg2/lab-kingdom.js"></script>
+<script src="../rpg2/lab-shop.js"></script>
+<script src="../rpg2/lab-jobs.js"></script>
+<script src="../rpg2/lab-fx2.js"></script>
+<script src="../rpg2/lab-fx3.js"></script>
+<script src="../rpg2/lab-fxlink.js"></script>
+<script src="../rpg2/lab-fx4.js"></script>
+<script src="../rpg2/lab-v12.js"></script>
+<script src="../rpg2/lab-jobs6.js"></script>
+<script src="../rpg2/lab-world.js"></script>
+<script src="../rpg2/lab-master.js"></script>
+<script src="../rpg2/lab-plan.js"></script>
+<script src="../rpg2/lab-chapter.js"></script>
+<script src="../rpg2/lab-tune.js"></script>
+<script src="../rpg2/lab-screens.js"></script>
+<script src="gfx/gfx-boot.js"></script><!-- G-33 시험용 그래픽: 기본 꺼짐 (#gfx 로 켬). 꺼져 있으면 아무것도 더 읽지 않음 -->
+<script src="../rpg2/kd2-data.js"></script>
+<script src="../rpg2/kd2.js"></script>
+<script src="../rpg2/ep1-v2.js"></script><script src="../rpg2/ep1-events.js"></script>
+<script src="../rpg2/exam-bank.js"></script>
+<script src="../rpg2/exam.js"></script>
+<script src="../rpg2/lab-v2.js"></script>
+<script src="../rpg2/lab.js"></script>
+<script src="../rpg2/lab-play.js"></script>
+<script src="../rpg2/lab-gui.js"></script>
+<script src="../rpg2/lab-gui-battle.js"></script>
+<script src="../rpg2/lab-ev-ui.js"></script><script src="../rpg2/lab-v2-ui.js"></script>
+<script src="../rpg2/lab-ui.js"></script>
+</body>
+</html>

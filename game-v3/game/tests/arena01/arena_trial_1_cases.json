@@ -1,0 +1,697 @@
+{
+  "version": "arena-trial-1",
+  "about": "제안한 시험 수치의 기대 결과. A는 선공, B는 후공. 각 배열은 라운드 순서. 경기 종료 뒤의 항목은 소비하지 않는다.",
+  "rules": {
+    "startHP": 100,
+    "attack": {
+      "sub": 20,
+      "main": 40,
+      "power": 60,
+      "ult": 100
+    },
+    "shieldPercent": [
+      30,
+      50,
+      80,
+      100
+    ]
+  },
+  "cases": [
+    {
+      "id": "4_draw_hp",
+      "attackA": [
+        20,
+        40,
+        60,
+        100
+      ],
+      "shieldA": [
+        30,
+        50,
+        80,
+        100
+      ],
+      "attackB": [
+        20,
+        40,
+        60,
+        100
+      ],
+      "shieldB": [
+        30,
+        50,
+        80,
+        100
+      ],
+      "expected": {
+        "winner": "draw",
+        "reason": "hp",
+        "endRound": 4,
+        "finalReply": false,
+        "afterEachRound": [
+          {
+            "damageToB": 14,
+            "damageToA": 14,
+            "hpA": 86,
+            "hpB": 86
+          },
+          {
+            "damageToB": 20,
+            "damageToA": 20,
+            "hpA": 66,
+            "hpB": 66
+          },
+          {
+            "damageToB": 12,
+            "damageToA": 12,
+            "hpA": 54,
+            "hpB": 54
+          },
+          {
+            "damageToB": 0,
+            "damageToA": 0,
+            "hpA": 54,
+            "hpB": 54
+          }
+        ]
+      }
+    },
+    {
+      "id": "4_A_hp",
+      "attackA": [
+        20,
+        40,
+        60,
+        100
+      ],
+      "shieldA": [
+        30,
+        50,
+        80,
+        100
+      ],
+      "attackB": [
+        20,
+        40,
+        60,
+        100
+      ],
+      "shieldB": [
+        30,
+        50,
+        100,
+        80
+      ],
+      "expected": {
+        "winner": "A",
+        "reason": "hp",
+        "endRound": 4,
+        "finalReply": false,
+        "afterEachRound": [
+          {
+            "damageToB": 14,
+            "damageToA": 14,
+            "hpA": 86,
+            "hpB": 86
+          },
+          {
+            "damageToB": 20,
+            "damageToA": 20,
+            "hpA": 66,
+            "hpB": 66
+          },
+          {
+            "damageToB": 0,
+            "damageToA": 12,
+            "hpA": 54,
+            "hpB": 66
+          },
+          {
+            "damageToB": 20,
+            "damageToA": 0,
+            "hpA": 54,
+            "hpB": 46
+          }
+        ]
+      }
+    },
+    {
+      "id": "4_A_KO",
+      "attackA": [
+        20,
+        40,
+        60,
+        100
+      ],
+      "shieldA": [
+        30,
+        50,
+        80,
+        100
+      ],
+      "attackB": [
+        20,
+        40,
+        60,
+        100
+      ],
+      "shieldB": [
+        80,
+        100,
+        50,
+        30
+      ],
+      "expected": {
+        "winner": "A",
+        "reason": "KO",
+        "endRound": 4,
+        "finalReply": true,
+        "afterEachRound": [
+          {
+            "damageToB": 4,
+            "damageToA": 14,
+            "hpA": 86,
+            "hpB": 96
+          },
+          {
+            "damageToB": 0,
+            "damageToA": 20,
+            "hpA": 66,
+            "hpB": 96
+          },
+          {
+            "damageToB": 30,
+            "damageToA": 12,
+            "hpA": 54,
+            "hpB": 66
+          },
+          {
+            "damageToB": 70,
+            "damageToA": 0,
+            "hpA": 54,
+            "hpB": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "4_B_hp",
+      "attackA": [
+        20,
+        40,
+        60,
+        100
+      ],
+      "shieldA": [
+        30,
+        50,
+        100,
+        80
+      ],
+      "attackB": [
+        20,
+        40,
+        60,
+        100
+      ],
+      "shieldB": [
+        30,
+        50,
+        80,
+        100
+      ],
+      "expected": {
+        "winner": "B",
+        "reason": "hp",
+        "endRound": 4,
+        "finalReply": false,
+        "afterEachRound": [
+          {
+            "damageToB": 14,
+            "damageToA": 14,
+            "hpA": 86,
+            "hpB": 86
+          },
+          {
+            "damageToB": 20,
+            "damageToA": 20,
+            "hpA": 66,
+            "hpB": 66
+          },
+          {
+            "damageToB": 12,
+            "damageToA": 0,
+            "hpA": 66,
+            "hpB": 54
+          },
+          {
+            "damageToB": 0,
+            "damageToA": 20,
+            "hpA": 46,
+            "hpB": 54
+          }
+        ]
+      }
+    },
+    {
+      "id": "4_B_KO",
+      "attackA": [
+        20,
+        40,
+        60,
+        100
+      ],
+      "shieldA": [
+        80,
+        100,
+        50,
+        30
+      ],
+      "attackB": [
+        20,
+        40,
+        60,
+        100
+      ],
+      "shieldB": [
+        30,
+        50,
+        80,
+        100
+      ],
+      "expected": {
+        "winner": "B",
+        "reason": "KO",
+        "endRound": 4,
+        "finalReply": false,
+        "afterEachRound": [
+          {
+            "damageToB": 14,
+            "damageToA": 4,
+            "hpA": 96,
+            "hpB": 86
+          },
+          {
+            "damageToB": 20,
+            "damageToA": 0,
+            "hpA": 96,
+            "hpB": 66
+          },
+          {
+            "damageToB": 12,
+            "damageToA": 30,
+            "hpA": 66,
+            "hpB": 54
+          },
+          {
+            "damageToB": 0,
+            "damageToA": 70,
+            "hpA": 0,
+            "hpB": 54
+          }
+        ]
+      }
+    },
+    {
+      "id": "4_draw_doubleKO",
+      "attackA": [
+        20,
+        40,
+        60,
+        100
+      ],
+      "shieldA": [
+        80,
+        100,
+        50,
+        30
+      ],
+      "attackB": [
+        20,
+        40,
+        60,
+        100
+      ],
+      "shieldB": [
+        80,
+        100,
+        50,
+        30
+      ],
+      "expected": {
+        "winner": "draw",
+        "reason": "doubleKO",
+        "endRound": 4,
+        "finalReply": true,
+        "afterEachRound": [
+          {
+            "damageToB": 4,
+            "damageToA": 4,
+            "hpA": 96,
+            "hpB": 96
+          },
+          {
+            "damageToB": 0,
+            "damageToA": 0,
+            "hpA": 96,
+            "hpB": 96
+          },
+          {
+            "damageToB": 30,
+            "damageToA": 30,
+            "hpA": 66,
+            "hpB": 66
+          },
+          {
+            "damageToB": 70,
+            "damageToA": 70,
+            "hpA": 0,
+            "hpB": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "3_B_KO",
+      "attackA": [
+        20,
+        40,
+        60,
+        100
+      ],
+      "shieldA": [
+        80,
+        50,
+        30,
+        100
+      ],
+      "attackB": [
+        20,
+        60,
+        100,
+        40
+      ],
+      "shieldB": [
+        30,
+        50,
+        80,
+        100
+      ],
+      "expected": {
+        "winner": "B",
+        "reason": "KO",
+        "endRound": 3,
+        "finalReply": false,
+        "afterEachRound": [
+          {
+            "damageToB": 14,
+            "damageToA": 4,
+            "hpA": 96,
+            "hpB": 86
+          },
+          {
+            "damageToB": 20,
+            "damageToA": 30,
+            "hpA": 66,
+            "hpB": 66
+          },
+          {
+            "damageToB": 12,
+            "damageToA": 70,
+            "hpA": 0,
+            "hpB": 54
+          }
+        ]
+      }
+    },
+    {
+      "id": "2_B_KO",
+      "attackA": [
+        20,
+        40,
+        60,
+        100
+      ],
+      "shieldA": [
+        50,
+        30,
+        80,
+        100
+      ],
+      "attackB": [
+        60,
+        100,
+        20,
+        40
+      ],
+      "shieldB": [
+        30,
+        50,
+        80,
+        100
+      ],
+      "expected": {
+        "winner": "B",
+        "reason": "KO",
+        "endRound": 2,
+        "finalReply": false,
+        "afterEachRound": [
+          {
+            "damageToB": 14,
+            "damageToA": 30,
+            "hpA": 70,
+            "hpB": 86
+          },
+          {
+            "damageToB": 20,
+            "damageToA": 70,
+            "hpA": 0,
+            "hpB": 66
+          }
+        ]
+      }
+    },
+    {
+      "id": "3_A_KO",
+      "attackA": [
+        20,
+        60,
+        100,
+        40
+      ],
+      "shieldA": [
+        30,
+        50,
+        80,
+        100
+      ],
+      "attackB": [
+        20,
+        40,
+        60,
+        100
+      ],
+      "shieldB": [
+        80,
+        50,
+        30,
+        100
+      ],
+      "expected": {
+        "winner": "A",
+        "reason": "KO",
+        "endRound": 3,
+        "finalReply": true,
+        "afterEachRound": [
+          {
+            "damageToB": 4,
+            "damageToA": 14,
+            "hpA": 86,
+            "hpB": 96
+          },
+          {
+            "damageToB": 30,
+            "damageToA": 20,
+            "hpA": 66,
+            "hpB": 66
+          },
+          {
+            "damageToB": 70,
+            "damageToA": 12,
+            "hpA": 54,
+            "hpB": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "3_draw_doubleKO",
+      "attackA": [
+        20,
+        60,
+        100,
+        40
+      ],
+      "shieldA": [
+        80,
+        50,
+        30,
+        100
+      ],
+      "attackB": [
+        20,
+        60,
+        100,
+        40
+      ],
+      "shieldB": [
+        80,
+        50,
+        30,
+        100
+      ],
+      "expected": {
+        "winner": "draw",
+        "reason": "doubleKO",
+        "endRound": 3,
+        "finalReply": true,
+        "afterEachRound": [
+          {
+            "damageToB": 4,
+            "damageToA": 4,
+            "hpA": 96,
+            "hpB": 96
+          },
+          {
+            "damageToB": 30,
+            "damageToA": 30,
+            "hpA": 66,
+            "hpB": 66
+          },
+          {
+            "damageToB": 70,
+            "damageToA": 70,
+            "hpA": 0,
+            "hpB": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "2_A_KO",
+      "attackA": [
+        60,
+        100,
+        20,
+        40
+      ],
+      "shieldA": [
+        30,
+        50,
+        80,
+        100
+      ],
+      "attackB": [
+        20,
+        40,
+        60,
+        100
+      ],
+      "shieldB": [
+        50,
+        30,
+        80,
+        100
+      ],
+      "expected": {
+        "winner": "A",
+        "reason": "KO",
+        "endRound": 2,
+        "finalReply": true,
+        "afterEachRound": [
+          {
+            "damageToB": 30,
+            "damageToA": 14,
+            "hpA": 86,
+            "hpB": 70
+          },
+          {
+            "damageToB": 70,
+            "damageToA": 20,
+            "hpA": 66,
+            "hpB": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "2_draw_doubleKO",
+      "attackA": [
+        60,
+        100,
+        20,
+        40
+      ],
+      "shieldA": [
+        50,
+        30,
+        80,
+        100
+      ],
+      "attackB": [
+        60,
+        100,
+        20,
+        40
+      ],
+      "shieldB": [
+        50,
+        30,
+        80,
+        100
+      ],
+      "expected": {
+        "winner": "draw",
+        "reason": "doubleKO",
+        "endRound": 2,
+        "finalReply": true,
+        "afterEachRound": [
+          {
+            "damageToB": 30,
+            "damageToA": 30,
+            "hpA": 70,
+            "hpB": 70
+          },
+          {
+            "damageToB": 70,
+            "damageToA": 70,
+            "hpA": 0,
+            "hpB": 0
+          }
+        ]
+      }
+    }
+  ],
+  "exhaustive": {
+    "fullOrders": 331776,
+    "byEndRoundWinnerReason": {
+      "4_draw_hp": 13824,
+      "4_A_hp": 108288,
+      "4_A_KO": 28800,
+      "4_B_hp": 108288,
+      "4_B_KO": 28800,
+      "4_draw_doubleKO": 3600,
+      "3_B_KO": 15120,
+      "2_B_KO": 4544,
+      "3_A_KO": 15120,
+      "3_draw_doubleKO": 784,
+      "2_A_KO": 4544,
+      "2_draw_doubleKO": 64
+    },
+    "winner": {
+      "A": 156752,
+      "B": 156752,
+      "draw": 18272
+    }
+  }
+}

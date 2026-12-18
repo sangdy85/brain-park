@@ -1,0 +1,2 @@
+54940f17e1d30070daf6292617bbc0e6a0b8b8dc
+apk-trial/src (claude/rpg2-trial-art-build) + worktrees/gfx-int/lab/gfx/art (unapproved art, local only)
